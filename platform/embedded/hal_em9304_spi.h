@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 BlueKitchen GmbH
+ * Copyright (C) 2017 BlueKitchen GmbH
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -58,6 +58,11 @@ extern "C" {
 void hal_em9304_spi_init(void);
 
 /**
+ * @brief Deinitialize SPI
+ */
+void hal_em9304_spi_deinit(void);
+
+/**
  * @brief Set callback for RDY - can be called from ISR context
  * @param callback
  */
@@ -93,7 +98,7 @@ void hal_em9304_spi_set_chip_select(int enable);
 /**
  * @brief Check if full duplex operation via hal_em9304_spi_transceive is supported
  */
-int  hal_em9304_spi_fullduplex_support(void);
+int  hal_em9304_spi_get_fullduplex_support(void);
 
 /**
  * @brief Transmit and Receive bytes via SPI
