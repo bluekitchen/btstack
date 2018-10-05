@@ -79,22 +79,13 @@ extern "C"
 #define MESH_INPUT_OOB_NUMBER       0x04
 #define MESH_INPUT_OOB_STRING       0x08
 
+
 typedef struct {
 	uint8_t  network_id[8];
 	uint8_t  beacon_key[16];
 	uint32_t iv_index;
 } mesh_provisioning_data;
 
-/**
- * Calculate mesh k1 function
- */
-void mesh_k1(btstack_crypto_aes128_cmac_t * request, const uint8_t * n, uint16_t n_len, const uint8_t * salt,
-    const uint8_t * p, const uint16_t p_len, uint8_t * result, void (* callback)(void * arg), void * callback_arg);
-
-/**
- * Calculate mesh k3 function
- */
-void mesh_k3(btstack_crypto_aes128_cmac_t * request, const uint8_t * n, uint8_t * result, void (* callback)(void * arg), void * callback_arg);
 
 #ifdef __cplusplus
 } /* end of extern "C" */
