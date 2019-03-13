@@ -36,21 +36,17 @@
  */
 
 #ifndef __MAP_CLIENT_H
+#define __MAP_CLIENT_H
 
 #if defined __cplusplus
 extern "C" {
 #endif
  
 #include "btstack_config.h"
+#include "map.h"
 #include <stdint.h>
 
 /* API_START */
-
-#define MAP_MESSAGE_HANDLE_SIZE 8
-/**
- * @brief MAP Message handle
- */
-typedef uint8_t map_message_handle_t[MAP_MESSAGE_HANDLE_SIZE];
 
 /**
  *
