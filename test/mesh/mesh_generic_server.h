@@ -46,11 +46,6 @@ extern "C"
 {
 #endif
 
-#define MESH_GENERIC_ON_OFF_GET                     0x8201u    
-#define MESH_GENERIC_ON_OFF_SET                     0x8202u
-#define MESH_GENERIC_ON_OFF_SET_UNACKNOWLEDGED      0x8203u
-#define MESH_GENERIC_ON_OFF_STATUS                  0x8204u
-
 typedef struct {
     mesh_transition_t base_transition;
 
