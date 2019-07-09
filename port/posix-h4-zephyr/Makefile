@@ -32,5 +32,5 @@ VPATH += ${BTSTACK_ROOT}/chipset/zephyr
 # CFLAGS  += -I/usr/local/include -DHAVE_PORTAUDIO
 # LDFLAGS += -L/sw/lib -lportaudio -Wl,-framework,CoreAudio -Wl,-framework,AudioToolbox -Wl,-framework,AudioUnit -Wl,-framework,Carbon
 
-all: ${EXAMPLES_USING_LE}
+all: ${EXAMPLES_LE_ONLY}
 
