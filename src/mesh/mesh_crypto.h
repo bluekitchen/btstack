@@ -43,9 +43,11 @@
 #define __MESH_CRYPTO_H
 
 #include <stdint.h>
+
 #include "btstack_defines.h"
 #include "btstack_crypto.h"
-#include "mesh_keys.h"
+
+#include "mesh/mesh_keys.h"
 
 #ifdef __cplusplus
 extern "C"
