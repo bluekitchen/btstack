@@ -14,18 +14,11 @@
 
 // BTstack features that can be enabled
 #define ENABLE_BLE
-#define ENABLE_CLASSIC
-// #define ENABLE_LOG_DEBUG
 #define ENABLE_LOG_ERROR
 #define ENABLE_LOG_INFO 
-#define ENABLE_SDP_DES_DUMP
-#define ENABLE_SDP_EXTRA_QUERIES
-// #define ENABLE_LE_SECURE_CONNECTIONS
 #define ENABLE_LE_SIGNED_WRITE
 #define ENABLE_LE_PERIPHERAL
 #define ENABLE_LE_CENTRAL
-#define ENABLE_SDP_EXTRA_QUERIES
-#define ENABLE_L2CAP_ENHANCED_RETRANSMISSION_MODE
 #define ENABLE_SOFTWARE_AES128
 
 // BTstack configuration. buffers, sizes, ...
