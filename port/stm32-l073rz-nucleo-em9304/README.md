@@ -1,4 +1,4 @@
-# BTstack port for STM32 Nucleo-L073RZ Board with an EM9304 Shield - EM9304 DVK
+# BTstack Port for STM32 Nucleo L073RZ Board with EM9304 Controller
 
 This port uses the STM32 Nucleo-L073RZ Board with EM's EM9304 Shield. 
 
