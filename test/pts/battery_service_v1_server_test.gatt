@@ -1,0 +1,6 @@
+PRIMARY_SERVICE, GAP_SERVICE
+CHARACTERISTIC, GAP_DEVICE_NAME, READ, "Battery V1"
+
+// add Battery Service
+#import <battery_service_v1.gatt>
+
