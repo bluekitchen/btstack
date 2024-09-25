@@ -40,6 +40,7 @@ include_directories(${BTSTACK_ROOT}/3rd-party/lc3-google/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/md5)
 include_directories(${BTSTACK_ROOT}/3rd-party/hxcmod-player)
 include_directories(${BTSTACK_ROOT}/3rd-party/hxcmod-player/mod)
+include_directories(${BTSTACK_ROOT}/3rd-party/lc3-google/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/lwip/core/src/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/lwip/dhcp-server)
 include_directories(${BTSTACK_ROOT}/3rd-party/rijndael)
@@ -163,7 +164,6 @@ list(SORT SOURCES)
 
 # create static lib
 add_library(btstack STATIC ${SOURCES})
-
 # pkgconfig
 find_package(PkgConfig)
 
@@ -220,19 +220,19 @@ foreach(EXAMPLE ${EXAMPLES})
     # get c file
     set (SOURCES_EXAMPLE ${BTSTACK_ROOT}/example/${EXAMPLE}.c)
 
-    # add GATT DB creation
-    if ( "${EXAMPLES_GATT_FILES}" MATCHES ${EXAMPLE} )
-        message("example ${EXAMPLE} -- with GATT DB")
-        add_custom_command(
-      OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-   DEPENDS ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt
-   COMMAND ${Python3_EXECUTABLE}
-   ARGS ${BTSTACK_ROOT}/tool/compile_gatt.py ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-  )
-        list(APPEND SOURCES_EXAMPLE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h)
-    else()
-        message("example ${EXAMPLE}")
-    endif()
-    add_executable(${EXAMPLE} ${SOURCES_EXAMPLE})
-    target_link_libraries(${EXAMPLE} btstack pthread)
+	# add GATT DB creation
+	if ( "${EXAMPLES_GATT_FILES}" MATCHES ${EXAMPLE} )
+		message("example ${EXAMPLE} -- with GATT DB")
+	    add_custom_command(
+		    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
+			DEPENDS ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt
+			COMMAND ${Python_EXECUTABLE}
+			ARGS ${BTSTACK_ROOT}/tool/compile_gatt.py ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
+		)
+		list(APPEND SOURCES_EXAMPLE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h)
+	else()
+		message("example ${EXAMPLE}")
+	endif()
+	add_executable(${EXAMPLE} ${SOURCES_EXAMPLE})
+	target_link_libraries(${EXAMPLE} btstack)
 endforeach(EXAMPLE)

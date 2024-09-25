@@ -50,6 +50,8 @@
 #include <signal.h>
 #include <unistd.h>
 #include <getopt.h>
+#include <libgen.h>
+#include <limits.h>
 
 #include <btstack_config.h>
 
