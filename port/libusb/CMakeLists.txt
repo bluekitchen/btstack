@@ -52,6 +52,7 @@ file(GLOB SOURCES_SRC       "../../src/*.c" "../../example/*_demo_util.c")
 file(GLOB SOURCES_BLE       "../../src/ble/*.c")
 file(GLOB SOURCES_GATT      "../../src/ble/gatt-service/*.c")
 file(GLOB SOURCES_CLASSIC   "../../src/classic/*.c")
+file(GLOB SOURCES_LE_AUDIO  "../../src/le-audio/*.c" "../../src/le-audio/gatt-service/*.c")
 file(GLOB SOURCES_MESH      "../../src/mesh/*.c" "../../src/mesh/gatt-service/*.c")
 file(GLOB SOURCES_BLUEDROID "../../3rd-party/bluedroid/encoder/srce/*.c" "../../3rd-party/bluedroid/decoder/srce/*.c")
 file(GLOB SOURCES_MD5       "../../3rd-party/md5/md5.c")
@@ -117,24 +118,25 @@ list(REMOVE_ITEM SOURCES_BLE   ${SOURCES_BLE_OFF})
 file(GLOB SOURCES_POSIX_OFF "../../platform/posix/le_device_db_fs.c")
 list(REMOVE_ITEM SOURCES_POSIX ${SOURCES_POSIX_OFF})
 
-set(SOURCES
- ${SOURCES_MD5}
- ${SOURCES_YXML}
- ${SOURCES_BLUEDROID}
- ${SOURCES_POSIX}
- ${SOURCES_RIJNDAEL}
- ${SOURCES_LIBUSB}
- ${SOURCES_LC3_GOOGLE}
- ${SOURCES_SRC}
- ${SOURCES_BLE}
- ${SOURCES_GATT}
- ${SOURCES_MESH}
- ${SOURCES_CLASSIC}
- ${SOURCES_UECC}
- ${SOURCES_HXCMOD}
- ${SOURCES_QRCODEGEN}
- ${SOURCES_REALTEK}
- ${SOURCES_ZEPHYR}
+set(SOURCES 
+	${SOURCES_MD5}
+	${SOURCES_YXML}
+	${SOURCES_BLUEDROID}
+	${SOURCES_POSIX}
+	${SOURCES_RIJNDAEL}
+	${SOURCES_LIBUSB}
+	${SOURCES_LE_AUDIO}
+	${SOURCES_LC3_GOOGLE}
+	${SOURCES_SRC}
+	${SOURCES_BLE}
+	${SOURCES_GATT}
+	${SOURCES_MESH}
+	${SOURCES_CLASSIC} 
+	${SOURCES_UECC}
+	${SOURCES_HXCMOD}
+	${SOURCES_QRCODEGEN}
+	${SOURCES_REALTEK}
+	${SOURCES_ZEPHYR}
 )
 list(SORT SOURCES)
 

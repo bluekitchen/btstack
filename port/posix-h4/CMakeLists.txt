@@ -40,6 +40,7 @@ include_directories(${BTSTACK_ROOT}/3rd-party/lc3-google/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/md5)
 include_directories(${BTSTACK_ROOT}/3rd-party/hxcmod-player)
 include_directories(${BTSTACK_ROOT}/3rd-party/hxcmod-player/mod)
+include_directories(${BTSTACK_ROOT}/3rd-party/lc3-google/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/lwip/core/src/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/lwip/dhcp-server)
 include_directories(${BTSTACK_ROOT}/3rd-party/rijndael)
@@ -60,7 +61,7 @@ include_directories(${BTSTACK_ROOT}/platform/lwip)
 include_directories(${BTSTACK_ROOT}/platform/lwip/port)
 include_directories(${BTSTACK_ROOT}/platform/posix)
 
-file(GLOB SOURCES_SRC       "${BTSTACK_ROOT}/src/*.c" "${BTSTACK_ROOT}/example/sco_demo_util.c" "${BTSTACK_ROOT}/example/audio_player_demo_util.c")
+file(GLOB SOURCES_SRC       "${BTSTACK_ROOT}/src/*.c" "${BTSTACK_ROOT}/example/*demo_util*.c")
 file(GLOB SOURCES_BLE       "${BTSTACK_ROOT}/src/ble/*.c")
 file(GLOB SOURCES_BLUEDROID "${BTSTACK_ROOT}/3rd-party/bluedroid/encoder/srce/*.c" "${BTSTACK_ROOT}/3rd-party/bluedroid/decoder/srce/*.c")
 file(GLOB SOURCES_CLASSIC   "${BTSTACK_ROOT}/src/classic/*.c")
@@ -68,6 +69,7 @@ file(GLOB SOURCES_MESH      "${BTSTACK_ROOT}/src/mesh/*.c")
 file(GLOB SOURCES_GATT      "${BTSTACK_ROOT}/src/ble/gatt-service/*.c")
 file(GLOB SOURCES_UECC      "${BTSTACK_ROOT}/3rd-party/micro-ecc/uECC.c")
 file(GLOB SOURCES_HXCMOD    "${BTSTACK_ROOT}/3rd-party/hxcmod-player/*.c"  "${BTSTACK_ROOT}/3rd-party/hxcmod-player/mods/*.c")
+file(GLOB SOURCES_LE_AUDIO  "${BTSTACK_ROOT}/src/le-audio/*.c" "${BTSTACK_ROOT}/src/le-audio/gatt-service/*.c")
 file(GLOB SOURCES_MD5       "${BTSTACK_ROOT}/3rd-party/md5/md5.c")
 file(GLOB SOURCES_RIJNDAEL  "${BTSTACK_ROOT}/3rd-party/rijndael/rijndael.c")
 file(GLOB SOURCES_YXML      "${BTSTACK_ROOT}/3rd-party/yxml/yxml.c")
@@ -131,36 +133,37 @@ file(GLOB SOURCES_POSIX_OFF "${BTSTACK_ROOT}/platform/posix/le_device_db_fs.c")
 list(REMOVE_ITEM SOURCES_POSIX   ${SOURCES_POSIX_OFF})
 
 set(SOURCES
-  ${SOURCES_BLE}
-  ${SOURCES_BCM}
-  ${SOURCES_BLUEDROID}
-  ${SOURCES_CLASSIC}
-  ${SOURCES_CSR}
-  ${SOURCES_EM9301}
-  ${SOURCES_GATT}
-  ${SOURCES_HXCMOD}
-  ${SOURCES_HXCMOD}
-  ${SOURCES_LIBUSB}
-  ${SOURCES_MD5}
-  ${SOURCES_MESH}
-  ${SOURCES_PORT}
-  ${SOURCES_REALTEK}
-  ${SOURCES_RIJNDAEL}
-  ${SOURCES_SRC}
-  ${SOURCES_CSR}
-  ${SOURCES_STLC2500D}
-  ${SOURCES_TC2566X}
-  ${SOURCES_UECC}
-  ${SOURCES_POSIX}
-  ${SOURCES_YXML}
-  ${SOURCES_ZEPHYR}
+		${SOURCES_BLE}
+		${SOURCES_BCM}
+		${SOURCES_BLUEDROID}
+		${SOURCES_CLASSIC}
+		${SOURCES_CSR}
+		${SOURCES_EM9301}
+		${SOURCES_GATT}
+		${SOURCES_HXCMOD}
+		${SOURCES_HXCMOD}
+		${SOURCES_LC3_GOOGLE}
+		${SOURCES_LE_AUDIO}
+		${SOURCES_LIBUSB}
+		${SOURCES_MD5}
+		${SOURCES_MESH}
+		${SOURCES_PORT}
+		${SOURCES_REALTEK}
+		${SOURCES_RIJNDAEL}
+		${SOURCES_SRC}
+		${SOURCES_CSR}
+		${SOURCES_STLC2500D}
+		${SOURCES_TC2566X}
+		${SOURCES_UECC}
+		${SOURCES_POSIX}
+		${SOURCES_YXML}
+		${SOURCES_ZEPHYR}
         ${SOURCES_QRCODEGEN}
 )
 list(SORT SOURCES)
 
 # create static lib
 add_library(btstack STATIC ${SOURCES})
-
 # pkgconfig
 find_package(PkgConfig)
 
@@ -202,19 +205,19 @@ foreach(EXAMPLE ${EXAMPLES})
     # get c file
     set (SOURCES_EXAMPLE ${BTSTACK_ROOT}/example/${EXAMPLE}.c)
 
-    # add GATT DB creation
-    if ( "${EXAMPLES_GATT_FILES}" MATCHES ${EXAMPLE} )
-        message("example ${EXAMPLE} -- with GATT DB")
-        add_custom_command(
-      OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-   DEPENDS ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt
-   COMMAND ${Python3_EXECUTABLE}
-   ARGS ${BTSTACK_ROOT}/tool/compile_gatt.py ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-  )
-        list(APPEND SOURCES_EXAMPLE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h)
-    else()
-        message("example ${EXAMPLE}")
-    endif()
-    add_executable(${EXAMPLE} ${SOURCES_EXAMPLE})
-    target_link_libraries(${EXAMPLE} btstack pthread)
+	# add GATT DB creation
+	if ( "${EXAMPLES_GATT_FILES}" MATCHES ${EXAMPLE} )
+		message("example ${EXAMPLE} -- with GATT DB")
+	    add_custom_command(
+		    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
+			DEPENDS ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt
+			COMMAND ${Python_EXECUTABLE}
+			ARGS ${BTSTACK_ROOT}/tool/compile_gatt.py ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
+		)
+		list(APPEND SOURCES_EXAMPLE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h)
+	else()
+		message("example ${EXAMPLE}")
+	endif()
+	add_executable(${EXAMPLE} ${SOURCES_EXAMPLE})
+	target_link_libraries(${EXAMPLE} btstack)
 endforeach(EXAMPLE)
