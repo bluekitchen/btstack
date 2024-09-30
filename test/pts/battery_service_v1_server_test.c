@@ -39,7 +39,6 @@
 
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
 
@@ -48,8 +47,54 @@
 
 #define ATT_SERVICE_GATT_SERVICE_START_HANDLE 0x000c
 #define ATT_SERVICE_GATT_SERVICE_END_HANDLE 0x000e
+
+#define BATTERY_SERVICE_MAX_NUM 2
 #define BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM  3
 
+/*
+#define BATTERY_LEVEL_POWER_STATE_BITMASK_EXTERNAL_BATTERY_PRESENT                 0x0001    // 0 = No, 1 = Yes
+#define BATTERY_LEVEL_POWER_STATE_BITMASK_WIRED_EXTERNAL_POWER_SOURCE_CONNECTED    0x0004    // 0 = No, 1 = Yes, 2 = Unknown, 3 = RFU
+#define BATTERY_LEVEL_POWER_STATE_BITMASK_WIRELESS_EXTERNAL_POWER_SOURCE_CONNECTED 0x0010    // 0 = No, 1 = Yes, 2 = Unknown, 3 = RFU
+#define BATTERY_LEVEL_POWER_STATE_BITMASK_BATTERY_CHARGE_STATE                     0x0040    // 0 = Unknown, 1 = Charging, 2 = Discharging-Active 3 = Discharging-Inactive
+#define BATTERY_LEVEL_POWER_STATE_BITMASK_BATTERY_CHARGE_LEVEL                     0x0100    // 0 = Unknown, 1 = Good, 2 = Low, 3 = Critical
+#define BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_TYPE                            0x0400    // 0 = Unknown or Not Charging 1 = Constant Current, 2 = Constant Voltage, 3 = Trickle, 4 = Float, 5–7 = RFU
+#define BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_FAULT_REASON                    0x2000    // Bit 12: Battery, Bit 13: External Power source, Bit 14: Other
+001 [000 0][1 10 0][0 00 0]
+ */
+
+static uint8_t battery_level[] = {70, 70};
+static battery_level_status_t battery_level_status[] = {
+        {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 1, 70, 0},
+        {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 1, 70, 0}
+};
+static uint32_t estimated_service_date_days[] = {100, 100};
+static uint8_t critcal_status_flags[] = {0, 0};
+static battery_energy_status_t energy_status[] = {
+        {(uint8_t) ~BATTERY_ENERGY_STATUS_BITMASK_RFU, 40, 40, 40, 40, 40, 40},
+        {(uint8_t) ~BATTERY_ENERGY_STATUS_BITMASK_RFU, 40, 40, 40, 40, 40, 40}
+};
+static battery_health_status_t health_status[] = {
+        {(uint8_t) ~BATTERY_HEALTH_STATUS_BITMASK_RFU, 50, 50, 10, 200},
+        {(uint8_t) ~BATTERY_HEALTH_STATUS_BITMASK_RFU, 50, 50, 10, 200}
+};
+static battery_time_status_t   time_status[] = {
+        {(uint8_t) ~BATTERY_TIME_STATUS_BITMASK_RFU, 300, 300, 300},
+        {(uint8_t) ~BATTERY_TIME_STATUS_BITMASK_RFU, 300, 300, 300}
+};
+static battery_health_information_t health_information[] = {
+        {(uint8_t) ~BATTERY_HEALTH_INFORMATION_BITMASK_RFU, 500, -10, 60},
+        {(uint8_t) ~BATTERY_HEALTH_INFORMATION_BITMASK_RFU, 500, -10, 60}
+};
+static battery_information_t information[] = {
+        {(uint16_t) ~BATTERY_INFORMATION_BITMASK_RFU, (uint8_t) ~BATTERY_INFROMATION_FEATURE_BITMASK_RFU, 70, 70, 70,
+         0x17, 0x05, BATTERY_CHEMISTRY_UNKNOWN, 10, 0},
+        {(uint16_t) ~BATTERY_INFORMATION_BITMASK_RFU, (uint8_t) ~BATTERY_INFROMATION_FEATURE_BITMASK_RFU, 70, 70, 70,
+         0x17, 0x05, BATTERY_CHEMISTRY_UNKNOWN, 10, 0}
+};
+static const char * manufacturer_name[] = {"manufacturer_name 1", "manufacturer_name 2"};
+static const char * model_number[] = {"model_number 1", "model_number 2"};
+static const char * serial_number[] = {"serial_number 1", "serial_number 2"};
+static uint8_t active_battery_service_index = 0;
 
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static uint16_t att_read_callback(hci_con_handle_t con_handle, uint16_t att_handle, uint16_t offset, uint8_t * buffer, uint16_t buffer_size);
@@ -59,8 +104,9 @@ static int  le_notification_enabled;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
 
-static battery_service_v1_t battery_service;
-static battery_service_v1_server_connection_t battery_service_connections[BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM];
+
+static battery_service_v1_t battery_service[BATTERY_SERVICE_MAX_NUM];
+static battery_service_v1_server_connection_t battery_service_connections[BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM * BATTERY_SERVICE_MAX_NUM];
 
 static uint8_t battery = 100;
 static bool accept_next_pairing = true;
@@ -161,11 +207,243 @@ static void show_usage(void){
 }
 
 static void stdin_process(char c){
+    uint8_t status = ERROR_CODE_SUCCESS;
+    uint8_t index = active_battery_service_index;
 
     switch (c){
         case 'a': // accept just works
-            printf("BS: Sending 50%% battery level\n");
-            battery_service_server_set_battery_value(50);
+            printf("BS: Sending 70%% battery level\n");
+            battery_level[index] += 2;
+            battery_service_v1_server_set_battery_level(&battery_service[index], battery_level[index]);
+
+            battery_level_status[index].battery_level = battery_level[index];
+            battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+            break;
+
+        case '1':
+            printf("External Power Source not present\n");
+            energy_status[index].flags &= ~BATTERY_ENERGY_STATUS_BITMASK_EXTERNAL_SOURCE_POWER_PRESENT;
+            status = battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            break;
+        
+        case '2':
+            printf("Battery not present\n");
+            battery_level_status[index].flags &= ~BATTERY_LEVEL_STATUS_BITMASK_BATTERY_LEVEL_PRESENT;
+            
+            // Battery Present set to No, 
+            // Battery Charge State set to Unknown, Battery Charge Level set to Unknown, Charging Type set to Unknown or Not Charging
+            
+            battery_level_status[index].power_state_flags &= ~BATTERY_LEVEL_POWER_STATE_BITMASK_BATTERY_CHARGE_STATE;
+            battery_level_status[index].power_state_flags &= ~BATTERY_LEVEL_POWER_STATE_BITMASK_BATTERY_CHARGE_LEVEL;
+            // Charging Type set to Unknown (or Not Charging)
+            battery_level_status[index].power_state_flags &= ~BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_TYPE;
+            battery_level_status[index].power_state_flags &= ~BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_FAULT_REASON_BATTERY;
+            battery_level_status[index].power_state_flags &= ~BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_FAULT_REASON_EXTERNAL_POWER;
+            battery_level_status[index].power_state_flags &= ~BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_FAULT_REASON_OTHER;
+            battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+
+            battery_level[index] = 0;
+            battery_service_v1_server_set_battery_level(&battery_service[index], battery_level[index]);
+
+            manufacturer_name[index] = "";
+            battery_service_v1_server_set_manufacturer_name(&battery_service[index], manufacturer_name[index]);
+            model_number[index] = "";
+            battery_service_v1_server_set_model_number(&battery_service[index], model_number[index]);
+            serial_number[index] = "";
+            battery_service_v1_server_set_serial_number(&battery_service[index], serial_number[index]);
+
+            // If the battery is not present, then the Present Voltage, Available Energy, Available Battery Capacity,
+            // Charge Rate, and Available Energy at Last Change fields have no meaning and shall not be present.
+            energy_status[index].flags &= ~BATTERY_ENERGY_STATUS_BITMASK_PRESENT_VOLTAGE_PRESENT;
+            energy_status[index].flags &= ~BATTERY_ENERGY_STATUS_BITMASK_AVAILABLE_ENERGY_PRESENT;
+            energy_status[index].flags &= ~BATTERY_ENERGY_STATUS_BITMASK_AVAILABLE_BATTERY_CAPACITY_PRESENT;
+            energy_status[index].flags &= ~BATTERY_ENERGY_STATUS_BITMASK_CHARGE_RATE_PRESENT;
+            energy_status[index].flags &= ~BATTERY_ENERGY_STATUS_BITMASK_AVAILABLE_ENERGY_AT_LAST_CHARGE_PRESENT;
+
+            battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            break;
+
+        case '3':
+            printf("Set Charge level CRITICAL\n");
+            battery_level_status[index].power_state_flags = 0x11C0;
+            status = battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+            break;
+
+        case '4':
+            printf("Battery Service not Required\n");
+            battery_level_status[index].power_state_flags = 0x10C0;
+            battery_level_status[index].additional_status_flags &= ~BATTERY_LEVEL_ADDITIONAL_STATUS_BITMASK_SERVICE_REQUIRED;
+            battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+
+            critcal_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_IMMEDIATE_SERVICE_REQUIRED;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            break;
+
+        case '5':
+            printf("Battery Service Required\n");
+            battery_level_status[index].power_state_flags = 0x10C0;
+            battery_level_status[index].additional_status_flags &= ~BATTERY_LEVEL_ADDITIONAL_STATUS_BITMASK_SERVICE_REQUIRED;
+            battery_level_status[index].additional_status_flags |= (1 << 0);
+            status = battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            critcal_status_flags[index] |= BATTERY_CRITCAL_STATUS_BITMASK_IMMEDIATE_SERVICE_REQUIRED;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            break;
+
+        case '7':
+            index = 1;
+            // Battery Energy Status characteristic
+            printf("Set Available Energy field to 40 (above Battery Low Energy of Battery Information Chr), Charge level GOOD\n");
+            energy_status[index].available_energy_medfloat16 += 10;
+            status = battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            // CHARGE_LEVEL good
+            battery_level_status[index].power_state_flags = 0x10C0;
+            status = battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            critcal_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            break;
+
+        case '8':
+            printf("Battery present\n");
+            battery_level_status[index].flags |= BATTERY_LEVEL_STATUS_BITMASK_BATTERY_LEVEL_PRESENT;
+            
+            // Battery Present set to No, 
+            // Battery Charge State set to Unknown, Battery Charge Level set to Unknown, Charging Type set to Unknown or Not Charging
+            
+            battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_BATTERY_CHARGE_STATE;
+            battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_BATTERY_CHARGE_LEVEL;
+            // Charging Type set to Unknown (or Not Charging)
+            battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_TYPE;
+            battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_FAULT_REASON_BATTERY;
+            battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_FAULT_REASON_EXTERNAL_POWER;
+            battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_CHARGING_FAULT_REASON_OTHER;
+            battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+
+            battery_level[index] = 70;
+            battery_service_v1_server_set_battery_level(&battery_service[index], battery_level[index]);
+
+            manufacturer_name[index] = "manufacturer_name 1";
+            battery_service_v1_server_set_manufacturer_name(&battery_service[index], manufacturer_name[index]);
+            model_number[index] = "model_number 1";
+            battery_service_v1_server_set_model_number(&battery_service[index], model_number[index]);
+            serial_number[index] = "serial_number 1";
+            battery_service_v1_server_set_serial_number(&battery_service[index], serial_number[index]);
+
+            // If the battery is not present, then the Present Voltage, Available Energy, Available Battery Capacity,
+            // Charge Rate, and Available Energy at Last Change fields have no meaning and shall not be present.
+            energy_status[index].flags |= BATTERY_ENERGY_STATUS_BITMASK_PRESENT_VOLTAGE_PRESENT;
+            energy_status[index].flags |= BATTERY_ENERGY_STATUS_BITMASK_AVAILABLE_ENERGY_PRESENT;
+            energy_status[index].flags |= BATTERY_ENERGY_STATUS_BITMASK_AVAILABLE_BATTERY_CAPACITY_PRESENT;
+            energy_status[index].flags |= BATTERY_ENERGY_STATUS_BITMASK_CHARGE_RATE_PRESENT;
+            energy_status[index].flags |= BATTERY_ENERGY_STATUS_BITMASK_AVAILABLE_ENERGY_AT_LAST_CHARGE_PRESENT;
+            energy_status[index].available_energy_medfloat16 += 10;
+            battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            break;
+
+       case 'c':
+            // Battery Energy Status characteristic
+            printf("Set Available Energy field to 40 (above Battery Low Energy of Battery Information Chr), Charge level GOOD\n");
+            energy_status[index].available_energy_medfloat16 += 10;
+            status = battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            // CHARGE_LEVEL good
+            battery_level_status[index].power_state_flags = 0x10C0;
+            status = battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            critcal_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            break;
+
+        case 'C':
+            //  Battery Energy Status characteristic
+            printf("Set Available Energy to 10 (between Battery Low and Critical Energy of Battery Information Chr), Charge level LOW\n");
+            energy_status[index].available_energy_medfloat16 = 10;
+            energy_status[index].available_battery_capacity_medfloat16 -= 10;
+            status = battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            // CHARGE_LEVEL low
+            battery_level_status[index].power_state_flags = 0x1140;
+            status = battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            critcal_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            break;
+
+        case 'd':
+            //  Battery Energy Status characteristic
+            printf("Set Available Energy field to 3 (below Battery Critical Energy of Battery Information Chr), Charge level CRITICAL\n");
+            energy_status[index].available_energy_medfloat16 = 3;
+            status = battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            // CHARGE_LEVEL critical
+            battery_level_status[index].power_state_flags = 0x11C0;
+            status = battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            critcal_status_flags[index] |= BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            break;
+
+        case 'D':
+            // Battery Energy Status characteristic
+            printf("Set Available Energy field to 40 (above Battery Low Energy of Battery Information Chr), Charge level UNKNOWN\n");
+            energy_status[index].available_energy_medfloat16 = 40;
+            status = battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            if (status != ERROR_CODE_SUCCESS){
+                break;
+            }
+            // CHARGE_LEVEL unknown
+            battery_level_status[index].power_state_flags = 0x1040;
+            status = battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
+            break;
+        case 'e':
+            estimated_service_date_days[index] += 10;
+            battery_service_v1_server_set_estimated_service_date_days(&battery_service[index], estimated_service_date_days[index]);
+            break;
+        case 'E':
+            time_status[index].flags &= ~BATTERY_TIME_STATUS_BITMASK_TIME_UNTIL_RECHARGED_PRESENT;
+            time_status[index].flags |= BATTERY_TIME_STATUS_BITMASK_TIME_UNTIL_DISCHARGED_ON_STANDBY_PRESENT;
+            time_status[index].time_until_discharged_minutes -= 10;
+            time_status[index].time_until_discharged_on_standby_minutes -= 10;
+            battery_service_v1_server_set_time_status(&battery_service[index], &time_status[index]);
+
+            health_status[index].summary += 10;
+            health_status[index].cycle_count += 10;
+            health_status[index].current_temperature_degree_celsius += 10;
+            health_status[index].deep_discharge_count += 10;
+            battery_service_v1_server_set_health_status(&battery_service[index], &health_status[index]);
+
+            energy_status[index].available_energy_medfloat16 += 10;
+            energy_status[index].available_battery_capacity_medfloat16 += 10;
+            energy_status[index].external_source_power_medfloat16 += 10;
+            energy_status[index].available_energy_at_last_charge_medfloat16 += 10;
+            energy_status[index].charge_rate_medfloat16 += 10;
+            energy_status[index].present_voltage_medfloat16 += 10;
+            battery_service_v1_server_set_energy_status(&battery_service[index], &energy_status[index]);
+            break;
+        case 'f':
+            time_status[index].flags |= BATTERY_TIME_STATUS_BITMASK_TIME_UNTIL_RECHARGED_PRESENT;
+            time_status[index].time_until_recharged_minutes -= 10;
+            battery_service_v1_server_set_time_status(&battery_service[index], &time_status[index]);
             break;
         case '\n':
         case '\r':
@@ -174,11 +452,68 @@ static void stdin_process(char c){
             show_usage();
             break;
     }
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Command filed with status code 0x%02x\n", status);
+    }
 }
 
+static void register_battery_service(uint8_t battery_service_index) {
+    battery_service_v1_server_register(&battery_service[battery_service_index], &battery_service_connections[battery_service_index * BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM], BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM);
+    uint8_t status;
+    status = battery_service_v1_server_set_battery_level(&battery_service[battery_service_index], battery_level[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 1\n");
+    }
+    status = battery_service_v1_server_set_battery_level_status(&battery_service[battery_service_index], &battery_level_status[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 2\n");
+    }
+    status = battery_service_v1_server_set_estimated_service_date_days(&battery_service[battery_service_index], estimated_service_date_days[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 3\n");
+    }
+    status = battery_service_v1_server_set_critcal_status_flags(&battery_service[battery_service_index], critcal_status_flags[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 4\n");
+    }
+    status = battery_service_v1_server_set_energy_status(&battery_service[battery_service_index], &energy_status[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 5\n");
+    }
+    status = battery_service_v1_server_set_time_status(&battery_service[battery_service_index], &time_status[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 6\n");
+    }
+    status = battery_service_v1_server_set_health_status(&battery_service[battery_service_index], &health_status[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 7\n");
+    }
+    status = battery_service_v1_server_set_health_information(&battery_service[battery_service_index], &health_information[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 8\n");
+    }
+    status = battery_service_v1_server_set_information(&battery_service[battery_service_index], &information[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 9\n");
+    }
+    status = battery_service_v1_server_set_manufacturer_name(&battery_service[battery_service_index], manufacturer_name[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 10\n");
+    }
+    status = battery_service_v1_server_set_model_number(&battery_service[battery_service_index], model_number[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 11\n");
+    }
+    status = battery_service_v1_server_set_serial_number(&battery_service[battery_service_index], serial_number[battery_service_index]);
+    if (status != ERROR_CODE_SUCCESS){
+        printf("Set failed 12\n");
+    }
+}
+
+
 int btstack_main(void);
-int btstack_main(void)
-{
+
+int btstack_main(void){
     // register for HCI events
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
@@ -211,7 +546,8 @@ int btstack_main(void)
 
     // setup battery service
     battery_service_v1_server_init();
-    battery_service_v1_server_register(&battery_service, battery_service_connections, BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM);
+    register_battery_service(0);
+    register_battery_service(1);
 
     // setup advertisements
     uint16_t adv_int_min = 0x0030;
@@ -230,4 +566,5 @@ int btstack_main(void)
 	    
     return 0;
 }
+
 /* EXAMPLE_END */
