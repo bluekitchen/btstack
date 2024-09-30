@@ -4,3 +4,5 @@ CHARACTERISTIC, GAP_DEVICE_NAME, READ, "Battery V1"
 // add Battery Service
 #import <battery_service_v1.gatt>
 
+// add Battery Service
+#import <battery_service_v1.gatt>
