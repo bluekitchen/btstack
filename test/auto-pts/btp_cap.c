@@ -553,6 +553,11 @@ static void btp_cap_bap_handler(uint8_t packet_type, uint16_t channel, uint8_t *
                                 MESSAGE("XXX -> ASCS_STATE_STREAMING");
                                 ase->state = ASE_STATE_STREAMING;
                                 emit_state = true;
+                                // if we're source, start sending
+                                if (audio_stream_control_service_client_get_ase_role(server->ascs_cid, ase->ase_id) == LE_AUDIO_ROLE_SINK){
+                                    status = hci_request_cis_can_send_now_events(ase->cis_con_handle);
+                                    MESSAGE("BTP ASCS %u, request to send ISO packet on 0x%04x -> status 0x%02x", server->server_id, ase->cis_con_handle, status);
+                                }
                             } else {
                                 MESSAGE("ASE State %u unexpected, expected %u", ase_state, ASCS_STATE_STREAMING);
                             }
