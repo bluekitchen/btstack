@@ -553,6 +553,9 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                 case HCI_EVENT_META_GAP:
                     switch (hci_event_gap_meta_get_subevent_code(packet)) {
                         case GAP_SUBEVENT_CIG_CREATED:
+                            // update local cig cache, needed when used with BAP+CAP
+                            // TODO: implement properly
+                            cig.num_cis = gap_subevent_cig_created_get_num_cis(packet);
                             MESSAGE("CIG Created: CIS Connection Handles: ");
                             for (i = 0; i < cig.num_cis; i++) {
                                 cis_con_handles[i] = gap_subevent_cig_created_get_cis_con_handles(packet, i);
