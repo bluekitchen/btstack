@@ -750,7 +750,7 @@ static void try_transition_to_streaming() {
     printf("All CIS Established and IO Paths setup, start streaming\n");
 
     configure_audio_stream();
-
+    generic_media_player.media_state = MCS_MEDIA_STATE_PLAYING;
     app_state = APP_STREAMING;
     uint8_t i;
     for (i=0; i < cig_params.num_cis; i++) {
@@ -1049,7 +1049,11 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                         le_audio_demo_util_source_send(i, cis_con_handle);
                         // TODO: replace this quick fix
                         if (i == cig_params.num_cis-1){
-                            le_audio_demo_util_source_generate_iso_frame(audio_source);
+                            if (generic_media_player.media_state == MCS_MEDIA_STATE_PAUSED){
+                                le_audio_demo_util_source_generate_iso_frame(AUDIO_SOURCE_SILENCE);
+                            } else {
+                                le_audio_demo_util_source_generate_iso_frame(audio_source);
+                            }
                         }
                         hci_request_cis_can_send_now_events(cis_con_handle);
                     }
@@ -1465,7 +1469,8 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 return;
             }
 
-            printf("MCS Server App: Control Notification, opcode %s, state %s\n",
+            printf("MCS Server %u: Control Notification, opcode %s, (current state %s)\n",
+                   media_player_id,
                    mcs_server_media_control_opcode2str(opcode),
                    mcs_server_media_state2str(media_player->media_state));
 
