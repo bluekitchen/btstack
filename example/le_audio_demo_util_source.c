@@ -245,6 +245,14 @@ void le_audio_demo_util_source_generate_iso_frame(le_audio_demo_source_generator
             encode_pcm = false;
             memset(le_audio_demo_source_iso_payload, le_audio_demo_source_iso_frame_counter++, sizeof(le_audio_demo_source_iso_payload));
             break;
+        case AUDIO_SOURCE_SILENCE:
+            for (sample = 0 ; sample < le_audio_demo_source_num_samples_per_frame ; sample++){
+                uint8_t i;
+                for (i = 0; i < le_audio_demo_source_num_channels; i++) {
+                    le_audio_demo_source_pcm[sample * le_audio_demo_source_num_channels + i] = 0;
+                }
+            }
+            break;
         case AUDIO_SOURCE_SINE:
             // use pre-computed sine for all channels
             for (sample = 0 ; sample < le_audio_demo_source_num_samples_per_frame ; sample++){
