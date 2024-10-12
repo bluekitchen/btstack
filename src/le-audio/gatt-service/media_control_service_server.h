@@ -142,7 +142,7 @@ typedef struct {
     media_control_point_opcode_t      media_control_point_requested_opcode;
     media_control_point_error_code_t  media_control_point_result_code;
     uint8_t media_control_point_data[4];
-    uint8_t media_control_poind_data_length;
+    uint8_t media_control_point_data_length;
 
     search_control_point_error_code_t search_control_point_result_code;
 
