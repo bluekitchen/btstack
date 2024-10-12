@@ -336,7 +336,7 @@ static void show_usage(void);
 static void app_run(void);
 
 static void print_config(void) {
-    static const char * generator[] = { "Counter Mode (test)", "Sine", "Modplayer", "Recording", };
+    static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", };
     printf("Config '%s' -> %u, %s ms, %u octets - %s - Speaker %s - Microphone %s\n",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].name,
            codec_configurations[menu_sampling_frequency].samplingrate_hz,
