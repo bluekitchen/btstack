@@ -461,6 +461,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
         case HCI_EVENT_DISCONNECTION_COMPLETE:
             if (hci_event_disconnection_complete_get_connection_handle(packet) == remote_handle){
                 printf("Disconnected, back to advertising\n");
+#ifdef ENABLE_MCS_CLIENT
+                mcs_cid = 0;
+#endif
                 stop_streaming();
                 start_advertising();
             }
@@ -660,6 +663,7 @@ void mcs_client_disconnect(hci_con_handle_t con_handle) {
     if (mcs_cid != 0) {
         printf("MCS Client: disconnect\n");
         media_control_service_client_disconnect(mcs_cid);
+        mcs_cid = 0;
     }
 }
 #endif
