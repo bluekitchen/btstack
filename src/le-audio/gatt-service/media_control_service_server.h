@@ -138,7 +138,6 @@ typedef struct {
     playing_order_t playing_order;
     uint16_t playing_orders_supported;
 
-    uint32_t media_control_point_opcodes_supported;
     media_control_point_opcode_t      media_control_point_requested_opcode;
     media_control_point_error_code_t  media_control_point_result_code;
     uint8_t media_control_point_data[4];
@@ -158,6 +157,7 @@ typedef struct {
     att_service_handler_t       service;
     uint16_t                    player_id;
     msc_characteristic_t        characteristics[NUM_MCS_CHARACTERISTICS];
+    uint32_t                    media_control_point_opcodes_supported;
 
     uint32_t                    scheduled_tasks;
     btstack_context_callback_registration_t scheduled_tasks_callback; 
