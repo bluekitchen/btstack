@@ -1557,6 +1557,18 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 case MEDIA_CONTROL_POINT_OPCODE_FIRST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_LAST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_GOTO_SEGMENT:
+                    // toggle audio
+                    switch (audio_source){
+                        case AUDIO_SOURCE_MODPLAYER:
+                            audio_source = AUDIO_SOURCE_SINE;
+                            break;
+                        case AUDIO_SOURCE_SINE:
+                            audio_source = AUDIO_SOURCE_MODPLAYER;
+                            break;
+                        default:
+                            break;
+                    }
+                    print_config();
                     mcs_server_execute_track_operation(media_player, opcode, packet, size);
                     return;
 
