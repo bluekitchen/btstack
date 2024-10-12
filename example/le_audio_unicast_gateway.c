@@ -1312,13 +1312,12 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                     printf("CSIS client %u: assume individual device\n", server->server_id);
                     server->coordinated_set_size = 1;
                     server->server_state = SERVER_CSIS_QUERY_COMPLETED;
-                    return;
+                } else {
+                    printf("CSIS client %u: connected, cid 0x%04x\n", server->server_id, server->csis_cid);
+
+                    // get coordinated set size
+                    coordinated_set_identification_service_client_read_coordinated_set_size(server->csis_cid);
                 }
-
-                printf("CSIS client %u: connected, cid 0x%04x\n", server->server_id, server->csis_cid);
-
-                // get coordinated set size
-                coordinated_set_identification_service_client_read_coordinated_set_size(server->csis_cid);
             }
             break;
 
