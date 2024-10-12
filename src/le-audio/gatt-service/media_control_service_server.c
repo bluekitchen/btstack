@@ -229,47 +229,47 @@ char * mcs_server_characteristic2str(msc_characteristic_id_t msc_characteristic)
 static bool mcs_media_control_point_opcode_supported(media_control_service_server_t * media_player, media_control_point_opcode_t opcode){
     switch (opcode){
         case MEDIA_CONTROL_POINT_OPCODE_PLAY:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PLAY) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PLAY) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_PAUSE:           
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PAUSE) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PAUSE) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_FAST_REWIND:     
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FAST_REWIND) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FAST_REWIND) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_FAST_FORWARD:    
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FAST_FORWARD) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FAST_FORWARD) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_STOP:   
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_STOP) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_STOP) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_MOVE_RELATIVE:   
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_MOVE_RELATIVE) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_MOVE_RELATIVE) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_PREVIOUS_SEGMENT:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PREVIOUS_SEGMENT) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PREVIOUS_SEGMENT) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_NEXT_SEGMENT:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_NEXT_SEGMENT) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_NEXT_SEGMENT) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_FIRST_SEGMENT:   
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FIRST_SEGMENT) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FIRST_SEGMENT) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_LAST_SEGMENT:  
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_LAST_SEGMENT) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_LAST_SEGMENT) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_GOTO_SEGMENT:   
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_GOTO_SEGMENT) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_GOTO_SEGMENT) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_PREVIOUS_TRACK: 
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PREVIOUS_TRACK) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PREVIOUS_TRACK) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_NEXT_TRACK:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_NEXT_TRACK) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_NEXT_TRACK) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_FIRST_TRACK:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FIRST_TRACK) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FIRST_TRACK) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_LAST_TRACK:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_LAST_TRACK) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_LAST_TRACK) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_GOTO_TRACK:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_GOTO_TRACK) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_GOTO_TRACK) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_PREVIOUS_GROUP:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PREVIOUS_GROUP) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_PREVIOUS_GROUP) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_NEXT_GROUP:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_NEXT_GROUP) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_NEXT_GROUP) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_FIRST_GROUP:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FIRST_GROUP) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_FIRST_GROUP) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_LAST_GROUP:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_LAST_GROUP) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_LAST_GROUP) != 0;
         case MEDIA_CONTROL_POINT_OPCODE_GOTO_GROUP:
-            return ( media_player->data.media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_GOTO_GROUP) != 0;
+            return ( media_player->media_control_point_opcodes_supported & MEDIA_CONTROL_POINT_OPCODE_MASK_GOTO_GROUP) != 0;
         default:
             return false;
     }
@@ -614,7 +614,7 @@ static void mcs_server_can_send_now(void * context){
     } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT_OPCODES_SUPPORTED) != 0){
         media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT_OPCODES_SUPPORTED;
         uint8_t value[2];
-        little_endian_store_16(value, 0, media_player->data.media_control_point_opcodes_supported);
+        little_endian_store_16(value, 0, media_player->media_control_point_opcodes_supported);
         
         att_server_notify(media_player->con_handle, 
             media_player->characteristics[MEDIA_CONTROL_POINT_OPCODES_SUPPORTED].value_handle, 
@@ -793,7 +793,7 @@ static uint16_t mcs_server_read_callback(hci_con_handle_t con_handle, uint16_t a
             return att_read_callback_handle_byte((uint8_t)media_player->data.media_state, offset, buffer, buffer_size);
 
         case MEDIA_CONTROL_POINT_OPCODES_SUPPORTED:
-            return att_read_callback_handle_little_endian_32(media_player->data.media_control_point_opcodes_supported, offset, buffer, buffer_size);
+            return att_read_callback_handle_little_endian_32(media_player->media_control_point_opcodes_supported, offset, buffer, buffer_size);
 
         case SEARCH_RESULTS_OBJECT_ID:
             return att_read_callback_handle_blob((const uint8_t *)media_player->data.search_results_object_id, media_player->data.search_results_object_id_len, offset, buffer, buffer_size);
@@ -1088,7 +1088,7 @@ static uint8_t mcs_server_register_player(uint16_t service_uuid, media_control_s
     
     media_player->service.start_handle   = mcs_services_start_handle;
     media_player->service.end_handle     = mcs_services_end_handle;
-    media_player->data.media_control_point_opcodes_supported = media_control_point_opcodes_supported;
+    media_player->media_control_point_opcodes_supported = media_control_point_opcodes_supported;
     media_player->data.name = "";
     // get characteristic value handles
     uint16_t i;
