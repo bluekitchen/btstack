@@ -781,7 +781,7 @@ void btp_bap_release_big(void){
 void btp_bap_setup_periodic_advertising_data(uint8_t num_bis, uint32_t presentation_delay_us, const uint8_t *const codec_id,
                                              uint8_t subgroup_codec_ltv_len, const uint8_t *const subgroup_codec_ltv_bytes,
                                              uint8_t subgroup_metadata_ltv_len, const uint8_t *const subgroup_metadata_ltv_bytes,
-                                             uint8_t stream_codec_ltv_len, const uint8_t *const stream_codec_ltv_bytes) {
+                                             uint8_t * stream_codecs_ltv_len, const uint8_t ** stream_codecs_ltv_data) {
 
     le_audio_base_builder_t builder;
     le_audio_base_builder_init(&builder, period_adv_data, sizeof(period_adv_data), presentation_delay_us);
@@ -790,7 +790,15 @@ void btp_bap_setup_periodic_advertising_data(uint8_t num_bis, uint32_t presentat
                                        subgroup_metadata_ltv_len, subgroup_metadata_ltv_bytes);
     uint8_t i;
     for (i=1;i<= num_bis;i++){
-        le_audio_base_builder_add_bis(&builder, i, stream_codec_ltv_len, stream_codec_ltv_bytes);
+        uint8_t stream_codec_ltv_len = 0;
+        const uint8_t * stream_codec_ltv_data = NULL;
+        if ((stream_codecs_ltv_len != NULL) && (stream_codecs_ltv_data != NULL)){
+            stream_codec_ltv_len   = *stream_codecs_ltv_len++;
+            stream_codec_ltv_data  = *stream_codecs_ltv_data++;
+            log_info("BIS #u codec Len: %u", i);
+            log_info_hexdump(stream_codec_ltv_data, stream_codec_ltv_len);
+        }
+        le_audio_base_builder_add_bis(&builder, i, stream_codec_ltv_len, stream_codec_ltv_data);
     }
     period_adv_data_len = le_audio_base_builder_get_ad_data_size(&builder);
 }
