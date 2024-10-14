@@ -741,16 +741,16 @@ void btp_cap_setup_periodic_advertising_data(void) {
     const uint8_t * subgroup_codec_ltv_bytes = NULL;
     uint8_t stream_codec_ltv_len = 0;
     const uint8_t * stream_codec_ltv_bytes = NULL;
+    stream_codec_ltv_len = stream->codec_config_len;
+    stream_codec_ltv_bytes = stream->codec_config_data;
+    log_info_hexdump(stream_codec_ltv_bytes, stream_codec_ltv_len);
     if (btp_cap_broadcast_source_codec_config_at_subgroup){
-        log_info("Broadcast Source Codec Config at Subgroup Level");
+        log_info("Broadcast Source Codec Config at Subgroup Level and BIS Level");
         subgroup_codec_ltv_len = subgroup->codec_config_len;
         subgroup_codec_ltv_bytes = subgroup->codec_config_data;
         log_info_hexdump(subgroup_codec_ltv_bytes, subgroup_codec_ltv_len);
     } else {
-        log_info("Broadcast Source Codec Config at BIS Level");
-        stream_codec_ltv_len = stream->codec_config_len;
-        stream_codec_ltv_bytes = stream->codec_config_data;
-        log_info_hexdump(stream_codec_ltv_bytes, stream_codec_ltv_len);
+        log_info("Broadcast Source Codec Config at BIS Level only");
     }
     btp_bap_setup_periodic_advertising_data(btp_cap_broadcast_stream_count,
                                             btp_cap_broadcast_source_presenentation_delay_us, subgroup->codec_id,
