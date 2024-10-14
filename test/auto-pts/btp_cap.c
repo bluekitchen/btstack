@@ -734,29 +734,31 @@ static void btp_cap_bap_handler(uint8_t packet_type, uint16_t channel, uint8_t *
 void btp_cap_setup_periodic_advertising_data(void) {
     // setup BASE
     btstack_assert(btp_cap_broadcast_stream_count > 0);
-    btp_cap_broadcast_stream_t * stream = &broadcast_streams[0];
     btstack_assert(btp_cap_broadcast_subgroup_count > 0);
     btp_cap_broadcast_subgroup_t * subgroup = &broadcast_subgroups[0];
     uint8_t subgroup_codec_ltv_len = 0;
     const uint8_t * subgroup_codec_ltv_bytes = NULL;
-    uint8_t stream_codec_ltv_len = 0;
-    const uint8_t * stream_codec_ltv_bytes = NULL;
-    stream_codec_ltv_len = stream->codec_config_len;
-    stream_codec_ltv_bytes = stream->codec_config_data;
-    log_info_hexdump(stream_codec_ltv_bytes, stream_codec_ltv_len);
     if (btp_cap_broadcast_source_codec_config_at_subgroup){
         log_info("Broadcast Source Codec Config at Subgroup Level and BIS Level");
         subgroup_codec_ltv_len = subgroup->codec_config_len;
         subgroup_codec_ltv_bytes = subgroup->codec_config_data;
-        log_info_hexdump(subgroup_codec_ltv_bytes, subgroup_codec_ltv_len);
     } else {
         log_info("Broadcast Source Codec Config at BIS Level only");
+    }
+    uint8_t i;
+    uint8_t         stream_codecs_len[MAX_NUM_BROADCAST_STREAMS];
+    const uint8_t * stream_codecs_bytes[MAX_NUM_BROADCAST_STREAMS];
+    for (i=0;i<btp_cap_broadcast_stream_count;i++){
+        stream_codecs_len[i]   = broadcast_streams[i].codec_config_len;
+        stream_codecs_bytes[i] = broadcast_streams[i].codec_config_data;
+        log_info("BIS #%u, codec config:", i);
+        log_info_hexdump(stream_codecs_bytes[i], stream_codecs_len[i]);
     }
     btp_bap_setup_periodic_advertising_data(btp_cap_broadcast_stream_count,
                                             btp_cap_broadcast_source_presenentation_delay_us, subgroup->codec_id,
                                             subgroup_codec_ltv_len, subgroup_codec_ltv_bytes, subgroup->metadata_len,
                                             subgroup->metadata_data,
-                                            stream_codec_ltv_len, stream_codec_ltv_bytes);
+                                            stream_codecs_len, stream_codecs_bytes);
 }
 
 void btp_cap_handler(uint8_t opcode, uint8_t controller_index, uint16_t length, const uint8_t *data) {
