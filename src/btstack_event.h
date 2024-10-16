@@ -22263,6 +22263,70 @@ static inline uint8_t leaudio_subevent_has_client_preset_record_unavailable_get_
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_gmas_client_peer_info_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
+ * @brief Get field att_status from event LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO
+ * @param event packet
+ * @return att_status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_gmas_client_peer_info_get_att_status(const uint8_t * event){
+    return event[5];
+}
+/**
+ * @brief Get field gmap_role from event LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO
+ * @param event packet
+ * @return gmap_role
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_gmas_client_peer_info_get_gmap_role(const uint8_t * event){
+    return event[6];
+}
+/**
+ * @brief Get field ugg_features from event LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO
+ * @param event packet
+ * @return ugg_features
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_gmas_client_peer_info_get_ugg_features(const uint8_t * event){
+    return event[7];
+}
+/**
+ * @brief Get field ugt_features from event LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO
+ * @param event packet
+ * @return ugt_features
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_gmas_client_peer_info_get_ugt_features(const uint8_t * event){
+    return event[8];
+}
+/**
+ * @brief Get field bgs_features from event LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO
+ * @param event packet
+ * @return bgs_features
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_gmas_client_peer_info_get_bgs_features(const uint8_t * event){
+    return event[9];
+}
+/**
+ * @brief Get field bgr_features from event LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO
+ * @param event packet
+ * @return bgr_features
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_gmas_client_peer_info_get_bgr_features(const uint8_t * event){
+    return event[10];
+}
+
+/**
  * @brief Get field map_cid from event MAP_SUBEVENT_CONNECTION_OPENED
  * @param event packet
  * @return map_cid
