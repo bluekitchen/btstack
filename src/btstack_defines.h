@@ -6583,6 +6583,19 @@ typedef SSIZE_T ssize_t;
 */
 #define LEAUDIO_SUBEVENT_HAS_CLIENT_PRESET_RECORD_UNAVAILABLE             0xDDu
 
+/**
+ * @format 1H111111
+ * @param subevent_code
+ * @param con_handle
+ * @param att_status
+ * @param gmap_role
+ * @param ugg_features
+ * @param ugt_features
+ * @param bgs_features
+ * @param bgr_features
+*/
+#define LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO                             0xDEu
+
 // MAP Meta Event Group
 
 /**
