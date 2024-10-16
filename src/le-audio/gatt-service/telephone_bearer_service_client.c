@@ -645,8 +645,9 @@ uint8_t telephone_generic_bearer_service_client_connect(
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(connection != NULL);
+    btstack_assert(tbs_cid != NULL);
 
-    tbs_cid = 0;
+    *tbs_cid = 0;
 
     connection->gatt_query_can_send_now.callback = &tbs_client_run_for_connection;
     connection->gatt_query_can_send_now.context = (void *)connection;
