@@ -80,9 +80,9 @@ void telephony_and_media_audio_service_client_init(void);
 uint8_t telephony_and_media_audio_service_client_read_roles(btstack_packet_handler_t packet_handler, hci_con_handle_t con_handle);
 
 /**
- * @brief Deinit CSIS Client
+ * @brief Deinit TMAS Client
  */
-void coordinated_set_identification_service_client_deinit(void);
+void telephony_and_media_audio_service_client_deinit(void);
 
 /* API_END */
 
