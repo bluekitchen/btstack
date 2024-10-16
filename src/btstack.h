@@ -175,6 +175,7 @@
 #include "le-audio/gatt-service/coordinated_set_identification_service_client.h"
 #include "le-audio/gatt-service/coordinated_set_identification_service_server.h"
 #include "le-audio/gatt-service/coordinated_set_identification_service_util.h"
+#include "le-audio/gatt-service/gaming_audio_service_client.h"
 #include "le-audio/gatt-service/hearing_access_service_client.h"
 #include "le-audio/gatt-service/hearing_access_service_server.h"
 #include "le-audio/gatt-service/hearing_access_service_util.h"
