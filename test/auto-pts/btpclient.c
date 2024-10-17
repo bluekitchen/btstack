@@ -65,6 +65,7 @@
 #include "btp_cap.h"
 #include "btp_ccp.h"
 #include "btp_csip.h"
+#include "btp_gmap.h"
 #include "btp_hap.h"
 #include "btp_micp.h"
 #include "btp_pacs.h"
@@ -1948,6 +1949,9 @@ static void btp_packet_handler(uint8_t service_id, uint8_t opcode, uint8_t contr
             break;
         case BTP_SERVICE_ID_HAP:
             btp_hap_handler(opcode, controller_index, length, data);
+            break;
+        case BTP_SERVICE_ID_GMAP:
+            btp_gmap_handler(opcode, controller_index, length, data);
             break;
         case BTP_SERVICE_ID_LE_AUDIO:
             btp_le_audio_handler(opcode, controller_index, length, data);

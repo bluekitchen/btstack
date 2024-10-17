@@ -69,6 +69,7 @@
 #include "le_audio_demo_util_source.h"
 #include "le-audio/le_audio_base_parser.h"
 #include "le-audio/gatt-service/telephone_bearer_service_client.h"
+#include "btp_gmap.h"
 
 #define  MAX_NUM_BIS 2
 #define  MAX_CHANNELS 2
@@ -2063,6 +2064,9 @@ void btp_bap_init(void){
     // IAS Client
     immediate_alert_service_client_init();
 
+    // GMAP = GMAS Client
+    gaming_audio_service_client_init();
+
     // -- Servers --
 
     // GTBS Server
@@ -3214,3 +3218,89 @@ void btp_hap_handler(uint8_t opcode, uint8_t controller_index, uint16_t length, 
     }
     btstack_assert(status == ERROR_CODE_SUCCESS);
 }
+
+
+void btp_gmap_init(void){
+}
+
+static void btp_bap_gmap_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size) {
+    UNUSED(channel);
+    UNUSED(size);
+
+    if (packet_type != HCI_EVENT_PACKET) return;
+    if (hci_event_packet_get_type(packet) != HCI_EVENT_LEAUDIO_META) return;
+
+    hci_con_handle_t con_handle;
+    uint8_t status;
+    server_t * server;
+
+    MESSAGE("btp_bap_gmap_event_handler, subevent code 0x%02x", hci_event_leaudio_meta_get_subevent_code(packet));
+
+    switch (hci_event_leaudio_meta_get_subevent_code(packet)) {
+        case LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO:
+            con_handle = leaudio_subevent_gmas_client_peer_info_get_con_handle(packet);
+            server = btp_server_for_acl_con_handle(con_handle);
+            uint8_t buffer[13];
+            uint16_t pos = 0;
+            buffer[pos++] = server->address_type;
+            reverse_bd_addr(server->address, &buffer[pos]);
+            pos += 6;
+            buffer[pos++] = status;
+            buffer[pos++] = leaudio_subevent_gmas_client_peer_info_get_gmap_role(packet);
+            buffer[pos++] = leaudio_subevent_gmas_client_peer_info_get_ugg_features(packet);
+            buffer[pos++] = leaudio_subevent_gmas_client_peer_info_get_ugt_features(packet);
+            buffer[pos++] = leaudio_subevent_gmas_client_peer_info_get_bgs_features(packet);
+            buffer[pos++] = leaudio_subevent_gmas_client_peer_info_get_bgr_features(packet);
+            btp_send(BTP_SERVICE_ID_GMAP, BT_GMAP_EV_DISCOVERY_COMPLETE, 0, pos, buffer);
+            break;
+        default:
+            break;
+    }
+}
+
+static gmas_client_connection_t gmas_client_connection;
+
+void btp_gmap_handler(uint8_t opcode, uint8_t controller_index, uint16_t length, const uint8_t *data){
+    // provide op info for response
+    response_len = 0;
+    response_service_id = BTP_SERVICE_ID_GMAP;
+    response_op = opcode;
+    server_t * server;
+    uint8_t status;
+    switch (opcode) {
+        case BTP_GMAP_READ_SUPPORTED_COMMANDS:
+            MESSAGE("BTP_GMAP_READ_SUPPORTED_COMMANDS");
+            if (controller_index == BTP_INDEX_NON_CONTROLLER) {
+                uint8_t commands = 0;
+                btp_send(response_service_id, opcode, controller_index, 1, &commands);
+            }
+            break;
+        case BTP_GMAP_DISCOVER:
+            MESSAGE("BTP_GMAP_DISCOVER");
+            if (controller_index == 0) {
+                /**
+                    bt_addr_le_t address;
+                 */
+                // get server struct
+                bd_addr_type_t addr_type = (bd_addr_type_t) data[0];
+                bd_addr_t address;
+                reverse_bd_addr(&data[1], address);
+                MESSAGE("BTP_GMAP_DISCOVER %s", bd_addr_to_str(address));
+                server = btp_server_for_address(addr_type, address);
+                // query role
+                status = gaming_audio_service_client_query(server->acl_con_handle, btp_bap_gmap_event_handler, &gmas_client_connection);
+                if (status != ERROR_CODE_SUCCESS){
+                    MESSAGE("Status 0x%02x", status);
+                    btstack_assert(false);
+                }
+                // report started
+                btp_send(response_service_id, opcode, controller_index, 0, NULL);
+            }
+            break;
+        default:
+            MESSAGE("BTP GMAP Operation 0x%02x not implemented", opcode);
+            btstack_assert(false);
+            break;
+    }
+};
+
