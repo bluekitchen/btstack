@@ -105,10 +105,9 @@ static void gmas_client_emit_information_event(gmas_client_connection_t  * conne
     uint8_t event[11];
     hci_event_builder_context_t context;
 
-    hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_GATTSERVICE_META, LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO);
+    hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_LEAUDIO_META, LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO);
     hci_event_builder_add_con_handle(&context, connection->basic_connection.con_handle);
     hci_event_builder_add_08(&context, att_status);
-
     uint8_t i;
     for (i = 0; i < GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS; i++){
         hci_event_builder_add_08(&context, connection->data[i]);
