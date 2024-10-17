@@ -89,6 +89,7 @@ extern "C" {
 #define BTP_SERVICE_ID_TMAP	    28
 #define BTP_SERVICE_ID_OTS	    29
 #define BTP_SERVICE_ID_PBP 	    30
+#define BTP_SERVICE_ID_GMAP 	31
 
 #define BTP_SERVICE_ID_LE_AUDIO 0xf0
 
