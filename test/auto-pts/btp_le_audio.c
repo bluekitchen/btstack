@@ -1301,6 +1301,32 @@ void btp_pacs_handler(uint8_t opcode, uint8_t controller_index, uint16_t length,
                 btp_send(response_service_id, opcode, controller_index, 1, &commands);
             }
             break;
+        case BTP_PACS_SET_LOCATION:
+            if (controller_index == 0){
+                /*
+                uint8_t dir;
+                uint32_t location;
+                Possible values for Direction is:
+	            	1 = Audio Sink
+		            2 = Audio Source
+                */
+                uint8_t dir = data[0];
+                uint32_t locations = little_endian_read_32(data, 1);
+                switch (dir ){
+                    case 1:
+                        published_audio_capabilities_service_server_set_sink_audio_locations(locations);
+                        break;
+                    case 2:
+                        published_audio_capabilities_service_server_set_sink_audio_locations(locations);
+                        break;
+                    default:
+                        btstack_unreachable();
+                        break;
+                }
+                btp_send(response_service_id, opcode, controller_index, 0, NULL);
+                MESSAGE("BTP_PACS_SET_LOCATION: dir %s, location 0x%04x", dir == 1 ? "SINK" : "SOURCE", locations);
+            }
+            break;
         case BTP_PACS_SET_AVAILABLE_CONTEXTS:
             if (controller_index == 0){
                 /*
