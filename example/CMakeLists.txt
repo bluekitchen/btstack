@@ -50,7 +50,8 @@ set(EXAMPLES_LE_ONLY
 	gatt_counter
 	gatt_device_information_query
 	gatt_heart_rate_client 
-	gatt_streamer_server   
+	gatt_streamer_server
+	iso_time_sync
 	hog_boot_host_demo     
 	hog_host_demo
 	hog_keyboard_demo      
