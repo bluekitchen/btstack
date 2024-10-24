@@ -1,0 +1,11 @@
+Tool: hog_host_test
+
+- SCPP/CL/CGGIT/SER/BV-01-C: s
+- SCPP/CL/CGGIT/CHA/BV-01-C: s
+- SCPP/CL/CGGIT/CHA/BV-02-C: s
+
+- SCPP/CL/CGGIT/SER/BV-01-C: s, R
+
+- SCPP/CL/CGGIT/SPNF/BV-01-C: s, R, S
+
+
