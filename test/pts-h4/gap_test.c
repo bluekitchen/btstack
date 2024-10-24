@@ -719,6 +719,7 @@ static void show_usage(void){
     printf("R   - use resolvable private address\n");
     printf("b   - setup BIG\n");
     printf("B   - enable Broadcast Code for BIG\n");
+    printf("S   - request subrating update\n");
     printf("---\n");
 }
 
@@ -801,6 +802,10 @@ static void stdin_process(char cmd){
             extended_params_regular.own_address_type = BD_ADDR_TYPE_LE_PUBLIC_IDENTITY;
             memcpy(extended_params_regular.peer_address, pts_address, 6);
             extended_params_regular.peer_address_type = pts_address_type;
+            break;
+        case 'S':
+            printf("Request Subrate Update\n");
+            status = gap_request_connection_subrating(pts_con_handle, 1, 10, 4, 0, 2512);
             break;
         case '\n':
         case '\r':
