@@ -35,3 +35,7 @@ Set TSPX_bd_addr_iut for GAP Profile in IXIT
 - GAP/SEC/SEM/BV-34-C: 1, b
 - GAP/SEC/SEM/BV-35-C: 1, B, b
 - GAP/SEC/SEM/BI-13-C: B, 2 -- expect 'reject BIGInfo' on stdout
+
+- GAP/CSUB/CSR/BV-01: a, S
+- GAP/CSUB/CSU/BV-01: c, S
+
