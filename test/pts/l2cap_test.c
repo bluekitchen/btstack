@@ -104,6 +104,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     break;
                 case HCI_EVENT_CONNECTION_COMPLETE:
                     handle = hci_event_connection_complete_get_connection_handle(packet);
+                    hci_event_connection_complete_get_bd_addr(packet,remote);
                     break;
 
                 case L2CAP_EVENT_CHANNEL_OPENED:
