@@ -38,7 +38,7 @@
 #define BTSTACK_FILE__ "avrcp_test.c"
 
 /*
- * avrcp_test.c : Tool for testig AVRCP with PTS, see avrcp_test.md for PTS tests command sequences
+ * avrcp_test.c : Tool for testing AVRCP with PTS, see avrcp_test.md for PTS tests command sequences
  */
 
 #include <stdint.h>
@@ -62,7 +62,7 @@
 
 #ifdef HAVE_BTSTACK_STDIN
 // static const char * device_addr_string = "00:1B:DC:08:E2:5C";
-static const char * device_addr_string = "00:1B:DC:08:E2:72"; // pts v5.0
+static const char * device_addr_string = "00:1B:DC:08:0A:A5"; // pts v5.0
 
 #endif
 static bd_addr_t device_addr;
