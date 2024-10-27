@@ -68,7 +68,7 @@ static void show_usage(void);
 
 #define TSPX_PSM             0x01
 #define TSPX_LE_PSM          0x25
-#define TSPX_ENHANCED_PSM    0x27
+#define TSPX_ENHANCED_PSM    0x25
 #define TSPX_PSM_UNSUPPORTED 0xf1
 #define TSPX_PSM_AUTHENTICATED 0xf2
 #define TSPX_PSM_AUTHORIZED    0xf3
@@ -90,9 +90,9 @@ static void show_usage(void);
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
 
-// static bd_addr_t pts_address = { 0x00, 0x1a, 0x7d, 0xda, 0x71, 0x0a};
+// static bd_addr_t pts_address = { 0xc0, 0x07, 0xe8, 0x33, 0xb9, 0xe8};
 static bd_addr_t pts_address = { 0x00, 0x1b, 0xdc, 0x08, 0xe2, 0x5c};
-
+// [Destination: c0:07:e8:33:b9:e8 (c0:07:e8:33:b9:e8)]
 static int pts_address_type = 0;
 static int master_addr_type = 0;
 static hci_con_handle_t handle_le = HCI_CON_HANDLE_INVALID;
@@ -105,6 +105,7 @@ static uint8_t adv_general_discoverable[] = { 2, 01, 02 };
 
 
 static uint16_t initial_credits = L2CAP_LE_AUTOMATIC_CREDITS;
+static gap_security_level_t security_level_ecbm = LEVEL_0;
 
 const char * data_short = "a";
 const char * data_long  = "0123456789abcdefghijklmnopqrstuvwxyz";
@@ -368,12 +369,15 @@ void show_usage(void){
     printf("d - connect to PSM 0x%02x ECFC (TSPX_LE_PSM)\n", TSPX_LE_PSM);
     printf("D - connect to PSM 0x%02x ECFC (TSPX_PSM_UNSUPPORTED - LE)\n", TSPX_PSM_UNSUPPORTED);
     printf("g - connect to EATT PSM\n");
-    printf("e - require encrypted connection for ECFC / insufficient key size - LEVEL_2\n");
+    printf("p - trigger security Classic\n");
+    printf("P - trigger security LE\n");
+    printf("e - require encrypted connection for ECFC - LEVEL_2\n");
     printf("f - require authorized connection for ECFC\n");
     printf("m - enable manual credit management (incoming connections only)\n");
     printf("r - send EFCF Reconfigure Request for MTU %u\n", ENHANCED_MTU_RECONFIGURE);
     printf("s - send short data %s\n", data_short);
     printf("S - send long data %s\n", data_long);
+    printf("f - send Connection Parameter Update via L2CAP\n");
     printf("y - connect to address %s PSM 0x%02x (TSPX_PSM - Classic)\n", bd_addr_to_str(pts_address), TSPX_PSM);
     printf("z - send classic data Classic %s\n", data_classic);
     printf("t - disconnect channel\n");
@@ -431,13 +435,13 @@ static void stdin_process(char buffer){
         case 'd':
             if (handle_le != HCI_CON_HANDLE_INVALID){
                 printf("Connect to PSM 0x%02x - ECFC LE\n", TSPX_LE_PSM);
-                l2cap_ecbm_create_channels(&app_packet_handler, handle_le, LEVEL_0, TSPX_ENHANCED_PSM,
+                l2cap_ecbm_create_channels(&app_packet_handler, handle_le, security_level_ecbm, TSPX_ENHANCED_PSM,
                                            NUM_EATT_CHANNELS, L2CAP_LE_AUTOMATIC_CREDITS, ENHANCED_MTU_INITIAL, receive_buffers, cids);
                 break;
             }
             if (handle_classic != HCI_CON_HANDLE_INVALID){
                 printf("Connect to PSM 0x%02x - ECFC Classic\n", TSPX_LE_PSM);
-                l2cap_ecbm_create_channels(&app_packet_handler, handle_classic, LEVEL_0, TSPX_ENHANCED_PSM,
+                l2cap_ecbm_create_channels(&app_packet_handler, handle_classic, security_level_ecbm, TSPX_ENHANCED_PSM,
                                            NUM_EATT_CHANNELS, L2CAP_LE_AUTOMATIC_CREDITS, ENHANCED_MTU_INITIAL, receive_buffers, cids);
                 break;
             }
@@ -446,14 +450,14 @@ static void stdin_process(char buffer){
 
         case 'D':
             printf("Creating connection to %s 0x%02x - ECFC LE\n", bd_addr_to_str(pts_address), TSPX_PSM_UNSUPPORTED);
-            l2cap_ecbm_create_channels(&app_packet_handler, handle_le, LEVEL_0, TSPX_PSM_UNSUPPORTED,
+            l2cap_ecbm_create_channels(&app_packet_handler, handle_le, security_level_ecbm, TSPX_PSM_UNSUPPORTED,
                                        NUM_EATT_CHANNELS, L2CAP_LE_AUTOMATIC_CREDITS, ENHANCED_MTU_INITIAL, receive_buffers, cids);
             break;
 
         case 'g':
             printf("Creating connection to %s EATT - ECFC LE\n", bd_addr_to_str(pts_address));
             eatt_outgoing_active = true;
-            l2cap_ecbm_create_channels(&app_packet_handler, handle_le, LEVEL_0, BLUETOOTH_PSM_EATT,
+            l2cap_ecbm_create_channels(&app_packet_handler, handle_le, security_level_ecbm, BLUETOOTH_PSM_EATT,
                                        1, L2CAP_LE_AUTOMATIC_CREDITS, ENHANCED_MTU_INITIAL, receive_buffers, cids);
             break;
 
@@ -466,9 +470,19 @@ static void stdin_process(char buffer){
             }
             break;
 
+        case 'p':
+            printf("Trigger LE Pairing\n");
+            gap_request_security_level(handle_classic, LEVEL_2);
+            break;
+
+        case 'P':
+            printf("Trigger LE Pairing\n");
+            gap_request_security_level(handle_le, LEVEL_2);
+            break;
+
         case 'e':
-            printf("Prepare insufficient key size\n");
-            enhanced_insufficient_key_size = true;
+            printf("Use LEVEL_2 for outgoing ECFC connections\n");
+            security_level_ecbm = LEVEL_2;
             break;
 
         case 'm':
@@ -505,6 +519,11 @@ static void stdin_process(char buffer){
         case 'z':
             printf("Send L2CAP Data Classic %s\n", data_classic);
             l2cap_send(cid_classic, (uint8_t *) data_classic, strlen(data_classic));
+            break;
+
+        case 'f':
+            printf("Updating connection parameters via L2CAP\n");
+            gap_request_connection_parameter_update(handle_le, 50, 120, 0, 550);
             break;
 
         case 't':
@@ -556,6 +575,12 @@ int btstack_main(int argc, const char * argv[]){
 
     // le data channel on enhanced PSM for L2CAP/LE/CID/BV-02-C
     l2cap_cbm_register_service(&app_packet_handler, TSPX_ENHANCED_PSM, LEVEL_0);
+
+    // le cbm & security
+    l2cap_cbm_register_service(&app_packet_handler, TSPX_PSM_AUTHENTICATED, LEVEL_3);
+    l2cap_cbm_register_service(&app_packet_handler, TSPX_PSM_AUTHORIZED, LEVEL_4);
+    l2cap_cbm_register_service(&app_packet_handler, TSPX_PSM_ENCRYPTION_KEY_SIZE, LEVEL_2);
+    l2cap_cbm_register_service(&app_packet_handler, TSPX_PSM_ENCRYPTION_REQ, LEVEL_2);
 
     // l2cap data channels / ECBM setup
     uint8_t i;
