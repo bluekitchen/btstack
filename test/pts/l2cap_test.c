@@ -66,7 +66,7 @@ static void show_usage(void);
 
 // static bd_addr_t remote = {0x04,0x0C,0xCE,0xE4,0x85,0xD3};
 // static bd_addr_t remote = {0x00, 0x1B, 0xDC, 0x07, 0x32, 0xef};;
-static bd_addr_t remote = {0x00, 0x1B, 0xDC, 0x08, 0xe2, 0x72};
+static bd_addr_t remote = {0x00, 0x1B, 0xDC, 0x08, 0xe2, 0x5c};
 
 static uint16_t handle;
 static uint16_t local_cid;
@@ -149,16 +149,21 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
 static void show_usage(void){
     printf("\n--- CLI for L2CAP TEST ---\n");
-    printf("L2CAP Channel Mode %s\n", l2cap_ertm ? "Enhanced Retransmission" : "Basic");
+    printf("L2CAP Channel Mode %s, FCS %s\n", l2cap_ertm ? "Enhanced Retransmission" : "Basic",
+           ertm_config.fcs_option ? "ON" : "OFF");
     printf("c      - create connection to SDP at addr %s\n", bd_addr_to_str(remote));
     printf("s      - send some data\n");
     printf("S      - send more data\n");
+    printf("T      - send mandatory 48 bytes of data\n");
     printf("p      - send echo request\n");
-    printf("i      - send connectionless data\n");
-    printf("e      - optional ERTM mode\n");
+    printf("u      - send connectionless data\n");
+    printf("e      - optional  ERTM mode\n");
     printf("E      - mandatory ERTM mode\n");
+    printf("f      - enable  FCS in ERTM mode\n");
+    printf("F      - disable FCS in ERTM mode\n");
     printf("b      - set channel as busy (ERTM)\n");
     printf("B      - set channel as ready (ERTM)\n");
+    printf("P      - trigger security\n");
     printf("d      - disconnect\n");
     printf("t      - terminate ACL connection\n");
     printf("Ctrl-c - exit\n");
@@ -191,6 +196,10 @@ static void stdin_process(char buffer){
             printf("Send more L2CAP Data\n");
             l2cap_send(local_cid, (uint8_t *) "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789", 100);
             break;
+        case 'T':
+            printf("Send 48 bytes of L2CAP Data\n");
+            l2cap_send(local_cid, (uint8_t *) "012345678901234567890123456789012345678901234567", 48);
+            break;
         case 'u':
             printf("Send connection-less L2CAP Data\n");
             l2cap_send_connectionless(handle, 0x0002, (uint8_t *) "0123456789", 10);
@@ -209,9 +218,21 @@ static void stdin_process(char buffer){
             l2cap_ertm = 1;
             ertm_config.ertm_mandatory = 1;
             break;
+        case 'f':
+            printf("FCS Option: ON\n");
+            ertm_config.fcs_option = 1;
+            break;
+        case 'F':
+            printf("FCS Option: OFF\n");
+            ertm_config.fcs_option = 0;
+            break;
         case 'p':
             printf("Send L2CAP ECHO Request\n");
             l2cap_send_echo_request(handle, (uint8_t *)  "Hello World!", 13);
+            break;
+        case 'P':
+            printf("Trigger Pairing\n");
+            gap_request_security_level(handle, LEVEL_2);
             break;
         case 't':
             printf("Disconnect ACL handle\n");
