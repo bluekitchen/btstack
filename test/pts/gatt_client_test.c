@@ -62,6 +62,7 @@
 
 // test profile
 #include "gatt_client_test.h"
+#include "btstack_debug.h"
 
 // Non standard IXIT
 #define PTS_USES_RECONNECTION_ADDRESS_FOR_ITSELF
@@ -171,7 +172,13 @@ static uint16_t ui_start_handle;
 static uint16_t ui_end_handle;
 static uint8_t ui_presentation_format[7];
 static uint16_t ui_aggregate_handle;
-static uint16_t handle = 0;
+
+// multiple con handles for multiple bearar tests
+#define MAX_NUM_CON_HANDLES 3
+static uint16_t handle = HCI_CON_HANDLE_INVALID;
+static hci_con_handle_t con_handles[MAX_NUM_CON_HANDLES];
+static uint8_t con_handle_index_active = 0;
+static uint8_t con_handles_count = 0;
 
 static const char * device_addr_string = "00:1B:DC:08:E2:5C";
 static bd_addr_t public_pts_address;
@@ -253,6 +260,28 @@ const char * ad_event_types[] = {
     "Non connectable undirected advertising",
     "Scan Response"
 };
+
+static void con_handles_add(hci_con_handle_t con_handle){
+    // check for duplicates - quick and dirty, it would be better to fix event dispatching
+    uint8_t i;
+    for (i=0;i<con_handles_count;i++){
+        if (con_handles[i] == con_handle) return;
+    }
+
+    handle = con_handle;
+    btstack_assert(con_handles_count < MAX_NUM_CON_HANDLES);
+    con_handles[con_handles_count] = con_handle;
+    printf("ATT Bearer #%u, con handle %04x\n", con_handles_count, con_handle);
+    con_handles_count++;
+}
+
+static void con_handles_next(void){
+    if (con_handles_count >= 2){
+        con_handle_index_active = (con_handle_index_active + 1) % con_handles_count;
+        handle = con_handles[con_handle_index_active];
+        printf("Selecting bearere index #%u - con handle 0x%04x", con_handle_index_active, handle);
+    }
+}
 
 static void handle_advertising_event(uint8_t * packet, int size){
     UNUSED(size);
@@ -343,8 +372,8 @@ static void app_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                 case HCI_EVENT_LE_META:
                     switch (hci_event_le_meta_get_subevent_code(packet)) {
                         case HCI_SUBEVENT_LE_CONNECTION_COMPLETE:
-                            handle = little_endian_read_16(packet, 4);
-                            printf("Connection complete, handle 0x%04x\n", handle);
+                            con_handles_add(hci_subevent_le_connection_complete_get_connection_handle(packet));
+                            printf("Connection complete, handle 0x%04x\n", hci_subevent_le_connection_complete_get_connection_handle(packet));
                             break;
 
                         default:
@@ -447,19 +476,14 @@ static void handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint
 
     switch(packet[0]){
         case GATT_EVENT_CONNECTED:
-            handle = gatt_event_connected_get_handle(packet);
+            con_handles_add(gatt_event_connected_get_handle(packet));
             status = gatt_event_connected_get_status(packet);
-            printf("GATT Client connected via BR/EDR, con handle 0x%04x, status 0x%02x\n", handle, status);
+            printf("GATT Client connected via BR/EDR, con handle 0x%04x, status 0x%02x\n", gatt_event_connected_get_handle(packet), status);
             break;
         case GATT_EVENT_SERVICE_QUERY_RESULT:
             switch (central_state){
                 case CENTRAL_W4_PRIMARY_SERVICES:
                 case CENTRAL_ENTER_SERVICE_UUID_4_DISCOVER_CHARACTERISTICS:
-                    extract_service(&service, &packet[4]);
-                    printf("Primary Service with UUID ");
-                    printUUID(service.uuid128, service.uuid16);
-                    printf(", start group handle 0x%04x, end group handle 0x%04x\n", service.start_group_handle, service.end_group_handle);
-                    break;
                     extract_service(&service, &packet[4]);
                     printf("Primary Service with UUID ");
                     printUUID(service.uuid128, service.uuid16);
@@ -1111,6 +1135,7 @@ static int ui_process_uint16_request(char buffer){
                     }
                     printf("\n");
                     gatt_client_read_multiple_characteristic_values(handle_gatt_client_event, handle, ui_handles_count, ui_handles);
+                    con_handles_next();
                 }
                 return 0;
             case CENTRAL_W4_READ_MULTIPLE_VARIABLE_CHARACTERISTIC_VALUES:
@@ -1125,6 +1150,7 @@ static int ui_process_uint16_request(char buffer){
                     }
                     printf("\n");
                     gatt_client_read_multiple_variable_characteristic_values(handle_gatt_client_event, handle, ui_handles_count, ui_handles);
+                    con_handles_next();
                 }
                 return 0;
             case CENTRAL_ENTER_HANDLE_4_WRITE_LONG_CHARACTERISTIC_VALUE:
