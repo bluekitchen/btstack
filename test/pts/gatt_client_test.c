@@ -172,6 +172,7 @@ static uint16_t ui_start_handle;
 static uint16_t ui_end_handle;
 static uint8_t ui_presentation_format[7];
 static uint16_t ui_aggregate_handle;
+static bool ui_eatt_enable = true;
 
 // multiple con handles for multiple bearar tests
 #define MAX_NUM_CON_HANDLES 3
@@ -960,6 +961,7 @@ static void show_usage(void){
     printf_row("m/M - MITM protection off");
     printf_row("x/X - encryption key range [7..16]/[16..16]");
     printf_row("y/Y - OOB data off/on/toggle A/B");
+    printf_row("B   - toggle EATT\n");
     printf_row("---");
     printf_row("Ctrl-c - exit");
 
@@ -1653,6 +1655,11 @@ static void ui_process_command(char buffer){
         case 'T': 
             central_state = CENTRAL_GPA_ENTER_START_HANDLE;
             ui_request_uint16("Please enter start handle: ");
+            break;
+        case 'B':
+            ui_eatt_enable = ui_eatt_enable == false;
+            printf("Set EATT enable: %s\n", ui_eatt_enable ? "ON" : "OFF");
+            gatt_client_le_enhanced_enable(ui_eatt_enable);
             break;
         default:
             show_usage();
