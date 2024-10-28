@@ -10,9 +10,10 @@ Tool: avrcp_test
 - AVRCP/CT/SGSIT/OFFS/BV-01-C: (wait)
 - AVRCP/CT/SGSIT/OFFS/BV-01-C: (wait)
 
+- AVRCP/CT/CGSIT/SFC/BV-01-C: OK, c, a
 
-- AVRCP/CT/BGN/BV-01: 
-- AVRCP/CT/BGN/BV-02:
+- AVRCP/CT/BGN/BV-01: Ta
+- AVRCP/CT/BGN/BV-02: TA
 
 - AVRCP/CT/CA/BV-01-C: c, d, #1, pQ
 - AVRCP/CT/CA/BV-03-C: c, d, #1, pQ, pT, pQ, p1
