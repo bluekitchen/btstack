@@ -45,7 +45,11 @@ CASE0071203:
 - GATT/CL/GAR/BI-22-C: (delete bonding information), p, N, HANDLE-1, HANDLE-2, 0, t
 - GATT/CL/GAR/BV-06-C: p, j, HANDLE, t
 - GATT/CL/GAR/BV-07-C: p, { J, HANDLE, }, t
+- GATT/CL/GAR/BI-34-C: 9, { J, HANDLE, }, yes, t
+- GATT/CL/GAR/BI-35-C: p, { J, HANDLE, }, yes, t
 - GATT/CL/GAR/BV-08-C: p, H, Z, HANDLE-1, HANDLE-2, 0, t
+- GATT/CL/GAR/BV-08-C: p, H, Z, HANDLE-1, HANDLE-2, 0, t
+- GATT/CL/GAR/BV-10-C: p, H, Z, HANDLE-1, HANDLE-2, 0, B, Z, HANDLE-1, HANDLE-2, 0, yes, t
 - GATT/CL/GAR/BI-36-C: p, H, Z, HANDLE-1, HANDLE-2, 0, t
 - GATT/CL/GAR/BI-38-C: p, H, Z, HANDLE-1, HANDLE-2, 0, t
 - GATT/CL/GAR/BI-40-C: p, H, Z, HANDLE-1, HANDLE-2, 0, t
@@ -84,6 +88,8 @@ CASE0071203:
 
 - GATT/CL/GAS/BV-01-C: p, q, HANDLE, 02 00, t
 - GATT/CL/GAS/BV-02-C: p, k, 2B2A, 1, t
+- GATT/CL/GAS/BV-04-C: 9, q, 0025, 02, t, p, q, 0025, 02, t
+- GATT/CL/GAS/BV-05-C: 9, q, 0025, 06, t, p, q, 0025, 06, t
 
 - GATT/CL/GAT/BV-01-C: p, j, HANDLE, wait
 - GATT/CL/GAT/BV-02-C: p, q, HANDLE, DATA, wait
