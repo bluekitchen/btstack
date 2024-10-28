@@ -62,7 +62,7 @@
 
 #ifdef HAVE_BTSTACK_STDIN
 // static const char * device_addr_string = "00:1B:DC:08:E2:5C";
-static const char * device_addr_string = "00:1B:DC:08:0A:A5"; // pts v5.0
+static const char * device_addr_string = "00:1B:DC:08:E2:72"; // pts v5.0
 
 #endif
 static bd_addr_t device_addr;
@@ -1441,6 +1441,9 @@ static void show_usage(void){
     printf("ts - select track with short info\n");
     printf("tl - select track with long info\n");
 
+    printf("Ta - move to the first song in the next group\n");
+    printf("TA - move to the first song in the previous group\n");
+
     printf("Ctrl-c - exit\n");
     printf("---\n");
 }
@@ -2061,6 +2064,21 @@ static void stdin_process(char * cmd, int size){
                             printf("AVRCP: Set now playing info, with long info\n");
                             avrcp_target_set_now_playing_info(avrcp_cid, &tracks[2], sizeof(tracks)/sizeof(avrcp_track_t));
                         }
+                        break;
+                    default:
+                        break;
+                }
+                break;
+
+            case 'T':
+                switch (cmd[1]){
+                    case 'a':
+                        printf("AVRCP: next group\n");
+                        avrcp_controller_next_group(avrcp_cid);
+                        break;
+                    case 'A':
+                        printf("AVRCP: previous group\n");
+                        avrcp_controller_previous_group(avrcp_cid);
                         break;
                     default:
                         break;
