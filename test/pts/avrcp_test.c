@@ -1378,12 +1378,46 @@ static void show_usage(void){
     printf("34 - get thumbnail image\n");
     printf("35 - get linked thumbnail\n");
 
+    printf("R0 - absolute volume of 0 percent\n");
+    printf("R1 - absolute volume of 63 percent\n");
+    printf("R2 - absolute volume of 127 percent\n");
+    printf("R5 - absolute volume of 50 percent\n");
     printf("R - absolute volume of 50 percent\n");
+
     printf("u - skip\n");
     printf(". - query repeat and shuffle mode\n");
     printf("o - repeat single track\n");
     printf("x/X - repeat/disable repeat all tracks\n");
     printf("z/Z - shuffle/disable shuffle all tracks\n");
+
+    printf("40 - 0\n");
+    printf("41 - 1\n");
+    printf("42 - 2\n");
+    printf("43 - 3\n");
+    printf("44 - 4\n");
+    printf("45 - 5\n");
+    printf("46 - 6\n");
+    printf("47 - 7\n");
+    printf("48 - 8\n");
+    printf("49 - 9\n");
+    printf("4a - dot\n");
+    printf("4b - enter\n");
+    printf("4c - clear\n");
+    printf("4d - channel_up\n");
+    printf("4e - channel_down\n");
+    printf("4f - previous_channel\n");
+    printf("4g - sound_select\n");
+    printf("4h - input_select\n");
+    printf("4i - display_information\n");
+    printf("4j - help\n");
+    printf("4k - power\n");
+    printf("4l - angle\n");
+    printf("4m - subpicture\n");
+    printf("4n - F1\n");
+    printf("4o - F2\n");
+    printf("4p - F3\n");
+    printf("4r - F4\n");
+    printf("4s - F5\n");
 
     printf("i/I - register/deregister PLAYBACK_STATUS_CHANGED\n");
     printf("s/S - register/deregister TRACK_CHANGED\n");
@@ -1707,8 +1741,27 @@ static void stdin_process(char * cmd, int size){
             }
             break;
         case 'R':
-            printf("AVRCP: absolute volume of 50 percent\n");
-            avrcp_controller_set_absolute_volume(avrcp_cid, 50);
+            switch (cmd[1]) {
+                case '0':
+                    printf("AVRCP: absolute volume of 0 percent\n");
+                    status = avrcp_controller_set_absolute_volume(avrcp_cid, 0);
+                    break;
+                case '1':
+                    printf("AVRCP: absolute volume of 63 percent\n");
+                    status = avrcp_controller_set_absolute_volume(avrcp_cid, 63);
+                    break;
+                case '2':
+                    printf("AVRCP: absolute volume of 127 percent\n");
+                    status = avrcp_controller_set_absolute_volume(avrcp_cid, 127);
+                    break;
+                case '5':
+                    printf("AVRCP: absolute volume of 50 percent\n");
+                    status = avrcp_controller_set_absolute_volume(avrcp_cid, 50);
+                    break;
+
+                default:
+                    break;
+            }
             break;
         case 'u':
             printf("AVRCP: skip\n");
@@ -2016,6 +2069,16 @@ static void stdin_process(char * cmd, int size){
                     status = avrcp_controller_add_item_from_scope_to_now_playing_list(avrcp_cid, media_element_items[0].uid, media_element_item_index, AVRCP_BROWSING_SEARCH);
                     break;
 
+                case '7':
+                    printf("Add to now playing: first playable folder from virtual system\n");
+                    if (media_element_item_index < 0){
+                        printf("AVRCP Browsing: no media items found\n");
+                        break;
+                    }
+                    // printf_hexdump(media_element_items[0].uid, 8);
+                    status = avrcp_controller_add_item_from_scope_to_now_playing_list(avrcp_cid, folders[folder_index].uid, folder_index, AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM);
+                    break;
+
                 case 'f':
                     printf("Send fragmented command\n");
                     status = avrcp_controller_send_custom_command(avrcp_cid, AVRCP_CTYPE_CONTROL, 
@@ -2079,6 +2142,125 @@ static void stdin_process(char * cmd, int size){
                     case 'A':
                         printf("AVRCP: previous group\n");
                         avrcp_controller_previous_group(avrcp_cid);
+                        break;
+                    default:
+                        break;
+                }
+                break;
+
+            case '4':
+                switch (cmd[1]){
+                    case '0':
+                        printf("AVRCP: 0\n");
+                        status = avrcp_controller_0(avrcp_cid);
+                        break;
+                    case '1':
+                        printf("AVRCP: 1\n");
+                        status = avrcp_controller_1(avrcp_cid);
+                        break;
+                    case '2':
+                        printf("AVRCP: 2\n");
+                        status = avrcp_controller_2(avrcp_cid);
+                        break;
+                    case '3':
+                        printf("AVRCP: 3\n");
+                        status = avrcp_controller_3(avrcp_cid);
+                        break;
+                    case '4':
+                        printf("AVRCP: 4\n");
+                        status = avrcp_controller_4(avrcp_cid);
+                        break;
+                    case '5':
+                        printf("AVRCP: 5\n");
+                        status = avrcp_controller_5(avrcp_cid);
+                        break;
+                    case '6':
+                        printf("AVRCP: 6\n");
+                        status = avrcp_controller_6(avrcp_cid);
+                        break;
+                    case '7':
+                        printf("AVRCP: 7\n");
+                        status = avrcp_controller_7(avrcp_cid);
+                        break;
+                    case '8':
+                        printf("AVRCP: 8\n");
+                        status = avrcp_controller_8(avrcp_cid);
+                        break;
+                    case '9':
+                        printf("AVRCP: 9\n");
+                        status = avrcp_controller_9(avrcp_cid);
+                        break;
+                    case 'a':
+                        printf("AVRCP: dot\n");
+                        status = avrcp_controller_dot(avrcp_cid);
+                        break;
+                    case 'b':
+                        printf("AVRCP: enter\n");
+                        status = avrcp_controller_enter(avrcp_cid);
+                        break;
+                    case 'c':
+                        printf("AVRCP: clear\n");
+                        status = avrcp_controller_clear(avrcp_cid);
+                        break;
+                    case 'd':
+                        printf("AVRCP: channel_up\n");
+                        status = avrcp_controller_channel_up(avrcp_cid);
+                        break;
+                    case 'e':
+                        printf("AVRCP: channel_down\n");
+                        status = avrcp_controller_channel_down(avrcp_cid);
+                        break;
+                    case 'f':
+                        printf("AVRCP: previous_channel\n");
+                        status = avrcp_controller_previous_channel(avrcp_cid);
+                        break;
+                    case 'g':
+                        printf("AVRCP: sound_select\n");
+                        status = avrcp_controller_sound_select(avrcp_cid);
+                        break;
+                    case 'h':
+                        printf("AVRCP: input_select\n");
+                        status = avrcp_controller_input_select(avrcp_cid);
+                        break;
+                    case 'i':
+                        printf("AVRCP: display_information\n");
+                        status = avrcp_controller_display_information(avrcp_cid);
+                        break;
+                    case 'j':
+                        printf("AVRCP: help\n");
+                        status = avrcp_controller_help(avrcp_cid);
+                        break;
+                    case 'k':
+                        printf("AVRCP: power\n");
+                        status = avrcp_controller_power(avrcp_cid);
+                        break;
+                    case 'l':
+                        printf("AVRCP: angle\n");
+                        status = avrcp_controller_angle(avrcp_cid);
+                        break;
+                    case 'm':
+                        printf("AVRCP: subpicture\n");
+                        status = avrcp_controller_subpicture(avrcp_cid);
+                        break;
+                    case 'n':
+                        printf("AVRCP: F1\n");
+                        status = avrcp_controller_F1(avrcp_cid);
+                        break;
+                    case 'o':
+                        printf("AVRCP: F2\n");
+                        status = avrcp_controller_F2(avrcp_cid);
+                        break;
+                    case 'p':
+                        printf("AVRCP: F3\n");
+                        status = avrcp_controller_F3(avrcp_cid);
+                        break;
+                    case 'r':
+                        printf("AVRCP: F4\n");
+                        status = avrcp_controller_F4(avrcp_cid);
+                        break;
+                    case 's':
+                        printf("AVRCP: F5\n");
+                        status = avrcp_controller_F5(avrcp_cid);
                         break;
                     default:
                         break;
