@@ -136,6 +136,8 @@ static uint8_t gap_inquriy_scan_active;
 static bool gap_discovery_active;
 static bool gap_delete_bonding_on_start;
 
+static bool btp_sm_mitm_protection;
+
 static uint32_t current_settings;
 
 // GATT
@@ -490,6 +492,44 @@ static void btstack_packet_handler (uint8_t packet_type, uint16_t channel, uint8
     }
 }
 
+// HACK to pass legacy OOB tests. If SC is enabled, BTstack requires both Legacy & SC data to be present to set "have OOB" flag
+
+static bool btp_sm_have_legacy_oob_data;
+static bool bpt_sm_have_sc_oob_data;
+
+static uint8_t btp_sm_legacy_oob_data[16];
+static uint8_t btp_sm_sc_oob_peer_random[16];
+static uint8_t btp_sm_sc_oob_peer_confirm[16];
+
+static bool    btp_sm_sc_oob_local_calculated;
+static uint8_t btp_sm_sc_oob_local_random[16];
+static uint8_t btp_sm_sc_oob_local_confirm[16];
+
+static int btp_sm_legacy_oob_data_callback(uint8_t address_type, bd_addr_t addr, uint8_t * oob_data){
+    if (btp_sm_have_legacy_oob_data){
+        memcpy(oob_data, btp_sm_legacy_oob_data, 16);
+        btp_sm_have_legacy_oob_data = false;
+        MESSAGE("btp_sm_oob_data_callback, have OOB data!");
+        return 1;
+    } else {
+        MESSAGE("btp_sm_oob_data_callback, don't have OOB data!");
+        return 0;
+    }
+}
+
+static int btp_sm_sc_oob_data_callback(uint8_t address_type, bd_addr_t addr, uint8_t * oob_sc_peer_confirm, uint8_t * oob_sc_peer_random){
+    if (bpt_sm_have_sc_oob_data) {
+        MESSAGE("btp_sm_sc_oob_data_callback, have OOB data!");
+        memcpy(oob_sc_peer_confirm, btp_sm_sc_oob_peer_confirm, 16);
+        memcpy(oob_sc_peer_random, btp_sm_sc_oob_peer_random, 16);
+        bpt_sm_have_sc_oob_data = false;
+        return 1;
+    } else {
+        MESSAGE("btp_sm_sc_oob_data_callback, don't have OOB data!");
+        return 0;
+    }
+}
+
 static void sm_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
@@ -503,8 +543,13 @@ static void sm_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
     bd_addr_type_t addr_type;
     hci_con_handle_t con_handle;
     bool send_security_level = false;
+    bool send_security_failed = false;
+    uint8_t reason;
 
     switch (hci_event_packet_get_type(packet)) {
+        case SM_EVENT_PAIRING_STARTED:
+            btp_sm_sc_oob_local_calculated = false;
+            break;
         case SM_EVENT_JUST_WORKS_REQUEST:
             MESSAGE("Just works requested - auto-accept");
              sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
@@ -531,12 +576,12 @@ static void sm_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
             // sm_passkey_input(sm_event_passkey_input_number_get_handle(packet), FIXED_PASSKEY);
             break;
         case SM_EVENT_PAIRING_COMPLETE:
+            con_handle = sm_event_pairing_complete_get_handle(packet);
+            addr_type = sm_event_pairing_complete_get_addr_type(packet);
+            sm_event_pairing_complete_get_address(packet, addr);
             switch (sm_event_pairing_complete_get_status(packet)){
                 case ERROR_CODE_SUCCESS:
                     MESSAGE("Pairing complete, success\n");
-                    con_handle = sm_event_pairing_complete_get_handle(packet);
-                    addr_type = sm_event_pairing_complete_get_addr_type(packet);
-                    sm_event_pairing_complete_get_address(packet, addr);
                     send_security_level = true;
                     break;
                 case ERROR_CODE_CONNECTION_TIMEOUT:
@@ -546,7 +591,8 @@ static void sm_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
                     MESSAGE("Pairing failed, disconnected\n");
                     break;
                 case ERROR_CODE_AUTHENTICATION_FAILURE:
-                    MESSAGE("Pairing failed, reason = %u\n", sm_event_pairing_complete_get_reason(packet));
+                    MESSAGE("Pairing failed, reason = %u\n", reason);
+                    send_security_failed = true;
                     break;
                 default:
                     break;
@@ -561,6 +607,17 @@ static void sm_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
             break;
         default:
             break;
+    }
+
+    if (send_security_failed) {
+        uint16_t pos = 0;
+        uint8_t buffer[8];
+        buffer[pos++] = addr_type;
+        reverse_bd_addr(addr, &buffer[pos]);
+        pos += 6;
+        buffer[pos++] = reason;
+        MESSAGE("SM Pairing failed, send reason 0x%02x", reason);
+        btp_send(BTP_SERVICE_ID_GAP, BTP_GAP_EV_PAIRING_FAILED, 0, sizeof(buffer), buffer);
     }
 
     if (send_security_level){
@@ -857,6 +914,31 @@ static hci_con_handle_t btp_con_handle_for_addr_and_type(bd_addr_type_t addr_typ
         return connection->con_handle;
     }
 }
+static void btp_sm_update_auth_requirements(void){
+    uint8_t auth_req = SM_AUTHREQ_SECURE_CONNECTION;
+    if ((current_settings & BTP_GAP_SETTING_BONDABLE) != 0){
+        auth_req |= SM_AUTHREQ_BONDING;
+    }
+    if (btp_sm_mitm_protection){
+        auth_req |= SM_AUTHREQ_MITM_PROTECTION;
+    }
+    MESSAGE("SM Authentication Requirements: %02x", auth_req);
+    sm_set_authentication_requirements(auth_req);
+}
+
+static void btp_sm_send_local_oob_data(void){
+    uint8_t buffer[32];
+    reverse_128(btp_sm_sc_oob_local_random, &buffer[0]);
+    reverse_128(btp_sm_sc_oob_local_confirm, &buffer[16]);
+    btp_send(BTP_SERVICE_ID_GAP, BTP_GAP_OP_OOB_SC_GET_LOCAL_DATA, 0, sizeof(buffer), buffer);
+}
+
+static void btp_sm_get_local_data(const uint8_t * confirm_value, const uint8_t * random_value){
+    memcpy(btp_sm_sc_oob_local_random, random_value, 16);
+    memcpy(btp_sm_sc_oob_local_confirm, confirm_value, 16);
+    btp_sm_sc_oob_local_calculated = true;
+    btp_sm_send_local_oob_data();
+}
 
 static void btp_gap_handler(uint8_t opcode, uint8_t controller_index, uint16_t length, const uint8_t *data){
     server_t * server;
@@ -997,6 +1079,7 @@ static void btp_gap_handler(uint8_t opcode, uint8_t controller_index, uint16_t l
                     sm_set_authentication_requirements(SM_AUTHREQ_NO_BONDING);
                     current_settings &= ~BTP_GAP_SETTING_BONDABLE;
                 }
+                btp_sm_update_auth_requirements();
                 btp_send_gap_settings(opcode);
             }
             break;
@@ -1299,6 +1382,42 @@ static void btp_gap_handler(uint8_t opcode, uint8_t controller_index, uint16_t l
                 btp_send(BTP_SERVICE_ID_GAP, opcode, controller_index, 0, NULL);
             }
             break;
+
+        case BTP_GAP_OP_OOB_LEGACY_SET_DATA:
+            if (controller_index == 0) {
+                reverse_128(data, btp_sm_legacy_oob_data);
+                btp_sm_have_legacy_oob_data = true;
+                // hack to get OOB flag set
+                bpt_sm_have_sc_oob_data = true;
+                MESSAGE("BTP_GAP_OP_OOB_LEGACY_SET_DATA");
+                log_info_hexdump(btp_sm_legacy_oob_data, 16);
+                btp_send(BTP_SERVICE_ID_GAP, opcode, controller_index, 0, NULL);
+            }
+            break;
+        case BTP_GAP_OP_OOB_SC_SET_REMOTE_DATA:
+            if (controller_index == 0){
+                reverse_128(&data[0], btp_sm_sc_oob_peer_random);
+                reverse_128(&data[16], btp_sm_sc_oob_peer_confirm);
+                // hack to get OOB flag set
+                btp_sm_have_legacy_oob_data = true;
+                bpt_sm_have_sc_oob_data = true;
+                MESSAGE("BTP_GAP_OP_OOB_SC_SET_REMOTE_DATA");
+                log_info_hexdump(btp_sm_sc_oob_peer_random, 16);
+                log_info_hexdump(btp_sm_sc_oob_peer_confirm, 16);
+                btp_send(BTP_SERVICE_ID_GAP, opcode, controller_index, 0, NULL);
+            }
+            break;
+        case BTP_GAP_OP_OOB_SC_GET_LOCAL_DATA:
+            if (controller_index == 0) {
+                MESSAGE("BTP_GAP_OP_OOB_SC_GET_LOCAL_DATA");
+                if (btp_sm_sc_oob_local_calculated){
+                    btp_sm_send_local_oob_data();
+                } else {
+                    sm_generate_sc_oob_data(&btp_sm_get_local_data);
+                }
+            }
+            break;
+
         case BTP_GAP_OP_CONNECTION_PARAM_UPDATE:
             if (controller_index == 0){
                 MESSAGE("BTP_GAP_OP_CONNECTION_PARAM_UPDATE");
@@ -2218,7 +2337,8 @@ int btstack_main(int argc, const char * argv[])
     // register for SM events
     sm_event_callback_registration.callback = &sm_packet_handler;
     sm_add_event_handler(&sm_event_callback_registration);
-
+    sm_register_oob_data_callback(&btp_sm_legacy_oob_data_callback);
+    sm_register_sc_oob_data_callback(&btp_sm_sc_oob_data_callback);
     // configure GAP
     strcpy(gap_name,       "iut 00:00:00:00:00:00");
     strcpy(gap_short_name, "iut");
@@ -2239,7 +2359,8 @@ int btstack_main(int argc, const char * argv[])
 
     // LE Legacy Pairing, Passkey entry initiator enter, responder (us) displays
     sm_set_io_capabilities(IO_CAPABILITY_DISPLAY_YES_NO);
-    sm_set_authentication_requirements( SM_AUTHREQ_BONDING | SM_AUTHREQ_SECURE_CONNECTION);
+    btp_sm_mitm_protection = true;
+    btp_sm_update_auth_requirements();
     sm_use_fixed_passkey_in_display_role(0);
 
     reset_gap();
@@ -2254,7 +2375,7 @@ int btstack_main(int argc, const char * argv[])
     gatt_service_client_init();
     // gatt_client_listen_for_characteristic_value_updates(&gatt_client_notification, &gatt_client_packet_handler, GATT_CLIENT_ANY_CONNECTION, NULL);
 
-    // LE Audio (old) Client
+    // LE Audio (old) Client529
     btp_le_audio_init();
 
     // New Servers
