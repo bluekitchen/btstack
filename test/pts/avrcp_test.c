@@ -2266,6 +2266,79 @@ static void stdin_process(char * cmd, int size){
                         break;
                 }
                 break;
+
+        case '5':
+            switch (cmd[1]){
+                case 'a':
+                    printf("AVRCP: select\n");
+                    status = avrcp_controller_select(avrcp_cid);
+                    break;
+                case 'b':
+                    printf("AVRCP: up\n");
+                    status = avrcp_controller_up(avrcp_cid);
+                    break;
+                case 'c':
+                    printf("AVRCP: down\n");
+                    status = avrcp_controller_down(avrcp_cid);
+                    break;
+                case 'd':
+                    printf("AVRCP: left\n");
+                    status = avrcp_controller_left(avrcp_cid);
+                    break;
+                case 'e':
+                    printf("AVRCP: right\n");
+                    status = avrcp_controller_right(avrcp_cid);
+                    break;
+                case 'f':
+                    printf("AVRCP: right up\n");
+                    status = avrcp_controller_right_up(avrcp_cid);
+                    break;
+                case 'g':
+                    printf("AVRCP: right down\n");
+                    status = avrcp_controller_right_down(avrcp_cid);
+                    break;
+                case 'h':
+                    printf("AVRCP: left up\n");
+                    status = avrcp_controller_left_up(avrcp_cid);
+                    break;
+                case 'i':
+                    printf("AVRCP: left down\n");
+                    status = avrcp_controller_left_down(avrcp_cid);
+                    break;
+                case 'j':
+                    printf("AVRCP: root menu\n");
+                    status = avrcp_controller_root_menu(avrcp_cid);
+                    break;
+                case 'k':
+                    printf("AVRCP: setup menu\n");
+                    status = avrcp_controller_setup_menu(avrcp_cid);
+                    break;
+                case 'l':
+                    printf("AVRCP: contents menu\n");
+                    status = avrcp_controller_contents_menu(avrcp_cid);
+                    break;
+                case 'm':
+                    printf("AVRCP: favorite menu\n");
+                    status = avrcp_controller_favorite_menu(avrcp_cid);
+                    break;
+                case 'n':
+                    printf("AVRCP: exit\n");
+                    status = avrcp_controller_exit(avrcp_cid);
+                    break;
+                case 'o':
+                    printf("AVRCP: page up\n");
+                    status = avrcp_controller_page_up(avrcp_cid);
+                    break;
+                case 'p':
+                    printf("AVRCP: page down\n");
+                    status = avrcp_controller_page_down(avrcp_cid);
+                    break;
+
+                default:
+                    break;
+            }
+            break;
+
         default:
             show_usage();
             break;
