@@ -25,9 +25,9 @@ Tool: avrcp_test
 - AVRCP/CT/CA/BV-15-C: c, #1, (auto disconnect), #1, /, 35
 - AVRCP/CT/CA/BV-17-C: c, d, #1, (auto disconnect), #1, /, 35
 - AVRCP/CT/CA/BV-18-C: c, d, #1, pQ, pT, pQ, -- TODO: auto disconnect --, #1, pQ, pT, pQ, p1, 35
-- AVRCP/CT/CA/BV-01-I: c, #1, $, 35, pn, ps, 35
-- AVRCP/CT/CA/BV-02-I: c, #1, $, 35
-- AVRCP/CT/CA/BV-03-I: c, #1, $, 35
+- AVRCP/CT/CA/BV-04-C: c, #1, $, 31, 33
+- AVRCP/CT/CA/BV-02-C: c, #1, $, 35
+- AVRCP/CT/CA/BV-06-C: c, #1, $, 35
 
 - AVRCP/CT/CEC/BV-01-I : a, c
 - AVRCP/CT/CEC/BV-02-I : (wait)
@@ -43,51 +43,62 @@ Tool: avrcp_test
 - AVRCP/CT/ICC/BV-01-I : w
 - AVRCP/CT/ICC/BV-02-I : *
 
-- AVRCP/CT/MCN/CB/BV-01-C : pQ
-- AVRCP/CT/MCN/CB/BV-04-C : pQ, pT
-- AVRCP/CT/MCN/CB/BV-07-C : pQ, pT, pQ, p1
-- AVRCP/CT/MCN/CB/BV-12-C : pl
-- AVRCP/CT/MCN/CB/BV-01-I : pQ
-- AVRCP/CT/MCN/CB/BV-02-I : pQ, pT, pQ, pW
-- AVRCP/CT/MCN/CB/BV-03-I : pQ, pT
-- AVRCP/CT/MCN/CB/BV-04-I : pQ, pT, pQ, pi, pj
-- AVRCP/CT/MCN/CB/BV-05-I : pQ, pT, pQ, y, pQ, pQ, pT, pQ, (yes)
-- AVRCP/CT/MCN/CB/BV-06-I : pQ
-- AVRCP/CT/MCN/CB/BV-09-I : pQ
+- AVRCP/CT/MCN/CB/BV-01-C: pQ
+- AVRCP/CT/MCN/CB/BV-04-C: pQ, pT
+- AVRCP/CT/MCN/CB/BV-07-C: pQ, pT, pQ, p1
+- AVRCP/CT/MCN/CB/BV-12-C: pl
+- AVRCP/CT/MCN/CB/BV-08-C: pQ
+- AVRCP/CT/MCN/CB/BV-02-C: pQ, pW
+- AVRCP/CT/MCN/CB/BV-03-C: pQ, pT
+- AVRCP/CT/MCN/CB/BV-10-C: pQ, pT, pQ, pi, pj
+- AVRCP/CT/MCN/CB/BV-05-C: pQ, pT, pQ, y, pQ, pQ, pT, pQ, (FAILED)
+- AVRCP/CT/MCN/CB/BV-06-C: pQ, pT, pQ, pi, p1
+- AVRCP/CT/MCN/CB/BV-09-C: pQ, pT, pQ, pi, p1
 
-- AVRCP/CT/MCN/NP/BV-01-C : pQ, pT, pQ, pi
-- AVRCP/CT/MCN/NP/BV-03-C : pQ, pT, pQ, p5
-- AVRCP/CT/MCN/NP/BV-05-C : pj
-- AVRCP/CT/MCN/NP/BV-08-C : pj, p2
-- AVRCP/CT/MCN/NP/BV-10-C : pL
-- AVRCP/CT/MCN/NP/BV-01-I : pj, pr
-- AVRCP/CT/MCN/NP/BV-02-I : pQ, pT, pQ, p5
-- AVRCP/CT/MCN/NP/BV-03-I : pn, ps, p6
-- AVRCP/CT/MCN/NP/BV-04-I : l, pj, pj, (yes)
-- AVRCP/CT/MCN/NP/BV-05-I : pj
-- AVRCP/CT/MCN/NP/BV-06-I : pj
 
-- AVRCP/CT/MCN/SRC/BV-01-C : pn
-- AVRCP/CT/MCN/SRC/BV-03-C : pn, ps
-- AVRCP/CT/MCN/SRC/BV-05-C : pn, ps, p3
-- AVRCP/CT/MCN/SRC/BV-07-C : pn, pS
-- AVRCP/CT/MCN/SRC/BV-01-I : pn
-- AVRCP/CT/MCN/SRC/BV-02-I : pn, ps
-- AVRCP/CT/MCN/SRC/BV-03-I : pn, ps, pt
-- AVRCP/CT/MCN/SRC/BV-04-I : pn, ps, p3
+- AVRCP/CT/MCN/NP/BV-01-C: pQ, pT, pQ, pi
+- AVRCP/CT/MCN/NP/BV-03-C: pQ, pT, pQ, p5
+- AVRCP/CT/MCN/NP/BV-05-C: pj
+- AVRCP/CT/MCN/NP/BV-08-C: pj, p2
+- AVRCP/CT/MCN/NP/BV-10-C: pL
+- AVRCP/CT/MCN/NP/BV-11-C: pj, pr
+- AVRCP/CT/MCN/NP/BV-12-C: pQ, pT, pQ, p5
+- AVRCP/CT/MCN/NP/BV-13-C: pn, ps, p6
+- AVRCP/CT/MCN/NP/BV-14-C: pj, l, pj
+- AVRCP/CT/MCN/NP/BV-15-C: pj, p2
+- AVRCP/CT/MCN/NP/BV-16-C: pj
+- AVRCP/CT/MCN/NP/BV-17-C: (NEW FEATURE)
+
+
+- AVRCP/CT/MCN/SRC/BV-01-C: pn
+- AVRCP/CT/MCN/SRC/BV-03-C: pn, ps
+- AVRCP/CT/MCN/SRC/BV-05-C: pn, ps, p3
+- AVRCP/CT/MCN/SRC/BV-07-C: pn, pS
+- AVRCP/CT/MCN/SRC/BV-08-C: pn
+- AVRCP/CT/MCN/SRC/BV-09-C: pn, ps
+- AVRCP/CT/MCN/SRC/BV-10-C: pn, ps, pt
+- AVRCP/CT/MCN/SRC/BV-11-C: pn, ps, p3
+
 
 - AVRCP/CT/MDI/BV-01-C : r
 - AVRCP/CT/MDI/BV-03-C : /
 
-- AVRCP/CT/MPS/BV-01-C : pI
-- AVRCP/CT/MPS/BV-03-C : (wait)
-- AVRCP/CT/MPS/BV-08-C : (wait)
-- AVRCP/CT/MPS/BV-11-C : pl
-- AVRCP/CT/MPS/BV-01-I : (Confirmation expected)
-- AVRCP/CT/MPS/BV-02-I : pI, 08, 09, 00
-- AVRCP/CT/MPS/BV-03-I : pI, 08, 09, 00
+- AVRCP/CT/MPS/BV-01-C: pI
+- AVRCP/CT/MPS/BV-03-C: (wait)
+- AVRCP/CT/MPS/BV-08-C: (wait)
+- AVRCP/CT/MPS/BV-11-C: pl
+- AVRCP/CT/MPS/BV-04-C: (Confirmation expected)
+- AVRCP/CT/MPS/BV-05-C: pP, pI, 01
+- AVRCP/CT/MPS/BV-06-C: pP, pI, 01, 03, 01, 02, 04, 05, 06, 07
 
 - AVRCP/CT/NFY/BV-01-C : i
+
+AVRCP/CT/PAS/BV-01
+AVRCP/CT/PAS/BV-03
+AVRCP/CT/PAS/BV-05
+AVRCP/CT/PAS/BV-07
+AVRCP/CT/PAS/BV-09
+AVRCP/CT/PAS/BV-11
 
 - AVRCP/CT/PTH/BV-01-C : 01, 02, 03, 04, 05, 06, 07, 08, 09, 00
 - AVRCP/CT/PTH/BV-02-C : (Yes), 11, (wait 2sec), 2, 
@@ -103,6 +114,8 @@ Tool: avrcp_test
                         
 - AVRCP/CT/PTT/BV-01-I : 01, 02, 03, 04, 05, 06, 07
 - AVRCP/CT/PTT/BV-02-I : 08, 09, 00
+- AVRCP/CT/PTT/BV-03-C: 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 4a, 4b, 4c, 4d, 4e, 4f, 4g, 4h, 4i, 4j, 4k, 4l, 4m, 4n, 4o, 4p, 4r, 4s, Ta
+- AVRCP/CT/PTT/BV-04-C: 
 - AVRCP/CT/PTT/BV-05-I :  (Yes), 11, (wait 2sec), 2, 
                         (Yes), 12, (wait 2sec), 2,
                         (Yes), 13, (wait 2sec), 2,
@@ -114,15 +127,19 @@ Tool: avrcp_test
                         (Yes), 19, (wait 2sec), 2,
                         (Yes), 10, (wait 2sec), 2
 
-- AVRCP/CT/RCR/BV-01-C : /
-- AVRCP/CT/RCR/BV-03-C : /
 
-- AVRCP/CT/VLH/BI-01-C : v, R, (Confirmation expected)
-- AVRCP/CT/VLH/BI-04-C : v, (Confirmation expected)
-- AVRCP/CT/VLH/BV-01-C : R
-- AVRCP/CT/VLH/BV-03-C : v
-- AVRCP/CT/VLH/BI-01-I : v, (Confirmation expected)
-- AVRCP/CT/VLH/BI-02-I : R
+- AVRCP/CT/RCR/BV-01-C: /
+- AVRCP/CT/RCR/BV-03-C: /
+
+- AVRCP/CT/VLH/BI-01-C: v, R, (Confirmation expected)
+- AVRCP/CT/VLH/BI-04-C: v, (Confirmation expected)
+- AVRCP/CT/VLH/BV-01-C: R
+- AVRCP/CT/VLH/BV-03-C: v
+- AVRCP/CT/VLH/BI-04-I: v, (Confirmation expected)
+- AVRCP/CT/VLH/BI-05-C: R5
+- AVRCP/CT/VLH/BV-06-C: v, R0, R1, R2
+- AVRCP/CT/VLH/BV-07-C: v, R0, R1, R2
+
 
 ## AVRCP Target tests:
 
@@ -174,7 +191,7 @@ Tool: avrcp_test
 - AVRCP/TG/VLH/BV-02-C : (wait)
 - AVRCP/TG/VLH/BV-04-C : tv
 - AVRCP/TG/VLH/BV-01-I : tv
-- AVRCP/TG/VLH/BV-02-I : R, (OK), (Confirmation expected)
+- AVRCP/TG/VLH/BV-02-I : R5, (OK), (Confirmation expected)
 
 ## AVRCP IOPT tests:
 
