@@ -1451,6 +1451,14 @@ static void btp_gap_handler(uint8_t opcode, uint8_t controller_index, uint16_t l
                 btp_send_gap_settings(opcode);
             }
             break;
+        case BTP_GAP_OP_SET_MITM:
+            if (controller_index == 0){
+                btp_sm_mitm_protection = data[0];
+                btp_sm_update_auth_requirements();
+                MESSAGE("BTP_GAP_OP_SET_MITM - %0x", btp_sm_mitm_protection);
+                btp_send(BTP_SERVICE_ID_GAP, opcode, controller_index, 0, NULL);
+            }
+            break;
         default:
             btp_send_error_unknown_command(BTP_SERVICE_ID_GAP);
             break;
