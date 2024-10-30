@@ -755,6 +755,8 @@ static void avrcp_connection_establishment_packet_handler(uint8_t packet_type, u
             }
 
             // image handles become invalid on player change, register for notifications
+            // NOTE: test AVRCP/CT/MCN/CB/BV-05-C (PTS 8.7.3 Build 6) hangs if the UUID CHANGED notification is enabled automatically
+            // on AVRCP connection establishment, i.e., if the following line is not removed
             avrcp_controller_enable_notification(avrcp_cid, AVRCP_NOTIFICATION_EVENT_UIDS_CHANGED);
             break;
         }
@@ -1767,6 +1769,50 @@ static void stdin_process(char * cmd, int size){
             printf("AVRCP: skip\n");
             avrcp_controller_skip(avrcp_cid);
             break;
+
+        case '6':
+            switch (cmd[1]) {
+                case '0':
+                    printf("AVRCP: query player application setting attributes\n");
+                    avrcp_controller_query_player_application_setting_attributes(avrcp_cid);
+                    break;
+                
+                case '1':
+                    printf("AVRCP: query player application setting values of EQUALIZER Status\n");
+                    avrcp_controller_query_player_application_setting_values(avrcp_cid, AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_EQUALIZER_STATUS);
+                    break;
+                
+                case '2':
+                    printf("AVRCP: query player application setting values of REPEAT Status\n");
+                    avrcp_controller_query_player_application_setting_values(avrcp_cid, AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_REPEAT_MODE_STATUS);
+                    break;
+                
+                case '3':
+                    printf("AVRCP: query player application setting values of SHUFFLE Status\n");
+                    avrcp_controller_query_player_application_setting_values(avrcp_cid, AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_SHUFFLE_STATUS);
+                    break;
+                
+                case '4':
+                    printf("AVRCP: query player application setting values of SCAN Status\n");
+                    avrcp_controller_query_player_application_setting_values(avrcp_cid, AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_SCAN_STATUS);
+                    break;
+
+                case '5':
+                    printf("AVRCP: query player application setting attribute text command\n");
+                    avrcp_controller_query_player_application_setting_attribute_text(avrcp_cid);
+                    break;
+
+                case '6':
+                    printf("AVRCP: query player application setting value text command\n");
+                    avrcp_controller_query_player_application_setting_value_text(avrcp_cid);
+                    break;
+
+                default:
+                    break;
+            }
+            break;
+
+
         case '.':
             printf("AVRCP: query repeat and shuffle mode\n");
             avrcp_controller_query_shuffle_and_repeat_modes(avrcp_cid);
