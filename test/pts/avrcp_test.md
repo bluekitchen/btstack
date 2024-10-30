@@ -4,6 +4,7 @@ Tool: avrcp_test
 - AVRCP/CT/SGSIT/SERR/BV-01-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-01-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-02-C: (wait)
+    + FAILURE: PTS 8.7.3 Build 6: does not find "Additional Protocol Descriptor List, Browsing Channel" although the SDP record is correct
 - AVRCP/CT/SGSIT/ATTR/BV-04-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-05-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-06-C: (wait)
@@ -13,7 +14,9 @@ Tool: avrcp_test
 - AVRCP/CT/CGSIT/SFC/BV-01-C: OK, c, a
 
 - AVRCP/CT/BGN/BV-01: Ta
+    + FAILURE: PTS 8.7.3 Build 6: fails as the GetCapabilities from our AVRCP Controller is not expected
 - AVRCP/CT/BGN/BV-02: TA
+    * FAILURE: PTS 8.7.3 Build 6: fails as the GetCapabilities from our AVRCP Controller is not expected
 
 - AVRCP/CT/CA/BV-01-C: c, d, #1, pQ
 - AVRCP/CT/CA/BV-03-C: c, d, #1, pQ, pT, pQ, p1
@@ -29,19 +32,19 @@ Tool: avrcp_test
 - AVRCP/CT/CA/BV-02-C: c, #1, $, 35
 - AVRCP/CT/CA/BV-06-C: c, #1, $, 35
 
-- AVRCP/CT/CEC/BV-01-I : a, c
-- AVRCP/CT/CEC/BV-02-I : (wait)
+- AVRCP/CT/CEC/BV-01-C: a, c
+- AVRCP/CT/CEC/BV-02-C: (wait)
 
-- AVRCP/CT/CFG/BV-01-C : q
+- AVRCP/CT/CFG/BV-01-C: q
 
-- AVRCP/CT/CON/BV-01-C : a, c, d
-- AVRCP/CT/CON/BV-03-C : D, C, A
+- AVRCP/CT/CON/BV-01-C: a, c, d
+- AVRCP/CT/CON/BV-03-C: D, C, A
 
-- AVRCP/CT/CRC/BV-01-I : C, A
-- AVRCP/CT/CRC/BV-02-I : (wait)
+- AVRCP/CT/CRC/BV-01-C: a, c, C, A
+- AVRCP/CT/CRC/BV-02-C: (wait)
 
-- AVRCP/CT/ICC/BV-01-I : w
-- AVRCP/CT/ICC/BV-02-I : *
+- AVRCP/CT/ICC/BV-01-C: w
+- AVRCP/CT/ICC/BV-02-C: *
 
 - AVRCP/CT/MCN/CB/BV-01-C: pQ
 - AVRCP/CT/MCN/CB/BV-04-C: pQ, pT
@@ -51,7 +54,8 @@ Tool: avrcp_test
 - AVRCP/CT/MCN/CB/BV-02-C: pQ, pW
 - AVRCP/CT/MCN/CB/BV-03-C: pQ, pT
 - AVRCP/CT/MCN/CB/BV-10-C: pQ, pT, pQ, pi, pj
-- AVRCP/CT/MCN/CB/BV-05-C: pQ, pT, pQ, y, pQ, pQ, pT, pQ, (FAILED)
+- AVRCP/CT/MCN/CB/BV-05-C: pQ, pT, pQ, y, pQ, pQ, pT, pQ, 
+    + NOTE: PTS 8.7.3 Build 6 In avrcp_test disable avrcp_controller_enable_notification on AVRCP connect to make this test green
 - AVRCP/CT/MCN/CB/BV-06-C: pQ, pT, pQ, pi, p1
 - AVRCP/CT/MCN/CB/BV-09-C: pQ, pT, pQ, pi, p1
 
@@ -67,7 +71,7 @@ Tool: avrcp_test
 - AVRCP/CT/MCN/NP/BV-14-C: pj, l, pj
 - AVRCP/CT/MCN/NP/BV-15-C: pj, p2
 - AVRCP/CT/MCN/NP/BV-16-C: pj
-- AVRCP/CT/MCN/NP/BV-17-C: (NEW FEATURE)
+- AVRCP/CT/MCN/NP/BV-17-C: pQ, pT, pQ, pW, pQ, p7
 
 
 - AVRCP/CT/MCN/SRC/BV-01-C: pn
@@ -80,8 +84,8 @@ Tool: avrcp_test
 - AVRCP/CT/MCN/SRC/BV-11-C: pn, ps, p3
 
 
-- AVRCP/CT/MDI/BV-01-C : r
-- AVRCP/CT/MDI/BV-03-C : /
+- AVRCP/CT/MDI/BV-01-C: r
+- AVRCP/CT/MDI/BV-03-C: /
 
 - AVRCP/CT/MPS/BV-01-C: pI
 - AVRCP/CT/MPS/BV-03-C: (wait)
@@ -91,14 +95,14 @@ Tool: avrcp_test
 - AVRCP/CT/MPS/BV-05-C: pP, pI, 01
 - AVRCP/CT/MPS/BV-06-C: pP, pI, 01, 03, 01, 02, 04, 05, 06, 07
 
-- AVRCP/CT/NFY/BV-01-C: i
+- AVRCP/CT/NFY/BV-01-C: (wait)
 
-AVRCP/CT/PAS/BV-01
-AVRCP/CT/PAS/BV-03
-AVRCP/CT/PAS/BV-05
-AVRCP/CT/PAS/BV-07
-AVRCP/CT/PAS/BV-09
-AVRCP/CT/PAS/BV-11
+- AVRCP/CT/PAS/BV-01-C: 60
+- AVRCP/CT/PAS/BV-03-C: 65
+- AVRCP/CT/PAS/BV-05-C: 61
+- AVRCP/CT/PAS/BV-07-C: 66
+- AVRCP/CT/PAS/BV-09-C: .
+- AVRCP/CT/PAS/BV-11-C: z
 
 - AVRCP/CT/PTH/BV-01-C: 01, 02, 03, 04, 05, 06, 07, 08, 09, 00
 - AVRCP/CT/PTH/BV-02-C: (Yes), 11, (wait 2sec), 2, 
