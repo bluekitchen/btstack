@@ -1352,8 +1352,8 @@ static void show_usage(void){
     printf("$ - get TITLE of now playing song\n");
 
     printf("01 - play\n");
-    printf("02 - pause\n");
-    printf("03 - stop\n");
+    printf("02 - stop\n");
+    printf("03 - pause\n");
     printf("04 - rewind\n");
     printf("05 - fast forward\n");
     printf("06 - forward\n");
@@ -1363,8 +1363,8 @@ static void show_usage(void){
     printf("00 - mute\n");
 
     printf("11 - press and hold: play\n");
-    printf("12 - press and hold: pause\n");
-    printf("13 - press and hold: stop\n");
+    printf("12 - press and hold: stop\n");
+    printf("13 - press and hold: pause\n");
     printf("14 - press and hold: rewind\n");
     printf("15 - press and hold: fast forward\n");
     printf("16 - press and hold: forward\n");
@@ -1613,12 +1613,12 @@ static void stdin_process(char * cmd, int size){
                     avrcp_controller_play(avrcp_cid);
                     break;
                 case '2':
-                    printf("AVRCP: pause\n");
-                    avrcp_controller_pause(avrcp_cid);
-                    break;
-                case '3':
                     printf("AVRCP: stop\n");
                     avrcp_controller_stop(avrcp_cid);
+                    break;
+                case '3':
+                    printf("AVRCP: pause\n");
+                    avrcp_controller_pause(avrcp_cid);
                     break;
                 case '4':
                     printf("AVRCP: rewind\n");
@@ -1660,12 +1660,12 @@ static void stdin_process(char * cmd, int size){
                     avrcp_controller_press_and_hold_play(avrcp_cid);
                     break;
                 case '2':
-                    printf("AVRCP: pause\n");
-                    avrcp_controller_press_and_hold_pause(avrcp_cid);
-                    break;
-                case '3':
                     printf("AVRCP: stop\n");
                     avrcp_controller_press_and_hold_stop(avrcp_cid);
+                    break;
+                case '3':
+                    printf("AVRCP: pause\n");
+                    avrcp_controller_press_and_hold_pause(avrcp_cid);
                     break;
                 case '4':
                     printf("AVRCP: rewind\n");
