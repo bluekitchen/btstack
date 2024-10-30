@@ -93,7 +93,7 @@ Tool: avrcp_test
 - AVRCP/CT/MPS/BV-11-C: pl
 - AVRCP/CT/MPS/BV-04-C: (Confirmation expected)
 - AVRCP/CT/MPS/BV-05-C: pP, pI, 01
-- AVRCP/CT/MPS/BV-06-C: pP, pI, 01, 03, 01, 02, 04, 05, 06, 07
+- AVRCP/CT/MPS/BV-06-C: pP, pI, 01, 02, 01, 03, 04, 05, 06, 07
 
 - AVRCP/CT/NFY/BV-01-C: (wait)
 
@@ -116,7 +116,7 @@ Tool: avrcp_test
                         (Yes), 19, (wait 2sec), 2,
                         (Yes), 10, (wait 2sec), 2
                         
-- AVRCP/CT/PTT/BV-01-C: 01, 03, 02, 04, 05, 06, 07
+- AVRCP/CT/PTT/BV-01-C: 01, 02, 03, 04, 05, 06, 07
 - AVRCP/CT/PTT/BV-02-C: 08, 09, 00
 - AVRCP/CT/PTT/BV-03-C: 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 4a, 4b, 4c, 4d, 4e, 4f, 4g, 4h, 4i, 4j, 4k, 4l, 4m, 4n, 4o, 4p, 4r, 4s, Ta
 - AVRCP/CT/PTT/BV-04-C: 5a, 5b, 5c, 5d, 5e, 5f, 5g, 5h, 5i, 5j, 5k, 5l, 5m, 5n, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 4a, 4b, 4c, 4i, 4j, 5o, 5p, 4k, 4n, 4o, 4p, 4r, 4s, Ta
