@@ -1417,7 +1417,6 @@ static void btp_gap_handler(uint8_t opcode, uint8_t controller_index, uint16_t l
                 }
             }
             break;
-
         case BTP_GAP_OP_CONNECTION_PARAM_UPDATE:
             if (controller_index == 0){
                 MESSAGE("BTP_GAP_OP_CONNECTION_PARAM_UPDATE");
@@ -1439,7 +1438,7 @@ static void btp_gap_handler(uint8_t opcode, uint8_t controller_index, uint16_t l
             break;
         case BTP_GAP_SET_EXTENDED_ADVERTISING:
             if (controller_index == 0) {
-                MESSAGE("BTP_GAP_OP_CONNECTION_PARAM_UPDATE");
+                MESSAGE("BTP_GAP_SET_EXTENDED_ADVERTISING");
                 gap_ext_adv_enable = data[0];
 
                 // update settings
