@@ -1151,8 +1151,9 @@ void btp_cap_handler(uint8_t opcode, uint8_t controller_index, uint16_t length, 
                 btp_send(response_service_id, opcode, controller_index, 0, NULL);
 
                 // reset BTP Broadcast setup logic
-                btp_cap_broadcast_stream_count   = 0;
-                btp_cap_broadcast_subgroup_count = 0;
+                // btp_cap_broadcast_stream_count   = 0;
+                // btp_cap_broadcast_subgroup_count = 0;
+                // commented as CAP/INI/BST/BV-14-C requires to reconfigure advertisement
             }
             break;
 
