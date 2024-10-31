@@ -2429,3 +2429,9 @@ int btstack_main(int argc, const char * argv[])
 
     return 0;
 }
+
+#include <assert.h>
+noreturn void btstack_assert_failed(const char * file, uint16_t line_nr){
+    MESSAGE("ASSERT: %s, line %u", file, line_nr);
+    assert(false);
+}
