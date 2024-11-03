@@ -56,6 +56,8 @@
 
 #include "btstack_stdin.h"
 #include "btstack_debug.h"
+#include "classic/sdp_server.h"
+#include "classic/pbap_server.h"
 
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
@@ -89,6 +91,8 @@ static uint16_t pbap_cid;
 
 static int sim1_selected;
 static int flow_control_rounds;
+
+static uint8_t service_buffer[100];
 
 static void select_phonebook(const char * phonebook){
     phonebook_name = phonebook;
@@ -384,6 +388,11 @@ int btstack_main(int argc, const char * argv[]){
     // register for HCI events
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
+
+    // setup SDP Record
+    sdp_init();
+    pbap_client_create_sdp_record(service_buffer, sdp_create_service_record_handle(), "Phonebook Access PCE");
+    sdp_register_service(service_buffer);
 
     sscanf_bd_addr(remote_addr_string, remote_addr);
 
