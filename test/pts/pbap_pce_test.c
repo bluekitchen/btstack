@@ -55,6 +55,8 @@
 #include "classic/pbap_client.h"
 
 #include "btstack_stdin.h"
+#include "btstack_debug.h"
+
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static bd_addr_t    remote_addr;
@@ -64,7 +66,7 @@ static bd_addr_t    remote_addr;
 // iPhone 12 Mini "DC:52:85:B4:AD:2B"
 // PTS "001BDC080AA5"
 // PTS "00:1B:DC:08:E2:72"
-static  char * remote_addr_string = "00:1B:DC:08:E2:72";
+static  char * remote_addr_string = "00:1B:DC:08:E2:5c";
 static char * phone_number = "PTS";
 
 static const char * pb_name   = "pb";
@@ -86,6 +88,7 @@ static btstack_packet_callback_registration_t hci_event_callback_registration;
 static uint16_t pbap_cid;
 
 static int sim1_selected;
+static int flow_control_rounds;
 
 static void select_phonebook(const char * phonebook){
     phonebook_name = phonebook;
@@ -138,6 +141,8 @@ static void show_usage(void){
     printf("t - disconnect\n");
     printf("p - authenticate using password '0000'\n");
     printf("x - abort operation\n");
+    printf("z - enable flow control forever\n");
+    printf("Z - enable flow control for 2 GET Requests\n");
     printf("\n");
 }
 
@@ -237,6 +242,16 @@ static void stdin_process(char c){
             printf("[+] Abort'\n");
             pbap_abort(pbap_cid);
             break;
+        case 'z':
+            printf("Enable flow control mode forever\n");
+            pbap_set_flow_control_mode(pbap_cid, 1);
+            flow_control_rounds = -1;
+            break;
+        case 'Z':
+            printf("Enable flow control mode for 2 rounds\n");
+            pbap_set_flow_control_mode(pbap_cid, 1);
+            flow_control_rounds = 2;
+            break;
         case 't':
             pbap_disconnect(pbap_cid);
             break;
@@ -256,6 +271,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
     int i;
     uint8_t status;
     char buffer[32];
+    bool newline;
     switch (packet_type){
         case HCI_EVENT_PACKET:
             switch (hci_event_packet_get_type(packet)) {
@@ -309,8 +325,37 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             }
             break;
         case PBAP_DATA_PACKET:
+            newline = true;
             for (i=0;i<size;i++){
-                printf("%c", packet[i]);
+                if (newline) {
+                    printf("PBAP_DATA_PACKET: ");
+                    newline = false;
+                }
+                switch (packet[i]){
+                    case '\n':
+                        printf("\n");
+                        newline = true;
+                        break;
+                    case '\r':
+                        break;
+                    default:
+                        printf("%c", packet[i]);
+                        break;
+                }
+                if ((i % 80) == 0){
+                    printf("\n");
+                    newline = true;
+                }
+            }
+            printf("\n");
+            if (flow_control_rounds != 0){
+                if (flow_control_rounds > 0){
+                    flow_control_rounds--;
+                    if (flow_control_rounds == 0){
+                        pbap_set_flow_control_mode(pbap_cid, 0);
+                    }
+                }
+                pbap_next_packet(pbap_cid);
             }
             break;
         default:
