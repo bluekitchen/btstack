@@ -9,21 +9,26 @@
 
 ## ICS
 - PCE 1.2.3: enable 2a_3 and 2b_3
-- Not implemented:
-  - image download
-  - missed calls handling
-  - BT-UCI
-  - BT-UID
-
+- Not implemented/disbled:
+  - 2/12, 2/12a, 9/12a: Contact image
+  - 2/8 2/8a, 9/8: enhanced missed calls
+  - 2/9, 2/9a, 9/9: BT-UCI
+  - 2/10, 9/10, 9/10a BT-UID
+  - 6/6, 13/6: Initiate authentication
+   
 ## Test Cases
+- PBAP/PCE/SGSIT/SERR/BV-01-C: a
+- PBAP/PCE/SGSIT/ATTR/BV-02-C: a
+- PBAP/PCE/SGSIT/OFFS/BV-01-C: a
+- PBAP/PCE/CGSIT/SFC/BV-01-C: a
+
 - PBAP/PCE/GOEP/BC/BV-04-I: a, L, t, confirm match
 - PBAP/PCE/GOEP/CON/BV-01-C: (wait)
 - PBAP/PCE/GOEP/SRM/BV-05: a, g (wait)
   PBAP/PCE/GOEP/SRM/BV-07: a, g (wait)
-- TSPC_PBAP_25_5 "Send OBEX SRMP header" disabled in last listing
-  - PBAP/PCE/GOEP/SRMP/BV-04: a, g (wait)
-  - PBAP/PCE/GOEP/SRMP/BV-05: a, g
-- PBAP/PCE/GOEP/SRMP/BV-06: a, g
+- PBAP/PCE/GOEP/SRMP/BV-04: a, z, g (wait)
+- PBAP/PCE/GOEP/SRMP/BV-05: a, Z, g (wait)
+- PBAP/PCE/GOEP/SRMP/BV-06: a, g (wait)
 - PBAP/PCE/GOEP/SRMP/BI-01: a, g
  
 - PBAP/PCE/PBB/BV-01-C: a, r
