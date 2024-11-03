@@ -72,6 +72,10 @@ static uint16_t handle;
 static uint16_t local_cid;
 static int l2cap_ertm;
 
+// L2CAP/FOC/BV-05
+static int connection_counter = -1;
+static uint8_t fcs_option_sequence[] = {0, 0, 0,  1, 1, 1, 2, 2, 2};
+
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static uint8_t ertm_buffer[10000];
 static l2cap_ertm_config_t ertm_config = {
@@ -124,7 +128,16 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 case L2CAP_EVENT_INCOMING_CONNECTION: {
                     uint16_t l2cap_cid  = little_endian_read_16(packet, 12);
                     if (l2cap_ertm){
-                        printf("L2CAP Accepting incoming connection request in ERTM\n"); 
+                        if (connection_counter >= 0){
+                            ertm_config.fcs_option = fcs_option_sequence[connection_counter++];
+                            printf("L2CAP Accepting incoming connection request in ERTM, %d-nth round, FCS %u\n", connection_counter + 1, ertm_config.fcs_option);
+                            if (connection_counter == sizeof(fcs_option_sequence)){
+                                connection_counter = -1;
+                                ertm_config.fcs_option = 0;
+                            }
+                        } else {
+                            printf("L2CAP Accepting incoming connection request in ERTM, FCS %u\n", ertm_config.fcs_option);
+                        }
                         l2cap_ertm_accept_connection(l2cap_cid, &ertm_config, ertm_buffer, sizeof(ertm_buffer));
                     } else {
                         printf("L2CAP Accepting incoming connection request in Basic Mode\n"); 
@@ -159,8 +172,8 @@ static void show_usage(void){
     printf("u      - send connectionless data\n");
     printf("e      - optional  ERTM mode\n");
     printf("E      - mandatory ERTM mode\n");
-    printf("f      - enable  FCS in ERTM mode\n");
-    printf("F      - disable FCS in ERTM mode\n");
+    printf("f      - enable FCS in ERTM mode\n");
+    printf("F      - use FCS option sequence from L2CAP/FOC/BV-05\n");
     printf("b      - set channel as busy (ERTM)\n");
     printf("B      - set channel as ready (ERTM)\n");
     printf("P      - trigger security\n");
@@ -223,8 +236,8 @@ static void stdin_process(char buffer){
             ertm_config.fcs_option = 1;
             break;
         case 'F':
-            printf("FCS Option: OFF\n");
-            ertm_config.fcs_option = 0;
+            printf("Use FCS Option from L2CAP/FOC/BV-05: 3 x NO, 3 x YES, 3 x OMIT\n");
+            connection_counter = 0;
             break;
         case 'p':
             printf("Send L2CAP ECHO Request\n");
