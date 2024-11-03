@@ -74,9 +74,13 @@ PTS Dongle:
 - L2CAP/FOC/BV-02: (wait)
 - L2CAP/FOC/BV-03: (wait)
 - L2CAP/FOC/BV-04: E, f
-- 
-- L2CAP/FOC/BV-05: -> open PTS Support Ticket
-
+- L2CAP/FOC/BV-05: e, F
+  - https://support.bluetooth.com/hc/requests/147027
+  - https://bluetooth.atlassian.net/browse/ES-26629
+  - will be fixed. Work around:
+    - move `channelStateVarSetFlag(channel, L2CAP_CHANNEL_STATE_VAR_SEND_CONF_REQ);`
+    - from l2cap.c:1695
+    - to l2cap.c:3492
 - L2CAP/OFS/BV-01: s
 - L2CAP/OFS/BV-02: (wait)
 - L2CAP/OFS/BV-05: s
