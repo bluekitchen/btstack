@@ -82,7 +82,7 @@ static void show_usage(void);
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 // Configuration for PTS
-static bd_addr_t pts_addr = {0x00,0x1b,0xDC,0x07,0x32,0xEF};
+static bd_addr_t pts_addr = {0x00,0x1b,0xDC,0x08,0xe2,0x5c};
 static bd_addr_t other_addr = { 0,0,0,0,0,0};
 static bd_addr_t pts_tester1_addr = { 0,0,0,0,0,0};
 static bd_addr_t pts_tester2_addr = { 0,0,0,0,0,0};
