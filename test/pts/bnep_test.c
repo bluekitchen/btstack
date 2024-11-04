@@ -66,6 +66,7 @@
 #include "l2cap.h"
 #include "btstack_stdin.h"
 #include "classic/pan.h"
+#include "classic/sdp_client.h"
 #include "classic/sdp_server.h"
 #include "classic/sdp_util.h"
 
@@ -110,7 +111,7 @@ static uint16_t bnep_src_uuid     = 0x1115;
 static uint32_t bnep_dest_uuid    = 0x1116;
 
 // Incoming: Must macht PTS TSPX_UUID_dest_address
-static uint16_t bnep_local_service_uuid = 0x1116;
+static uint16_t bnep_local_service_uuid = 0x1115;
 
 
 // Sample network protocol type filter set:
@@ -711,6 +712,7 @@ static void show_usage(void){
     printf("Local service UUID %04x (== TSPX_UUID_dest_address)\n", bnep_local_service_uuid);
     printf("---\n");
     printf("p - connect to PTS\n");
+    printf("q - SDP Query\n");
     printf("e - send general Ethernet packet\n");
     printf("c - send compressed Ethernet packet\n");
     printf("s - send source only compressed Ethernet packet\n");
@@ -786,6 +788,10 @@ static void stdin_process(char c){
         case '8':
             printf("Sending IPv6 LLMNR Request\n");
             send_llmnr_request_ipv6();
+            break;
+        case 'q':
+            // query for BNEP
+            sdp_client_query_uuid16(&packet_handler, pts_addr, 0x000F);
             break;
         default:
             show_usage();
