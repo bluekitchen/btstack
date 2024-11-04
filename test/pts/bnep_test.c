@@ -111,7 +111,7 @@ static uint16_t bnep_src_uuid     = 0x1115;
 static uint32_t bnep_dest_uuid    = 0x1116;
 
 // Incoming: Must macht PTS TSPX_UUID_dest_address
-static uint16_t bnep_local_service_uuid = 0x1115;
+static uint16_t bnep_local_service_uuid = 0x1116;
 
 
 // Sample network protocol type filter set:
@@ -195,8 +195,8 @@ static void send_ethernet_packet(int src_compressed, int dst_compressed){
     int pos = setup_ethernet_header(src_compressed, dst_compressed, 0, NETWORK_TYPE_IPv4); // IPv4
     // dummy data Ethernet packet
     int i;
-    for (i = 60; i >= 0 ; i--){
-        network_buffer[pos++] = i;
+    for (i = 59; i >= 0 ; i--){
+        network_buffer[pos++] = 0;
     }
     // test data payload
     for (i = 0; i < 0x5a0 ; i++){
