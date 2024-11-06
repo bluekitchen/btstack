@@ -1,5 +1,6 @@
 Tool: example/opp_client_demo.c
 
+OPP/CL/CGSIT/SFC/BV-01-C: a
 OPP/CL/OPH/BI-01-C: a, v
 OPP/CL/OPH/BV-01-I: yes, a
 OPP/CL/OPH/BV-02-I: a
