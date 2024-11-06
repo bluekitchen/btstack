@@ -847,6 +847,10 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
     if (hci_event_packet_get_type(packet) != HCI_EVENT_AVRCP_META) return;
 
     switch (packet[2]){
+        case AVRCP_SUBEVENT_NOTIFICATION_VOLUME_CHANGED:
+            printf("AVRCP Target: volume changed %d\n", avrcp_subevent_notification_volume_changed_get_absolute_volume(packet));
+            break;
+
         case AVRCP_SUBEVENT_PLAY_STATUS_QUERY:
             avrcp_status = avrcp_target_play_status(avrcp_cid, play_info.song_length_ms, play_info.song_position_ms, play_info.status);
             break;
@@ -1076,7 +1080,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             if (browsed_player_id == 1){
                 avrcp_status = avrcp_browsing_target_send_accept_set_browsed_player(browsing_cid, uid_counter, browsed_player_id, browsed_player_data, sizeof(browsed_player_data));
             } else {
-                avrcp_status = avrcp_browsing_target_send_reject_set_browsed_player(browsing_cid, AVRCP_STATUS_PLAYER_NOT_BROWSABLE);
+                avrcp_status = avrcp_browsing_target_send_reject_set_browsed_player(browsing_cid, AVRCP_STATUS_INVALID_PLAYER_ID);
             }
             break;
         }
@@ -1476,6 +1480,7 @@ static void show_usage(void){
 
     printf("ts - select track with short info\n");
     printf("tl - select track with long info\n");
+    printf("t0 - select no track\n");
 
     printf("Ta - move to the first song in the next group\n");
     printf("TA - move to the first song in the previous group\n");
@@ -2174,6 +2179,11 @@ static void stdin_process(char * cmd, int size){
                             avrcp_target_set_now_playing_info(avrcp_cid, &tracks[2], sizeof(tracks)/sizeof(avrcp_track_t));
                         }
                         break;
+                    case '0':
+                        printf("AVRCP: set no track\n");
+                        avrcp_target_track_changed(avrcp_cid, NULL);
+                        break;
+
                     default:
                         break;
                 }
