@@ -863,11 +863,13 @@ void update_advertisements(void){
     }
     gap_discoverable_control(gap_discoverable);
     gap_connectable_control(gap_connectable);
+    uint32_t cod = 0x200408;
     if (gap_limited_discoverable){
-        gap_set_class_of_device(0x202408); 
-    } else {
-        gap_set_class_of_device(0x200408);
+        cod |= 0x2000;
     }
+    // set LE Audio Major Service Class bit 14
+    cod |= 1 << 14;
+    gap_set_class_of_device(cod);
 }
 
 static void update_auth_req(void){
