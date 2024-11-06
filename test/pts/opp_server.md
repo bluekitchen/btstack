@@ -24,6 +24,7 @@ We don't use 'Send SRMP Header',
 - OPP/SR/OPH/BV-26-I: wait
 - OPP/SR/OPH/BV-31-I: wait
 - OPP/SR/OPH/BV-32-I: wait
+- OPP/SR/OPH/BV-33-I: wait
 - OPP/SR/OPH/BV-34-I: wait 
 
 - OPP/SR/BCP/BV-01-I: wait
@@ -53,6 +54,14 @@ We don't use 'Send SRMP Header',
 - OPP/SR/GOEP/SRM/BV-08-C: wait
 
 - OPP/SR/GOEP/SRMP/BV-02-C: wait
+
+- OPP/SR/SGSIT/ATTR/BV-01-C: wait
+- OPP/SR/SGSIT/ATTR/BV-02-C: wait
+- OPP/SR/SGSIT/ATTR/BV-03-C: wait
+- OPP/SR/SGSIT/ATTR/BV-04-C: wait
+- OPP/SR/SGSIT/ATTR/BV-05-C: wait
+- OPP/SR/SGSIT/OFFS/BV-01-C: wait
+- OPP/SR/SGSIT/SERR/BV-01-C: wait
 
 # Info
 - Filetype - PTS does not seem to send file type. INFO
