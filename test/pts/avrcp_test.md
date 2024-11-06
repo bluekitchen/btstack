@@ -147,55 +147,139 @@ Tool: avrcp_test
 
 ## AVRCP Target tests:
 
-- AVRCP/TG/CEC/BV-01-I : (wait)
-- AVRCP/TG/CEC/BV-02-I : b, c
+- AVRCP/TG/SGSIT/SERR/BV-01-C: (wait)
+- AVRCP/TG/SGSIT/ATTR/BV-01-C: (wait)
+- AVRCP/TG/SGSIT/ATTR/BV-02-C: (wait)
+- AVRCP/TG/SGSIT/ATTR/BV-03-C: (wait)
+- AVRCP/TG/SGSIT/ATTR/BV-05-C: (wait)
+- AVRCP/TG/SGSIT/ATTR/BV-06-C: (wait)
+- AVRCP/TG/SGSIT/OFFS/BV-03-C: (wait)
+- AVRCP/TG/SGSIT/OFFS/BV-04-C: (wait)
+
+- AVRCP/TG/CGSIT/SFC/BV-02-C: b, c
+
+- AVRCP/TG/BGN/BV-01-C: (wait)
+- AVRCP/TG/BGN/BV-02-C: (wait)
+
+- AVRCP/TG/CEC/BV-01-C: (wait)
+- AVRCP/TG/CEC/BV-02-C: b, c
 
 - AVRCP/TG/CFG/BI-01-C : (wait)
 - AVRCP/TG/CFG/BV-02-C : (wait)
 
-- AVRCP/TG/CRC/BV-01-I : (wait)
-- AVRCP/TG/CRC/BV-02-I : C, A
+- AVRCP/TG/CON/BV-02-C: b, c, d
+- AVRCP/TG/CON/BV-04-C: C, B
+- AVRCP/TG/CON/BV-05-C: b, c, d
 
-- AVRCP/TG/ICC/BV-01-I : (wait)
-- AVRCP/TG/ICC/BV-02-I : (wait)
+- AVRCP/TG/CRC/BV-01-C: (wait)
+- AVRCP/TG/CRC/BV-02-C: b, c, C
 
-- AVRCP/TG/INV/BI-01-C : (wait)
-- AVRCP/TG/INV/BI-02-C : (wait)
+- AVRCP/TG/ICC/BV-01-C: (wait)
+- AVRCP/TG/ICC/BV-02-C: (wait)
 
-- AVRCP/TG/MDI/BV-02-C : (wait)
-- AVRCP/TG/MDI/BV-04-C : (wait)
-- AVRCP/TG/MDI/BV-05-C : (wait)
+- AVRCP/TG/INV/BI-01-C: (wait)
+- AVRCP/TG/INV/BI-02-C: (wait)
 
-- AVRCP/TG/MPS/BI-01-C : (wait)
-- AVRCP/TG/MPS/BV-02-C : (wait)
-- AVRCP/TG/MPS/BV-06-C : (wait)
-- AVRCP/TG/MPS/BV-09-C : (wait)
-- AVRCP/TG/MPS/BV-12-C : (wait)
-- AVRCP/TG/MPS/BV-01-I : (Confirmation expected)
-- AVRCP/TG/MPS/BV-02-I : (Confirmation expected)
-- AVRCP/TG/MPS/BV-03-I : (Confirmation expected)
+    + AVRCP/TG/MCN/CB/BV-02-C: (wait)
+- AVRCP/TG/MCN/CB/BV-03-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-04-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-05-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-06-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-08-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-10-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-11-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-13-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-01-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-14-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-15-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-16-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-17-C: (wait)
+    + AVRCP/TG/MCN/CB/BV-07-C: (wait)
+    + AVRCP/TG/MCN/CB/BI-01-C: (wait)
+    + AVRCP/TG/MCN/CB/BI-02-C: (wait)
+    + AVRCP/TG/MCN/CB/BI-03-C: (wait)
+    + AVRCP/TG/MCN/CB/BI-04-C: (wait)
+    + AVRCP/TG/MCN/CB/BI-05-C: (wait)
+
+    + AVRCP/TG/MCN/NP/BI-01-C: (wait)
+    + AVRCP/TG/MCN/NP/BI-02-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-01-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-02-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-03-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-04-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-05-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-06-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-07-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-08-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-09-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-10-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-11-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-12-C: (wait)
+    + AVRCP/TG/MCN/NP/BV-13-C: (wait)
+
+    + AVRCP/TG/MCN/SRC/BV-01-C: (wait)
+    + AVRCP/TG/MCN/SRC/BV-02-C: (wait)
+    + AVRCP/TG/MCN/SRC/BV-03-C: (wait)
+    + AVRCP/TG/MCN/SRC/BV-04-C: (wait)
+    + AVRCP/TG/MCN/SRC/BV-05-C: (wait)
+    + AVRCP/TG/MCN/SRC/BV-06-C: (wait)
+    + AVRCP/TG/MCN/SRC/BV-07-C: (wait)
+    + AVRCP/TG/MCN/SRC/BV-08-C: (wait)
+
+- AVRCP/TG/MDI/BV-02-C: (wait)
+- AVRCP/TG/MDI/BV-04-C: (wait)
+- AVRCP/TG/MDI/BV-05-C: (wait)
+
+- AVRCP/TG/MPS/BI-01-C: (wait)
+- AVRCP/TG/MPS/BI-02-C: (wait)
+- AVRCP/TG/MPS/BV-02-C: (wait)
+- AVRCP/TG/MPS/BV-04-C: (wait)
+    + AVRCP/TG/MPS/BV-05-C: (wait)
+- AVRCP/TG/MPS/BV-06-C: (wait)
+    + AVRCP/TG/MPS/BV-07-C: (wait)
+- AVRCP/TG/MPS/BV-09-C: (wait)
+    + AVRCP/TG/MPS/BV-10-C: (wait)
+- AVRCP/TG/MPS/BV-12-C: (wait)
+- AVRCP/TG/MPS/BV-01-C: (Confirmation expected)
+- AVRCP/TG/MPS/BV-08-C: (Confirmation expected)
+- AVRCP/TG/MPS/BV-03-C: (Confirmation expected)
+
 
 - AVRCP/TG/NFY/BI-01-C : (wait)
 - AVRCP/TG/NFY/BV-02-C : tt
-- AVRCP/TG/NFY/BV-04-C : tT, (OK)
+    + AVRCP/TG/NFY/BV-03-C: 
+- AVRCP/TG/NFY/BV-04-C : t0, (OK)
 - AVRCP/TG/NFY/BV-05-C : ts, (OK)
 - AVRCP/TG/NFY/BV-08-C : ts, (OK)
+
 
 - AVRCP/TG/PTT/BV-01-I : (Confirmation expected)
 - AVRCP/TG/PTT/BV-02-I : (Confirmation expected)
 - AVRCP/TG/PTT/BV-03-I : (Confirmation expected)
-- AVRCP/TG/PTT/BV-04-I : tT
+- AVRCP/TG/PTT/BV-04-I : (Confirmation expected)
 - AVRCP/TG/PTT/BV-05-I : (Confirmation expected)
+
+    + AVRCP/TG/PAS/BI-01-C: 
+    + AVRCP/TG/PAS/BI-02-C: 
+    + AVRCP/TG/PAS/BI-03-C: 
+    + AVRCP/TG/PAS/BI-04-C: 
+    + AVRCP/TG/PAS/BI-05-C: 
+    + AVRCP/TG/PAS/BV-02-C: 
+    + AVRCP/TG/PAS/BV-04-C: 
+    + AVRCP/TG/PAS/BV-06-C: 
+    + AVRCP/TG/PAS/BV-08-C: 
+    + AVRCP/TG/PAS/BV-10-C: 
+
 
 - AVRCP/TG/RCR/BV-02-C : tl
 - AVRCP/TG/RCR/BV-04-C : tl
 
-- AVRCP/TG/VLH/BI-01-C : (wait)
-- AVRCP/TG/VLH/BI-02-C : (wait)
-- AVRCP/TG/VLH/BV-02-C : (wait)
-- AVRCP/TG/VLH/BV-04-C : tv
-- AVRCP/TG/VLH/BV-01-I : tv
-- AVRCP/TG/VLH/BV-02-I : R5, (OK), (Confirmation expected)
+- AVRCP/TG/VLH/BI-01-C: (wait)
+- AVRCP/TG/VLH/BI-02-C: (wait)
+- AVRCP/TG/VLH/BV-02-C: (wait)
+- AVRCP/TG/VLH/BV-04-C: tv
+- AVRCP/TG/VLH/BV-01-C: tv
+- AVRCP/TG/VLH/BV-03-C: R5, (OK), (Confirmation expected)
 
 ## AVRCP IOPT tests:
 
