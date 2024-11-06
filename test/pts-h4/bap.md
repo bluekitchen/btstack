@@ -115,3 +115,6 @@ ADD Source operation in BV-04 must contain address and adv_sid of LT2
 - BAP/BA/BASS/BV-07-C     : start LT2, c, b, C, o
 - BAP/BA/BASS/BV-08-C     : test/le_audio_broadcast_assistant
 - BAP/BA/BASS/BV-09-C     : c, p
+
+#### BAP/*/DEVD -> pts/gap_peripheral_test.c
+- BAP/BA/DEVD/BV-01-C: run pts/gap_central, start inquiry with 'i', report if PTS is found 
