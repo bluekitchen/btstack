@@ -112,16 +112,18 @@ static const char * vcard_listing_footer = "</vCard-listing>";
 static void create_vcard(char * vcard_buffer, uint16_t index, bool speed_dial, bool date_time){
     const char * speed_dial_text = speed_dial ? "X-BT-SPEEDDIALKEY:F1\n" : "";
     const char * date_time_text = date_time ? "X-IRMC-CALL-DATETIME;MISSED:20050320T100000\n" : "";
-    sprintf(vcard_buffer, "BEGIN:VCARD\n"
-                          "VERSION:2.1\n"
-                          "FN:first-%02u last-%02u\n"
-                          "N:last-%02u;first-%02u\n"
-                          "TEL:+123000%02u\n"
-                          "%s%s"
-                          "END:VCARD", index, index, index, index, index, speed_dial_text, date_time_text);
+    btstack_snprintf_assert_complete(vcard_buffer, sizeof(vcard_buffer),
+                                     "BEGIN:VCARD\n"
+                                     "VERSION:2.1\n"
+                                     "FN:first-%02u last-%02u\n"
+                                     "N:last-%02u;first-%02u\n"
+                                     "TEL:+123000%02u\n"
+                                     "%s%s"
+                                     "END:VCARD",
+                                     index, index, index, index, index, speed_dial_text, date_time_text);
 }
-static void create_item(char * buffer, uint16_t index){
-    sprintf(buffer, vcard_listing_card, index, index, index);
+static void create_item(char * buffer, uint16_t buffer_size, uint16_t index){
+    btstack_snprintf_assert_complete(buffer, buffer_size, vcard_listing_card, index, index, index);
 }
 
 // send vcards first-last, returns index of next card
@@ -161,7 +163,7 @@ static uint16_t send_listing(uint16_t phonebook_index, bool header, uint16_t fir
     }
     while ((max_body_size > 0) && (first <= last)){
         // add entry
-        create_item(listing_buffer, first);
+        create_item(listing_buffer, sizeof(listing_buffer), first);
         // get len
         uint16_t len = strlen(listing_buffer);
         if (len > max_body_size){
