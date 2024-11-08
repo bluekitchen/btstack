@@ -1,8 +1,16 @@
 Tool: hfp_ag_test
 
+- HFP/AG/SGSIT/SERR/BV-01-C:
+- HFP/AG/SGSIT/ATTR/BV-01-C:
+- HFP/AG/SGSIT/ATTR/BV-04-C:
+- HFP/AG/SGSIT/ATTR/BV-05-C:
+- HFP/AG/SGSIT/ATTR/BV-06-C:
+- HFP/AG/SGSIT/OFFS/BV-01-C:
+- HFP/AG/CGSIT/SFC/BV-01-C: D, a, ok, t
+- HFP/AG/COD/BV-01-C: D, ok, a, ok, t ...
 
 HFP/AG/OOR/BV-01-I: a, c, A, B, (wait 30sec), a, b, C, A
-HFP/AG/OOR/BV-02-I: a, c, A, B, (wait 30sec), C, A
+HFP/AG/OOR/BV-02-I: a, c, A, B, (wait 30sec), C , A
 
 HFP/AG/TRS/BV-01-C: a, f, F, A
 
@@ -20,7 +28,7 @@ HFP/AG/ACS/BV-10-I: a, c, B, b, C, A
 HFP/AG/ACS/BV-11-I: a, c, B, C, A
 HFP/AG/ACS/BV-14-I: a, c, B, C, A
 HFP/AG/ACS/BV-16-I: a, c, B, C, A
-HFP/AG/ACS/BV-18-I: a, c, B, b, C, A (requires Controller with Secure Connection)
+HFP/AG/ACS/BV-18-I: a, c, B, b, C, Z (requires Controller with Secure Connection)
 
 HFP/AG/ACR/BV-01-I: a, b, A
 HFP/AG/ACR/BV-02-I: a, b, B, A
