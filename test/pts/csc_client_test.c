@@ -99,7 +99,7 @@ static const char * sensor_loc2str(cycling_speed_and_cadence_sensor_location_t i
 #define MAX_NUM_MEASUREMENTS 20
 #ifdef HAVE_BTSTACK_STDIN
 // pts:         
-static const char * device_addr_string = "00:1B:DC:07:32:EF";
+static const char * device_addr_string = "00:1B:DC:08:E2:5C";
 #endif
 static bd_addr_t cmdline_addr = { };
 static int cmdline_addr_found = 0;
