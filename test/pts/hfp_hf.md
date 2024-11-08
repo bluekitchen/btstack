@@ -1,5 +1,14 @@
 Tool: hfp_hf_test
 
+- HFP/HF/SGSIT/SERR/BV-01-C:
+- HFP/HF/SGSIT/ATTR/BV-01-C:
+- HFP/HF/SGSIT/ATTR/BV-04-C:
+- HFP/HF/SGSIT/ATTR/BV-05-C:
+- HFP/HF/SGSIT/OFFS/BV-01-C:
+
+- HFP/HF/CGSIT/SFC/BV-01-C: delete link keys, a
+- 
+
 HFP/HF/OOR/BV-01-I: f, B, A, (wait 30sec)
 HFP/HF/OOR/BV-02-I: f, B, A, (wait 30sec), a, b
 
@@ -120,6 +129,8 @@ HFP/HF/SLC/BV-06-I: (wait)
 HFP/HF/SLC/BV-08-I: (wait)
 HFP/HF/SLC/BV-09-I: (wait)
 HFP/HF/SLC/BV-10-I: (wait)
+- HFP/HF/SLC/BI-01-C: a
+- HFP/HF/SLC/BV-11-C: a
 
 HFP/HF/ACC/BV-01-I: b
 HFP/HF/ACC/BV-02-I: b
@@ -142,6 +153,7 @@ HFP/HF/ACC/BV-18-C: (wait)
 
 HFP/HF/WBS/BV-02-I: (wait)
 HFP/HF/WBS/BV-03-I: (wait)
+- HFP/HF/WBS/BV-04-C: (wait)
 
 HFP/HF/SWB/BV-01-C: (wait)
 HFP/HF/SWB/BV-02-C: (wait)
@@ -156,6 +168,7 @@ HFP/HF/SDP/BV-03-C: rm /tmp/btstack*.tlv, (wait), a
 HFP/HF/IIA/BV-04-I: D
 
 HFP/HF/HFI/BV-01-I: !, !, !
+- HFP/HF/HFI/BI-01-C:
 
 HFP/HF/VRR/BV-01-I: R, r
 
