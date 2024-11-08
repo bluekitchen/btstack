@@ -45,6 +45,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <getopt.h>
 
 #include "ad_parser.h"
 #include "ble/le_device_db.h"
@@ -99,9 +100,6 @@
 #define PEER_NAME_LEN 31
 
 #define CIG_ID_INVALID 0xff
-
-// hard-coded
-#define NUM_CIS_RETRANSMISSIONS 2
 
 // support for multi-channel audio using custom input device
 #ifdef HAVE_PORTAUDIO
@@ -266,6 +264,10 @@ static btstack_lc3_frame_duration_t frame_duration;
 static uint16_t octets_per_frame;
 static uint8_t  num_channels = 1;
 
+// qos config, defaults for high-reliability 48_4_2
+unsigned max_transport_latency = 75;
+unsigned retransmissions       = 13;
+
 // codec menu
 static uint8_t menu_sampling_frequency;
 static uint8_t menu_variant;
@@ -331,6 +333,66 @@ static struct {
         }
     },
 };
+
+typedef struct {
+    const char *set_name;
+    const char *codec_config;
+    unsigned retransmissions;
+    unsigned max_transport_latency;
+    unsigned presentation_delay;
+} qos_config_t;
+
+const qos_config_t qos_configs[] = {
+    // GMAP QOS configs
+    { "16_1_gs",  "16_1",  1,  15, 60000 },
+    { "16_2_gs",  "16_2",  1,  20, 60000 },
+    { "32_1_gs",  "32_1",  1,  15, 60000 },
+    { "32_2_gs",  "32_2",  1,  20, 60000 },
+    { "48_1_gs",  "48_1",  1,  15, 60000 },
+    { "48_2_gs",  "48_2",  1,  20, 60000 },
+    { "32_1_gr",  "32_1",  1,  15, 10000 },
+    { "32_2_gr",  "32_2",  1,  20, 10000 },
+    { "48_1_gr",  "48_1",  1,  15, 10000 },
+    { "48_2_gr",  "48_2",  1,  20, 10000 },
+    { "48_3_gr",  "48_3",  1,  15, 10000 },
+    { "48_4_gr",  "48_4",  1,  20, 10000 },
+    // BAP QOS configs
+    // low latency
+    {   "8_1_1",   "8_1",  2,   8, 40000 },
+    {   "8_2_1",   "8_2",  2,  10, 40000 },
+    {  "16_1_1",  "16_1",  2,   8, 40000 },
+    {  "16_2_1",  "16_2",  2,  10, 40000 },
+    {  "24_1_1",  "24_1",  2,   8, 40000 },
+    {  "24_2_1",  "24_2",  2,  10, 40000 },
+    {  "32_1_1",  "32_1",  2,   8, 40000 },
+    {  "32_2_1",  "32_2",  2,  10, 40000 },
+    { "441_1_1", "441_1",  5,  24, 40000 },
+    { "441_2_1", "441_2",  5,  31, 40000 },
+    {  "48_1_1",  "48_1",  5,  15, 40000 },
+    {  "48_2_1",  "48_2",  5,  20, 40000 },
+    {  "48_3_1",  "48_3",  5,  15, 40000 },
+    {  "48_4_1",  "48_4",  5,  20, 40000 },
+    {  "48_5_1",  "48_5",  5,  15, 40000 },
+    {  "48_6_1",  "48_6",  5,  20, 40000 },
+    // high-reliability
+    {   "8_1_2",   "8_1", 13,  75, 40000 },
+    {   "8_2_2",   "8_2", 13,  95, 40000 },
+    {  "16_1_2",  "16_1", 13,  75, 40000 },
+    {  "16_2_2",  "16_2", 13,  95, 40000 },
+    {  "24_1_2",  "24_1", 13,  75, 40000 },
+    {  "24_2_2",  "24_2", 13,  95, 40000 },
+    {  "32_1_2",  "32_1", 13,  75, 40000 },
+    {  "32_2_2",  "32_2", 13,  95, 40000 },
+    { "441_1_2", "441_1", 13,  80, 40000 },
+    { "441_2_2", "441_2", 13,  85, 40000 },
+    {  "48_1_2",  "48_1", 13,  75, 40000 },
+    {  "48_2_2",  "48_2", 13,  95, 40000 },
+    {  "48_3_2",  "48_3", 13,  75, 40000 },
+    {  "48_4_2",  "48_4", 13, 100, 40000 },
+    {  "48_5_2",  "48_5", 13,  75, 40000 },
+    {  "48_6_2",  "48_6", 13, 100, 40000 },
+};
+
 
 static void show_usage(void);
 static void app_run(void);
@@ -648,7 +710,7 @@ static void app_run(void){
                     case 1:
                         printf("CAP client %u: select stereo speaker mode\n", servers[0].server_id);
                         num_servers  = 1;
-                        num_channels = 2;
+                        num_channels = 1;
                         break;
                     case 2:
                         printf("CAP client %u: select true-wireless mode\n", servers[0].server_id);
@@ -855,8 +917,6 @@ static void create_cig(void){
     // select cig id
     cig_id = 1;
 
-    uint16_t max_transport_latency_ms = 10;
-
     // TODO: setup CIG
     cig_params.cig_id =  cig_id;
     cig_params.num_cis = num_active_servers;
@@ -865,8 +925,8 @@ static void create_cig(void){
     cig_params.worst_case_sca = 0; // 251 ppm to 500 ppm
     cig_params.packing = 0;        // sequential
     cig_params.framing =0;
-    cig_params.max_transport_latency_c_to_p = max_transport_latency_ms;
-    cig_params.max_transport_latency_p_to_c = max_transport_latency_ms;
+    cig_params.max_transport_latency_c_to_p = max_transport_latency;
+    cig_params.max_transport_latency_p_to_c = max_transport_latency;
 
     printf("CIG_CREATE cig %u, num cis %u, interval %u us\n", cig_params.cig_id, cig_params.num_cis, cig_params.sdu_interval_c_to_p );
     for (i = 0; i < cig_params.num_cis; i++) {
@@ -887,8 +947,8 @@ static void create_cig(void){
         }
         cig_params.cis_params[i].phy_c_to_p = LE_AUDIO_SERVER_PHY_MASK_2M;
         cig_params.cis_params[i].phy_p_to_c = LE_AUDIO_SERVER_PHY_MASK_2M;
-        cig_params.cis_params[i].rtn_c_to_p = NUM_CIS_RETRANSMISSIONS;
-        cig_params.cis_params[i].rtn_p_to_c = NUM_CIS_RETRANSMISSIONS;
+        cig_params.cis_params[i].rtn_c_to_p = retransmissions;
+        cig_params.cis_params[i].rtn_p_to_c = retransmissions;
         printf("CIG_CREATE -- cis %u, sdu_c_to_p %u, sdu_p_to_c %u\n",
                cig_params.cis_params[i].cis_id,
                cig_params.cis_params[i].max_sdu_c_to_p,
@@ -903,10 +963,145 @@ static void create_cig(void){
     btstack_assert(status == ERROR_CODE_SUCCESS);
 }
 
+// statistics
+#define PACKET_PREFIX_LEN 10
+#define MAX_CHANNELS 2
+
+#define ANSI_COLOR_RED     "\x1b[31m"
+#define ANSI_COLOR_GREEN   "\x1b[32m"
+#define ANSI_COLOR_YELLOW  "\x1b[33m"
+#define ANSI_COLOR_BLUE    "\x1b[34m"
+#define ANSI_COLOR_MAGENTA "\x1b[35m"
+#define ANSI_COLOR_CYAN    "\x1b[36m"
+#define ANSI_COLOR_RESET   "\x1b[0m"
+
+static uint16_t last_packet_sequence[MAX_CHANNELS];
+static uint32_t last_packet_time_ms[MAX_CHANNELS];
+static uint8_t  last_packet_prefix[MAX_CHANNELS * PACKET_PREFIX_LEN];
+static uint16_t loopback_packet_sequence_number = 0;
+static uint32_t counter_times[256];
+
+static void loopback_source_count_send( hci_con_handle_t con_handle ) {
+    hci_reserve_packet_buffer();
+
+    uint8_t * buffer = hci_get_outgoing_packet_buffer();
+    // complete SDU, no TimeStamp
+    little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
+    // len
+    little_endian_store_16(buffer, 2, 0 + 4 + num_channels * octets_per_frame);
+    // TimeStamp if TS flag is set
+    // packet seq nr
+    little_endian_store_16(buffer, 4, loopback_packet_sequence_number);
+    // iso sdu len
+    little_endian_store_16(buffer, 6, num_channels * octets_per_frame);
+    uint16_t offset = 8;
+    // copy encoded payload
+#if 0
+    uint8_t i;
+    for (i=0; i<le_audio_demo_source_num_channels_per_stream;i++) {
+        uint8_t effective_channel = (stream_index * le_audio_demo_source_num_channels_per_stream) + i;
+        memcpy(&buffer[offset], &le_audio_demo_source_iso_payload[effective_channel * MAX_LC3_FRAME_BYTES], le_audio_demo_source_octets_per_frame);
+        offset += le_audio_demo_source_octets_per_frame;
+    }
+#endif
+    uint32_t bytes_needed = octets_per_frame * num_channels;
+    memset( &buffer[offset], (uint8_t)loopback_packet_sequence_number, bytes_needed );
+    offset += bytes_needed;
+    counter_times[(uint8_t)loopback_packet_sequence_number] = btstack_run_loop_get_time_ms();
+    loopback_packet_sequence_number += 1;
+    // send
+    hci_send_iso_packet_buffer(offset);
+}
+
+
+static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t size) {
+    UNUSED(size);
+//    printf("%s\n", __func__);
+    // check for missing packet
+    uint16_t header = little_endian_read_16(packet, 0);
+    uint8_t ts_flag = (header >> 14) & 1;
+
+    uint16_t offset = 4;
+    uint32_t time_stamp = 0;
+    if (ts_flag){
+        time_stamp = little_endian_read_32(packet, offset);
+        offset += 4;
+    }
+    UNUSED(time_stamp);
+    uint32_t receive_time_ms = btstack_run_loop_get_time_ms();
+
+    uint16_t packet_sequence_number = little_endian_read_16(packet, offset);
+    offset += 4;
+
+    if( offset == size ) {
+        return;
+    }
+    static int last_packet_counter_value = -1;
+    static bool statistics_init = false;
+    static const float a = 0.01f;
+    static float s;
+    static int32_t s_min = INT32_MAX;
+    static int32_t s_max = INT32_MIN;
+    uint8_t packet_counter_value = packet[offset];
+    int32_t time_delta;
+    if( (size>offset) && (last_packet_counter_value != -1 ) && (last_packet_counter_value+1 == packet_counter_value ) ) {
+//        printf("%02x\n", packet_counter_value );
+//        printf_hexdump(&packet[offset], PACKET_PREFIX_LEN );
+        time_delta = btstack_time_delta( btstack_run_loop_get_time_ms(), counter_times[packet_counter_value] );
+//        printf("system latency: %" PRId32 "\n", time_delta);
+        if( !statistics_init ) {
+            statistics_init = true;
+            s = time_delta;
+        } else {
+            s = a*time_delta+(1.f - a)*s;
+        }
+        if( time_delta > s_max ) {
+            s_max = time_delta;
+        }
+        if( time_delta < s_min ) {
+            s_min = time_delta;
+        }
+        printf("average: %f +%f -%f min: %"PRId32" max: %"PRId32"\n", s, s_max-s, s-s_min, s_min, s_max );
+    }
+    last_packet_counter_value = packet_counter_value;
+
+    uint16_t last_seq_no = last_packet_sequence[stream_index];
+    bool packet_missed = (last_seq_no != 0) && ((last_seq_no + 1) != packet_sequence_number);
+    if (packet_missed){
+        // print last packet
+        printf("\n");
+        printf("%04x %10"PRIu32" %u ", last_seq_no, last_packet_time_ms[stream_index], stream_index);
+        printf_hexdump(&last_packet_prefix[stream_index*PACKET_PREFIX_LEN], PACKET_PREFIX_LEN);
+        last_seq_no++;
+
+        printf(ANSI_COLOR_RED);
+        while (last_seq_no < packet_sequence_number){
+            printf("%04x            %u MISSING\n", last_seq_no, stream_index);
+            last_seq_no++;
+        }
+        printf(ANSI_COLOR_RESET);
+
+        // print current packet
+        printf("%04x %10"PRIu32" %u ", packet_sequence_number, receive_time_ms, stream_index);
+        printf_hexdump(&packet[offset], PACKET_PREFIX_LEN);
+    }
+    last_packet_sequence[stream_index] = packet_sequence_number;
+    // cache current packet
+    if( offset == size ) {
+        memset( &last_packet_prefix[stream_index*PACKET_PREFIX_LEN], 0, PACKET_PREFIX_LEN );
+    } else {
+        memcpy(&last_packet_prefix[stream_index*PACKET_PREFIX_LEN], &packet[offset], PACKET_PREFIX_LEN);
+    }
+}
+
 static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(packet_type);
     UNUSED(channel);
-    le_audio_demo_util_sink_receive(0, packet, size);
+    if( audio_source == AUDIO_SOURCE_COUNTER ) {
+        loopback_sink_count(0, packet, size);
+    } else {
+        le_audio_demo_util_sink_receive(0, packet, size);
+    }
 }
 
 static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -1045,14 +1240,18 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                 log_info("ISO can send now %04x", cis_con_handle);
                 for (i=0;i<cig_params.num_cis;i++){
                     if (cis_con_handle == cis_con_handles[i]){
-                        // allow to send
-                        le_audio_demo_util_source_send(i, cis_con_handle);
-                        // TODO: replace this quick fix
-                        if (i == cig_params.num_cis-1){
-                            if (generic_media_player.media_state == MCS_MEDIA_STATE_PAUSED){
-                                le_audio_demo_util_source_generate_iso_frame(AUDIO_SOURCE_SILENCE);
-                            } else {
-                                le_audio_demo_util_source_generate_iso_frame(audio_source);
+                        if( audio_source == AUDIO_SOURCE_COUNTER ) {
+                            loopback_source_count_send(cis_con_handle);
+                        } else {
+                            // allow to send
+                            le_audio_demo_util_source_send(i, cis_con_handle);
+                            // TODO: replace this quick fix
+                            if (i == cig_params.num_cis-1){
+                                if (generic_media_player.media_state == MCS_MEDIA_STATE_PAUSED){
+                                    le_audio_demo_util_source_generate_iso_frame(AUDIO_SOURCE_SILENCE);
+                                } else {
+                                    le_audio_demo_util_source_generate_iso_frame(audio_source);
+                                }
                             }
                         }
                         hci_request_cis_can_send_now_events(cis_con_handle);
@@ -1953,10 +2152,120 @@ static void stdin_process(char c){
     }
 }
 
-int btstack_main(int argc, const char * argv[]);
-int btstack_main(int argc, const char * argv[]){
-    (void) argv;
-    (void) argc;
+static const char short_options[] = "c:se:mo:vVh";
+
+static const struct option long_options[] = {
+    {"codec_config", required_argument, NULL, 'c'},
+    {"set_name",     required_argument, NULL, 'e'},
+    {"speaker",      no_argument,       NULL, 's'},
+    {"microphone",   no_argument,       NULL, 'm'},
+    {"mode",         required_argument, NULL, 'o'},
+    {"vebose",       no_argument,       NULL, 'v'},
+    {"version",      no_argument,       NULL, 'V'},
+    {"help",         no_argument,       NULL, 'h'},
+    {NULL}
+};
+
+static const char *help_options[] = {
+    "specify codec configuration according to specification eg. \"48_1\"",
+    "specify QoS configuration according to specification eg. \"48_4_2\"",
+    "enable speaker",
+    "enable microphone",
+    "operation mode eg. sine, mod, recording or counter",
+    "verbose mode",
+    "display version number",
+    "give this help",
+};
+
+static void usage(const char* filename)
+{
+    int i;
+    printf( "Usage: %s [OPTION]...\n", filename );
+    printf("Connect to a LE audio headset sending/receiving audio.\n");
+    for( i=0; long_options[i].name != 0; i++)
+    {
+        printf("--%s|-%c\t\t%s\n", long_options[i].name, long_options[i].val, help_options[i] );
+    }
+}
+
+static void set_codec( const char *name ) {
+    for( int i=0; i<6; ++i ) {
+        for( int j=0; j<codec_configurations[i].num_variants; ++j ) {
+            if( !strcmp( codec_configurations[i].variants[j].name, name) ) {
+                menu_sampling_frequency = i;
+                menu_variant = j;
+                i = 6;
+                break;
+            }
+        }
+    }
+}
+
+typedef struct {
+    const char *name;
+    int id;
+} audio_source_t;
+
+static const audio_source_t audio_source_types[] = {
+    { "sine",      AUDIO_SOURCE_SINE      },
+    { "mod",       AUDIO_SOURCE_MODPLAYER },
+    { "recording", AUDIO_SOURCE_RECORDING },
+    { "counter",   AUDIO_SOURCE_COUNTER   },
+};
+
+int btstack_main(int argc, char * const *argv);
+int btstack_main(int argc, char * const *argv){
+    // default config
+    menu_sampling_frequency = 5;
+    menu_variant = 3;
+    enable_speaker = true;
+
+    opterr = 0;
+    int opt;
+    while ((opt = getopt_long(argc, argv, short_options, long_options, NULL)) != -1)
+    {
+        if( opt == '?' ) {
+            optind++;
+            continue;
+        }
+        switch (opt)
+        {
+        case 'c': {
+            set_codec( optarg );
+            break;
+        }
+        case 'e': {
+            for( int i=0; i<sizeof(qos_configs)/sizeof(qos_config_t); ++i ) {
+                if( !strcmp(qos_configs[i].set_name, optarg) ) {
+                    set_codec( qos_configs[i].codec_config );
+                    max_transport_latency = qos_configs[i].max_transport_latency;
+                    retransmissions = qos_configs[i].retransmissions;
+                    break;
+                }
+            }
+            break;
+        }
+        case 'm':
+            enable_microphone = true;
+            break;
+        case 'o':
+            for( int i=0; i<sizeof(audio_source_types)/sizeof(audio_source_t); ++i ) {
+                if( !strcmp( audio_source_types[i].name, optarg ) ) {
+                    audio_source = audio_source_types[i].id;
+                    break;
+                }
+            }
+            break;
+        case 's':
+            enable_speaker = true;
+            break;
+        case 'h':
+        default:
+            usage(argv[0]);
+            exit(EXIT_FAILURE);
+        }
+    }
+    print_config();
 
     gap_set_connection_parameters(0x90, 0x60, 0x30, 0x48, 4, 100, 0, 0);
     l2cap_init();
@@ -2008,11 +2317,6 @@ int btstack_main(int argc, const char * argv[]){
     for (i=0;i<MAX_NUM_SERVERS;i++){
         servers[i].server_id = i;
     }
-
-    // default config
-    menu_sampling_frequency = 5;
-    menu_variant = 3;
-    enable_speaker = true;
 
     // turn on!
     hci_power_control(HCI_POWER_ON);

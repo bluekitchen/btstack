@@ -247,6 +247,11 @@ static pacs_streamendpoint_t sink_node;
 static pacs_streamendpoint_t source_node;
 #endif
 
+// loopback
+static void loopback_init();
+static void loopback_store_samples(uint8_t *packet, uint16_t size);
+static int loopback_iso_frame_send( hci_con_handle_t con_handle );
+
 // CSIS Server
 #ifdef ENABLE_CSIS_SERVER
 #define CSIS_NUM_CLIENTS 1
@@ -384,11 +389,16 @@ static void enter_streaming(void){
     le_audio_demo_util_sink_configure_unicast(1, sink_num_channels, sampling_frequency_hz,
                                               frame_duration, octets_per_frame, iso_interval_1250us, flush_timeout);
     playback_active = true;
+    // init loopback
+    loopback_init();
+
 #ifdef ENABLE_MICROPHONE
     if (source_num_channels > 0){
         // init source
         le_audio_demo_util_source_configure(1, source_num_channels, sampling_frequency_hz, frame_duration, octets_per_frame);
-        le_audio_demo_util_source_generate_iso_frame(audio_source);
+        if( !counter_mode ) {
+            le_audio_demo_util_source_generate_iso_frame(audio_source);
+        }
         hci_request_cis_can_send_now_events(cis_con_handles[0]);
     }
 #endif
@@ -482,9 +492,15 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             if (app_state == APP_STREAMING){
                 cis_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
                 log_info("ISO can send now %04x", cis_handle);
-                le_audio_demo_util_source_send(0, cis_handle);
-                le_audio_demo_util_source_generate_iso_frame(audio_source);
-                hci_request_cis_can_send_now_events(cis_handle);
+                if( counter_mode ) {
+                    if( loopback_iso_frame_send( cis_handle ) == 0 ) {
+                        hci_request_cis_can_send_now_events(cis_handle);
+                    }
+                } else {
+                    le_audio_demo_util_source_send(0, cis_handle);
+                    le_audio_demo_util_source_generate_iso_frame(audio_source);
+                    hci_request_cis_can_send_now_events(cis_handle);
+                }
             }
             break;
         case HCI_EVENT_META_GAP:
@@ -538,6 +554,81 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
     }
 }
 
+// loopback support
+#define LOOPBACK_BUFFER_MS           40
+#define MAX_SAMPLES_PER_10MS_FRAME   480
+#define SAMPLES_PER_CHANNEL_LOOPBACK (MAX_SAMPLES_PER_10MS_FRAME * LOOPBACK_BUFFER_MS / 10)
+
+static uint8_t loopback_storage[MAX_CHANNELS * 2 * SAMPLES_PER_CHANNEL_LOOPBACK];
+static btstack_ring_buffer_t loopback_buffer;
+static uint16_t loopback_packet_sequence_number = 0;
+
+static void loopback_init() {
+    btstack_ring_buffer_init(&loopback_buffer, loopback_storage, sizeof(loopback_storage));
+    loopback_packet_sequence_number = 0;
+}
+
+static void loopback_store_samples(uint8_t *packet, uint16_t size) {
+    uint16_t header = little_endian_read_16(packet, 0);
+    uint8_t ts_flag = (header >> 14) & 1;
+
+    uint16_t offset = 4;
+    uint32_t time_stamp = 0;
+    if (ts_flag){
+        time_stamp = little_endian_read_32(packet, offset);
+        offset += 4;
+    }
+
+    UNUSED(time_stamp);
+    uint32_t receive_time_ms = btstack_run_loop_get_time_ms();
+    UNUSED(receive_time_ms);
+    uint16_t packet_sequence_number = little_endian_read_16(packet, offset);
+    UNUSED( packet_sequence_number );
+    offset += 4;
+
+    uint32_t bytes_to_store = size-offset;
+    if( bytes_to_store == 0 ) {
+        return;
+    }
+    if (size < btstack_ring_buffer_bytes_free(&loopback_buffer)){
+        printf("loopback store %u bytes\n", bytes_to_store);
+        btstack_ring_buffer_write(&loopback_buffer, &packet[offset], bytes_to_store);
+    } else {
+        printf("loopback buffer overrun!\n");
+    }
+    hci_request_cis_can_send_now_events(cis_con_handles[0]);
+}
+
+static int loopback_iso_frame_send( hci_con_handle_t con_handle ) {
+    uint32_t bytes_needed = octets_per_frame * source_num_channels;
+    if (btstack_ring_buffer_bytes_available(&loopback_buffer) < bytes_needed){
+        return -1;
+    }
+    hci_reserve_packet_buffer();
+
+    uint8_t * buffer = hci_get_outgoing_packet_buffer();
+    // complete SDU, no TimeStamp
+    little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
+    // len
+    little_endian_store_16(buffer, 2, 0 + 4 + source_num_channels * octets_per_frame);
+    // TimeStamp if TS flag is set
+    // packet seq nr
+    little_endian_store_16(buffer, 4, loopback_packet_sequence_number++);
+    // iso sdu len
+    little_endian_store_16(buffer, 6, source_num_channels * octets_per_frame);
+    uint16_t offset = 8;
+    // copy encoded payload
+    uint32_t bytes_read;
+    btstack_ring_buffer_read(&loopback_buffer, &buffer[offset], bytes_needed, &bytes_read);
+    btstack_assert(bytes_read == bytes_needed);
+    offset += bytes_read;
+    printf("loopback read %u bytes\n", bytes_needed);
+
+    // send
+    hci_send_iso_packet_buffer(offset);
+    return 0;
+}
+
 static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t *packet, uint16_t size){
     UNUSED(packet_type);
     UNUSED(a_channel);
@@ -551,7 +642,11 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t 
     uint8_t stream_index = (con_handle == cis_con_handles[0]) ? 0 : 1;
 
     if (counter_mode){
+#ifdef ENABLE_MICROPHONE
+        loopback_store_samples(packet, size);
+#else
         le_audio_demo_util_sink_count(stream_index, packet, size);
+#endif
     } else {
         le_audio_demo_util_sink_receive(stream_index, packet, size);
     }
