@@ -475,7 +475,13 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 mcs_cid = 0;
 #endif
                 stop_streaming();
-                start_advertising();
+                if (counter_mode){
+                    // shut down
+                    printf("EXIT\n");
+                    btstack_run_loop_trigger_exit();
+                } else {
+                    start_advertising();
+                }
             }
             break;
         case HCI_EVENT_LE_META:
