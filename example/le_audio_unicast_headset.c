@@ -230,7 +230,8 @@ static uint8_t  flush_timeout;
 // lc3 codec config
 static uint16_t sampling_frequency_hz;
 static btstack_lc3_frame_duration_t frame_duration;
-static uint16_t octets_per_frame;
+static uint16_t sink_octets_per_frame;
+static uint16_t source_octets_per_frame;
 static uint8_t  sink_num_channels;
 static uint8_t  source_num_channels;
 
@@ -387,7 +388,7 @@ static void update_playback_volume(void){
 static void enter_streaming(void){
     // init sink
     le_audio_demo_util_sink_configure_unicast(1, sink_num_channels, sampling_frequency_hz,
-                                              frame_duration, octets_per_frame, iso_interval_1250us, flush_timeout);
+                                              frame_duration, sink_octets_per_frame, iso_interval_1250us, flush_timeout);
     playback_active = true;
     // init loopback
     loopback_init();
@@ -395,7 +396,7 @@ static void enter_streaming(void){
 #ifdef ENABLE_MICROPHONE
     if (source_num_channels > 0){
         // init source
-        le_audio_demo_util_source_configure(1, source_num_channels, sampling_frequency_hz, frame_duration, octets_per_frame);
+        le_audio_demo_util_source_configure(1, source_num_channels, sampling_frequency_hz, frame_duration, source_octets_per_frame);
         if( !counter_mode ) {
             le_audio_demo_util_source_generate_iso_frame(audio_source);
         }
@@ -606,7 +607,7 @@ static void loopback_store_samples(uint8_t *packet, uint16_t size) {
 }
 
 static int loopback_iso_frame_send( hci_con_handle_t con_handle ) {
-    uint32_t bytes_needed = octets_per_frame * source_num_channels;
+    uint32_t bytes_needed = source_octets_per_frame * source_num_channels;
     if (btstack_ring_buffer_bytes_available(&loopback_buffer) < bytes_needed){
         return -1;
     }
@@ -616,12 +617,12 @@ static int loopback_iso_frame_send( hci_con_handle_t con_handle ) {
     // complete SDU, no TimeStamp
     little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
     // len
-    little_endian_store_16(buffer, 2, 0 + 4 + source_num_channels * octets_per_frame);
+    little_endian_store_16(buffer, 2, 0 + 4 + source_num_channels * source_octets_per_frame);
     // TimeStamp if TS flag is set
     // packet seq nr
     little_endian_store_16(buffer, 4, loopback_packet_sequence_number++);
     // iso sdu len
-    little_endian_store_16(buffer, 6, source_num_channels * octets_per_frame);
+    little_endian_store_16(buffer, 6, source_num_channels * source_octets_per_frame);
     uint16_t offset = 8;
     // copy encoded payload
     uint32_t bytes_read;
@@ -843,7 +844,6 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             // store in existing state
             num_cis = 1;
             num_channels = 1;
-            octets_per_frame = codec_configuration.specific_codec_configuration.octets_per_codec_frame;
             sampling_frequency_hz = le_audio_get_sampling_frequency_hz(codec_configuration.specific_codec_configuration.sampling_frequency_index );
             frame_duration = le_audio_util_get_btstack_lc3_frame_duration(codec_configuration.specific_codec_configuration.frame_duration_index);
 
@@ -857,8 +857,10 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             }
             // same codec configuration, but individual number of channels per ASE
             if (ase_id == ascs_server_sink_ase_id){
+                sink_octets_per_frame = codec_configuration.specific_codec_configuration.octets_per_codec_frame;
                 sink_num_channels = num_channels;
             } else {
+                source_octets_per_frame = codec_configuration.specific_codec_configuration.octets_per_codec_frame;
                 source_num_channels = num_channels;
             }
 
