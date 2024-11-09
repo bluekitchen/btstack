@@ -274,6 +274,8 @@ static uint8_t menu_variant;
 
 // audio producer
 static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_MODPLAYER;
+static uint32_t loopback_disconnect_time_ms = 10000;
+static btstack_timer_source_t loopback_disconnect_timer;
 
 // enumerate default codec configs
 static struct {
@@ -396,6 +398,7 @@ const qos_config_t qos_configs[] = {
 
 static void show_usage(void);
 static void app_run(void);
+static void loopback_disconnect_handler(btstack_timer_source_t * ts);
 
 static void print_config(void) {
     static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", };
@@ -811,6 +814,14 @@ static void try_transition_to_streaming() {
 
     printf("All CIS Established and IO Paths setup, start streaming\n");
 
+    // set timer for counter mode
+    if (audio_source == AUDIO_SOURCE_COUNTER){
+        btstack_run_loop_set_timer_handler(&loopback_disconnect_timer, loopback_disconnect_handler);
+        btstack_run_loop_set_timer(&loopback_disconnect_timer, loopback_disconnect_time_ms);
+        printf("Disconnect after %u s\n", loopback_disconnect_time_ms / 1000);
+        btstack_run_loop_add_timer(&loopback_disconnect_timer);
+    }
+
     configure_audio_stream();
     generic_media_player.media_state = MCS_MEDIA_STATE_PLAYING;
     app_state = APP_STREAMING;
@@ -818,6 +829,15 @@ static void try_transition_to_streaming() {
     for (i=0; i < cig_params.num_cis; i++) {
         hci_request_cis_can_send_now_events(cis_con_handles[i]);
     }
+}
+
+static void gateway_disconnect(void){
+    app_state = APP_DISCONNECTING;
+    if (cig_id != CIG_ID_INVALID){
+        gap_cig_remove(cig_id);
+    }
+    servers_set_state(SERVER_DISCONNECT);
+    app_run();
 }
 
 static void le_audio_unicast_source_handle_adv(bd_addr_type_t adv_addr_type, bd_addr_t adv_addr, const uint8_t * adv_data, uint16_t adv_size){
@@ -980,6 +1000,11 @@ static uint32_t last_packet_time_ms[MAX_CHANNELS];
 static uint8_t  last_packet_prefix[MAX_CHANNELS * PACKET_PREFIX_LEN];
 static uint16_t loopback_packet_sequence_number = 0;
 static uint32_t counter_times[256];
+
+static void loopback_disconnect_handler(btstack_timer_source_t * ts){
+    UNUSED(ts);
+    gateway_disconnect();
+}
 
 static void loopback_source_count_send( hci_con_handle_t con_handle ) {
     hci_reserve_packet_buffer();
@@ -1172,6 +1197,13 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
 
                 printf("Headset(s) disconnected\n");
                 app_state = APP_IDLE;
+
+                btstack_run_loop_remove_timer(&loopback_disconnect_timer);
+                if (audio_source == AUDIO_SOURCE_COUNTER){
+                    // shut down
+                    printf("EXIT\n");
+                    btstack_run_loop_trigger_exit();
+                }
             }
             break;
         case HCI_EVENT_META_GAP:
@@ -2136,12 +2168,7 @@ static void stdin_process(char c){
             print_config();
             break;
         case 'q':
-            app_state = APP_DISCONNECTING;
-            if (cig_id != CIG_ID_INVALID){
-                gap_cig_remove(cig_id);
-            }
-            servers_set_state(SERVER_DISCONNECT);
-            app_run();
+            gateway_disconnect();
             break;
         case '\n':
         case '\r':
