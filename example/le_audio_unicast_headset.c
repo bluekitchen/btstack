@@ -561,10 +561,10 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
     }
 }
 
-// loopback support
+// loopback support (8_1 uses 26 octets per frame)
+#define LOOPBACK_PATTERN_LEN         16
 #define LOOPBACK_BUFFER_MS           40
-#define MAX_SAMPLES_PER_10MS_FRAME   480
-#define SAMPLES_PER_CHANNEL_LOOPBACK (MAX_SAMPLES_PER_10MS_FRAME * LOOPBACK_BUFFER_MS / 10)
+#define SAMPLES_PER_CHANNEL_LOOPBACK (LOOPBACK_PATTERN_LEN * LOOPBACK_BUFFER_MS / 10)
 
 static uint8_t loopback_storage[MAX_CHANNELS * 2 * SAMPLES_PER_CHANNEL_LOOPBACK];
 static btstack_ring_buffer_t loopback_buffer;
@@ -598,7 +598,8 @@ static void loopback_store_samples(uint8_t *packet, uint16_t size) {
         return;
     }
     if (size < btstack_ring_buffer_bytes_free(&loopback_buffer)){
-        printf("loopback store %u bytes\n", bytes_to_store);
+        printf("loopback store %u of %u bytes\n", LOOPBACK_PATTERN_LEN, bytes_to_store);
+        bytes_to_store = LOOPBACK_PATTERN_LEN;
         btstack_ring_buffer_write(&loopback_buffer, &packet[offset], bytes_to_store);
     } else {
         printf("loopback buffer overrun!\n");
@@ -607,29 +608,32 @@ static void loopback_store_samples(uint8_t *packet, uint16_t size) {
 }
 
 static int loopback_iso_frame_send( hci_con_handle_t con_handle ) {
-    uint32_t bytes_needed = source_octets_per_frame * source_num_channels;
+    uint32_t bytes_needed = LOOPBACK_PATTERN_LEN;
     if (btstack_ring_buffer_bytes_available(&loopback_buffer) < bytes_needed){
         return -1;
     }
-    hci_reserve_packet_buffer();
+    uint16_t iso_sdu_len = source_num_channels * source_octets_per_frame;
 
+    hci_reserve_packet_buffer();
     uint8_t * buffer = hci_get_outgoing_packet_buffer();
     // complete SDU, no TimeStamp
     little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
     // len
-    little_endian_store_16(buffer, 2, 0 + 4 + source_num_channels * source_octets_per_frame);
+    little_endian_store_16(buffer, 2, 0 + 4 + iso_sdu_len);
     // TimeStamp if TS flag is set
     // packet seq nr
     little_endian_store_16(buffer, 4, loopback_packet_sequence_number++);
     // iso sdu len
-    little_endian_store_16(buffer, 6, source_num_channels * source_octets_per_frame);
+    little_endian_store_16(buffer, 6, iso_sdu_len);
     uint16_t offset = 8;
     // copy encoded payload
     uint32_t bytes_read;
     btstack_ring_buffer_read(&loopback_buffer, &buffer[offset], bytes_needed, &bytes_read);
+    printf("loopback read %u of %u bytes\n", LOOPBACK_PATTERN_LEN, iso_sdu_len);
     btstack_assert(bytes_read == bytes_needed);
-    offset += bytes_read;
-    printf("loopback read %u bytes\n", bytes_needed);
+    // re-generate test data from first byte
+    memset( &buffer[offset], buffer[offset], iso_sdu_len);
+    offset += iso_sdu_len;
 
     // send
     hci_send_iso_packet_buffer(offset);
