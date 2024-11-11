@@ -98,11 +98,16 @@ static uint16_t local_cid;
 #define HEARTBEAT_PERIOD_MS 1000
 static uint16_t  rfcomm_channel_id;
 static uint32_t  spp_service_buffer[150/4];    // implicit alignment to 4-byte memory address
-static uint32_t  dummy_service_buffer[150/4];  // implicit alignment to 4-byte memory address
+static uint32_t  dummy_service_buffer[500/4];  // implicit alignment to 4-byte memory address
 static uint8_t   dummy_uuid128[] = { 1,1,1,1, 1,1,1,1,  1,1,1,1, 1,1,1,1, 1,1,1,1};
 static uint16_t  mtu;
 
 static btstack_packet_callback_registration_t hci_event_callback_registration;
+
+// SDP
+const char * dummy_service_url = "https://bluekitchen-gmbh.com";
+const char * dummy_service_description = "A Dummy Service";
+const char * dummy_service_provider_name = "A BlueKitchen GmbH Service";
 
 // GAP INQUIRY
 
@@ -703,16 +708,25 @@ static void sdp_create_dummy_service(uint8_t *service, const char *name){
     
     // 0x0000 "Service Record Handle"
     de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_SERVICE_RECORD_HANDLE);
-    de_add_number(service, DE_UINT, DE_SIZE_32, 0x10002);
+    de_add_number(service, DE_UINT, DE_SIZE_32, sdp_create_service_record_handle());
     
     // 0x0001 "Service Class ID List"
     de_add_number(service,  DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_SERVICE_CLASS_ID_LIST);
     attribute = de_push_sequence(service);
     {
         de_add_uuid128(attribute, &dummy_uuid128[0] );
+        de_add_number(attribute, DE_UUID, DE_SIZE_16, 0x1000);
     }
     de_pop_sequence(service, attribute);
-    
+
+    // 0x0002 "Service Record State"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_SERVICE_RECORD_STATE);
+    de_add_number(service, DE_UINT, DE_SIZE_32, 0);
+
+    // 0x0003 "Service ID"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_SERVICE_ID);
+    de_add_number(service, DE_UUID, DE_SIZE_16, BLUETOOTH_PROTOCOL_L2CAP);
+
     // 0x0004 "Protocol Descriptor List"
     de_add_number(service,  DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_PROTOCOL_DESCRIPTOR_LIST);
     attribute = de_push_sequence(service);
@@ -742,7 +756,15 @@ static void sdp_create_dummy_service(uint8_t *service, const char *name){
         de_add_number(attribute, DE_UINT, DE_SIZE_16, 0x0100);
     }
     de_pop_sequence(service, attribute);
-    
+
+    // 0x0007 "Service Record State"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_SERVICE_INFO_TIME_TO_LIVE);
+    de_add_number(service, DE_UINT, DE_SIZE_32, 1000);
+
+    // 0x0008 "Service Availability Info"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_SERVICE_AVAILABILITY);
+    de_add_number(service, DE_UINT, DE_SIZE_8, 0xff);
+
     // 0x0009 "Bluetooth Profile Descriptor List"
     de_add_number(service,  DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_BLUETOOTH_PROFILE_DESCRIPTOR_LIST);
     attribute = de_push_sequence(service);
@@ -754,17 +776,61 @@ static void sdp_create_dummy_service(uint8_t *service, const char *name){
         de_pop_sequence(attribute, sppProfile);
     }
     de_pop_sequence(service, attribute);
-    
-    // 0x0100 "ServiceName"
+
+    // 0x000A "Icon URL"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_DOCUMENTATION_URL);
+    de_add_data(service, DE_URL, (uint16_t) strlen(dummy_service_url), (uint8_t *) dummy_service_url);
+
+    // 0x000B "Client Executable URL"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_CLIENT_EXECUTABLE_URL);
+    de_add_data(service, DE_URL, (uint16_t) strlen(dummy_service_url), (uint8_t *) dummy_service_url);
+
+    // 0x000C "Icon URL"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_ICON_URL);
+    de_add_data(service, DE_URL, (uint16_t) strlen(dummy_service_url), (uint8_t *) dummy_service_url);
+
+    // 0x000D "Additional Bluetooth Profile Descriptor List"
+    de_add_number(service,  DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_ADDITIONAL_PROTOCOL_DESCRIPTOR_LISTS);
+    attribute = de_push_sequence(service);
+    {
+        uint8_t *sppProfile = de_push_sequence(attribute);
+        {
+            de_add_number(sppProfile,  DE_UINT, DE_SIZE_16, 0x0100);
+        }
+        de_pop_sequence(attribute, sppProfile);
+    }
+    de_pop_sequence(service, attribute);
+
+    // 0x0100 "Service Name"
     de_add_number(service,  DE_UINT, DE_SIZE_16, 0x0100);
-    de_add_data(service,  DE_STRING, strlen(name), (uint8_t *) name);
+    de_add_data(service,  DE_STRING, (uint16_t) strlen(name), (uint8_t *) name);
+
+    // 0x0101 "Service Description"
+    de_add_number(service, DE_UINT, DE_SIZE_16, 0x0101);
+    de_add_data(service, DE_STRING, (uint16_t) strlen(dummy_service_description), (uint8_t *) dummy_service_description);
+
+    // 0x0102 "Provider Name"
+    de_add_number(service, DE_UINT, DE_SIZE_16, 0x0102);
+    de_add_data(service, DE_STRING, (uint16_t) strlen(dummy_service_provider_name), (uint8_t *) dummy_service_provider_name);
+
+    // 0x0200 "Version Number List"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_VERSION_NUMBER_LIST);
+    attribute = de_push_sequence(service);
+    {
+        de_add_number(attribute,  DE_UINT, DE_SIZE_16, 0x0100);
+    }
+    de_pop_sequence(service, attribute);
+
+    // 0x0201 "Service Database State"
+    de_add_number(service, DE_UINT, DE_SIZE_16, BLUETOOTH_ATTRIBUTE_SERVICE_DATABASE_STATE);
+    de_add_number(service,  DE_UINT, DE_SIZE_32, 0);
 }
 
 int btstack_main(int argc, const char * argv[]);
 int btstack_main(int argc, const char * argv[]){
     (void) argv;
     (void) argc;
-    
+
     printf("Starting up..\n");
 
     hci_disable_l2cap_timeout_check();
@@ -790,7 +856,8 @@ int btstack_main(int argc, const char * argv[]){
     // init SDP, create record for SPP and register with SDP
     sdp_init();
     memset(spp_service_buffer, 0, sizeof(spp_service_buffer));
-    spp_create_sdp_record((uint8_t*) spp_service_buffer, 0x10001, RFCOMM_SERVER_CHANNEL, "SPP Counter");
+    uint32_t sdp_record_handle = sdp_create_service_record_handle();
+    spp_create_sdp_record((uint8_t*) spp_service_buffer, sdp_record_handle, RFCOMM_SERVER_CHANNEL, "SPP Counter");
     de_dump_data_element((uint8_t*) spp_service_buffer);
     printf("SDP service record size: %u\n\r", de_get_len((uint8_t*)spp_service_buffer));
     sdp_register_service((uint8_t*)spp_service_buffer);
@@ -811,6 +878,8 @@ int btstack_main(int argc, const char * argv[]){
     hci_power_control(HCI_POWER_ON);
 
     btstack_stdin_setup(stdin_process);
+
+    // sdp_server_set_single_record_response(true);
 
     return 0;
 }
