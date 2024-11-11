@@ -1,0 +1,21 @@
+Tool: hsp_hf_test
+
+- HSP/AG/CGSIT/SFC/BV-02-C: delete link keys, p
+- HSP/HS/SGSIT/ATTR/BV-01-C: wait
+- HSP/HS/SGSIT/ATTR/BV-03-C: wait
+- HSP/HS/SGSIT/ATTR/BV-04-C: wait
+- HSP/HS/SGSIT/OFFS/BV-01-C: wait
+- HSP/HS/SGSIT/SERR/BV-02-C: wait
+- HSP/HS/IAC/BV-01-C: p, b
+- HSP/HS/IAC/BV-02-C: ok, b
+- HSP/HS/OAC/BV-01-C: b, ok
+- HSP/HS/ACR/BV-01-C: b
+- HSP/HS/ACR/BV-02-C:
+- HSP/HS/ACT/BV-01-C: b
+- HSP/HS/ACT/BV-02-C: 
+- HSP/HS/RAV/BV-01-C: ok, o
+- HSP/HS/RAV/BV-02-C: 
+- HSP/HS/RAV/BV-03-C:
+- HSP/HS/RAV/BV-04-C:
+- HSP/HS/RAV/BV-05-C:
+- HSP/HS/RAV/BV-06-C:

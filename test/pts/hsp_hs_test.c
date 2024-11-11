@@ -72,11 +72,11 @@ const uint32_t   hsp_service_buffer[150/4]; // implicit alignment to 4-byte memo
 const uint8_t    rfcomm_channel_nr = 1;
 const char hsp_hs_service_name[] = "Headset Test";
 static uint16_t  sco_handle = 0;
-static bd_addr_t pts_addr = {0x00,0x1b,0xDC,0x07,0x32,0xEF};    // PTS dongle
+static bd_addr_t pts_addr;
+static const char * pts_addr_string = "00:1B:DC:08:E2:5C";
+
 static bd_addr_t local_mac = {0x04, 0x0C, 0xCE, 0xE4, 0x85, 0xD3}; // MacBook Air 2011
-// static bd_addr_t local_mac = {0x84, 0x38, 0x35, 0x65, 0xD1, 0x15}; // MacBook Air 2013
-// static bd_addr_t local_mac = {0x54, 0xe4, 0x3a, 0x26, 0xa2, 0x39}; // iPhone 5S
-// static bd_addr_t local_mac = {0x00,0x1a,0x7d,0xda,0x71,0x0a}; // CSR Dongle
+
 static bd_addr_t current_addr;
 
 static char hs_cmd_buffer[100];
@@ -159,6 +159,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
     UNUSED(packet_type);
     UNUSED(channel);
     UNUSED(event_size);
+    uint8_t status;
     // printf("Packet handler event 0x%02x\n", event[0]);
     switch (event[0]) {
         case BTSTACK_EVENT_STATE:
@@ -168,27 +169,24 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
         case HCI_EVENT_HSP_META:
             switch (event[2]) { 
                 case HSP_SUBEVENT_AUDIO_CONNECTION_COMPLETE:
-                    if (event[3] == 0){
-                        sco_handle = little_endian_read_16(event, 4);
+                    status = hsp_subevent_audio_connection_complete_get_status(event);
+                    if (status == ERROR_CODE_SUCCESS){
+                        sco_handle = hsp_subevent_audio_connection_complete_get_sco_handle(event);
                         printf("Audio connection established with SCO handle 0x%04x.\n", sco_handle);
                     } else {
-                        printf("Audio connection establishment failed with status %u\n", event[3]);
+                        printf("Audio connection establishment failed with status %u\n", status);
                         sco_handle = 0;
                     }
                     break;
                 case HSP_SUBEVENT_AUDIO_DISCONNECTION_COMPLETE:
-                    if (event[3] == 0){
-                        printf("Audio connection released.\n\n");
-                        sco_handle = 0;    
-                    } else {
-                        printf("Audio connection releasing failed with status %u\n", event[3]);
-                    }
+                    printf("Audio connection released.\n\n");
+                    sco_handle = 0;
                     break;
                 case HSP_SUBEVENT_MICROPHONE_GAIN_CHANGED:
-                    printf("Received microphone gain change %d\n", event[3]);
+                    printf("Received microphone gain change %d\n", hsp_subevent_microphone_gain_changed_get_gain(event));
                     break;
                 case HSP_SUBEVENT_SPEAKER_GAIN_CHANGED:
-                    printf("Received speaker gain change %d\n", event[3]);
+                    printf("Received speaker gain change %d\n", hsp_subevent_speaker_gain_changed_get_gain(event));
                     break;
                 case HSP_SUBEVENT_RING:
                     printf("HS: RING RING!\n");
@@ -228,6 +226,12 @@ int btstack_main(int argc, const char * argv[]){
     gap_set_class_of_device(0x200418);
     gap_set_local_name("BTstack HSP HS PTS");
     btstack_stdin_setup(stdin_process);
+
+    // parse humand readable Bluetooth address
+    sscanf_bd_addr(pts_addr_string, pts_addr);
+
+    printf("' 123' = %u\n", atoi(" 123"));
+    printf("' 123' = %u\n", btstack_atoi(" 123"));
 
     // turn on!
     hci_power_control(HCI_POWER_ON);
