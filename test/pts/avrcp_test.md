@@ -247,29 +247,19 @@ Tool: avrcp_test
 
 - AVRCP/TG/NFY/BI-01-C : (wait)
 - AVRCP/TG/NFY/BV-02-C : tt
-    + AVRCP/TG/NFY/BV-03-C: 
 - AVRCP/TG/NFY/BV-04-C : t0, (OK)
 - AVRCP/TG/NFY/BV-05-C : ts, (OK)
+- AVRCP/TG/NFY/BV-06-C : td, p8, (OK)
+    + Note: disable get media players on connection establishment, this confuses PTS
+- AVRCP/TG/NFY/BV-07-C : td, p8, p9, (OK)
+    + Note: disable get media players on connection establishment, this confuses PTS
 - AVRCP/TG/NFY/BV-08-C : ts, (OK)
-
 
 - AVRCP/TG/PTT/BV-01-I : (Confirmation expected)
 - AVRCP/TG/PTT/BV-02-I : (Confirmation expected)
 - AVRCP/TG/PTT/BV-03-I : (Confirmation expected)
 - AVRCP/TG/PTT/BV-04-I : (Confirmation expected)
 - AVRCP/TG/PTT/BV-05-I : (Confirmation expected)
-
-    + AVRCP/TG/PAS/BI-01-C: 
-    + AVRCP/TG/PAS/BI-02-C: 
-    + AVRCP/TG/PAS/BI-03-C: 
-    + AVRCP/TG/PAS/BI-04-C: 
-    + AVRCP/TG/PAS/BI-05-C: 
-    + AVRCP/TG/PAS/BV-02-C: 
-    + AVRCP/TG/PAS/BV-04-C: 
-    + AVRCP/TG/PAS/BV-06-C: 
-    + AVRCP/TG/PAS/BV-08-C: 
-    + AVRCP/TG/PAS/BV-10-C: 
-
 
 - AVRCP/TG/RCR/BV-02-C : tl
 - AVRCP/TG/RCR/BV-04-C : tl
