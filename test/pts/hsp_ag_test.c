@@ -71,8 +71,8 @@ static uint8_t    rfcomm_channel_nr = 1;
 
 static char hsp_ag_service_name[] = "Audio Gateway Test";
 static bd_addr_t bt_speaker_addr = {0x00, 0x21, 0x3C, 0xAC, 0xF7, 0x38};
-static bd_addr_t pts_addr = {0x00,0x1A,0x7D,0xDA,0x71,0x0A};
-// static bd_addr_t pts_addr = {0x00,0x1b,0xDC,0x07,0x32,0xEF};
+static bd_addr_t pts_addr;
+static const char * pts_addr_string = "00:1B:DC:08:E2:5C";
 
 static char hs_cmd_buffer[100];
 // prototypes
@@ -83,7 +83,7 @@ static void show_usage(void){
     printf("---\n");
     printf("p - establish service level connection to PTS module\n");
     printf("e - establish service level connection to Bluetooth Speaker\n");
-    printf("a - release audio connection\n");
+    printf("a - establish audio connection\n");
     printf("d - release audio connection\n");
     printf("m - set microphone gain 8\n");
     printf("M - set microphone gain 15\n");
@@ -155,30 +155,28 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
     UNUSED(packet_type);
     UNUSED(channel);
     UNUSED(event_size);
+    uint8_t status;
     switch (event[2]) {
         case HSP_SUBEVENT_AUDIO_CONNECTION_COMPLETE:
-            if (event[3] == 0){
+            status = hsp_subevent_audio_connection_complete_get_status(event);
+            if (status == 0){
                 printf("Audio connection established.\n\n");
             } else {
-                printf("Audio connection establishment failed with status %u\n", event[3]);
+                printf("Audio connection establishment failed with status %u\n", status);
             }
             break;
         case HSP_SUBEVENT_AUDIO_DISCONNECTION_COMPLETE:
-            if (event[3] == 0){
-                printf("Audio connection released.\n\n");
-            } else {
-                printf("Audio connection releasing failed with status %u\n", event[3]);
-            }
+            printf("Audio connection released.\n\n");
             break;
         case HSP_SUBEVENT_MICROPHONE_GAIN_CHANGED:
-            printf("Received microphone gain change %d\n", event[3]);
+            printf("Received microphone gain change %d\n", hsp_subevent_microphone_gain_changed_get_gain(event));
             break;
         case HSP_SUBEVENT_SPEAKER_GAIN_CHANGED:
-            printf("Received speaker gain change %d\n", event[3]);
+            printf("Received speaker gain change %d\n", hsp_subevent_speaker_gain_changed_get_gain(event));
             break;
         case HSP_SUBEVENT_HS_COMMAND:{
             memset(hs_cmd_buffer, 0, sizeof(hs_cmd_buffer));
-            int size = event[3] <= sizeof(hs_cmd_buffer)? event[3] : sizeof(hs_cmd_buffer); 
+            int size = event[3] <= sizeof(hs_cmd_buffer)? event[3] : sizeof(hs_cmd_buffer);
             memcpy(hs_cmd_buffer, &event[4], size - 1);
             printf("Received custom command: \"%s\". \nExit code or call hsp_ag_send_result.\n", hs_cmd_buffer);
             break;
@@ -204,6 +202,8 @@ int btstack_main(int argc, const char * argv[]){
     hsp_ag_create_sdp_record((uint8_t *)hsp_service_buffer, 0x10003, rfcomm_channel_nr, hsp_ag_service_name);
     sdp_register_service((uint8_t *)hsp_service_buffer);
 
+    // parse humand readable Bluetooth address
+    sscanf_bd_addr(pts_addr_string, pts_addr);
     // turn on!
     hci_power_control(HCI_POWER_ON);
 
