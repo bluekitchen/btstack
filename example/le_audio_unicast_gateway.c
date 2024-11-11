@@ -144,6 +144,8 @@ typedef enum {
     SERVER_PACS_W4_CONNECTED,
     SERVER_PACS_W4_SUPPORTED_CONTEXTS,
     SERVER_PACS_W4_AVAILABLE_CONTEXTS,
+    SERVER_PACS_W4_AUDIO_LOCATIONS_SINK,
+    SERVER_PACS_W4_AUDIO_LOCATIONS_SOURCE,
     SERVER_PACS_W4_SINK_PACS,
     SERVER_PACS_W4_SOURCE_PACS,
     SERVER_ASCS_W2_CONNECT,
@@ -185,6 +187,8 @@ typedef struct {
     uint16_t pacs_cid;
     uint16_t pacs_available_contexts_sink;
     uint16_t pacs_available_contexts_source;
+    uint32_t pacs_audio_locations_sink;
+    uint32_t pacs_audio_locations_source;
 
     // ascs
     ascs_client_connection_t ascs_connection;
@@ -657,6 +661,12 @@ static void all_members_connected(void){
     // all connected
     app_state = APP_SET_CONNECTED;
 
+    printf("[-] CSIS - all members connected\n");
+
+#ifdef ENABLE_PACS_QUERY
+    // next: connect to PACS
+    servers_set_state(SERVER_PACS_W2_CONNECT);
+#else
     // distribute audio channels
     if (num_servers == 1){
         servers[0].sink_channel_allocation = 3;
@@ -669,12 +679,6 @@ static void all_members_connected(void){
         printf("ASCS client %u - channel allocation %u\n", servers[i].server_id, servers[i].sink_channel_allocation);
     }
 
-    printf("[-] CSIS - all members connected\n");
-
-#ifdef ENABLE_PACS_QUERY
-    // next: connect to PACS
-    servers_set_state(SERVER_PACS_W2_CONNECT);
-#else
     // next: connect to ASCS
     servers_set_state(SERVER_ASCS_W2_CONNECT);
 #endif
@@ -708,24 +712,9 @@ static void app_run(void){
             if (servers[0].server_state == SERVER_CSIS_QUERY_COMPLETED){
                 servers[0].server_state = SERVER_W4_ALL_MEMBERS;
                 uint8_t set_size = servers[0].coordinated_set_size;
-                // select mode based on coordinated set size
-                switch (set_size){
-                    case 1:
-                        printf("CAP client %u: select stereo speaker mode\n", servers[0].server_id);
-                        num_servers  = 1;
-                        num_channels = 1;
-                        break;
-                    case 2:
-                        printf("CAP client %u: select true-wireless mode\n", servers[0].server_id);
-                        num_servers  = 2;
-                        num_channels = 2;
-                        break;
-                    default:
-                        printf("CAP client %u: select multi-channel audio with %u channels/devices\n", servers[0].server_id, set_size);
-                        num_servers = set_size;
-                        num_channels = set_size;
-                        break;
-                }
+                num_servers  = set_size;
+                num_channels = set_size;
+                printf("CAP client %u: set size %u - assume 1 channel per server\n", servers[0].server_id, set_size);
                 if (num_servers > 1){
                     // need more servers
                     app_state = APP_W4_COORDINATED_SET_ADV;
@@ -1444,7 +1433,19 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                     UNUSED(status);
                     break;
                 case SERVER_PACS_W4_AVAILABLE_CONTEXTS:
-                    printf("PACS Client %u: Get Sink PAC Records\n", server->server_id);
+                    printf("PACS Client %u: Get Sink Audio Locations\n", server->server_id);
+                    server->server_state = SERVER_PACS_W4_AUDIO_LOCATIONS_SINK;
+                    status = published_audio_capabilities_service_client_get_sink_audio_locations(server->pacs_cid);
+                    UNUSED(status);
+                    break;
+                case SERVER_PACS_W4_AUDIO_LOCATIONS_SINK:
+                    printf("PACS Client %u: Get Source Audio Locations\n", server->server_id);
+                    server->server_state = SERVER_PACS_W4_AUDIO_LOCATIONS_SOURCE;
+                    status = published_audio_capabilities_service_client_get_source_audio_locations(server->pacs_cid);
+                    UNUSED(status);
+                    break;
+                case SERVER_PACS_W4_AUDIO_LOCATIONS_SOURCE:
+                    printf("PACS Client %u: Get Sink PAC Record\n", server->server_id);
                     server->server_state = SERVER_PACS_W4_SINK_PACS;
                     status = published_audio_capabilities_service_client_get_sink_pacs(server->pacs_cid);
                     UNUSED(status);
@@ -1468,9 +1469,18 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
         case LEAUDIO_SUBEVENT_PACS_CLIENT_AUDIO_LOCATIONS:
             server = server_for_pacs_cid((leaudio_subevent_pacs_client_audio_locations_get_pacs_cid(packet)));
             if (server != 0){
-                printf("PACS Client %u: %s Audio Locations - 0x%04x \n", server->server_id,
-                       leaudio_subevent_pacs_client_audio_locations_get_le_audio_role(packet) == LE_AUDIO_ROLE_SINK ? "Sink" : "Source",
-                       leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet));
+                if (leaudio_subevent_pacs_client_audio_locations_get_le_audio_role(packet) == LE_AUDIO_ROLE_SINK){
+                    server->pacs_audio_locations_sink = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
+                    printf("PACS Client %u: Audio Locations Sink- 0x%04x \n", server->server_id, server->pacs_audio_locations_sink);
+
+                    // support single-speaker stereo mode
+                    if ((num_servers == 1) && count_set_bits_uint32(server->pacs_audio_locations_sink) > 1){
+                        printf("PACS Client %u: Single Server with more than one Audio Location -> enable STEREO Mode \n", server->server_id);
+                    }
+                } else {
+                    server->pacs_audio_locations_source = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
+                    printf("PACS Client %u: Audio Locations Sink- 0x%04x \n", server->server_id, server->pacs_audio_locations_sink);
+                }
             }
             break;
 
@@ -1546,6 +1556,8 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                            leaudio_subevent_csis_client_connected_get_status(packet));
                     printf("CSIS client %u: assume individual device\n", server->server_id);
                     server->coordinated_set_size = 1;
+                    num_servers = 1;
+                    num_channels = 1;
                     server->server_state = SERVER_CSIS_QUERY_COMPLETED;
                 } else {
                     printf("CSIS client %u: connected, cid 0x%04x\n", server->server_id, server->csis_cid);
