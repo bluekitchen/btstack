@@ -187,8 +187,6 @@ static l2cap_ertm_config_t ertm_config = {
 
 
 #define NUM_CHANNELS                2
-#define A2DP_SAMPLE_RATE            44100
-#define BYTES_PER_AUDIO_SAMPLE      (2*NUM_CHANNELS)
 #define AUDIO_TIMEOUT_MS            10 
 #define TABLE_SIZE_441HZ            100
 
@@ -349,13 +347,13 @@ static char avrcp_test_image_handle[8];
 static avrcp_cover_art_client_t a2dp_sink_demo_cover_art_client;
 static bool a2dp_sink_demo_cover_art_client_connected;
 static uint16_t avrcp_test_cover_art_cid;
-static uint8_t a2dp_sink_demo_ertm_buffer[2000];
+static uint8_t a2dp_sink_demo_ertm_buffer[10000];
 static l2cap_ertm_config_t a2dp_sink_demo_ertm_config = {
         1,  // ertm mandatory
         2,  // max transmit, some tests require > 1
         2000,
         12000,
-        512,    // l2cap ertm mtu
+        1000,    // l2cap ertm mtu
         2,
         2,
         1,      // 16-bit FCS
@@ -1470,6 +1468,8 @@ static void show_usage(void){
 
     printf("p5 - Add to now playing: first media item from virtual file system\n");
     printf("p6 - Add to now playing: first media item from search folder\n");
+    printf("p8 - Add to now playing 8 media items and set the first one as Now playing\n");
+    printf("p9 - Change Now playing item to the next one\n");
 
     printf("pf - Send fragmented (long) command\n");
 
@@ -2129,6 +2129,27 @@ static void stdin_process(char * cmd, int size){
                     // printf_hexdump(media_element_items[0].uid, 8);
                     status = avrcp_controller_add_item_from_scope_to_now_playing_list(avrcp_cid, folders[folder_index].uid, folder_index, AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM);
                     break;
+                case '8': {
+                    uint8_t i = 0;
+                    printf("add 8 items to now playing list\n");
+                    static uint8_t displayable_name[] = {0x53, 0x69, 0x6e, 0x65, 0x30, 0x53, 0x69, 0x6e, 0x65, 0x31};
+
+                    for (int i = 0; i < 8; i++){
+                        memcpy(&media_element_items[i].uid, now_playing_tracks[i].track_id, 8); // item id
+                        media_element_items[i].media_type = 0x03;
+                        media_element_items[i].charset = 0x006A;
+                        memcpy(media_element_items[i].name, displayable_name, sizeof(displayable_name));
+                        media_element_items[i].num_attributes = 1;
+                    }
+                    media_element_item_index = 0;
+                    status = avrcp_target_set_now_playing_info(avrcp_cid, &now_playing_tracks[media_element_item_index], 8);
+                    break;
+                }
+                case '9':
+                    printf("change Now playing\n");
+                    media_element_item_index++;
+                    status = avrcp_target_set_now_playing_info(avrcp_cid, &now_playing_tracks[media_element_item_index], 8);
+                    break;
 
                 case 'f':
                     printf("Send fragmented command\n");
@@ -2151,7 +2172,7 @@ static void stdin_process(char * cmd, int size){
                         break;
                     case 't':{
                         printf("AVRCP: trigger notification TRACK_CHANGED\n");
-                        uint8_t track_id[8] = {0x00, 0x03, 0x02, 0x01, 0x00, 0x03, 0x02, 0x01};
+                        uint8_t track_id[8] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03};
                         avrcp_target_track_changed(avrcp_cid, track_id);
                         break;
                     }
