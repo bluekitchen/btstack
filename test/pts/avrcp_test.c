@@ -68,6 +68,8 @@ static const char * device_addr_string = "00:1B:DC:08:E2:72"; // pts v5.0
 static bd_addr_t device_addr;
 static bd_addr_t device_addr_browsing;
 
+static bool get_media_players_enabled = true;
+
 static const uint8_t fragmented_message[] = {
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09,
         0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
@@ -814,13 +816,16 @@ static void avrcp_browsing_connection_establishment_packet_handler(uint8_t packe
 
             printf("AVRCP Browsing: get media players.\n");
             media_player_item_index = -1;
-            status = avrcp_browsing_controller_get_media_players(browsing_cid, 0, 0xFFFFFFFF, AVRCP_MEDIA_ATTR_ALL);
-
-            if (status != ERROR_CODE_SUCCESS){
-                printf("AVRCP Browsing: Could not get players, status 0x%02x\n", status);
-                break;
+            if (get_media_players_enabled){
+                status = avrcp_browsing_controller_get_media_players(browsing_cid, 0, 0xFFFFFFFF, AVRCP_MEDIA_ATTR_ALL);
+                if (status != ERROR_CODE_SUCCESS){
+                    printf("AVRCP Browsing: Could not get players, status 0x%02x\n", status);
+                    break;
+                }
+                browsing_state = AVRCP_BROWSING_STATE_W4_GET_PLAYERS;
+                return;
             }
-            browsing_state = AVRCP_BROWSING_STATE_W4_GET_PLAYERS;
+            browsing_state = AVRCP_BROWSING_STATE_READY;
             return;
         }
 
@@ -1473,6 +1478,7 @@ static void show_usage(void){
 
     printf("pf - Send fragmented (long) command\n");
 
+    printf("td - Disable get media players on connect\n");
     printf("tv - trigger notification VOLUME_CHANGED 20percent \n");
     printf("tt - trigger notification TRACK_CHANGED\n");
     printf("tb - trigger notification BATT_STATUS_CHANGED\n");
@@ -2166,6 +2172,11 @@ static void stdin_process(char * cmd, int size){
 
             case 't':
                 switch(cmd[1]){
+                    case 'd':
+                        printf("AVRCP: Disable get media players on connect\n");
+                        get_media_players_enabled = false;
+                        break;
+
                     case 'v':
                         printf("AVRCP: trigger notification VOLUME_CHANGED 20per\n");
                         avrcp_target_volume_changed(avrcp_cid, 20);
