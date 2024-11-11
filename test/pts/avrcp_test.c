@@ -757,7 +757,7 @@ static void avrcp_connection_establishment_packet_handler(uint8_t packet_type, u
             // image handles become invalid on player change, register for notifications
             // NOTE: test AVRCP/CT/MCN/CB/BV-05-C (PTS 8.7.3 Build 6) hangs if the UUID CHANGED notification is enabled automatically
             // on AVRCP connection establishment, i.e., if the following line is not removed
-            avrcp_controller_enable_notification(avrcp_cid, AVRCP_NOTIFICATION_EVENT_UIDS_CHANGED);
+//            avrcp_controller_enable_notification(avrcp_cid, AVRCP_NOTIFICATION_EVENT_UIDS_CHANGED);
             break;
         }
 
