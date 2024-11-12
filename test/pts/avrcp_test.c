@@ -244,19 +244,41 @@ static avrcp_browsing_media_player_t media_players[] = {
     {0x0002, AVRCP_MAJOR_PLAYER_TYPE_FEATURE_MASK_AUDIO, 0x00000001, AVRCP_PLAYBACK_STATUS_STOPPED, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, RFC2978_CHARSET_MIB_UTF8, 15, {0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0}}
 };
 
-    uint8_t id[8];
-    avrcp_browsing_folder_type_t type;
-    uint8_t is_playable;
-    uint16_t characterset;   // RFC2978_CHARSET_MIB_UTF8
-    uint16_t displayable_name_len;
-    char displayable_name[AVRCP_DISPLAYABLE_NAME_MAX_LENGTH];
-
 static avrcp_browsing_folder_item_t browsable_folders_1[] = {
     {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x01}, AVRCP_BROWSING_FOLDER_TYPE_ALBUMS, 1, RFC2978_CHARSET_MIB_UTF8, 6, {0x41, 0x4c, 0x42, 0x55, 0x4d, 0x53, 0}},
     {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x02}, AVRCP_BROWSING_FOLDER_TYPE_GENRES, 0, RFC2978_CHARSET_MIB_UTF8, 6, {0x47, 0x45, 0x4e, 0x52, 0x45, 0x53, 0}},
     {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x03}, AVRCP_BROWSING_FOLDER_TYPE_YEARS,  0, RFC2978_CHARSET_MIB_UTF8, 5, {0x59, 0x45, 0x41, 0x52, 0x53, 0}},
 };
-static uint16_t browsable_folders_1_len = 3;
+static const uint16_t browsable_folders_1_len = 3;
+
+static avrcp_browsing_folder_item_t browsable_folders_2[] = {
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xB0, 0x01}, AVRCP_BROWSING_FOLDER_TYPE_ALBUMS, 1, RFC2978_CHARSET_MIB_UTF8, 6, {0x41, 0x4c, 0x42, 0x55, 0x4d, 0x53, 0}},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xB0, 0x02}, AVRCP_BROWSING_FOLDER_TYPE_GENRES, 0, RFC2978_CHARSET_MIB_UTF8, 6, {0x47, 0x45, 0x4e, 0x52, 0x45, 0x53, 0}},
+};
+
+static uint16_t browsable_folders_2_len = 2;
+avrcp_track_t browsable_folders_2_tracks[] = {
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x02}, 2, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+};
+static uint16_t browsable_folders_2_tracks_len = 2;
+
+static avrcp_browsing_folder_item_t browsable_folders_3[] = {
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x01}, AVRCP_BROWSING_FOLDER_TYPE_ALBUMS, 1, RFC2978_CHARSET_MIB_UTF8, 6, {0x41, 0x4c, 0x42, 0x55, 0x4d, 0x53, 0}},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x02}, AVRCP_BROWSING_FOLDER_TYPE_GENRES, 0, RFC2978_CHARSET_MIB_UTF8, 6, {0x47, 0x45, 0x4e, 0x52, 0x45, 0x53, 0}},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x03}, AVRCP_BROWSING_FOLDER_TYPE_YEARS,  0, RFC2978_CHARSET_MIB_UTF8, 5, {0x59, 0x45, 0x41, 0x52, 0x53, 0}},
+};
+static uint16_t browsable_folders_3_len = 3;
+
+avrcp_track_t browsable_folders_3_tracks[] = {
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x02}, 2, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+};
+static uint16_t browsable_folders_3_tracks_len = 2;
+
+static avrcp_browsing_folder_item_t * current_virtual_folder = browsable_folders_1;
+static uint16_t current_virtual_folder_len = browsable_folders_1_len;
+
 
 static uint8_t browsed_player_data[]= {
     // number of items (3)
@@ -1176,6 +1198,10 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
     // printf("avrcp_browsing_target_packet_handler event 0x%02x\n", packet[2]);
     if (packet_type != HCI_EVENT_PACKET) return;
     if (hci_event_packet_get_type(packet) != HCI_EVENT_AVRCP_META) return;
+    uint16_t pos;
+    uint16_t bytes_to_send;
+    uint32_t start_item = 0;
+    uint32_t end_item   = 0xFFFFFFFF;
 
     switch (packet[2]){
         case AVRCP_SUBEVENT_BROWSING_SET_BROWSED_PLAYER:{
@@ -1189,10 +1215,8 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
         }
         case AVRCP_SUBEVENT_BROWSING_GET_FOLDER_ITEMS:{
             avrcp_browsing_scope_t scope = avrcp_subevent_browsing_get_folder_items_get_scope(packet);
-            uint32_t start_item = avrcp_subevent_browsing_get_folder_items_get_start_item(packet);
-            uint32_t end_item   = avrcp_subevent_browsing_get_folder_items_get_end_item(packet);
-            uint16_t pos;
-            uint16_t bytes_to_send;
+            start_item = avrcp_subevent_browsing_get_folder_items_get_start_item(packet);
+            end_item   = avrcp_subevent_browsing_get_folder_items_get_end_item(packet);
 
             switch (scope){
                 case AVRCP_BROWSING_MEDIA_PLAYER_LIST:
@@ -1205,7 +1229,6 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                     break;
                 case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
                     bytes_to_send = avrcp_browsing_serialize_folders(browsable_folders_1, browsable_folders_1_len, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
-
                     avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, response_buffer, bytes_to_send, browsable_folders_1_len);
                     break;
                 case AVRCP_BROWSING_SEARCH:
@@ -1236,6 +1259,42 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             break;
         }
 
+        case AVRCP_SUBEVENT_BROWSING_CHANGE_PATH: {
+            avrcp_browsing_direction_t direction = (avrcp_browsing_direction_t) avrcp_subevent_browsing_change_path_get_direction(packet);
+            const uint8_t *folder_id = avrcp_subevent_browsing_change_path_get_folder_id(packet);
+
+            avrcp_status_code_t status = AVRCP_STATUS_SUCCESS;
+
+            if (direction == AVRCP_BROWSING_DIRECTION_FOLDER_DOWN){
+                bool found = false;
+                int i;
+                for (i = 0; i < current_virtual_folder_len; i++){
+                    avrcp_browsing_folder_item_t folder = current_virtual_folder[i];
+                    printf_hexdump(folder.id, 8);
+                    printf_hexdump(folder_id, 8);
+
+                    if (memcmp(folder.id, folder_id, 8) != 0u){
+                        continue;
+                    }
+                    found = true;
+                    break;
+                }
+
+                if (!found){
+                    status = AVRCP_STATUS_DOES_NOT_EXIST;
+                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, uid_counter, status, 0);
+                    break;
+                }
+                current_virtual_folder     = browsable_folders_2;
+                current_virtual_folder_len = browsable_folders_2_len;
+            } else {
+                current_virtual_folder     = browsable_folders_1;
+                current_virtual_folder_len = browsable_folders_1_len;
+            }
+
+            avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, uid_counter, status, current_virtual_folder_len);
+            break;
+        }
         default:
             printf("AVRCP Browsing Target: event 0x%02x not parsed \n", packet[2]);
             break;
