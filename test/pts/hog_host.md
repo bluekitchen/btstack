@@ -85,6 +85,11 @@ HOGP/BH/HGNF/BV-02-I: h
 HOGP/BH/HGNF/BV-03-I: h
 HOGP/BH/HGNF/BI-01-I: h
 
+- HOGP/BH/CGGIT/CHA/BV-02-C: H, r, 7
+- HOGP/BH/CGGIT/CHA/BV-03-C: H, r, 8
+- HOGP/BH/CGGIT/CHA/BV-04-C: H, r, 9
+
+
 Tool: hog_device_test
 
 HOGP/HD/HGDS/BV-01-I: (wait)
