@@ -171,7 +171,7 @@ static uint16_t avdtp_cid = 0;
 static avdtp_sep_t sep;
 static avdtp_stream_endpoint_t * local_stream_endpoint;
 static uint8_t  avrcp_value[500];
-static uint16_t browsing_uid_counter = 0;
+static uint16_t browsing_uid_counter = 0x5A73;
 static avrcp_browsing_state_t browsing_state = AVRCP_BROWSING_STATE_IDLE;
 
 static bool auto_avrcp_browsing = false;
@@ -241,7 +241,7 @@ static uint8_t ertm_buffer[10000];
 static uint8_t media_players_num = 2;
 static avrcp_browsing_media_player_t media_players[] = {
     {0x0001, AVRCP_MAJOR_PLAYER_TYPE_FEATURE_MASK_AUDIO, 0x00000001, AVRCP_PLAYBACK_STATUS_STOPPED, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, RFC2978_CHARSET_MIB_UTF8, 15, {0x42, 0x72, 0x6F, 0x77, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0x65, 0x72, 0}},
-    {0x0002, AVRCP_MAJOR_PLAYER_TYPE_FEATURE_MASK_AUDIO, 0x00000001, AVRCP_PLAYBACK_STATUS_STOPPED, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, RFC2978_CHARSET_MIB_UTF8, 15, {0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0}}
+    {0x0002, AVRCP_MAJOR_PLAYER_TYPE_FEATURE_MASK_AUDIO, 0x00000001, AVRCP_PLAYBACK_STATUS_STOPPED, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, RFC2978_CHARSET_MIB_UTF8, 17, {0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0x65, 0x72, 0}}
 };
 
 
@@ -360,7 +360,7 @@ static a2dp_media_sending_context_t media_tracker;
 
 static uint16_t avrcp_cid;
 static uint8_t  avrcp_connected;
-static uint16_t uid_counter = 0x5A73;
+//static uint16_t uid_counter = 0x5A73;
 static stream_data_source_t data_source;
 
 /* AVRCP Target context END */
@@ -494,7 +494,7 @@ static void reset_avrcp_browsing_context(void){
         playable_folder_index = 0;
         browsing_query_active = 0;
 
-        browsing_uid_counter = 0;
+        browsing_uid_counter = 0x5A73;
         browsing_state = AVRCP_BROWSING_STATE_IDLE;
 
         auto_avrcp_browsing = false;
@@ -1313,7 +1313,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
         case AVRCP_SUBEVENT_BROWSING_SET_BROWSED_PLAYER:{
             uint16_t browsed_player_id =  avrcp_subevent_browsing_set_browsed_player_get_player_id(packet);
             if (browsed_player_id == 1){
-                avrcp_status = avrcp_browsing_target_send_accept_set_browsed_player(browsing_cid, uid_counter, browsed_player_id, browsed_player_data, sizeof(browsed_player_data));
+                avrcp_status = avrcp_browsing_target_send_accept_set_browsed_player(browsing_cid, browsing_uid_counter, browsed_player_id, browsed_player_data, sizeof(browsed_player_data));
             } else {
                 avrcp_status = avrcp_browsing_target_send_reject_set_browsed_player(browsing_cid, AVRCP_STATUS_INVALID_PLAYER_ID);
             }
@@ -1331,18 +1331,18 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                         printf(" - %s\n", media_players[i].displayable_name);
                     }
                     bytes_to_send = avrcp_browsing_serialize_media_players(media_players, media_players_num, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, response_buffer, bytes_to_send, media_players_num);
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, browsing_uid_counter, response_buffer, bytes_to_send, media_players_num);
                     break;
                 case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
                     bytes_to_send = avrcp_browsing_serialize_folders(browsable_folders_1, browsable_folders_1_len, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, response_buffer, bytes_to_send, browsable_folders_1_len);
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, browsing_uid_counter, response_buffer, bytes_to_send, browsable_folders_1_len);
                     break;
                 case AVRCP_BROWSING_SEARCH:
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, search_list, sizeof(search_list), 1);
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, browsing_uid_counter, search_list, sizeof(search_list), 1);
                     break;
                 case AVRCP_BROWSING_NOW_PLAYING:
                     bytes_to_send = avrcp_browsing_serialize_tracks(now_playing_tracks, now_playing_tracks_num, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, response_buffer, bytes_to_send, now_playing_tracks_num);
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, browsing_uid_counter, response_buffer, bytes_to_send, now_playing_tracks_num);
                     break;
             }
             break;
@@ -1352,14 +1352,14 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             uint32_t total_num_items = 0;
             switch (scope){
                 case AVRCP_BROWSING_MEDIA_PLAYER_LIST:
-                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, uid_counter, media_players_num);
+                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, media_players_num);
                     break;
                 case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
                     total_num_items = big_endian_read_16(virtual_filesystem_list, 0);
-                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, uid_counter, total_num_items);
+                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, total_num_items);
                     break;
                 default:
-                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, uid_counter, total_num_items);
+                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, total_num_items);
                     break;
             }
             break;
@@ -1388,7 +1388,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
 
                 if (!found){
                     status = AVRCP_STATUS_DOES_NOT_EXIST;
-                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, uid_counter, status, 0);
+                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
                     break;
                 }
                 current_virtual_folder     = browsable_folders_2;
@@ -1398,7 +1398,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             } else {
                 if (current_virtual_folder == browsable_folders_1){
                     status = AVRCP_STATUS_DOES_NOT_EXIST;
-                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, uid_counter, status, 0);
+                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
                     break;
                 }
                 current_virtual_folder     = browsable_folders_1;
@@ -1407,13 +1407,20 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 current_virtual_folder_tracks = tracks;
             }
 
-            avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, uid_counter, status, current_virtual_folder_len);
+            avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, current_virtual_folder_len);
             break;
         }
 
         case AVRCP_SUBEVENT_BROWSING_GET_ITEM_ATTRIBUTES:{
             avrcp_status_code_t status = AVRCP_STATUS_SUCCESS;
             avrcp_browsing_scope_t  scope = (avrcp_browsing_scope_t)avrcp_subevent_browsing_get_item_attributes_get_scope(packet);
+            uint16_t uid_counter = avrcp_subevent_browsing_get_item_attributes_get_uid_counter(packet);
+            
+            if (browsing_uid_counter != uid_counter){
+                status = AVRCP_STATUS_UID_CHANGED;
+                avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
+                break;
+            }
 
             avrcp_track_t * out_tracks = NULL;
             uint16_t out_tracks_num = 0;
@@ -1481,7 +1488,7 @@ static void avrcp_browsing_controller_packet_handler(uint8_t packet_type, uint16
                     if (packet[2] != AVRCP_SUBEVENT_BROWSING_DONE) return;
 
                     browsing_query_active = 0;
-                    browsing_uid_counter = 0;
+                    browsing_uid_counter = 1;
                     if (avrcp_subevent_browsing_done_get_browsing_status(packet) != AVRCP_BROWSING_ERROR_CODE_SUCCESS){
                         printf("AVRCP Browsing query done with browsing status 0x%02x, bluetooth status 0x%02x.\n",
                             avrcp_subevent_browsing_done_get_browsing_status(packet),
@@ -2526,8 +2533,8 @@ static void stdin_process(char * cmd, int size){
                         break;
                     case 'a':
                         printf("AVRCP: trigger notification UID_CHANGED\n");
-                        uid_counter++;
-                        avrcp_target_uids_changed(avrcp_cid, uid_counter);
+                        browsing_uid_counter++;
+                        avrcp_target_uids_changed(avrcp_cid, browsing_uid_counter);
                         break;
                     case 's':
                         if (avrcp_connected){
