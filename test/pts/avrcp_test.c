@@ -67,8 +67,11 @@ static const char * device_addr_string = "00:1B:DC:08:E2:72"; // pts v5.0
 #endif
 static bd_addr_t device_addr;
 static bd_addr_t device_addr_browsing;
+static uint8_t  response_buffer[400];
+static uint16_t response_buffer_len;
+static uint16_t response_buffer_num_items;
 
-static bool get_media_players_enabled = true;
+static bool get_media_players_enabled = false;
 
 static const uint8_t fragmented_message[] = {
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09,
@@ -235,51 +238,25 @@ typedef struct {
 
 static uint8_t ertm_buffer[10000];
 
-static uint8_t media_player_list[] = { 
-    // num players (2B) 
-    0x00, 0x02, 
-    // item type:  0x01 (Media Player Item)
-    0x01, 
-    // Item Length (2B)
-    0x00, 0x2A, 
-    // Player ID (2B)
-    0x00, 0x01, 
-    // Major Player Type (1B)
-    0x03, 
-    // Player Sub Type (4B)
-    0x00, 0x00, 0x00, 0x01,
-    // Play Status (1B) 
-    0x00, 
-    // Feature Bit Mask (16B) 
-    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-    // Character Set Id (2B): 0x006A (UTF-8)
-    0x00, 0x6A, 
-    // Displayable Name Length (2B)
-    0x00, 0x0E, 
-    // Displayable Name 
-    0x42, 0x72, 0x6F, 0x77, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0x65, 0x72, 
-    
-    // item type:  0x01 (Media Player Item)
-    0x01, 
-    // Item Length (2B)
-    0x00, 0x2C, 
-    // Player ID (2B)
-    0x00, 0x02, 
-    // Major Player Type (1B)
-    0x03, 
-    // Player Sub Type (4B)
-    0x00, 0x00, 0x00, 0x01,
-    // Play Status (1B)
-    0x00,
-    // Feature Bit Mask (16B) 
-    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x77, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-    // Character Set Id (2B): 0x006A (UTF-8)
-    0x00, 0x6A, 
-    // Displayable Name Length (2B)
-    0x00, 0x10, 
-    // Displayable Name
-    0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0x65, 0x72}; 
+static uint8_t media_players_num = 2;
+static avrcp_browsing_media_player_t media_players[] = {
+    {0x0001, AVRCP_MAJOR_PLAYER_TYPE_FEATURE_MASK_AUDIO, 0x00000001, AVRCP_PLAYBACK_STATUS_STOPPED, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, RFC2978_CHARSET_MIB_UTF8, 15, {0x42, 0x72, 0x6F, 0x77, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0x65, 0x72, 0}},
+    {0x0002, AVRCP_MAJOR_PLAYER_TYPE_FEATURE_MASK_AUDIO, 0x00000001, AVRCP_PLAYBACK_STATUS_STOPPED, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, RFC2978_CHARSET_MIB_UTF8, 15, {0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0}}
+};
 
+    uint8_t id[8];
+    avrcp_browsing_folder_type_t type;
+    uint8_t is_playable;
+    uint16_t characterset;   // RFC2978_CHARSET_MIB_UTF8
+    uint16_t displayable_name_len;
+    char displayable_name[AVRCP_DISPLAYABLE_NAME_MAX_LENGTH];
+
+static avrcp_browsing_folder_item_t browsable_folders_1[] = {
+    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x01}, AVRCP_BROWSING_FOLDER_TYPE_ALBUMS, 1, RFC2978_CHARSET_MIB_UTF8, 6, {0x41, 0x4c, 0x42, 0x55, 0x4d, 0x53, 0}},
+    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x02}, AVRCP_BROWSING_FOLDER_TYPE_GENRES, 0, RFC2978_CHARSET_MIB_UTF8, 6, {0x47, 0x45, 0x4e, 0x52, 0x45, 0x53, 0}},
+    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x03}, AVRCP_BROWSING_FOLDER_TYPE_YEARS,  0, RFC2978_CHARSET_MIB_UTF8, 5, {0x59, 0x45, 0x41, 0x52, 0x53, 0}},
+};
+static uint16_t browsable_folders_1_len = 3;
 
 static uint8_t browsed_player_data[]= {
     // number of items (3)
@@ -289,22 +266,21 @@ static uint8_t browsed_player_data[]= {
     // Folder depth
     0x03,
     // Folder Name Length (2)
-    0x00, 0x01,
+    0x00, 0x06,
     // FOlder Name
-    0x41,
+    0x41, 0x4c, 0x42, 0x55, 0x4d, 0x53, 0,
     // Folder Name Length (2)
-    0x00, 0x01,
+    0x00, 0x06,
     // FOlder Name
-    0x42,
+    0x47, 0x45, 0x4e, 0x52, 0x45, 0x53, 0,
     // Folder Name Length (2)
-    0x00, 0x01,
+    0x00, 0x05,
     // FOlder Name
-    0x43
+    0x59, 0x45, 0x41, 0x52, 0x53, 0
 };
 
 static uint8_t virtual_filesystem_list[] ={ 0x00, 0x07, 0x02, 0x00, 0x14, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x02, 0x00, 0x00, 0x6A, 0x00, 0x06, 0x41, 0x6C, 0x62, 0x75, 0x6D, 0x73, 0x02, 0x00, 0x15, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x03, 0x00, 0x00, 0x6A, 0x00, 0x07, 0x41, 0x72, 0x74, 0x69, 0x73, 0x74, 0x73, 0x02, 0x00, 0x14, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x03, 0x04, 0x00, 0x00, 0x6A, 0x00, 0x06, 0x47, 0x65, 0x6E, 0x72, 0x65, 0x73, 0x02, 0x00, 0x17, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x04, 0x05, 0x00, 0x00, 0x6A, 0x00, 0x09, 0x50, 0x6C, 0x61, 0x79, 0x6C, 0x69, 0x73, 0x74, 0x73, 0x02, 0x00, 0x13, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x05, 0x01, 0x01, 0x00, 0x6A, 0x00, 0x05, 0x53, 0x6F, 0x6E, 0x67, 0x73, 0x02, 0x00, 0x13, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x06, 0x06, 0x00, 0x00}; // 0x71, 0x00, 0xA7, 0x04, 0x5A, 0x73,
 static uint8_t search_list[] = {};
-static uint8_t now_playing_list[] = {};
 
 static avrcp_media_attribute_id_t now_playing_info_attributes [] = {
     AVRCP_MEDIA_ATTR_DEFAULT_COVER_ART,
@@ -1085,7 +1061,114 @@ static void avrcp_controller_packet_handler(uint8_t packet_type, uint16_t channe
     }
 }
 
+static uint16_t avrcp_browsing_serialize_media_players(avrcp_browsing_media_player_t * media_players, uint16_t media_players_num, uint32_t start_item, uint32_t end_item, uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items){
+    uint16_t pos = 0;
+    *out_response_buffer_num_items = 0;
+    memset(out_buffer, 0, out_buffer_len);
 
+    for (int i = btstack_min(start_item, media_players_num - 1); i <= btstack_min(end_item, media_players_num - 1); i++){
+        if ( (out_buffer_len - pos) < (29 + media_players[i].displayable_name_len)){
+            break;
+        }
+
+        (*out_response_buffer_num_items)++;
+        out_buffer[pos++] = AVRCP_BROWSING_MEDIA_PLAYER_ITEM; // item type
+        uint16_t item_length_pos = pos;
+        pos += 2;
+
+        big_endian_store_16(out_buffer, pos, media_players[i].player_id);
+        pos += 2;
+        out_buffer[pos++] =  media_players[i].major_player_type_bitmap;
+        big_endian_store_32(out_buffer, pos, media_players[i].player_subtype_bitmap);
+        pos += 4;
+        out_buffer[pos++] =  media_players[i].play_status;
+        memcpy(&out_buffer[pos], media_players[i].feature_bitmap, sizeof(media_players[i].feature_bitmap));
+        pos += sizeof(media_players[i].feature_bitmap);
+        big_endian_store_16(out_buffer, pos, media_players[i].characterset); // Character Set ID (UTF-8)
+        pos += 2;
+        big_endian_store_16(out_buffer, pos, media_players[i].displayable_name_len);
+        pos += 2;
+        memcpy(&out_buffer[pos], media_players[i].displayable_name, media_players[i].displayable_name_len);
+        pos += media_players[i].displayable_name_len;
+
+        big_endian_store_16(out_buffer, item_length_pos, pos - item_length_pos - 2);
+        printf("media_players pos %d, len %d, index %d\n", pos, pos - item_length_pos - 2, (*out_response_buffer_num_items));
+    }
+    return pos;
+}
+
+static uint16_t avrcp_browsing_serialize_tracks(avrcp_track_t * tracks, uint16_t tracks_num, uint32_t start_item, uint32_t end_item, uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items){
+    uint16_t pos = 0;
+    *out_response_buffer_num_items = 0;
+    memset(out_buffer, 0, out_buffer_len);
+
+    for (int i = btstack_min(start_item, tracks_num - 1); i <= btstack_min(end_item, tracks_num - 1); i++){
+        if ( (out_buffer_len - pos) < (28 + 2 * strlen(tracks[i].title))){
+            break;
+        }
+
+        (*out_response_buffer_num_items)++;
+        out_buffer[pos++] = AVRCP_BROWSING_MEDIA_ELEMENT_ITEM; // item type
+        uint16_t item_length_pos = pos;
+        pos += 2;
+        memcpy(&out_buffer[pos], tracks[i].track_id, 8); // item id
+        pos += 8;
+        out_buffer[pos++] = AVRCP_BROWSING_MEDIA_TYPE_AUDIO; // media type
+        big_endian_store_16(out_buffer, pos, RFC2978_CHARSET_MIB_UTF8); // Character Set ID (UTF-8)
+        pos += 2;
+        big_endian_store_16(out_buffer, pos, strlen(tracks[i].title));
+        pos += 2;
+        memcpy(&out_buffer[pos], tracks[i].title, strlen(tracks[i].title));
+        pos += strlen(tracks[i].title);
+
+        // Num Attrs (title)
+        out_buffer[pos++] = 0x01;
+        // Attrs (title)
+        big_endian_store_32(out_buffer, pos, 1);
+        pos += 4;
+
+        // Character Set ID (UTF-8)
+        big_endian_store_16(out_buffer, pos, RFC2978_CHARSET_MIB_UTF8); // Character Set ID (UTF-8)
+        pos += 2;
+        big_endian_store_16(out_buffer, pos, strlen(tracks[i].title));
+        pos += 2;
+        memcpy(&out_buffer[pos], title, strlen(tracks[i].title));
+        pos += strlen(tracks[i].title);
+
+        big_endian_store_16(out_buffer, item_length_pos, pos - item_length_pos-2);
+    }
+    return pos;
+}
+
+static uint16_t avrcp_browsing_serialize_folders(avrcp_browsing_folder_item_t * folders, uint16_t folders_num, uint32_t start_item, uint32_t end_item, uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items){
+    uint16_t pos = 0;
+    *out_response_buffer_num_items = 0;
+    memset(out_buffer, 0, out_buffer_len);
+
+    for (int i = btstack_min(start_item, folders_num - 1); i <= btstack_min(end_item, folders_num - 1); i++){
+        if ( (out_buffer_len - pos) < (17 + folders[i].displayable_name_len)){
+            break;
+        }
+
+        (*out_response_buffer_num_items)++;
+        out_buffer[pos++] = AVRCP_BROWSING_FOLDER_ITEM; // item type
+        uint16_t item_length_pos = pos;
+        pos += 2;
+        memcpy(&out_buffer[pos], folders[i].id, 8); // item id
+        pos += 8;
+        out_buffer[pos++] =  folders[i].type;
+        out_buffer[pos++] =  folders[i].is_playable;
+        big_endian_store_16(out_buffer, pos, folders[i].characterset); // Character Set ID (UTF-8)
+        pos += 2;
+        big_endian_store_16(out_buffer, pos, folders[i].displayable_name_len);
+        pos += 2;
+        memcpy(&out_buffer[pos], folders[i].displayable_name, folders[i].displayable_name_len);
+        pos += folders[i].displayable_name_len;
+
+        big_endian_store_16(out_buffer, item_length_pos, pos - item_length_pos-2);
+    }
+    return pos;
+}
 static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
@@ -1106,31 +1189,31 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
         }
         case AVRCP_SUBEVENT_BROWSING_GET_FOLDER_ITEMS:{
             avrcp_browsing_scope_t scope = avrcp_subevent_browsing_get_folder_items_get_scope(packet);
+            uint32_t start_item = avrcp_subevent_browsing_get_folder_items_get_start_item(packet);
+            uint32_t end_item   = avrcp_subevent_browsing_get_folder_items_get_end_item(packet);
+            uint16_t pos;
+            uint16_t bytes_to_send;
+
             switch (scope){
                 case AVRCP_BROWSING_MEDIA_PLAYER_LIST:
                     printf("Send media player list: \n");
-                    char name[30];
-                    uint16_t pos = 2;
-                    for (int i = 0; i < 2; i++){
-                        memset(name, 0, sizeof(name));
-                        pos += 29;
-                        uint16_t name_size = big_endian_read_16(media_player_list , pos);
-                        pos += 2;
-                        memcpy(name, media_player_list+pos, name_size);
-                        pos += name_size;
-                        printf(" - %s\n", name);
+                    for (int i = 0; i < media_players_num; i++){
+                        printf(" - %s\n", media_players[i].displayable_name);
                     }
-
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, media_player_list, sizeof(media_player_list));
+                    bytes_to_send = avrcp_browsing_serialize_media_players(media_players, media_players_num, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, response_buffer, bytes_to_send, media_players_num);
                     break;
                 case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, virtual_filesystem_list, sizeof(virtual_filesystem_list));
+                    bytes_to_send = avrcp_browsing_serialize_folders(browsable_folders_1, browsable_folders_1_len, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
+
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, response_buffer, bytes_to_send, browsable_folders_1_len);
                     break;
                 case AVRCP_BROWSING_SEARCH:
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, search_list, sizeof(search_list));
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, search_list, sizeof(search_list), 1);
                     break;
                 case AVRCP_BROWSING_NOW_PLAYING:
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, now_playing_list, sizeof(now_playing_list));
+                    bytes_to_send = avrcp_browsing_serialize_tracks(now_playing_tracks, now_playing_tracks_num, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, uid_counter, response_buffer, bytes_to_send, now_playing_tracks_num);
                     break;
             }
             break;
@@ -1140,8 +1223,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             uint32_t total_num_items = 0;
             switch (scope){
                 case AVRCP_BROWSING_MEDIA_PLAYER_LIST:
-                    total_num_items = big_endian_read_16(media_player_list, 0);
-                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, uid_counter, total_num_items);
+                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, uid_counter, media_players_num);
                     break;
                 case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
                     total_num_items = big_endian_read_16(virtual_filesystem_list, 0);
@@ -2120,7 +2202,10 @@ static void stdin_process(char * cmd, int size){
                         break;
                     }
                     // printf_hexdump(media_element_items[0].uid, 8);
-                    status = avrcp_controller_play_item_for_scope(avrcp_cid, media_element_items[0].uid, media_element_item_index, AVRCP_BROWSING_NOW_PLAYING);
+                    static int i = -1;
+                    i++;
+                    media_element_item_index = i;
+                    status = avrcp_controller_play_item_for_scope(avrcp_cid, media_element_items[media_element_item_index].uid, media_element_item_index, AVRCP_BROWSING_NOW_PLAYING);
                     break;
 
                 case '5':
