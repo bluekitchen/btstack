@@ -244,6 +244,36 @@ static avrcp_browsing_media_player_t media_players[] = {
     {0x0002, AVRCP_MAJOR_PLAYER_TYPE_FEATURE_MASK_AUDIO, 0x00000001, AVRCP_PLAYBACK_STATUS_STOPPED, {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, RFC2978_CHARSET_MIB_UTF8, 15, {0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x65, 0x64, 0x20, 0x50, 0x6C, 0x61, 0x79, 0}}
 };
 
+
+// python -c "print('a'*512)"
+    static const char title[] = "Really aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa Really Really Long Song Title Name So That This Response Will Fragment Into Enough Pieces For This Test Case";
+
+// Generated02 Generated3 Generated4 Generated5 Generated6 Generated7 Generated8 Generated9
+avrcp_track_t tracks[] = {
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02}, 2, "Nao-deceased", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03}, 3, (char *)title, "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04}, 4, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05}, 5, "Nao-deceased", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06}, 6, (char *)title, "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07}, 7, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08}, 8, "Nao-deceased", "Decease", "AVRCP Demo", "vivid", 12345},
+};
+static const uint8_t browsable_folders_1_tracks_len  = 8;
+
+avrcp_track_t now_playing_tracks[] = {
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02}, 2, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03}, 3, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04}, 4, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05}, 5, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06}, 6, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07}, 7, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08}, 8, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+};
+
+static uint8_t now_playing_tracks_num  = 8;
+
 static avrcp_browsing_folder_item_t browsable_folders_1[] = {
     {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x01}, AVRCP_BROWSING_FOLDER_TYPE_ALBUMS, 1, RFC2978_CHARSET_MIB_UTF8, 6, {0x41, 0x4c, 0x42, 0x55, 0x4d, 0x53, 0}},
     {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x02}, AVRCP_BROWSING_FOLDER_TYPE_GENRES, 0, RFC2978_CHARSET_MIB_UTF8, 6, {0x47, 0x45, 0x4e, 0x52, 0x45, 0x53, 0}},
@@ -278,7 +308,8 @@ static uint16_t browsable_folders_3_tracks_len = 2;
 
 static avrcp_browsing_folder_item_t * current_virtual_folder = browsable_folders_1;
 static uint16_t current_virtual_folder_len = browsable_folders_1_len;
-
+static uint16_t current_virtual_folder_tracks_len = browsable_folders_1_tracks_len;
+static avrcp_track_t * current_virtual_folder_tracks = &tracks[0];
 
 static uint8_t browsed_player_data[]= {
     // number of items (3)
@@ -319,32 +350,6 @@ static const int attr_bitmap_title_and_cover = (1 << AVRCP_MEDIA_ATTR_TITLE ) | 
 // attribute ids start with 1
 static const int attr_bitmap_all_including_cover_art = ((1 << AVRCP_MEDIA_ATTR_DEFAULT_COVER_ART) - 1) * 2;
 
-// python -c "print('a'*512)"
-static const char title[] = "Really aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa Really Really Long Song Title Name So That This Response Will Fragment Into Enough Pieces For This Test Case";
-
-// Generated02 Generated3 Generated4 Generated5 Generated6 Generated7 Generated8 Generated9
-avrcp_track_t tracks[] = {
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02}, 2, "Nao-deceased", "Decease", "AVRCP Demo", "vivid", 12345},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03}, 3, (char *)title, "Decease", "AVRCP Demo", "vivid", 12345},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04}, 4, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05}, 5, "Nao-deceased", "Decease", "AVRCP Demo", "vivid", 12345},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06}, 6, (char *)title, "Decease", "AVRCP Demo", "vivid", 12345},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07}, 7, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08}, 8, "Nao-deceased", "Decease", "AVRCP Demo", "vivid", 12345},
-};
-avrcp_track_t now_playing_tracks[] = {
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02}, 2, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03}, 3, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04}, 4, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05}, 5, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06}, 6, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07}, 7, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
-    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08}, 8, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
-};
-
-static uint8_t now_playing_tracks_num  = 8;
 
 static avrcp_play_status_info_t play_info;
 static media_codec_configuration_sbc_t sbc_configuration;
@@ -1119,6 +1124,28 @@ static uint16_t avrcp_browsing_serialize_media_players(avrcp_browsing_media_play
     return pos;
 }
 
+
+static bool avrcp_browsing_serialize_item_attribute_string(avrcp_media_attribute_id_t attribute_id, const char * item_attribute_value, uint8_t *out_buffer, uint16_t out_buffer_size, uint16_t * out_pos) {
+    if (item_attribute_value == NULL){
+        return false;
+    }
+    uint16_t item_attribute_value_len = strlen(item_attribute_value);
+
+    if (out_buffer_size < (item_attribute_value_len + 8)){
+        return false;
+    }
+
+    big_endian_store_32(out_buffer, *out_pos, attribute_id);
+    *out_pos += 4;
+    big_endian_store_16(out_buffer, *out_pos, RFC2978_CHARSET_MIB_UTF8); // Character Set ID (UTF-8)
+    *out_pos += 2;
+    big_endian_store_16(out_buffer, *out_pos, item_attribute_value_len);
+    *out_pos += 2;
+    memcpy(&out_buffer[*out_pos], title, item_attribute_value_len);
+    *out_pos += item_attribute_value_len;
+    return true;
+}
+
 static uint16_t avrcp_browsing_serialize_tracks(avrcp_track_t * tracks, uint16_t tracks_num, uint32_t start_item, uint32_t end_item, uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items){
     uint16_t pos = 0;
     *out_response_buffer_num_items = 0;
@@ -1143,25 +1170,104 @@ static uint16_t avrcp_browsing_serialize_tracks(avrcp_track_t * tracks, uint16_t
         memcpy(&out_buffer[pos], tracks[i].title, strlen(tracks[i].title));
         pos += strlen(tracks[i].title);
 
-        // Num Attrs (title)
-        out_buffer[pos++] = 0x01;
-        // Attrs (title)
-        big_endian_store_32(out_buffer, pos, 1);
-        pos += 4;
+        // Num Attrs
+        uint8_t stored_attrs_pos = pos;
+        pos++;
+        out_buffer[stored_attrs_pos] = 0;
 
-        // Character Set ID (UTF-8)
-        big_endian_store_16(out_buffer, pos, RFC2978_CHARSET_MIB_UTF8); // Character Set ID (UTF-8)
-        pos += 2;
-        big_endian_store_16(out_buffer, pos, strlen(tracks[i].title));
-        pos += 2;
-        memcpy(&out_buffer[pos], title, strlen(tracks[i].title));
-        pos += strlen(tracks[i].title);
+        if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, tracks[i].title, &out_buffer[pos], out_buffer_len - pos, &pos)){
+            out_buffer[stored_attrs_pos]++;
+        }
 
         big_endian_store_16(out_buffer, item_length_pos, pos - item_length_pos-2);
     }
     return pos;
 }
 
+
+static uint16_t avrcp_browsing_serialize_track_attributes(avrcp_track_t * track, const uint8_t * attributes, uint16_t attributes_len,  uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items) {
+    uint16_t pos = 0;
+    *out_response_buffer_num_items = 0;
+    memset(out_buffer, 0, out_buffer_len);
+
+    if ((attributes_len == 1) && ((avrcp_media_attribute_id_t)attributes[0] == AVRCP_MEDIA_ATTR_ALL)){
+        if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, track->title, &out_buffer[pos], out_buffer_len - pos, &pos)){
+            (*out_response_buffer_num_items)++;
+        }
+        if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_ARTIST, track->artist, &out_buffer[pos], out_buffer_len - pos, &pos)){
+            (*out_response_buffer_num_items)++;
+        }
+        if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_ALBUM, track->album, &out_buffer[pos], out_buffer_len - pos, &pos)){
+            (*out_response_buffer_num_items)++;
+        }
+        if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_GENRE, track->genre, &out_buffer[pos], out_buffer_len - pos, &pos)){
+            (*out_response_buffer_num_items)++;
+        }
+        return pos;
+    }
+
+    for (int i = 0; i <= attributes_len; i++) {
+        avrcp_media_attribute_id_t attribute = (avrcp_media_attribute_id_t) attributes[i];
+        bool stored = false;
+        switch (attribute){
+            case AVRCP_MEDIA_ATTR_TITLE:
+                stored = avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, track->title, &out_buffer[pos], out_buffer_len - pos, &pos);
+                break;
+            case AVRCP_MEDIA_ATTR_ARTIST:
+                stored = avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_ARTIST, track->artist, &out_buffer[pos], out_buffer_len - pos, &pos);
+                break;
+            case AVRCP_MEDIA_ATTR_ALBUM:
+                stored = avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_ALBUM, track->album, &out_buffer[pos], out_buffer_len - pos, &pos);
+                break;
+            case AVRCP_MEDIA_ATTR_GENRE:
+                stored = avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_GENRE, track->genre, &out_buffer[pos], out_buffer_len - pos, &pos);
+                break;
+            default:
+                break;
+        }
+
+        if (stored){
+            (*out_response_buffer_num_items)++;
+        }
+    }
+    return pos;
+}
+
+static uint16_t avrcp_browsing_serialize_folder_attributes(avrcp_browsing_folder_item_t * folder, const uint8_t * attributes, uint16_t attributes_len,  uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items) {
+    uint16_t pos = 0;
+    *out_response_buffer_num_items = 0;
+    memset(out_buffer, 0, out_buffer_len);
+
+    if ((attributes_len == 1) && ((avrcp_media_attribute_id_t)attributes[0] == AVRCP_MEDIA_ATTR_ALL)){
+        if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, folder->displayable_name, &out_buffer[pos], out_buffer_len - pos, &pos)){
+            (*out_response_buffer_num_items)++;
+        }
+        if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TOTAL_NUM_ITEMS, "5", &out_buffer[pos], out_buffer_len - pos, &pos)){
+            (*out_response_buffer_num_items)++;
+        }
+        return pos;
+    }
+
+    for (int i = 0; i <= attributes_len; i++) {
+        avrcp_media_attribute_id_t attribute = (avrcp_media_attribute_id_t) attributes[i];
+        bool stored = false;
+        switch (attribute){
+            case AVRCP_MEDIA_ATTR_TITLE:
+                stored = avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, folder->displayable_name, &out_buffer[pos], out_buffer_len - pos, &pos);
+                break;
+            case AVRCP_MEDIA_ATTR_TOTAL_NUM_ITEMS:
+                stored = avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TOTAL_NUM_ITEMS, "5", &out_buffer[pos], out_buffer_len - pos, &pos);
+                break;
+            default:
+                break;
+        }
+
+        if (stored){
+            (*out_response_buffer_num_items)++;
+        }
+    }
+    return pos;
+}
 static uint16_t avrcp_browsing_serialize_folders(avrcp_browsing_folder_item_t * folders, uint16_t folders_num, uint32_t start_item, uint32_t end_item, uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items){
     uint16_t pos = 0;
     *out_response_buffer_num_items = 0;
@@ -1287,12 +1393,63 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 }
                 current_virtual_folder     = browsable_folders_2;
                 current_virtual_folder_len = browsable_folders_2_len;
+                current_virtual_folder_tracks_len = browsable_folders_2_tracks_len;
+                current_virtual_folder_tracks = browsable_folders_2_tracks;
             } else {
                 current_virtual_folder     = browsable_folders_1;
                 current_virtual_folder_len = browsable_folders_1_len;
+                current_virtual_folder_tracks_len = browsable_folders_1_tracks_len;
+                current_virtual_folder_tracks = tracks;
             }
 
             avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, uid_counter, status, current_virtual_folder_len);
+            break;
+        }
+
+        case AVRCP_SUBEVENT_BROWSING_GET_ITEM_ATTRIBUTES:{
+            avrcp_status_code_t status = AVRCP_STATUS_SUCCESS;
+            avrcp_browsing_scope_t  scope = (avrcp_browsing_scope_t)avrcp_subevent_browsing_get_item_attributes_get_scope(packet);
+
+            avrcp_track_t * out_tracks = NULL;
+            uint16_t out_tracks_num = 0;
+
+            switch (scope){
+                case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
+                    out_tracks = tracks;
+                    out_tracks_num = browsable_folders_1_tracks_len;
+                    break;
+                case AVRCP_BROWSING_NOW_PLAYING:
+                    out_tracks = now_playing_tracks;
+                    out_tracks_num = now_playing_tracks_num;
+                    break;
+                default:
+                    return;
+            }
+
+            uint16_t attributes_len = avrcp_subevent_browsing_get_item_attributes_get_attributes_len(packet);
+            const uint8_t * attributes = avrcp_subevent_browsing_get_item_attributes_get_attributes(packet);
+
+            const uint8_t * item_id = avrcp_subevent_browsing_get_item_attributes_get_item_id(packet);
+            avrcp_track_t * track = NULL;
+            int i;
+            for (i = 0; i < out_tracks_num; i++){
+                if (memcmp(out_tracks[i].track_id, item_id, 8) == 0u){
+                    track = &out_tracks[i];
+                    bytes_to_send = avrcp_browsing_serialize_track_attributes(&out_tracks[i], attributes, attributes_len, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
+                    break;
+                }
+            }
+
+            if (track == NULL){
+                for (i = 0; i < current_virtual_folder_len; i++){
+                    if (memcmp(current_virtual_folder[i].id, item_id, 8) == 0u){
+                        bytes_to_send = avrcp_browsing_serialize_folder_attributes(&current_virtual_folder[i], attributes, attributes_len, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
+                        break;
+                    }
+                }
+            }
+
+            avrcp_status = avrcp_browsing_target_send_get_item_attributes_response(browsing_cid, status,response_buffer, bytes_to_send, response_buffer_num_items);
             break;
         }
         default:
