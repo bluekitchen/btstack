@@ -68,7 +68,7 @@ static enum {
 } app_state;
 
 // PTS:      
-static const char * device_addr_string = "00:1B:DC:08:E2:5C";
+static const char * device_addr_string = "C007E867D987";
 
 static le_device_addr_t remote_device;
 static hci_con_handle_t connection_handle;
@@ -581,7 +581,8 @@ static void show_usage(void){
     bd_addr_t      iut_address;
     gap_local_bd_addr(iut_address);
     printf("\n--- Bluetooth HOG Host Test Console %s ---\n", bd_addr_to_str(iut_address));
-    printf("h      - Connect to HID Service Client\n");
+    printf("h      - Connect to HID Service Client in Report mode\n");
+    printf("H      - Connect to HID Service Client in Boot mode\n");
     printf("b      - Connect to Battery Service\n");
     printf("d      - Connect to Device Information Service\n");
     printf("s      - Connect to Scan Parameters Service\n");
@@ -605,6 +606,10 @@ static void show_usage(void){
             printf("4      - Get report with ID 4\n");
             printf("5      - Get report with ID 5\n");
             printf("6      - Get report with ID 6\n");
+            printf("\n");
+            printf("7      - Get Input report from Boot Keyboard\n");
+            printf("8      - Get Output report from Boot Keyboard\n");
+            printf("9      - Get Input report from Boot Mouse\n");
             printf("\n");
             printf("p      - Get protocol mode for service 0\n");
             printf("P      - Get protocol mode for service 1\n");
@@ -731,10 +736,17 @@ static void stdin_process(char character){
             return;
 
         case 'h':
-            printf("Connect to HID Service Client\n");
+            printf("Connect to HID Service Client - Report mode\n");
+            protocol_mode = HID_PROTOCOL_MODE_REPORT;
             hog_host_connect_hids_client();
             return;
-        
+
+        case 'H':
+            printf("Connect to HID Service Client - Boot mode\n");
+            protocol_mode = HID_PROTOCOL_MODE_BOOT;
+            hog_host_connect_hids_client();
+            return;
+
         case 'b':
             printf("Connect to Battery Service\n");
             hog_host_connect_battery_client();
@@ -832,7 +844,6 @@ static void stdin_process(char character){
                     printf("Get report with ID 6\n");
                     hids_client_send_get_report(hids_cid, 6, HID_REPORT_TYPE_FEATURE);
                     break;
-                    
 
                 case '7':
                     printf("Get Input report from Boot Keyboard\n");
@@ -993,8 +1004,11 @@ int btstack_main(int argc, const char * argv[]){
     sm_init();
     gatt_client_init();
 
+    battery_service_client_init();
+    device_information_service_client_init();
     hids_client_init(hid_descriptor_storage, sizeof(hid_descriptor_storage));
     scan_parameters_service_client_init();
+
     /* LISTING_END */
 
     // Disable stdout buffering
