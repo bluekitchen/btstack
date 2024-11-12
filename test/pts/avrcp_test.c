@@ -1396,6 +1396,11 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 current_virtual_folder_tracks_len = browsable_folders_2_tracks_len;
                 current_virtual_folder_tracks = browsable_folders_2_tracks;
             } else {
+                if (current_virtual_folder == browsable_folders_1){
+                    status = AVRCP_STATUS_DOES_NOT_EXIST;
+                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, uid_counter, status, 0);
+                    break;
+                }
                 current_virtual_folder     = browsable_folders_1;
                 current_virtual_folder_len = browsable_folders_1_len;
                 current_virtual_folder_tracks_len = browsable_folders_1_tracks_len;
@@ -1798,6 +1803,8 @@ static void show_usage(void){
     printf("tt - trigger notification TRACK_CHANGED\n");
     printf("tb - trigger notification BATT_STATUS_CHANGED\n");
     printf("tp - trigger notification NOW_PLAYING_CONTENT_CHANGED\n");
+    printf("ta - trigger notification UIDS_CHANGED\n");
+
 
     printf("ts - select track with short info\n");
     printf("tl - select track with long info\n");
@@ -2516,6 +2523,11 @@ static void stdin_process(char * cmd, int size){
                     case 'p':
                         printf("AVRCP: trigger notification NOW_PLAYING_CONTENT_CHANGED\n");
                         avrcp_target_playing_content_changed(avrcp_cid);
+                        break;
+                    case 'a':
+                        printf("AVRCP: trigger notification UID_CHANGED\n");
+                        uid_counter++;
+                        avrcp_target_uids_changed(avrcp_cid, uid_counter);
                         break;
                     case 's':
                         if (avrcp_connected){
