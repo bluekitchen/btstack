@@ -184,7 +184,7 @@ Tool: avrcp_test
 - AVRCP/TG/MCN/CB/BV-03-C: (wait)
 - AVRCP/TG/MCN/CB/BV-05-C: (wait)
 - AVRCP/TG/MCN/CB/BV-06-C: (wait)
-    + AVRCP/TG/MCN/CB/BV-08-C: (wait)
+- AVRCP/TG/MCN/CB/BV-08-C: (wait)
     + AVRCP/TG/MCN/CB/BV-10-C: (wait)
     + AVRCP/TG/MCN/CB/BV-11-C: (wait)
     + AVRCP/TG/MCN/CB/BV-13-C: (wait)
