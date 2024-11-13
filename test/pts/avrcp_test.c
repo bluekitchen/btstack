@@ -874,6 +874,18 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
     if (hci_event_packet_get_type(packet) != HCI_EVENT_AVRCP_META) return;
 
     switch (packet[2]){
+        case AVRCP_SUBEVENT_PLAY_ITEM:
+            printf("PLAY ITEM\n");
+            now_playing_tracks_num = 1;
+
+            if (memcmp(&current_virtual_folder_tracks[0], avrcp_subevent_play_item_get_item_id(packet), 8) != 0u){
+                avrcp_send_response_to_play_item(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                break;
+            }
+            memcpy( &now_playing_tracks[0], &current_virtual_folder_tracks[0], sizeof(current_virtual_folder_tracks[0]));
+            avrcp_send_response_to_play_item(avrcp_cid, AVRCP_STATUS_SUCCESS);
+            break;
+
         case AVRCP_SUBEVENT_NOTIFICATION_VOLUME_CHANGED:
             printf("AVRCP Target: volume changed %d\n", avrcp_subevent_notification_volume_changed_get_absolute_volume(packet));
             break;
@@ -1350,7 +1362,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             break;
         }
         case AVRCP_SUBEVENT_BROWSING_GET_FOLDER_ITEMS:{
-            avrcp_browsing_scope_t scope = avrcp_subevent_browsing_get_folder_items_get_scope(packet);
+            avrcp_browsing_scope_t scope = (avrcp_browsing_scope_t)avrcp_subevent_browsing_get_folder_items_get_scope(packet);
             start_item = avrcp_subevent_browsing_get_folder_items_get_start_item(packet);
             end_item   = avrcp_subevent_browsing_get_folder_items_get_end_item(packet);
 
@@ -1384,6 +1396,8 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 case AVRCP_BROWSING_NOW_PLAYING:
                     bytes_to_send = avrcp_browsing_serialize_tracks(now_playing_tracks, now_playing_tracks_num, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
                     avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, browsing_uid_counter, response_buffer, bytes_to_send, now_playing_tracks_num);
+                    break;
+                default:
                     break;
             }
             break;
