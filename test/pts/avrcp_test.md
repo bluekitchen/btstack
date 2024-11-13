@@ -191,7 +191,8 @@ Tool: avrcp_test
 - AVRCP/TG/MCN/CB/BV-01-C: (wait)
 - AVRCP/TG/MCN/CB/BV-14-C: (wait)
 - AVRCP/TG/MCN/CB/BV-15-C: (wait)
-    + AVRCP/TG/MCN/CB/BV-04-C: (wait)
+- AVRCP/TG/MCN/CB/BV-04-C: (wait)
+    + Note: On Play Item, the track is only added to now playing list. Controller command is automatically accepted.  
 - AVRCP/TG/MCN/CB/BV-16-C: (wait)
 - AVRCP/TG/MCN/CB/BV-17-C: (wait)
 - AVRCP/TG/MCN/CB/BI-01-C: (wait)
@@ -203,7 +204,7 @@ Tool: avrcp_test
  <!-- AVRCP/TG/MCN/CB/BV-07-C or AVRCP/TG/MCN/CB/BI-08-C, in this case 7_43a is selected -->
 
 
-    + AVRCP/TG/MCN/NP/BI-01-C: (wait)
+- AVRCP/TG/MCN/NP/BI-01-C: (wait)
     + AVRCP/TG/MCN/NP/BI-02-C: (wait)
     + AVRCP/TG/MCN/NP/BV-01-C: (wait)
     + AVRCP/TG/MCN/NP/BV-02-C: (wait)
