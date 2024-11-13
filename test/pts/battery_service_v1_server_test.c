@@ -106,6 +106,7 @@ static btstack_packet_callback_registration_t sm_event_callback_registration;
 
 
 static battery_service_v1_t battery_service[BATTERY_SERVICE_MAX_NUM];
+static uint16_t battery_service_ids[BATTERY_SERVICE_MAX_NUM];
 static battery_service_v1_server_connection_t battery_service_connections[BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM * BATTERY_SERVICE_MAX_NUM];
 
 static uint8_t battery = 100;
@@ -152,6 +153,18 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
         case SM_EVENT_NUMERIC_COMPARISON_REQUEST:
             printf("Confirming numeric comparison: %"PRIu32"\n", sm_event_numeric_comparison_request_get_passkey(packet));
             sm_numeric_comparison_confirm(sm_event_passkey_display_number_get_handle(packet));
+            break;
+        case HCI_EVENT_GATTSERVICE_META:
+            switch (hci_event_gattservice_meta_get_subevent_code(packet)){
+                case GATTSERVICE_SUBEVENT_BATTERY_SERVICE_LEVEL_BROADCAST_START:
+                    printf("Start Broadcast\n");
+                    break;
+                case GATTSERVICE_SUBEVENT_BATTERY_SERVICE_LEVEL_BROADCAST_STOP:
+                    printf("Stop Broadcast\n");
+                    break;
+                default:
+                    break;
+            }
             break;
         default:
             break;
@@ -458,7 +471,10 @@ static void stdin_process(char c){
 }
 
 static void register_battery_service(uint8_t battery_service_index) {
-    battery_service_v1_server_register(&battery_service[battery_service_index], &battery_service_connections[battery_service_index * BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM], BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM);
+    battery_service_v1_server_register(&battery_service[battery_service_index],
+                                       &battery_service_connections[battery_service_index * BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM],
+                                       BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM,
+                                       &battery_service_ids[battery_service_index]);
     uint8_t status;
     status = battery_service_v1_server_set_battery_level(&battery_service[battery_service_index], battery_level[battery_service_index]);
     if (status != ERROR_CODE_SUCCESS){
@@ -546,6 +562,7 @@ int btstack_main(void){
 
     // setup battery service
     battery_service_v1_server_init();
+    battery_service_v1_server_set_packet_handler(&packet_handler);
     register_battery_service(0);
     register_battery_service(1);
 
