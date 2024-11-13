@@ -1,6 +1,11 @@
 Tool: hid_device_test with #define REPORT_ID_DECLARED
 
-HID11/DEV/DCE/BV-10-I: l, (OK), L, (OK)
+HID11/DEV/DCE/BV-02-C: 
+- call gap_ssp_set_io_capability(IO_CAPABILITY_DISPLAY_YES_NO) in setup
+HID11/DEV/DCE/BV-03-C:
+- call gap_ssp_set_io_capability(IO_CAPABILITY_DISPLAY_YES_NO) in setup
+
+- HID11/DEV/DCE/BV-10-I: l, (OK), L, (OK)
 
 HID11/DEV/DRE/BV-09-I: (wait), c
 
