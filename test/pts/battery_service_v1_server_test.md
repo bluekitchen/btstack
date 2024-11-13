@@ -52,7 +52,7 @@
 - BAS/SR/CN/BV-15-C: E
 - BAS/SR/CN/BV-16-C: "ok", E
 - BAS/SR/CN/BV-17-C: 
-- BAS/SR/CN/BV-18-C: 
+- BAS/SR/CN/BV-18-C: 1, 2, 8
 - BAS/SR/CN/BV-19-C: 
 - BAS/SR/CN/BV-20-C: 
 - BAS/SR/CN/BV-21-C: 
