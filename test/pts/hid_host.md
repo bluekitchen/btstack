@@ -2,6 +2,8 @@ Tool: hid_host_test with #define REPORT_ID_DECLARED
 
 HID11/HOS/HCE/BV-01-I: c
 HID11/HOS/HCE/BV-02-I: c
+HID11/HOS/HCE/BV-02-I: c
+- call gap_ssp_set_io_capability(IO_CAPABILITY_KEYBOARD_ONLY) in setup. delete link keys, enter 0 as secure id in PTS
 HID11/HOS/HCE/BV-05-I: c
 HID11/HOS/HCE/BV-08-I: OK, c, (Confirmation)
 

@@ -147,6 +147,7 @@ static void hid_host_setup(void){
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
 
+    gap_ssp_set_io_capability(IO_CAPABILITY_KEYBOARD_ONLY);
 
     // Disable stdout buffering
     setbuf(stdout, NULL);
