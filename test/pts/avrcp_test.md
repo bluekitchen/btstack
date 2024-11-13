@@ -205,20 +205,23 @@ Tool: avrcp_test
 
 
 - AVRCP/TG/MCN/NP/BI-01-C: (wait)
-    + AVRCP/TG/MCN/NP/BI-02-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-01-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-02-C: (wait)
+- AVRCP/TG/MCN/NP/BI-02-C: (wait)
+- AVRCP/TG/MCN/NP/BV-01-C: (wait)
+- AVRCP/TG/MCN/NP/BV-02-C: (wait)
+- AVRCP/TG/MCN/NP/BV-03-C: (wait)
+- AVRCP/TG/MCN/NP/BV-04-C: (wait)
+- AVRCP/TG/MCN/NP/BV-05-C: (wait)
+- AVRCP/TG/MCN/NP/BV-06-C: p8
+- AVRCP/TG/MCN/NP/BV-07-C: ta
+- AVRCP/TG/MCN/NP/BV-09-C: p8
+- AVRCP/TG/MCN/NP/BV-11-C: (wait)
+- AVRCP/TG/MCN/NP/BV-01-C: p8
+- AVRCP/TG/MCN/NP/BV-08-C: (wait)
     + AVRCP/TG/MCN/NP/BV-03-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-04-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-05-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-06-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-07-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-08-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-09-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-10-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-11-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-12-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-13-C: (wait)
+- AVRCP/TG/MCN/NP/BV-10-C: pb, tp
+- AVRCP/TG/MCN/NP/BV-05-C: t8
+- AVRCP/TG/MCN/NP/BV-12-C: (wait)
+- AVRCP/TG/MCN/NP/BV-13-C: (wait)
 
     + AVRCP/TG/MCN/SRC/BV-01-C: (wait)
     + AVRCP/TG/MCN/SRC/BV-02-C: (wait)
