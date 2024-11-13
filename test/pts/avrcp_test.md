@@ -193,7 +193,7 @@ Tool: avrcp_test
 - AVRCP/TG/MCN/CB/BV-15-C: (wait)
     + AVRCP/TG/MCN/CB/BV-04-C: (wait)
 - AVRCP/TG/MCN/CB/BV-16-C: (wait)
-    + AVRCP/TG/MCN/CB/BV-17-C: (wait)
+- AVRCP/TG/MCN/CB/BV-17-C: (wait)
 - AVRCP/TG/MCN/CB/BI-01-C: (wait)
 - AVRCP/TG/MCN/CB/BI-02-C: (wait)
     + Note: Set \GENRES in TSPX_empty_folder    
