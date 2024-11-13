@@ -68,7 +68,6 @@ static const char * device_addr_string = "00:1B:DC:08:E2:72"; // pts v5.0
 static bd_addr_t device_addr;
 static bd_addr_t device_addr_browsing;
 static uint8_t  response_buffer[400];
-static uint16_t response_buffer_len;
 static uint16_t response_buffer_num_items;
 
 static bool get_media_players_enabled = false;
@@ -874,16 +873,26 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
     if (hci_event_packet_get_type(packet) != HCI_EVENT_AVRCP_META) return;
 
     switch (packet[2]){
-        case AVRCP_SUBEVENT_PLAY_ITEM:
-            printf("PLAY ITEM\n");
-            now_playing_tracks_num = 1;
-
-            if (memcmp(&current_virtual_folder_tracks[0], avrcp_subevent_play_item_get_item_id(packet), 8) != 0u){
-                avrcp_send_response_to_play_item(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+        case AVRCP_SUBEVENT_ADD_TO_NOW_PLAYING:
+            printf("ADD TO NOW PLAYING\n");
+            if (memcmp(&current_virtual_folder_tracks[0], avrcp_subevent_add_to_now_playing_get_item_id(packet), 8) != 0u){
+                avrcp_target_send_response_for_add_to_now_playing_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
                 break;
             }
+            now_playing_tracks_num = 1;
             memcpy( &now_playing_tracks[0], &current_virtual_folder_tracks[0], sizeof(current_virtual_folder_tracks[0]));
-            avrcp_send_response_to_play_item(avrcp_cid, AVRCP_STATUS_SUCCESS);
+            avrcp_target_send_response_for_add_to_now_playing_cmd(avrcp_cid, AVRCP_STATUS_SUCCESS);
+            break;
+
+        case AVRCP_SUBEVENT_PLAY_ITEM:
+            printf("PLAY ITEM\n");
+            if (memcmp(&current_virtual_folder_tracks[0], avrcp_subevent_play_item_get_item_id(packet), 8) != 0u){
+                avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                break;
+            }
+            now_playing_tracks_num = 1;
+            memcpy( &now_playing_tracks[0], &current_virtual_folder_tracks[0], sizeof(current_virtual_folder_tracks[0]));
+            avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_SUCCESS);
             break;
 
         case AVRCP_SUBEVENT_NOTIFICATION_VOLUME_CHANGED:
@@ -1144,15 +1153,14 @@ static uint16_t avrcp_browsing_serialize_media_players(avrcp_browsing_media_play
     return pos;
 }
 
-
-static uint16_t avrcp_browsing_serialize_item_attribute_string(avrcp_media_attribute_id_t attribute_id, const char * item_attribute_value, uint8_t *out_buffer, uint16_t out_buffer_size, uint16_t * out_pos) {
+static bool avrcp_browsing_serialize_item_attribute_string(avrcp_media_attribute_id_t attribute_id, const char * item_attribute_value, uint8_t *out_buffer, uint16_t out_buffer_size, uint16_t * out_pos) {
     if (item_attribute_value == NULL){
-        return 0;
+        return false;
     }
-    uint16_t item_attribute_value_len = strlen(item_attribute_value);
+    uint16_t item_attribute_value_len = strlen(item_attribute_value) + 1;
 
     if (out_buffer_size < (item_attribute_value_len + 8)){
-        return 0;
+        return false;
     }
     uint16_t pos = 0;
     big_endian_store_32(out_buffer, pos, attribute_id);
@@ -1167,6 +1175,58 @@ static uint16_t avrcp_browsing_serialize_item_attribute_string(avrcp_media_attri
     return  true;
 }
 
+static uint16_t avrcp_browsing_calculate_treck_size(avrcp_track_t * track){
+        // TODO
+    uint16_t title_len = strlen(track->title) + 1;
+    return 16 + 2 * title_len + 1 + 8;
+}
+
+static bool avrcp_browsing_serialize_track(avrcp_track_t * track, uint8_t *out_buffer, uint16_t out_buffer_size, uint16_t * out_pos) {
+    if (track == NULL){
+        return false;
+    }
+
+    uint16_t title_len = strlen(track->title) + 1;
+    uint16_t track_size = avrcp_browsing_calculate_treck_size(track) ;
+
+    if (out_buffer_size < track_size){
+        printf("avrcp_browsing_serialize_track: buffer out - out_pos %d/%d, track size %d\n", *out_pos, out_buffer_size, track_size);
+        return false;
+    }
+    printf("avrcp_browsing_serialize_track: ok - out_pos %d/%d, track size %d\n", *out_pos, out_buffer_size, track_size);
+
+    uint16_t pos = 0;
+    out_buffer[pos++] = AVRCP_BROWSING_MEDIA_ELEMENT_ITEM; // item type
+    uint16_t item_length_pos = pos;
+    pos += 2;
+    memcpy(&out_buffer[pos], track->track_id, 8); // item id
+    pos += 8;
+    out_buffer[pos++] = AVRCP_BROWSING_MEDIA_TYPE_AUDIO; // media type
+    big_endian_store_16(out_buffer, pos, RFC2978_CHARSET_MIB_UTF8); // Character Set ID (UTF-8)
+    pos += 2;
+
+    big_endian_store_16(out_buffer, pos, title_len);
+    pos += 2;
+    memcpy(&out_buffer[pos], tracks->title, title_len);
+    pos += title_len;
+
+    // Num Attrs
+    uint8_t stored_attrs_pos = pos;
+    out_buffer[stored_attrs_pos] = 0;
+    pos++;
+
+    if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, track->title, &out_buffer[pos], out_buffer_size - pos, &pos)){
+        // increase num of attributes
+        out_buffer[stored_attrs_pos]++;
+    }
+
+    big_endian_store_16(out_buffer, item_length_pos, pos - item_length_pos + 2);
+    *out_pos += pos;
+    printf("avrcp_browsing_serialize_track: done - pos %d, out_pos %d\n", pos, *out_pos);
+
+    return  true;
+}
+
 static uint16_t avrcp_browsing_serialize_tracks(avrcp_track_t * tracks, uint16_t tracks_num, uint32_t start_item, uint32_t end_item, uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items){
     if (!tracks || (tracks_num == 0)){
         return 0;
@@ -1175,36 +1235,17 @@ static uint16_t avrcp_browsing_serialize_tracks(avrcp_track_t * tracks, uint16_t
     *out_response_buffer_num_items = 0;
     memset(out_buffer, 0, out_buffer_len);
 
-    for (int i = btstack_min(start_item, tracks_num - 1); i <= btstack_min(end_item, tracks_num - 1); i++){
-        if ( (out_buffer_len - pos) < (28 + 2 * strlen(tracks[i].title))){
-            break;
+    uint32_t start = btstack_min(start_item, tracks_num - 1);
+    uint32_t   end = btstack_min(end_item, tracks_num - 1);
+    printf("Serialize tracks from %d to %d\n", start, end);
+
+    for (int i = start; i <= end; i++){
+        if (avrcp_browsing_serialize_track(&tracks[i], &out_buffer[pos], out_buffer_len - pos, &pos)){
+            (*out_response_buffer_num_items)++;
+            printf("added track %d, pos %d\n", i, pos);
+            continue;
         }
-
-        (*out_response_buffer_num_items)++;
-        out_buffer[pos++] = AVRCP_BROWSING_MEDIA_ELEMENT_ITEM; // item type
-        uint16_t item_length_pos = pos;
-        pos += 2;
-        memcpy(&out_buffer[pos], tracks[i].track_id, 8); // item id
-        pos += 8;
-        out_buffer[pos++] = AVRCP_BROWSING_MEDIA_TYPE_AUDIO; // media type
-        big_endian_store_16(out_buffer, pos, RFC2978_CHARSET_MIB_UTF8); // Character Set ID (UTF-8)
-        pos += 2;
-        big_endian_store_16(out_buffer, pos, strlen(tracks[i].title));
-        pos += 2;
-        memcpy(&out_buffer[pos], tracks[i].title, strlen(tracks[i].title));
-        pos += strlen(tracks[i].title);
-
-        // Num Attrs
-        uint8_t stored_attrs_pos = pos;
-        out_buffer[stored_attrs_pos] = 0;
-        pos++;
-
-        if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, tracks[i].title, &out_buffer[pos], out_buffer_len - pos, &pos)){
-            // increase num of attributes
-            out_buffer[stored_attrs_pos]++;
-        }
-
-        big_endian_store_16(out_buffer, item_length_pos, pos - item_length_pos + 2);
+        break;
     }
     return pos;
 }
