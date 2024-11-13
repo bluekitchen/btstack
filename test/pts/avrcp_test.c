@@ -1133,25 +1133,26 @@ static uint16_t avrcp_browsing_serialize_media_players(avrcp_browsing_media_play
 }
 
 
-static bool avrcp_browsing_serialize_item_attribute_string(avrcp_media_attribute_id_t attribute_id, const char * item_attribute_value, uint8_t *out_buffer, uint16_t out_buffer_size, uint16_t * out_pos) {
+static uint16_t avrcp_browsing_serialize_item_attribute_string(avrcp_media_attribute_id_t attribute_id, const char * item_attribute_value, uint8_t *out_buffer, uint16_t out_buffer_size, uint16_t * out_pos) {
     if (item_attribute_value == NULL){
-        return false;
+        return 0;
     }
     uint16_t item_attribute_value_len = strlen(item_attribute_value);
 
     if (out_buffer_size < (item_attribute_value_len + 8)){
-        return false;
+        return 0;
     }
-
-    big_endian_store_32(out_buffer, *out_pos, attribute_id);
-    *out_pos += 4;
-    big_endian_store_16(out_buffer, *out_pos, RFC2978_CHARSET_MIB_UTF8); // Character Set ID (UTF-8)
-    *out_pos += 2;
-    big_endian_store_16(out_buffer, *out_pos, item_attribute_value_len);
-    *out_pos += 2;
-    memcpy(&out_buffer[*out_pos], title, item_attribute_value_len);
-    *out_pos += item_attribute_value_len;
-    return true;
+    uint16_t pos = 0;
+    big_endian_store_32(out_buffer, pos, attribute_id);
+    pos += 4;
+    big_endian_store_16(out_buffer, pos, RFC2978_CHARSET_MIB_UTF8); // Character Set ID (UTF-8)
+    pos += 2;
+    big_endian_store_16(out_buffer, pos, item_attribute_value_len);
+    pos += 2;
+    memcpy(&out_buffer[pos], item_attribute_value, item_attribute_value_len);
+    pos += item_attribute_value_len;
+    *out_pos += pos;
+    return  true;
 }
 
 static uint16_t avrcp_browsing_serialize_tracks(avrcp_track_t * tracks, uint16_t tracks_num, uint32_t start_item, uint32_t end_item, uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items){
@@ -1183,28 +1184,31 @@ static uint16_t avrcp_browsing_serialize_tracks(avrcp_track_t * tracks, uint16_t
 
         // Num Attrs
         uint8_t stored_attrs_pos = pos;
-        pos++;
         out_buffer[stored_attrs_pos] = 0;
+        pos++;
 
         if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, tracks[i].title, &out_buffer[pos], out_buffer_len - pos, &pos)){
+            // increase num of attributes
             out_buffer[stored_attrs_pos]++;
         }
 
-        big_endian_store_16(out_buffer, item_length_pos, pos - item_length_pos-2);
+        big_endian_store_16(out_buffer, item_length_pos, pos - item_length_pos + 2);
     }
     return pos;
 }
 
 
 static uint16_t avrcp_browsing_serialize_track_attributes(avrcp_track_t * track, const uint8_t * attributes, uint16_t attributes_len,  uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items) {
-    if (!attributes || (attributes_len == 0)){
+    if (!attributes){
         return 0;
     }
     uint16_t pos = 0;
     *out_response_buffer_num_items = 0;
     memset(out_buffer, 0, out_buffer_len);
 
-    if ((attributes_len == 1) && ((avrcp_media_attribute_id_t)attributes[0] == AVRCP_MEDIA_ATTR_ALL)){
+    if ((attributes_len == 0) ||
+            ((attributes_len == 1) && ((avrcp_media_attribute_id_t)attributes[0] == AVRCP_MEDIA_ATTR_ALL))){
+        printf("serialize all attrs\n");
         if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, track->title, &out_buffer[pos], out_buffer_len - pos, &pos)){
             (*out_response_buffer_num_items)++;
         }
@@ -1248,7 +1252,7 @@ static uint16_t avrcp_browsing_serialize_track_attributes(avrcp_track_t * track,
 }
 
 static uint16_t avrcp_browsing_serialize_folder_attributes(avrcp_browsing_folder_item_t * folder, const uint8_t * attributes, uint16_t attributes_len,  uint8_t * out_buffer, uint16_t out_buffer_len, uint16_t * out_response_buffer_num_items) {
-    if (!folder || !attributes || (attributes_len == 0)){
+    if (!folder || !attributes){
         return 0;
     }
 
@@ -1256,7 +1260,8 @@ static uint16_t avrcp_browsing_serialize_folder_attributes(avrcp_browsing_folder
     *out_response_buffer_num_items = 0;
     memset(out_buffer, 0, out_buffer_len);
 
-    if ((attributes_len == 1) && ((avrcp_media_attribute_id_t)attributes[0] == AVRCP_MEDIA_ATTR_ALL)){
+    if ((attributes_len == 0) ||
+            ((attributes_len == 1) && ((avrcp_media_attribute_id_t)attributes[0] == AVRCP_MEDIA_ATTR_ALL))){
         if (avrcp_browsing_serialize_item_attribute_string(AVRCP_MEDIA_ATTR_TITLE, folder->displayable_name, &out_buffer[pos], out_buffer_len - pos, &pos)){
             (*out_response_buffer_num_items)++;
         }
@@ -1422,9 +1427,6 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 int i;
                 for (i = 0; i < current_virtual_folder_len; i++){
                     avrcp_browsing_folder_item_t folder = current_virtual_folder[i];
-//                    printf_hexdump(folder.id, 8);
-//                    printf_hexdump(folder_id, 8);
-
                     if (memcmp(folder.id, folder_id, 8) != 0u){
                         continue;
                     }
@@ -1439,12 +1441,13 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 }
                 if (current_virtual_folder == browsable_folders_1){
                     if (i == 1){
-                        // go down genres
+                        printf("Go down to GENRES\n");
                         current_virtual_folder     = browsable_folders_genres;
                         current_virtual_folder_len = browsable_folders_genres_len;
                         current_virtual_folder_tracks_len = browsable_folders_genres_tracks_len;
                         current_virtual_folder_tracks = browsable_folders_genres_tracks;
                     } else {
+                        printf("Go down to ALBUMS\n");
                         current_virtual_folder     = browsable_folders_albums;
                         current_virtual_folder_len = browsable_folders_albums_len;
                         current_virtual_folder_tracks_len = browsable_folders_albums_tracks_len;
@@ -1458,6 +1461,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                     avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
                     break;
                 }
+                printf("Go up to ROOT\n");
                 current_virtual_folder     = browsable_folders_1;
                 current_virtual_folder_len = browsable_folders_1_len;
                 current_virtual_folder_tracks_len = browsable_folders_1_tracks_len;
@@ -1484,8 +1488,8 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
 
             switch (scope){
                 case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
-                    out_tracks = tracks;
-                    out_tracks_num = browsable_folders_1_tracks_len;
+                    out_tracks = current_virtual_folder_tracks;
+                    out_tracks_num = current_virtual_folder_tracks_len;
                     break;
                 case AVRCP_BROWSING_NOW_PLAYING:
                     out_tracks = now_playing_tracks;
@@ -1501,17 +1505,25 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             const uint8_t * item_id = avrcp_subevent_browsing_get_item_attributes_get_item_id(packet);
             avrcp_track_t * track = NULL;
             int i;
+            memset(response_buffer,0, sizeof(response_buffer));
+            response_buffer_num_items = 0;
+
+            printf("check if ID belongs to track\n");
             for (i = 0; i < out_tracks_num; i++){
                 if (memcmp(out_tracks[i].track_id, item_id, 8) == 0u){
                     track = &out_tracks[i];
+                    printf("found track, attributes_len %d \n", attributes_len);
                     bytes_to_send = avrcp_browsing_serialize_track_attributes(&out_tracks[i], attributes, attributes_len, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
                     break;
                 }
             }
 
             if (track == NULL){
+                printf("check if ID belongs to folder\n");
                 for (i = 0; i < current_virtual_folder_len; i++){
                     if (memcmp(current_virtual_folder[i].id, item_id, 8) == 0u){
+                        printf("found folder \n");
+                        printf_hexdump(current_virtual_folder[i].id, 8);
                         bytes_to_send = avrcp_browsing_serialize_folder_attributes(&current_virtual_folder[i], attributes, attributes_len, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
                         break;
                     }
