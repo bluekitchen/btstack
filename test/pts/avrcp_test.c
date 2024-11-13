@@ -54,7 +54,7 @@
 
 #define AVRCP_BROWSING_MAX_FOLDERS                  10
 #define AVRCP_BROWSING_MAX_BROWSABLE_ITEM_NAME_LEN  30
-#define AVRCP_BROWSING_MAX_MEDIA_ITEMS              10
+#define AVRCP_BROWSING_MAX_MEDIA_ITEMS              20
 
 #ifdef HAVE_BTSTACK_STDIN
 #include "btstack_stdin_pts.h"
@@ -260,7 +260,7 @@ avrcp_track_t tracks[] = {
 };
 static const uint8_t browsable_folders_1_tracks_len  = 8;
 
-avrcp_track_t now_playing_tracks[] = {
+static avrcp_track_t now_playing_tracks1[] = {
         {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
         {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02}, 2, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
         {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03}, 3, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
@@ -271,7 +271,31 @@ avrcp_track_t now_playing_tracks[] = {
         {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08}, 8, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
 };
 
-static uint8_t now_playing_tracks_num  = 8;
+static const uint8_t now_playing_tracks_num1  = 8;
+
+static avrcp_track_t now_playing_tracks2[] = {
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02}, 2, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03}, 3, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04}, 4, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05}, 5, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x06}, 6, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07}, 7, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08}, 8, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x09}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0A}, 2, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0B}, 3, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C}, 4, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0D}, 5, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0E}, 6, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0F}, 7, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
+        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10}, 8, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
+};
+
+    static avrcp_track_t * now_playing_tracks = now_playing_tracks1;
+    static uint16_t now_playing_tracks_num = now_playing_tracks_num1;
+
+static uint8_t now_playing_tracks_num2  = 16;
 
 static avrcp_browsing_folder_item_t browsable_folders_1[] = {
     {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x01}, AVRCP_BROWSING_FOLDER_TYPE_ALBUMS, 1, RFC2978_CHARSET_MIB_UTF8, 6, {0x41, 0x4c, 0x42, 0x55, 0x4d, 0x53, 0}},
@@ -1454,6 +1478,9 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                     total_num_items = big_endian_read_16(virtual_filesystem_list, 0);
                     avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, total_num_items);
                     break;
+                case AVRCP_BROWSING_NOW_PLAYING:
+                    total_num_items = now_playing_tracks_num;
+                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, total_num_items);
                 default:
                     avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, total_num_items);
                     break;
@@ -2597,14 +2624,16 @@ static void stdin_process(char * cmd, int size){
                     static uint8_t displayable_name[] = {0x53, 0x69, 0x6e, 0x65, 0x30, 0x53, 0x69, 0x6e, 0x65, 0x31};
 
                     for (int i = 0; i < 8; i++){
-                        memcpy(&media_element_items[i].uid, now_playing_tracks[i].track_id, 8); // item id
+                        memcpy(&media_element_items[i].uid, now_playing_tracks1[i].track_id, 8); // item id
                         media_element_items[i].media_type = 0x03;
                         media_element_items[i].charset = 0x006A;
                         memcpy(media_element_items[i].name, displayable_name, sizeof(displayable_name));
                         media_element_items[i].num_attributes = 1;
                     }
                     media_element_item_index = 0;
-                    status = avrcp_target_set_now_playing_info(avrcp_cid, &now_playing_tracks[media_element_item_index], 8);
+                    now_playing_tracks_num = 8;
+                    now_playing_tracks = now_playing_tracks1;
+                    status = avrcp_target_set_now_playing_info(avrcp_cid, &now_playing_tracks1[media_element_item_index], 8);
                     break;
                 }
                 case '9':
@@ -2612,6 +2641,25 @@ static void stdin_process(char * cmd, int size){
                     media_element_item_index++;
                     status = avrcp_target_set_now_playing_info(avrcp_cid, &now_playing_tracks[media_element_item_index], 8);
                     break;
+
+                case 'b':{
+                    uint8_t i = 0;
+                    printf("add 16 items to now playing list\n");
+                    static uint8_t displayable_name[] = {0x53, 0x69, 0x6e, 0x65, 0x30, 0x53, 0x69, 0x6e, 0x65, 0x31};
+
+                    for (int i = 0; i < 16; i++){
+                        memcpy(&media_element_items[i].uid, now_playing_tracks2[i].track_id, 8); // item id
+                        media_element_items[i].media_type = 0x03;
+                        media_element_items[i].charset = 0x006A;
+                        memcpy(media_element_items[i].name, displayable_name, sizeof(displayable_name));
+                        media_element_items[i].num_attributes = 1;
+                    }
+                    media_element_item_index = 0;
+                    now_playing_tracks_num = 16;
+                    now_playing_tracks = now_playing_tracks2;
+                    status = avrcp_target_set_now_playing_info(avrcp_cid, &now_playing_tracks2[media_element_item_index], 16);
+                    break;
+                }
 
                 case 'f':
                     printf("Send fragmented command\n");
