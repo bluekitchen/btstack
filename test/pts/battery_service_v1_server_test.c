@@ -65,10 +65,10 @@
 static uint8_t battery_level[] = {70, 70};
 static battery_level_status_t battery_level_status[] = {
         {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 1, 70, 0},
-        {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 1, 70, 0}
+        {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 2, 70, 0}
 };
 static uint32_t estimated_service_date_days[] = {100, 100};
-static uint8_t critcal_status_flags[] = {0, 0};
+static uint8_t critical_status_flags[] = {0, 0};
 static battery_energy_status_t energy_status[] = {
         {(uint8_t) ~BATTERY_ENERGY_STATUS_BITMASK_RFU, 40, 40, 40, 40, 40, 40},
         {(uint8_t) ~BATTERY_ENERGY_STATUS_BITMASK_RFU, 40, 40, 40, 40, 40, 40}
@@ -100,7 +100,6 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 static uint16_t att_read_callback(hci_con_handle_t con_handle, uint16_t att_handle, uint16_t offset, uint8_t * buffer, uint16_t buffer_size);
 static int att_write_callback(hci_con_handle_t con_handle, uint16_t att_handle, uint16_t transaction_mode, uint16_t offset, uint8_t *buffer, uint16_t buffer_size);
 
-static int  le_notification_enabled;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
 
@@ -118,13 +117,58 @@ static bool accept_next_pairing = true;
 static uint8_t gatt_service_buffer[70];
 #endif
 
-const uint8_t adv_data[] = {
+static const uint8_t adv_data[] = {
     // Flags general discoverable, BR/EDR not supported
     0x02, 0x01, 0x06, 
     // Name
     0x0b, 0x09, 'B', 'a', 't', 't', 'e', 'r', 'y', ' ', 'V', '1', 
 };
-const uint8_t adv_data_len = sizeof(adv_data);
+static const uint8_t adv_data_len = sizeof(adv_data);
+
+// #define BROADCAST_ROUND_ROBIN
+
+static uint8_t adv_broadcast[31];
+static uint8_t adv_broadcast_len;
+static uint16_t adv_broadcast_interval = 0x100;
+
+#ifdef BROADCAST_ROUND_ROBIN
+static uint8_t broadcast_index;
+static btstack_timer_source_t broadcast_round_robin;
+#endif
+
+static void update_broadcast(btstack_timer_source_t * ts){
+    UNUSED(ts);
+
+#ifdef BROADCAST_ROUND_ROBIN
+    btstack_run_loop_remove_timer(&broadcast_round_robin);
+
+    broadcast_index = (broadcast_index + 1) % MAX_NUM_BATTERY_SERVICES;
+
+    adv_broadcast_len = battery_service_v1_server_get_broadcast_advertisement_single(&battery_service[broadcast_index], adv_broadcast_interval, adv_broadcast,
+                                                                              sizeof(adv_broadcast));
+
+#else
+    adv_broadcast_len = battery_service_v1_server_get_broadcast_advertisement(adv_broadcast_interval, adv_broadcast,
+                                                                              sizeof(adv_broadcast));
+#endif
+    if (adv_broadcast_len > 0){
+        printf("Broadcast (%2u):", adv_broadcast_len);
+        printf_hexdump(adv_broadcast, adv_broadcast_len);
+        bd_addr_t null_addr;
+        memset(null_addr, 0, 6);
+        gap_advertisements_set_params(adv_broadcast_interval, adv_broadcast_interval, 0x03, 0, null_addr, 0x07, 0x00);
+        gap_advertisements_set_data(adv_broadcast_len, (uint8_t*) adv_broadcast);
+        gap_advertisements_enable(1);
+    } else {
+        gap_advertisements_enable(0);
+    }
+#ifdef BROADCAST_ROUND_ROBIN
+    btstack_run_loop_set_timer_handler(&broadcast_round_robin, &update_broadcast);
+    btstack_run_loop_set_timer(&broadcast_round_robin, 1000);
+    btstack_run_loop_add_timer(&broadcast_round_robin);
+#endif
+}
+
 
 /* LISTING_START(packetHandler): Packet Handler */
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -135,7 +179,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
     
     switch (hci_event_packet_get_type(packet)) {
         case HCI_EVENT_DISCONNECTION_COMPLETE:
-            le_notification_enabled = 0;
             break;
         case ATT_EVENT_CAN_SEND_NOW:
             // att_server_notify(con_handle, ATT_CHARACTERISTIC_0000FF11_0000_1000_8000_00805F9B34FB_01_VALUE_HANDLE, (uint8_t*) counter_string, counter_string_len);
@@ -157,10 +200,14 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
         case HCI_EVENT_GATTSERVICE_META:
             switch (hci_event_gattservice_meta_get_subevent_code(packet)){
                 case GATTSERVICE_SUBEVENT_BATTERY_SERVICE_LEVEL_BROADCAST_START:
-                    printf("Start Broadcast\n");
+                    printf("Start Broadcast for Service #%u\n",
+                           gattservice_subevent_battery_service_level_broadcast_start_get_service_id(packet));
+                    update_broadcast(NULL);
                     break;
                 case GATTSERVICE_SUBEVENT_BATTERY_SERVICE_LEVEL_BROADCAST_STOP:
-                    printf("Stop Broadcast\n");
+                    printf("Stop Broadcast for Service #%u\n",
+                           gattservice_subevent_battery_service_level_broadcast_stop_get_service_id(packet));
+                    update_broadcast(NULL);
                     break;
                 default:
                     break;
@@ -224,9 +271,9 @@ static void stdin_process(char c){
     uint8_t index = active_battery_service_index;
 
     switch (c){
-        case 'a': // accept just works
-            printf("BS: Sending 70%% battery level\n");
+        case 'a':
             battery_level[index] += 2;
+            printf("BS: Sending %2u %% battery level\n", battery_level[index]);
             battery_service_v1_server_set_battery_level(&battery_service[index], battery_level[index]);
 
             battery_level_status[index].battery_level = battery_level[index];
@@ -288,8 +335,8 @@ static void stdin_process(char c){
             battery_level_status[index].additional_status_flags &= ~BATTERY_LEVEL_ADDITIONAL_STATUS_BITMASK_SERVICE_REQUIRED;
             battery_service_v1_server_set_battery_level_status(&battery_service[index], &battery_level_status[index]);
 
-            critcal_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_IMMEDIATE_SERVICE_REQUIRED;
-            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            critical_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_IMMEDIATE_SERVICE_REQUIRED;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critical_status_flags[index]);
             break;
 
         case '5':
@@ -301,8 +348,8 @@ static void stdin_process(char c){
             if (status != ERROR_CODE_SUCCESS){
                 break;
             }
-            critcal_status_flags[index] |= BATTERY_CRITCAL_STATUS_BITMASK_IMMEDIATE_SERVICE_REQUIRED;
-            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            critical_status_flags[index] |= BATTERY_CRITCAL_STATUS_BITMASK_IMMEDIATE_SERVICE_REQUIRED;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critical_status_flags[index]);
             break;
 
         case '7':
@@ -320,8 +367,8 @@ static void stdin_process(char c){
             if (status != ERROR_CODE_SUCCESS){
                 break;
             }
-            critcal_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
-            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            critical_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critical_status_flags[index]);
             break;
 
         case '8':
@@ -330,7 +377,8 @@ static void stdin_process(char c){
             
             // Battery Present set to No, 
             // Battery Charge State set to Unknown, Battery Charge Level set to Unknown, Charging Type set to Unknown or Not Charging
-            
+
+            battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_EXTERNAL_BATTERY_PRESENT;
             battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_BATTERY_CHARGE_STATE;
             battery_level_status[index].power_state_flags |= BATTERY_LEVEL_POWER_STATE_BITMASK_BATTERY_CHARGE_LEVEL;
             // Charging Type set to Unknown (or Not Charging)
@@ -375,8 +423,8 @@ static void stdin_process(char c){
             if (status != ERROR_CODE_SUCCESS){
                 break;
             }
-            critcal_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
-            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            critical_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critical_status_flags[index]);
             break;
 
         case 'C':
@@ -394,8 +442,8 @@ static void stdin_process(char c){
             if (status != ERROR_CODE_SUCCESS){
                 break;
             }
-            critcal_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
-            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            critical_status_flags[index] &= ~BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critical_status_flags[index]);
             break;
 
         case 'd':
@@ -412,8 +460,8 @@ static void stdin_process(char c){
             if (status != ERROR_CODE_SUCCESS){
                 break;
             }
-            critcal_status_flags[index] |= BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
-            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critcal_status_flags[index]);
+            critical_status_flags[index] |= BATTERY_CRITCAL_STATUS_BITMASK_CRITICAL_POWER_STATE;
+            status = battery_service_v1_server_set_critcal_status_flags(&battery_service[index], critical_status_flags[index]);
             break;
 
         case 'D':
@@ -488,7 +536,7 @@ static void register_battery_service(uint8_t battery_service_index) {
     if (status != ERROR_CODE_SUCCESS){
         printf("Set failed 3\n");
     }
-    status = battery_service_v1_server_set_critcal_status_flags(&battery_service[battery_service_index], critcal_status_flags[battery_service_index]);
+    status = battery_service_v1_server_set_critcal_status_flags(&battery_service[battery_service_index], critical_status_flags[battery_service_index]);
     if (status != ERROR_CODE_SUCCESS){
         printf("Set failed 4\n");
     }
@@ -533,6 +581,7 @@ int btstack_main(void){
     // register for HCI events
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
+    gap_set_max_number_peripheral_connections(2);
 
     l2cap_init();
 
