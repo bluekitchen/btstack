@@ -382,6 +382,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * pack
     UNUSED(channel);
     UNUSED(packet_size);
     uint8_t status;
+    uint32_t passkey;
     switch (packet_type){
         case HCI_EVENT_PACKET:
             switch (hci_event_packet_get_type(packet)){
@@ -389,12 +390,19 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * pack
                     if (btstack_event_state_get_state(packet) != HCI_STATE_WORKING) return;
                     app_state = APP_NOT_CONNECTED;
                     break;
-
+                case HCI_EVENT_PIN_CODE_REQUEST:
+                    printf("Pin Code Request - sending 0000\n");
+                    gap_pin_code_response(device_addr, "0000");
+                    break;
                 case HCI_EVENT_USER_CONFIRMATION_REQUEST:
                     // ssp: inform about user confirmation request
                     log_info("SSP User Confirmation Request with numeric value '%06"PRIu32"'\n", hci_event_user_confirmation_request_get_numeric_value(packet));
                     log_info("SSP User Confirmation Auto accept\n");                   
                     break; 
+                case HCI_EVENT_USER_PASSKEY_REQUEST:
+                    printf("Passkey request");
+                    gap_ssp_passkey_response(device_addr, passkey);
+                    break;
 
                 case HCI_EVENT_HID_META:
                     switch (hci_event_hid_meta_get_subevent_code(packet)){
@@ -498,6 +506,9 @@ int btstack_main(int argc, const char * argv[]){
     
     // Allow sniff mode requests by HID device and support role switch
     gap_set_default_link_policy_settings(LM_LINK_POLICY_ENABLE_SNIFF_MODE | LM_LINK_POLICY_ENABLE_ROLE_SWITCH);
+
+    gap_ssp_set_io_capability(IO_CAPABILITY_KEYBOARD_ONLY);
+    gap_ssp_set_auto_accept(0);
 
     // L2CAP
     l2cap_init();
