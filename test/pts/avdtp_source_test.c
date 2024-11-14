@@ -296,6 +296,12 @@ static avdtp_media_codec_configuration_aptx_t aptxhd_configuration;
 static uint8_t local_stream_endpoint_lc3plus_media_codec_configuration[10];
 static avdtp_media_codec_configuration_lc3plus_t lc3plus_configuration;
 
+static codec_specific_error_code_t reject_configuration_reason = 0;
+
+static uint8_t media_config_validator_packet_handler(const avdtp_stream_endpoint_t * stream_endpoint, const uint8_t * event, uint16_t size){
+    return (uint8_t) reject_configuration_reason;
+}
+
 static int a2dp_sample_rate(void){
     return current_sample_rate;
 }
@@ -1765,12 +1771,6 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 
 #ifdef HAVE_BTSTACK_STDIN
 
-static codec_specific_error_code_t reject_configuration_reason = 0;
-
-static uint8_t media_config_validator_packet_handler(const avdtp_stream_endpoint_t * stream_endpoint, const uint8_t * event, uint16_t size){
-    return (uint8_t) reject_configuration_reason;
-}
-
 static void show_usage(void){
     bd_addr_t      iut_address;
     gap_local_bd_addr(iut_address);
@@ -1797,7 +1797,7 @@ static void show_usage(void){
     printf("2      - reject codec configuration: INVALID_SAMPLING_FREQUENCY\n");
     printf("3      - reject codec configuration: INVALID_CODEC_TYPE\n");
     printf("4      - reject codec configuration: INVALID_CHANNEL_MODE\n");
-    printf("5      - reject codec configuration: INVALID_SUBBANDSY\n");
+    printf("5      - reject codec configuration: INVALID_SUBBANDS\n");
     printf("6      - reject codec configuration: INVALID_ALLOCATION_METHOD\n");
     printf("7      - reject codec configuration: INVALID_MINIMUM_BITPOOL_VALUE\n");
     printf("8      - reject codec configuration: INVALID_MAXIMUM_BITPOOL_VALUE\n");
@@ -1984,7 +1984,7 @@ static void stdin_process(char cmd){
             reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_CHANNEL_MODE;
             break;
         case '5':
-            printf("Reject codec configuration: INVALID_SUBBANDSY\n");
+            printf("Reject codec configuration: INVALID_SUBBANDS\n");
             reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_SUBBANDS;
             break;
         case '6':
