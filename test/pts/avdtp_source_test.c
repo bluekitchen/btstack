@@ -1765,6 +1765,12 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 
 #ifdef HAVE_BTSTACK_STDIN
 
+static codec_specific_error_code_t reject_configuration_reason = 0;
+
+static uint8_t media_config_validator_packet_handler(const avdtp_stream_endpoint_t * stream_endpoint, const uint8_t * event, uint16_t size){
+    return (uint8_t) reject_configuration_reason;
+}
+
 static void show_usage(void){
     bd_addr_t      iut_address;
     gap_local_bd_addr(iut_address);
@@ -1784,6 +1790,20 @@ static void show_usage(void){
     printf("S      - stop stream          for remote seid %u\n", media_tracker.remote_seid);
     printf("P      - suspend stream       for remote seid %u\n", media_tracker.remote_seid);
     printf("X      - stop streaming sine\n");
+    
+    printf("0      - reject codec configuration: INVALID_OBJECT_TYPE\n");
+    printf("0      - reject codec configuration: INVALID_OBJECT_TYPE\n");
+    printf("1      - reject codec configuration: INVALID_CHANNELS\n");
+    printf("2      - reject codec configuration: INVALID_SAMPLING_FREQUENCY\n");
+    printf("3      - reject codec configuration: INVALID_CODEC_TYPE\n");
+    printf("4      - reject codec configuration: INVALID_CHANNEL_MODE\n");
+    printf("5      - reject codec configuration: INVALID_SUBBANDSY\n");
+    printf("6      - reject codec configuration: INVALID_ALLOCATION_METHOD\n");
+    printf("7      - reject codec configuration: INVALID_MINIMUM_BITPOOL_VALUE\n");
+    printf("8      - reject codec configuration: INVALID_MAXIMUM_BITPOOL_VALUE\n");
+    printf("9      - reject codec configuration: INVALID_BLOCK_LENGTH\n");
+    printf("+      - reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");
+
     printf("Ctrl-c - exit\n");
     printf("---\n");
 }
@@ -1943,7 +1963,51 @@ static void stdin_process(char cmd){
             printf("Stop streaming\n");
             status = avdtp_source_stop_stream(media_tracker.avdtp_cid, media_tracker.local_seid);
             break;
-            
+        case '0':
+            printf("Reject codec configuration: INVALID_OBJECT_TYPE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_OBJECT_TYPE;
+            break;
+        case '1':
+            printf("Reject codec configuration: INVALID_CHANNELS\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_CHANNELS;
+            break;
+        case '2':
+            printf("Reject codec configuration: INVALID_SAMPLING_FREQUENCY\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_SAMPLING_FREQUENCY;
+            break;
+        case '3':
+            printf("Reject codec configuration: INVALID_CODEC_TYPE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_CODEC_TYPE;
+            break;
+        case '4':
+            printf("Reject codec configuration: INVALID_CHANNEL_MODE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_CHANNEL_MODE;
+            break;
+        case '5':
+            printf("Reject codec configuration: INVALID_SUBBANDSY\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_SUBBANDS;
+            break;
+        case '6':
+            printf("Reject codec configuration: INVALID_ALLOCATION_METHOD\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_ALLOCATION_METHOD;
+            break;
+        case '7':
+            printf("Reject codec configuration: INVALID_MINIMUM_BITPOOL_VALUE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_MINIMUM_BITPOOL_VALUE;
+            break;
+        case '8':
+            printf("Reject codec configuration: INVALID_MAXIMUM_BITPOOL_VALUE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_MAXIMUM_BITPOOL_VALUE;
+            break;
+        case '9':
+            printf("Reject codec configuration: INVALID_BLOCK_LENGTH\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_BLOCK_LENGTH;
+            break;
+        case '+':
+            printf("Reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_CODEC_TYPE;
+            break;
+
         case '\n':
         case '\r':
             break;
@@ -1977,7 +2041,7 @@ int btstack_main(int argc, const char * argv[]){
     // Initialize AVDTP Sink
     avdtp_source_init();
     avdtp_source_register_packet_handler(&packet_handler);
-
+    avdtp_source_register_media_config_validator(&media_config_validator_packet_handler);
     // setup stream endpoints
     avdtp_stream_endpoint_t * stream_endpoint;
 
@@ -1990,7 +2054,16 @@ int btstack_main(int argc, const char * argv[]){
     avdtp_set_preferred_sampling_frequency(stream_endpoint, 44100);
     avdtp_set_preferred_channel_mode(stream_endpoint, AVDTP_SBC_STEREO);
 
+    stream_endpoint = a2dp_source_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_SBC, (uint8_t *) media_sbc_codec_capabilities, sizeof(media_sbc_codec_capabilities), (uint8_t*) local_stream_endpoint_sbc_media_codec_configuration, sizeof(local_stream_endpoint_sbc_media_codec_configuration));
+    btstack_assert(stream_endpoint != NULL);
+    stream_endpoint->media_codec_configuration_info = local_stream_endpoint_sbc_media_codec_configuration;
+    stream_endpoint->media_codec_configuration_len  = sizeof(local_stream_endpoint_sbc_media_codec_configuration);
+    avdtp_source_register_delay_reporting_category(avdtp_local_seid(stream_endpoint));
+    avdtp_set_preferred_sampling_frequency(stream_endpoint, 44100);
+    avdtp_set_preferred_channel_mode(stream_endpoint, AVDTP_SBC_STEREO);
+
 #ifdef HAVE_AAC_FDK
+    printf("HAVE_AAC_FDK\n");
     // - AAC
     stream_endpoint = a2dp_source_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_MPEG_2_4_AAC, (uint8_t *) media_aac_codec_capabilities, sizeof(media_aac_codec_capabilities), (uint8_t*) local_stream_endpoint_aac_media_codec_configuration, sizeof(local_stream_endpoint_aac_media_codec_configuration));
     btstack_assert(stream_endpoint != NULL);
