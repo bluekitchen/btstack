@@ -220,13 +220,12 @@ static uint8_t pacs_server_codec_capability_virtual_memcpy_capabilities(const pa
 }
 
 // offset gives position into fully serialized pacs record
+// called by by att read callback with buffer = NULL
 static uint16_t pacs_server_store_records(const pacs_record_t * pacs, uint8_t pac_records_num, uint8_t * buffer, uint16_t buffer_size, uint16_t buffer_offset){
     uint8_t  field_data[5];
     uint16_t pac_records_offset = 0;
     uint16_t stored_bytes = 0;
     
-    memset(buffer, 0, buffer_size);
-
     field_data[0] = pac_records_num;
     stored_bytes += le_audio_util_virtual_memcpy_helper(field_data, 1, pac_records_offset, buffer, buffer_size,
                                                         buffer_offset);
