@@ -292,8 +292,12 @@ static avrcp_track_t now_playing_tracks2[] = {
         {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10}, 8, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
 };
 
-    static avrcp_track_t * now_playing_tracks = now_playing_tracks1;
-    static uint16_t now_playing_tracks_num = now_playing_tracks_num1;
+static avrcp_track_t * now_playing_tracks = now_playing_tracks1;
+static uint16_t now_playing_tracks_num = now_playing_tracks_num1;
+
+static avrcp_track_t * search_folder_tracks = now_playing_tracks1;
+static uint16_t search_folder_tracks_num = now_playing_tracks_num1;
+
 
 static uint8_t now_playing_tracks_num2  = 16;
 
@@ -303,18 +307,6 @@ static avrcp_browsing_folder_item_t browsable_folders_1[] = {
 //    {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xA0, 0x03}, AVRCP_BROWSING_FOLDER_TYPE_YEARS,  0, RFC2978_CHARSET_MIB_UTF8, 5, {0x59, 0x45, 0x41, 0x52, 0x53, 0}},
 };
 static const uint16_t browsable_folders_1_len = 2;
-
-//static avrcp_browsing_folder_item_t browsable_folders_2[] = {
-//        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xB0, 0x01}, AVRCP_BROWSING_FOLDER_TYPE_ALBUMS, 1, RFC2978_CHARSET_MIB_UTF8, 6, {0x41, 0x4c, 0x42, 0x55, 0x4d, 0x53, 0}},
-//        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xB0, 0x02}, AVRCP_BROWSING_FOLDER_TYPE_GENRES, 0, RFC2978_CHARSET_MIB_UTF8, 6, {0x47, 0x45, 0x4e, 0x52, 0x45, 0x53, 0}},
-//};
-//
-//static uint16_t browsable_folders_2_len = 2;
-//avrcp_track_t browsable_folders_2_tracks[] = {
-//        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x01}, 1, "Sine0Sine1", "Generated01", "AVRCP Demo", "monotone01", 1234567890},
-//        {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x02}, 2, "Sine0Sine1", "Decease", "AVRCP Demo", "vivid", 12345},
-//};
-//static uint16_t browsable_folders_2_tracks_len = 2;
 
 static avrcp_browsing_folder_item_t browsable_folders_genres[] = {
 };
@@ -896,6 +888,8 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
     if (packet_type != HCI_EVENT_PACKET) return;
     if (hci_event_packet_get_type(packet) != HCI_EVENT_AVRCP_META) return;
 
+    avrcp_browsing_scope_t scope;
+
     switch (packet[2]){
         case AVRCP_SUBEVENT_ADD_TO_NOW_PLAYING:
             printf("ADD TO NOW PLAYING\n");
@@ -910,10 +904,26 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
 
         case AVRCP_SUBEVENT_PLAY_ITEM:
             printf("PLAY ITEM\n");
-            if (memcmp(&current_virtual_folder_tracks[0], avrcp_subevent_play_item_get_item_id(packet), 8) != 0u){
-                avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
-                break;
+            scope = avrcp_subevent_play_item_get_scope(packet);
+            switch (scope) {
+                case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
+                    if (memcmp(&current_virtual_folder_tracks[0], avrcp_subevent_play_item_get_item_id(packet), 8) != 0u){
+                        avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                        break;
+                    }
+                    break;
+                case AVRCP_BROWSING_SEARCH:
+                    if (memcmp(&search_folder_tracks[0], avrcp_subevent_play_item_get_item_id(packet), 8) != 0u){
+                        avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                        break;
+                    }
+                    break;
+                default:
+                    avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                    break;
+
             }
+
             now_playing_tracks_num = 1;
             memcpy( &now_playing_tracks[0], &current_virtual_folder_tracks[0], sizeof(current_virtual_folder_tracks[0]));
             avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_SUCCESS);
@@ -1412,8 +1422,14 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
     uint16_t bytes_to_send;
     uint32_t start_item = 0;
     uint32_t end_item   = 0xFFFFFFFF;
+    uint32_t num_items = 0;
 
     switch (packet[2]){
+        case AVRCP_SUBEVENT_BROWSING_SEARCH:
+            // TODO
+            avrcp_browsing_target_send_search_response(browsing_cid, AVRCP_STATUS_SUCCESS, browsing_uid_counter, search_folder_tracks_num);
+            break;
+
         case AVRCP_SUBEVENT_BROWSING_SET_BROWSED_PLAYER:{
             uint16_t browsed_player_id =  avrcp_subevent_browsing_set_browsed_player_get_player_id(packet);
             avrcp_status = avrcp_browsing_target_send_accept_set_browsed_player(browsing_cid, browsing_uid_counter, browsed_player_id, browsed_player_data, sizeof(browsed_player_data));
@@ -1456,7 +1472,9 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                     }
                     break;
                 case AVRCP_BROWSING_SEARCH:
-                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, browsing_uid_counter, search_list, sizeof(search_list), 1);
+                    // avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, browsing_uid_counter, search_list, sizeof(search_list), 1);
+                    bytes_to_send = avrcp_browsing_serialize_tracks(search_folder_tracks, search_folder_tracks_num, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
+                    avrcp_status = avrcp_browsing_target_send_get_folder_items_response(browsing_cid, browsing_uid_counter, response_buffer, bytes_to_send, search_folder_tracks_num);
                     break;
                 case AVRCP_BROWSING_NOW_PLAYING:
                     bytes_to_send = avrcp_browsing_serialize_tracks(now_playing_tracks, now_playing_tracks_num, start_item, end_item, response_buffer, sizeof(response_buffer), &response_buffer_num_items);
@@ -1481,6 +1499,10 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 case AVRCP_BROWSING_NOW_PLAYING:
                     total_num_items = now_playing_tracks_num;
                     avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, total_num_items);
+                case AVRCP_BROWSING_SEARCH:
+                    total_num_items = search_folder_tracks_num;
+                    avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, total_num_items);
+                    break;
                 default:
                     avrcp_status = avrcp_browsing_target_send_get_total_num_items_response(browsing_cid, browsing_uid_counter, total_num_items);
                     break;
@@ -1576,6 +1598,10 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 case AVRCP_BROWSING_NOW_PLAYING:
                     out_tracks = now_playing_tracks;
                     out_tracks_num = now_playing_tracks_num;
+                    break;
+                case AVRCP_BROWSING_SEARCH:
+                    out_tracks = search_folder_tracks;
+                    out_tracks_num = search_folder_tracks_num;
                     break;
                 default:
                     return;
