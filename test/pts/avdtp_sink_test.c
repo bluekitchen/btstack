@@ -250,6 +250,12 @@ static uint8_t first_remote_seid;
 static int read_media_data_header(uint8_t * packet, uint16_t size, uint16_t * offset, avdtp_media_packet_header_t * media_header);
 static int read_sbc_header(uint8_t * packet, uint16_t size, uint16_t * offset, avdtp_sbc_codec_header_t * sbc_header);
 
+static codec_specific_error_code_t reject_configuration_reason = 0;
+
+static uint8_t media_config_validator_packet_handler(const avdtp_stream_endpoint_t * stream_endpoint, const uint8_t * event, uint16_t size){
+    return (uint8_t) reject_configuration_reason;
+}
+
 // Playback: PCM ring buffer
 static void playback_handler(int16_t * buffer, uint16_t num_audio_frames){
     int wav_samples = num_audio_frames * playback_configuration.num_channels;
@@ -1259,6 +1265,18 @@ static void show_usage(void){
     printf("P      - suspend (pause) stream with local %d\n", local_seid);
     printf("S      - stop (release) stream with local %d\n", local_seid);
     printf("D      - send delay report\n");
+    printf("\n");
+    printf("0      - reject codec configuration: INVALID_SAMPLING_FREQUENCY\n");
+    printf("1      - reject codec configuration: INVALID_CODEC_TYPE\n");
+    printf("2      - reject codec configuration: INVALID_CHANNEL_MODE\n");
+    printf("3      - reject codec configuration: INVALID_CHANNEL_MODE\n");
+    printf("4      - reject codec configuration: INVALID_SUBBANDS\n");
+    printf("5      - reject codec configuration: INVALID_ALLOCATION_METHOD\n");
+    printf("6      - reject codec configuration: INVALID_MINIMUM_BITPOOL_VALUE\n");
+    printf("7      - reject codec configuration: INVALID_MAXIMUM_BITPOOL_VALUE\n");
+    printf("8      - reject codec configuration: INVALID_BLOCK_LENGTH\n");
+    printf("9      - reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");;
+        
     printf("C      - disconnect\n");
     printf("Ctrl-c - exit\n");
     printf("---\n");
@@ -1354,6 +1372,48 @@ static void stdin_process(char cmd){
             printf("Send delay report between local %d and remote %d seid\n", local_seid, remote_seid);
             status = avdtp_sink_delay_report(avdtp_cid, local_seid, 100);
             break;
+
+        case '0':
+            printf("Reject codec configuration: INVALID_SAMPLING_FREQUENCY\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_SAMPLING_FREQUENCY;
+            break;
+        case '1':
+            printf("Reject codec configuration: INVALID_CODEC_TYPE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_CODEC_TYPE;
+            break;
+        case '2':
+            printf("Reject codec configuration: NOT_SUPPORTED_SAMPLING_FREQUENCY\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_SAMPLING_FREQUENCY;
+            break;
+        case '3':
+            printf("Reject codec configuration: INVALID_CHANNEL_MODE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_CHANNEL_MODE;
+            break;
+        case '4':
+            printf("Reject codec configuration: INVALID_SUBBANDS\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_SUBBANDS;
+            break;
+        case '5':
+            printf("Reject codec configuration: INVALID_ALLOCATION_METHOD\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_ALLOCATION_METHOD;
+            break;
+        case '6':
+            printf("Reject codec configuration: INVALID_MINIMUM_BITPOOL_VALUE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_MINIMUM_BITPOOL_VALUE;
+            break;
+        case '7':
+            printf("Reject codec configuration: INVALID_MAXIMUM_BITPOOL_VALUE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_MAXIMUM_BITPOOL_VALUE;
+            break;
+        case '8':
+            printf("Reject codec configuration: INVALID_BLOCK_LENGTH\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_BLOCK_LENGTH;
+            break;
+        case '9':
+            printf("Reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_CODEC_TYPE;
+            break;
+        
         case '\n':
         case '\r':
             is_cmd_triggered_locally = 0;
@@ -1383,6 +1443,7 @@ int btstack_main(int argc, const char * argv[]){
     // Initialize AVDTP Sink
     avdtp_sink_init();
     avdtp_sink_register_packet_handler(&packet_handler);
+    avdtp_sink_register_media_config_validator(&media_config_validator_packet_handler);
 
     avdtp_stream_endpoint_t * local_stream_endpoint;
 
