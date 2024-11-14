@@ -394,6 +394,30 @@ static stream_config_t microphone_stream_config = {
     .presentation_delay_ms = 40000,
 };
 
+enum {
+    CIS_BID, //bidirectional
+    CIS_UNI, //unidirectional
+};
+typedef struct {
+    const char *name;
+    uint8_t cis_count;
+    uint8_t dev_count;
+    uint8_t channels_per_cis[2];
+    uint8_t cis_type[2];
+} audio_config_t;
+// microphone is always mono so not encoded
+static const audio_config_t audio_configs[] = {
+    {    "ac3", 1, 1, {1}, {CIS_BID} },
+    {    "ac5", 1, 1, {2}, {CIS_BID} },
+    {  "ac7ii", 2, 2, {1, 1}, {CIS_UNI, CIS_UNI} },
+    {   "ac8i", 2, 1, {1, 1}, {CIS_UNI, CIS_BID} },
+    {  "ac8ii", 2, 2, {1, 1}, {CIS_UNI, CIS_BID} },
+    {  "ac11i", 2, 1, {1, 1}, {CIS_BID, CIS_BID} },
+    { "ac11ii", 2, 2, {1, 1}, {CIS_BID, CIS_BID} },
+};
+
+static const audio_config_t *audio_config = NULL;
+
 // codec menu
 static uint8_t menu_sampling_frequency;
 static uint8_t menu_variant;
@@ -404,7 +428,7 @@ static uint32_t loopback_disconnect_time_ms = 10000;
 static btstack_timer_source_t loopback_disconnect_timer;
 
 // enumerate default codec configs
-static struct {
+static const struct {
     uint16_t samplingrate_hz;
     uint8_t  samplingrate_index;
     uint8_t  num_variants;
@@ -470,7 +494,7 @@ typedef struct {
     unsigned presentation_delay;
 } qos_config_t;
 
-const qos_config_t qos_configs[] = {
+static const qos_config_t qos_configs[] = {
     // GMAP QOS configs
     { "16_1_gs",  "16_1",  1,  15, 60000 },
     { "16_2_gs",  "16_2",  1,  20, 60000 },
@@ -528,20 +552,23 @@ static void loopback_disconnect_handler(btstack_timer_source_t * ts);
 
 static void print_config(void) {
     static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", };
+    if( audio_config != NULL ) {
+        printf("Audio Config selected: %s\n", audio_config->name );
+    }
     if( enable_speaker ) {
-     printf("Speaker Config '%s' -> %u, %s ms, %u octets - %s\n",
-           speaker_stream_config.codec_config_name,
-           speaker_stream_config.sampling_frequency_hz,
-           speaker_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
-           speaker_stream_config.octets_per_frame,
-           generator[audio_source]);
+        printf("Speaker Config '%s' -> %u, %s ms, %u octets - %s\n",
+            speaker_stream_config.codec_config_name,
+            speaker_stream_config.sampling_frequency_hz,
+            speaker_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
+            speaker_stream_config.octets_per_frame,
+            generator[audio_source]);
     }
     if( enable_microphone ) {
-    printf("Microphone Config '%s' -> %u, %s ms, %u octets\n",
-           microphone_stream_config.codec_config_name,
-           microphone_stream_config.sampling_frequency_hz,
-           microphone_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
-           microphone_stream_config.octets_per_frame);
+        printf("Microphone Config '%s' -> %u, %s ms, %u octets\n",
+            microphone_stream_config.codec_config_name,
+            microphone_stream_config.sampling_frequency_hz,
+            microphone_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
+            microphone_stream_config.octets_per_frame);
     }
 }
 
@@ -2343,9 +2370,10 @@ static void stdin_process(char c){
     }
 }
 
-static const char short_options[] = "c:se:mo:t:vVhd:f:";
+static const char short_options[] = "c:se:mo:t:vVhd:f:a:";
 
 static const struct option long_options[] = {
+    {"audio_config",            required_argument, NULL, 'a'},
     {"speaker_codec_config",    required_argument, NULL, 'c'},
     {"speaker_set_name",        required_argument, NULL, 'e'},
     {"microphone_codec_config", required_argument, NULL, 'd'},
@@ -2361,6 +2389,7 @@ static const struct option long_options[] = {
 };
 
 static const char *help_options[] = {
+    "audio configuration",
     "specify speaker codec configuration according to specification eg. \"48_1\"",
     "specify speaker QoS configuration according to specification eg. \"48_4_2\"",
     "specify microphone codec configuration according to specification eg. \"16_2\"",
@@ -2390,6 +2419,11 @@ enum config_role_e {
     ROLE_MICROPHON,
 };
 
+static const char *config_role_to_string[] = {
+    [ROLE_SPEAKER] = "Speaker",
+    [ROLE_MICROPHON] = "Microphone",
+};
+
 static void set_codec_config( enum config_role_e role, const char *name ) {
     stream_config_t *stream_config = NULL;
     switch( role ) {
@@ -2413,11 +2447,11 @@ static void set_codec_config( enum config_role_e role, const char *name ) {
                 stream_config->sampling_frequency_index = codec_configurations[i].samplingrate_index;
                 stream_config->frame_duration = codec_configurations[i].variants[j].frame_duration;
                 stream_config->octets_per_frame = codec_configurations[i].variants[j].octets_per_frame;
-                i = 6;
-                break;
+                return;
             }
         }
     }
+    printf("unknown codec config for %s: \"%s\"\n", config_role_to_string[role], name);
 }
 
 static void set_qos_config( enum config_role_e role, const char *set_name ) {
@@ -2439,9 +2473,20 @@ static void set_qos_config( enum config_role_e role, const char *set_name ) {
             stream_config->max_transport_latency_ms = qos_configs[i].max_transport_latency;
             stream_config->retransmissions = qos_configs[i].retransmissions;
             stream_config->presentation_delay_ms = qos_configs[i].presentation_delay;
-            break;
+            return;
         }
     }
+    printf("unknown qos config for %s: \"%s\"\n", config_role_to_string[role], set_name);
+}
+
+static void set_audio_config( const char *name ) {
+    for( int i=0; i<sizeof(audio_configs)/sizeof(audio_config_t); ++i ) {
+        if( !strcmp(audio_configs[i].name, name) ) {
+            audio_config = &audio_configs[i];
+            return;
+        }
+    }
+    printf("unknown audio config \"%s\"!\n", name);
 }
 
 typedef struct {
@@ -2474,6 +2519,9 @@ int btstack_main(int argc, char * const *argv){
         }
         switch (opt)
         {
+        case 'a':
+            set_audio_config( optarg );
+            break;
         case 'c':
             set_codec_config( ROLE_SPEAKER, optarg );
             break;
