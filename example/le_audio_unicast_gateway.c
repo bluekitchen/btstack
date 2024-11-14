@@ -106,6 +106,14 @@
 // #define INPUT_DEVICE_NAME "4-chan"
 #endif
 
+#define ANSI_COLOR_RED     "\x1b[31m"
+#define ANSI_COLOR_GREEN   "\x1b[32m"
+#define ANSI_COLOR_YELLOW  "\x1b[33m"
+#define ANSI_COLOR_BLUE    "\x1b[34m"
+#define ANSI_COLOR_MAGENTA "\x1b[35m"
+#define ANSI_COLOR_CYAN    "\x1b[36m"
+#define ANSI_COLOR_RESET   "\x1b[0m"
+
 // known headsets
 static const char * known_headsets[] = {
     "ZenHybridPro",
@@ -130,7 +138,6 @@ static enum {
 } app_state = APP_W4_WORKING;
 
 // remote devices
-
 typedef enum {
     SERVER_IDLE,
     SERVER_READY,
@@ -165,6 +172,81 @@ typedef enum {
     SERVER_DISCONNECT,
     SERVER_W4_DISCONNECTED
 } server_state_t;
+
+
+// debugging
+#define ENUM_TO_STRING(value) [value] = #value
+static const char *app_state_to_string[] = {
+    ENUM_TO_STRING(APP_W4_WORKING),
+    ENUM_TO_STRING(APP_IDLE),
+    ENUM_TO_STRING(APP_W4_UNICAST_SINK_ADV),
+    ENUM_TO_STRING(APP_W4_COORDINATED_SET_INFO),
+    ENUM_TO_STRING(APP_W4_COORDINATED_SET_ADV),
+    ENUM_TO_STRING(APP_CONNECT_TO_NEXT_MEMBER),
+    ENUM_TO_STRING(APP_W4_MEMBER_CONNECTED),
+    ENUM_TO_STRING(APP_SET_CONNECTED),
+    ENUM_TO_STRING(APP_CIG_CREATED),
+    ENUM_TO_STRING(APP_STREAMING),
+    ENUM_TO_STRING(APP_DISCONNECTING),
+};
+
+static const char *server_state_to_string[] = {
+    ENUM_TO_STRING(SERVER_IDLE),
+    ENUM_TO_STRING(SERVER_READY),
+    ENUM_TO_STRING(SERVER_W4_CONNECTED),
+    ENUM_TO_STRING(SERVER_W4_ENCRYPTED),
+    ENUM_TO_STRING(SERVER_ENCRYPTED),
+    ENUM_TO_STRING(SERVER_W4_CSIS_CONNECTED),
+    ENUM_TO_STRING(SERVER_CSIS_QUERY_COMPLETED),
+    ENUM_TO_STRING(SERVER_W4_ALL_MEMBERS),
+    ENUM_TO_STRING(SERVER_PACS_W2_CONNECT),
+    ENUM_TO_STRING(SERVER_PACS_W4_CONNECTED),
+    ENUM_TO_STRING(SERVER_PACS_W4_SUPPORTED_CONTEXTS),
+    ENUM_TO_STRING(SERVER_PACS_W4_AVAILABLE_CONTEXTS),
+    ENUM_TO_STRING(SERVER_PACS_W4_AUDIO_LOCATIONS_SINK),
+    ENUM_TO_STRING(SERVER_PACS_W4_AUDIO_LOCATIONS_SOURCE),
+    ENUM_TO_STRING(SERVER_PACS_W4_SINK_PACS),
+    ENUM_TO_STRING(SERVER_PACS_W4_SOURCE_PACS),
+    ENUM_TO_STRING(SERVER_ASCS_W2_CONNECT),
+    ENUM_TO_STRING(SERVER_ASCS_W4_CONNECTED),
+    ENUM_TO_STRING(SERVER_ASCS_CONNECTED),
+    ENUM_TO_STRING(SERVER_ASCS_W4_CODEC_CONFIGURED),
+    ENUM_TO_STRING(SERVER_ASCS_CODEC_CONFIGURED),
+    ENUM_TO_STRING(SERVER_ASCS_W4_QOS_CONFIGURED),
+    ENUM_TO_STRING(SERVER_ASCS_QOS_CONFIGURED),
+    ENUM_TO_STRING(SERVER_ASCS_W2_ENABLE),
+    ENUM_TO_STRING(SERVER_ASCS_W4_ENABLING),
+    ENUM_TO_STRING(SERVER_ASCS_ENABLING),
+    ENUM_TO_STRING(SERVER_ASCS_W2_RECEIVER_READY),
+    ENUM_TO_STRING(SERVER_ASCS_W4_RECEIVER_READY_COMPLETE),
+    ENUM_TO_STRING(SERVER_ASCS_W4_STREAMING),
+    ENUM_TO_STRING(SERVER_ASCS_STREAMING),
+    ENUM_TO_STRING(SERVER_DISCONNECT),
+    ENUM_TO_STRING(SERVER_W4_DISCONNECTED),
+};
+
+static const char *subevent_to_string[] = {
+    ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_CONNECTED),
+    ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED),
+    ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_CODEC_CONFIGURATION),
+    ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_QOS_CONFIGURATION),
+    ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_METADATA),
+    ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_CONTROL_POINT_OPERATION_RESPONSE),
+    ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_STREAMENDPOINT_STATE),
+};
+
+static void print_app_state( int state ) {
+    printf( ANSI_COLOR_YELLOW "%s" ANSI_COLOR_RESET "\n", app_state_to_string[state] );
+}
+
+static void print_server_state( int state ) {
+    printf( ANSI_COLOR_BLUE "%s" ANSI_COLOR_RESET "\n", server_state_to_string[state] );
+}
+
+static void print_subevent( int event ) {
+    printf( ANSI_COLOR_GREEN "%s" ANSI_COLOR_RESET "\n", subevent_to_string[event] );
+}
+
 
 typedef struct {
     uint8_t server_id;
@@ -263,14 +345,54 @@ static ascs_qos_configuration_t ascs_qos_configuration;
 static uint8_t num_servers = 1;
 
 // lc3 codec config
-static uint32_t sampling_frequency_hz;
-static btstack_lc3_frame_duration_t frame_duration;
-static uint16_t octets_per_frame;
-static uint8_t  num_channels = 1;
+//static uint32_t sampling_frequency_hz;
+//static btstack_lc3_frame_duration_t frame_duration;
+//static uint16_t octets_per_frame;
+//static uint8_t  num_channels = 1;
+
+//static unsigned max_transport_latency = 75;
+//static unsigned retransmissions       = 13;
+//static unsigned presentation_delay    = 40000;
+
+typedef struct {
+    const char *set_name;
+    const char *codec_config_name;
+    uint16_t sampling_frequency_hz;
+    uint8_t sampling_frequency_index;
+    uint8_t channels;
+    btstack_lc3_frame_duration_t frame_duration;
+    uint16_t octets_per_frame;
+    uint16_t max_transport_latency_ms;
+    uint8_t retransmissions;
+    uint32_t presentation_delay_ms;
+} stream_config_t;
 
 // qos config, defaults for high-reliability 48_4_2
-unsigned max_transport_latency = 75;
-unsigned retransmissions       = 13;
+static stream_config_t speaker_stream_config = {
+    .set_name = "48_4_2",
+    .codec_config_name = "48_4",
+    .sampling_frequency_hz = 48000,
+    .sampling_frequency_index = 8,
+    .channels = 2,
+    .frame_duration = BTSTACK_LC3_FRAME_DURATION_10000US,
+    .octets_per_frame = 120,
+    .max_transport_latency_ms = 75,
+    .retransmissions = 13,
+    .presentation_delay_ms = 40000,
+};
+
+static stream_config_t microphone_stream_config = {
+    .set_name = "16_2_1",
+    .codec_config_name = "16_2",
+    .sampling_frequency_hz = 16000,
+    .sampling_frequency_index = 3,
+    .channels = 1,
+    .frame_duration = BTSTACK_LC3_FRAME_DURATION_10000US,
+    .octets_per_frame = 40,
+    .max_transport_latency_ms = 10,
+    .retransmissions = 2,
+    .presentation_delay_ms = 40000,
+};
 
 // codec menu
 static uint8_t menu_sampling_frequency;
@@ -406,14 +528,21 @@ static void loopback_disconnect_handler(btstack_timer_source_t * ts);
 
 static void print_config(void) {
     static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", };
-    printf("Config '%s' -> %u, %s ms, %u octets - %s - Speaker %s - Microphone %s\n",
-           codec_configurations[menu_sampling_frequency].variants[menu_variant].name,
-           codec_configurations[menu_sampling_frequency].samplingrate_hz,
-           codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
-           codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame,
-           generator[audio_source],
-           enable_speaker? "on" : "off",
-           enable_microphone ? "on" : "off");
+    if( enable_speaker ) {
+     printf("Speaker Config '%s' -> %u, %s ms, %u octets - %s\n",
+           speaker_stream_config.codec_config_name,
+           speaker_stream_config.sampling_frequency_hz,
+           speaker_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
+           speaker_stream_config.octets_per_frame,
+           generator[audio_source]);
+    }
+    if( enable_microphone ) {
+    printf("Microphone Config '%s' -> %u, %s ms, %u octets\n",
+           microphone_stream_config.codec_config_name,
+           microphone_stream_config.sampling_frequency_hz,
+           microphone_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
+           microphone_stream_config.octets_per_frame);
+    }
 }
 
 static server_t * server_for_acl_con_handle(hci_con_handle_t acl_con_handle){
@@ -481,19 +610,28 @@ static void servers_set_state(server_state_t state){
 
 static void configure_audio_stream(void) {
     // use values from table
-    sampling_frequency_hz = codec_configurations[menu_sampling_frequency].samplingrate_hz;
-    octets_per_frame      = codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame;
-    frame_duration        = codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration;
+//    sampling_frequency_hz = codec_configurations[menu_sampling_frequency].samplingrate_hz;
+//    octets_per_frame      = codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame;
+//    frame_duration        = codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration;
 
-    uint8_t num_channels_per_stream = num_channels / num_servers;
-    le_audio_demo_util_source_configure(num_servers, num_channels_per_stream, sampling_frequency_hz, frame_duration, octets_per_frame);
+    uint8_t num_channels_per_stream = speaker_stream_config.channels / num_servers;
+    printf("num_channels_per_stream %d\nspeaker_stream_config.octets_per_frame %d\n",
+            num_channels_per_stream,
+            speaker_stream_config.octets_per_frame);
+    le_audio_demo_util_source_configure(num_servers, num_channels_per_stream,
+            speaker_stream_config.sampling_frequency_hz,
+            speaker_stream_config.frame_duration,
+            speaker_stream_config.octets_per_frame);
     le_audio_demo_util_source_generate_iso_frame(audio_source);
 
     // init sink
-    if (enable_microphone){
+    if (enable_microphone && (audio_source != AUDIO_SOURCE_COUNTER)){
         le_audio_demo_util_sink_init("gateway.wav");
-        le_audio_demo_util_sink_configure_unicast(1, 1, sampling_frequency_hz,
-                                                  frame_duration, octets_per_frame, iso_interval_1250us, flush_timeout);
+        le_audio_demo_util_sink_configure_unicast(1, 1,
+                microphone_stream_config.sampling_frequency_hz,
+                microphone_stream_config.frame_duration,
+                microphone_stream_config.octets_per_frame,
+                iso_interval_1250us, flush_timeout);
     }
 }
 
@@ -501,6 +639,7 @@ static void run_for_server(server_t * server){
     uint8_t status;
     uint8_t ase_id;
     uint16_t audio_contexts_mask;
+//    print_server_state( server->server_state);
     switch (server->server_state){
         case SERVER_READY:
             server->server_state = SERVER_W4_CONNECTED;
@@ -533,6 +672,7 @@ static void run_for_server(server_t * server){
                                                         server->acl_con_handle, &server->ascs_cid);
             break;
         case SERVER_ASCS_CONNECTED:
+//            print_server_state( server->server_state );
             // configure codec
             ase_id = server->ascs_ase_ids[server->ascs_operation_ase_index];
             ascs_codec_configuration_request.target_latency = LE_AUDIO_CLIENT_TARGET_LATENCY_LOW_LATENCY;
@@ -546,18 +686,28 @@ static void run_for_server(server_t * server){
             }
             ascs_codec_configuration_request.vendor_specific_codec_id = 0;
             ascs_codec_configuration_request.specific_codec_configuration.codec_configuration_mask = 0x3e;
-            ascs_codec_configuration_request.specific_codec_configuration.sampling_frequency_index = codec_configurations[menu_sampling_frequency].samplingrate_index;
-            ascs_codec_configuration_request.specific_codec_configuration.frame_duration_index =
-                    codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ?
+
+            // Microphone config
+            if (server->ascs_ase_roles[server->ascs_operation_ase_index] == LE_AUDIO_ROLE_SOURCE) {
+                ascs_codec_configuration_request.specific_codec_configuration.sampling_frequency_index = microphone_stream_config.sampling_frequency_index;
+                ascs_codec_configuration_request.specific_codec_configuration.frame_duration_index =
+                    microphone_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ?
                     LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US : LE_AUDIO_CODEC_FRAME_DURATION_INDEX_10000US;
             // use mono for microphone
-            if (server->ascs_ase_roles[server->ascs_operation_ase_index] == LE_AUDIO_ROLE_SOURCE){
                 ascs_codec_configuration_request.specific_codec_configuration.audio_channel_allocation_mask = 1;
+                ascs_codec_configuration_request.specific_codec_configuration.octets_per_codec_frame = microphone_stream_config.octets_per_frame;
+                ascs_codec_configuration_request.specific_codec_configuration.codec_frame_blocks_per_sdu = 1;
             } else {
+            // Speaker config
+                ascs_codec_configuration_request.specific_codec_configuration.sampling_frequency_index = speaker_stream_config.sampling_frequency_index;
+                ascs_codec_configuration_request.specific_codec_configuration.frame_duration_index =
+                    speaker_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ?
+                    LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US : LE_AUDIO_CODEC_FRAME_DURATION_INDEX_10000US;
                 ascs_codec_configuration_request.specific_codec_configuration.audio_channel_allocation_mask = server->sink_channel_allocation;
+                ascs_codec_configuration_request.specific_codec_configuration.octets_per_codec_frame = speaker_stream_config.octets_per_frame;
+                ascs_codec_configuration_request.specific_codec_configuration.codec_frame_blocks_per_sdu = 1;
             }
-            ascs_codec_configuration_request.specific_codec_configuration.octets_per_codec_frame = codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame;
-            ascs_codec_configuration_request.specific_codec_configuration.codec_frame_blocks_per_sdu = 1;
+
             status = audio_stream_control_service_client_streamendpoint_configure_codec(server->ascs_cid, ase_id, &ascs_codec_configuration_request);
             server->server_state = SERVER_ASCS_W4_CODEC_CONFIGURED;
             btstack_assert(status == ERROR_CODE_SUCCESS);
@@ -566,12 +716,11 @@ static void run_for_server(server_t * server){
             if (app_state == APP_CIG_CREATED) {
                 ase_id = server->ascs_ase_ids[server->ascs_operation_ase_index];
                 uint8_t cis_id = server->cis_id;
-                uint32_t presentation_delay_us = 40000;
                 uint8_t role = server->ascs_ase_roles[server->ascs_operation_ase_index];
                 status = audio_stream_control_service_client_qos_configuration_for_cig_params(&ascs_qos_configuration,
                                                                                               &cig_params, cis_id,
                                                                                               role,
-                                                                                              presentation_delay_us);
+                                                                                              speaker_stream_config.presentation_delay_ms);
                 btstack_assert(status == ERROR_CODE_SUCCESS);
 
                 printf("ASCS_CONFIGURE_QOS ase_id %u, cig_id %u / cis %u, interval %u, framing %u, sdu_size %u, retrans %u, latency %u\n",
@@ -713,7 +862,8 @@ static void app_run(void){
                 servers[0].server_state = SERVER_W4_ALL_MEMBERS;
                 uint8_t set_size = servers[0].coordinated_set_size;
                 num_servers  = set_size;
-                num_channels = set_size;
+//                num_channels = set_size;
+                speaker_stream_config.channels = set_size;
                 printf("CAP client %u: set size %u - assume 1 channel per server\n", servers[0].server_id, set_size);
                 if (num_servers > 1){
                     // need more servers
@@ -933,9 +1083,9 @@ static void create_cig(void){
     cig_params.sdu_interval_p_to_c = codec_configuration.specific_codec_configuration.frame_duration_index == LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US ? 7500 : 10000;
     cig_params.worst_case_sca = 0; // 251 ppm to 500 ppm
     cig_params.packing = 0;        // sequential
-    cig_params.framing =0;
-    cig_params.max_transport_latency_c_to_p = max_transport_latency;
-    cig_params.max_transport_latency_p_to_c = max_transport_latency;
+    cig_params.framing = 0;
+    cig_params.max_transport_latency_c_to_p = speaker_stream_config.max_transport_latency_ms;
+    cig_params.max_transport_latency_p_to_c = speaker_stream_config.max_transport_latency_ms;
 
     printf("CIG_CREATE cig %u, num cis %u, interval %u us\n", cig_params.cig_id, cig_params.num_cis, cig_params.sdu_interval_c_to_p );
     for (i = 0; i < cig_params.num_cis; i++) {
@@ -944,7 +1094,7 @@ static void create_cig(void){
         cig_params.cis_params[i].cis_id = cis_id;
         // SINK
         if (servers[i].ascs_have_sink_ase){
-            cig_params.cis_params[i].max_sdu_c_to_p = codec_configuration.specific_codec_configuration.octets_per_codec_frame * num_channels / num_servers;
+            cig_params.cis_params[i].max_sdu_c_to_p = codec_configuration.specific_codec_configuration.octets_per_codec_frame * speaker_stream_config.channels / num_servers;
         } else {
             cig_params.cis_params[i].max_sdu_c_to_p = 0;
         }
@@ -956,8 +1106,8 @@ static void create_cig(void){
         }
         cig_params.cis_params[i].phy_c_to_p = LE_AUDIO_SERVER_PHY_MASK_2M;
         cig_params.cis_params[i].phy_p_to_c = LE_AUDIO_SERVER_PHY_MASK_2M;
-        cig_params.cis_params[i].rtn_c_to_p = retransmissions;
-        cig_params.cis_params[i].rtn_p_to_c = retransmissions;
+        cig_params.cis_params[i].rtn_c_to_p = speaker_stream_config.retransmissions;
+        cig_params.cis_params[i].rtn_p_to_c = speaker_stream_config.retransmissions;
         printf("CIG_CREATE -- cis %u, sdu_c_to_p %u, sdu_p_to_c %u\n",
                cig_params.cis_params[i].cis_id,
                cig_params.cis_params[i].max_sdu_c_to_p,
@@ -976,14 +1126,6 @@ static void create_cig(void){
 #define PACKET_PREFIX_LEN 10
 #define MAX_CHANNELS 2
 
-#define ANSI_COLOR_RED     "\x1b[31m"
-#define ANSI_COLOR_GREEN   "\x1b[32m"
-#define ANSI_COLOR_YELLOW  "\x1b[33m"
-#define ANSI_COLOR_BLUE    "\x1b[34m"
-#define ANSI_COLOR_MAGENTA "\x1b[35m"
-#define ANSI_COLOR_CYAN    "\x1b[36m"
-#define ANSI_COLOR_RESET   "\x1b[0m"
-
 static uint16_t last_packet_sequence[MAX_CHANNELS];
 static uint32_t last_packet_time_ms[MAX_CHANNELS];
 static uint8_t  last_packet_prefix[MAX_CHANNELS * PACKET_PREFIX_LEN];
@@ -997,32 +1139,25 @@ static void loopback_disconnect_handler(btstack_timer_source_t * ts){
 
 static void loopback_source_count_send( hci_con_handle_t con_handle ) {
     hci_reserve_packet_buffer();
-
+//    printf("%s\n", __func__);
     uint8_t * buffer = hci_get_outgoing_packet_buffer();
     // complete SDU, no TimeStamp
     little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
     // len
-    little_endian_store_16(buffer, 2, 0 + 4 + num_channels * octets_per_frame);
+    little_endian_store_16(buffer, 2, 0 + 4 + speaker_stream_config.channels * speaker_stream_config.octets_per_frame);
     // TimeStamp if TS flag is set
     // packet seq nr
     little_endian_store_16(buffer, 4, loopback_packet_sequence_number);
     // iso sdu len
-    little_endian_store_16(buffer, 6, num_channels * octets_per_frame);
+    little_endian_store_16(buffer, 6, speaker_stream_config.channels * speaker_stream_config.octets_per_frame);
     uint16_t offset = 8;
     // copy encoded payload
-#if 0
-    uint8_t i;
-    for (i=0; i<le_audio_demo_source_num_channels_per_stream;i++) {
-        uint8_t effective_channel = (stream_index * le_audio_demo_source_num_channels_per_stream) + i;
-        memcpy(&buffer[offset], &le_audio_demo_source_iso_payload[effective_channel * MAX_LC3_FRAME_BYTES], le_audio_demo_source_octets_per_frame);
-        offset += le_audio_demo_source_octets_per_frame;
-    }
-#endif
-    uint32_t bytes_needed = octets_per_frame * num_channels;
+    uint32_t bytes_needed = speaker_stream_config.octets_per_frame * speaker_stream_config.channels;
     memset( &buffer[offset], (uint8_t)loopback_packet_sequence_number, bytes_needed );
     offset += bytes_needed;
     counter_times[(uint8_t)loopback_packet_sequence_number] = btstack_run_loop_get_time_ms();
     loopback_packet_sequence_number += 1;
+//    printf("iso_packet_size: %d\n", offset );
     // send
     hci_send_iso_packet_buffer(offset);
 }
@@ -1180,7 +1315,7 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
             //
             if (servers_in_state(SERVER_IDLE)){
 
-                if (enable_microphone){
+                if (enable_microphone && (audio_source != AUDIO_SOURCE_COUNTER)){
                     le_audio_demo_util_sink_close();
                 }
 
@@ -1473,9 +1608,12 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                     server->pacs_audio_locations_sink = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
                     printf("PACS Client %u: Audio Locations Sink- 0x%04x \n", server->server_id, server->pacs_audio_locations_sink);
 
+                    server->sink_channel_allocation = 1 << server->server_id;
                     // support single-speaker stereo mode
                     if ((num_servers == 1) && count_set_bits_uint32(server->pacs_audio_locations_sink) > 1){
                         printf("PACS Client %u: Single Server with more than one Audio Location -> enable STEREO Mode \n", server->server_id);
+                        server->sink_channel_allocation = 3;
+                        speaker_stream_config.channels = 2;
                     }
                 } else {
                     server->pacs_audio_locations_source = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
@@ -1557,7 +1695,7 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                     printf("CSIS client %u: assume individual device\n", server->server_id);
                     server->coordinated_set_size = 1;
                     num_servers = 1;
-                    num_channels = 1;
+//                    num_channels = 1;
                     server->server_state = SERVER_CSIS_QUERY_COMPLETED;
                 } else {
                     printf("CSIS client %u: connected, cid 0x%04x\n", server->server_id, server->csis_cid);
@@ -1863,7 +2001,8 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
     uint8_t i;
     uint8_t status;
     server_t * server = NULL;
-
+//    unsigned subevent_code = hci_event_leaudio_meta_get_subevent_code(packet);
+//    print_subevent( subevent_code );
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
         case LEAUDIO_SUBEVENT_ASCS_CLIENT_CONNECTED:
             con_handle = leaudio_subevent_ascs_client_connected_get_con_handle(packet);
@@ -1967,6 +2106,7 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 // trigger next Receiver Ready
                 if (server->server_state == SERVER_ASCS_W4_RECEIVER_READY_COMPLETE){
                     server->ascs_operation_ase_index++;
+                    printf("%d <-> %d\n", server->ascs_operation_ase_index, server->ascs_selected_ases_num );
                     if (server->ascs_operation_ase_index < server->ascs_selected_ases_num){
                         // next ASE
                         server->server_state = SERVER_ASCS_W2_RECEIVER_READY;
@@ -2100,6 +2240,16 @@ static void show_usage(void){
     printf("---\n");
 }
 
+static void set_speaker_codec_menu() {
+    int i = menu_sampling_frequency;
+    int j = menu_variant;
+    speaker_stream_config.codec_config_name = codec_configurations[i].variants[j].name;
+    speaker_stream_config.sampling_frequency_hz = codec_configurations[i].samplingrate_hz;
+    speaker_stream_config.sampling_frequency_index = codec_configurations[i].samplingrate_index;
+    speaker_stream_config.frame_duration = codec_configurations[i].variants[j].frame_duration;
+    speaker_stream_config.octets_per_frame = codec_configurations[i].variants[j].octets_per_frame;
+}
+
 static void stdin_process(char c){
     switch (c){
         case 'f':
@@ -2114,6 +2264,7 @@ static void stdin_process(char c){
             if (menu_variant >= codec_configurations[menu_sampling_frequency].num_variants){
                 menu_variant = 0;
             }
+            set_speaker_codec_menu();
             print_config();
             break;
         case 'v':
@@ -2125,6 +2276,7 @@ static void stdin_process(char c){
             if (menu_variant >= codec_configurations[menu_sampling_frequency].num_variants){
                 menu_variant = 0;
             }
+            set_speaker_codec_menu();
             print_config();
             break;
         case 's':
@@ -2191,26 +2343,32 @@ static void stdin_process(char c){
     }
 }
 
-static const char short_options[] = "c:se:mo:vVh";
+static const char short_options[] = "c:se:mo:t:vVhd:f:";
 
 static const struct option long_options[] = {
-    {"codec_config", required_argument, NULL, 'c'},
-    {"set_name",     required_argument, NULL, 'e'},
-    {"speaker",      no_argument,       NULL, 's'},
-    {"microphone",   no_argument,       NULL, 'm'},
-    {"mode",         required_argument, NULL, 'o'},
-    {"vebose",       no_argument,       NULL, 'v'},
-    {"version",      no_argument,       NULL, 'V'},
-    {"help",         no_argument,       NULL, 'h'},
+    {"speaker_codec_config",    required_argument, NULL, 'c'},
+    {"speaker_set_name",        required_argument, NULL, 'e'},
+    {"microphone_codec_config", required_argument, NULL, 'd'},
+    {"microphone_set_name",     required_argument, NULL, 'f'},
+    {"speaker",                 no_argument,       NULL, 's'},
+    {"microphone",              no_argument,       NULL, 'm'},
+    {"mode",                    required_argument, NULL, 'o'},
+    {"timeout",                 required_argument, NULL, 't'},
+    {"vebose",                  no_argument,       NULL, 'v'},
+    {"version",                 no_argument,       NULL, 'V'},
+    {"help",                    no_argument,       NULL, 'h'},
     {NULL}
 };
 
 static const char *help_options[] = {
-    "specify codec configuration according to specification eg. \"48_1\"",
-    "specify QoS configuration according to specification eg. \"48_4_2\"",
+    "specify speaker codec configuration according to specification eg. \"48_1\"",
+    "specify speaker QoS configuration according to specification eg. \"48_4_2\"",
+    "specify microphone codec configuration according to specification eg. \"16_2\"",
+    "specify microphone QoS configuration according to specification eg. \"16_2_1\"",
     "enable speaker",
     "enable microphone",
     "operation mode eg. sine, mod, recording or counter",
+    "terminate timeout in counter mode in ms",
     "verbose mode",
     "display version number",
     "give this help",
@@ -2227,15 +2385,61 @@ static void usage(const char* filename)
     }
 }
 
-static void set_codec( const char *name ) {
+enum config_role_e {
+    ROLE_SPEAKER,
+    ROLE_MICROPHON,
+};
+
+static void set_codec_config( enum config_role_e role, const char *name ) {
+    stream_config_t *stream_config = NULL;
+    switch( role ) {
+        case ROLE_SPEAKER:
+            stream_config = &speaker_stream_config;
+            break;
+        case ROLE_MICROPHON:
+            stream_config = &microphone_stream_config;
+            break;
+        default:
+        break;
+    }
     for( int i=0; i<6; ++i ) {
         for( int j=0; j<codec_configurations[i].num_variants; ++j ) {
             if( !strcmp( codec_configurations[i].variants[j].name, name) ) {
                 menu_sampling_frequency = i;
                 menu_variant = j;
+
+                stream_config->codec_config_name = codec_configurations[i].variants[j].name;
+                stream_config->sampling_frequency_hz = codec_configurations[i].samplingrate_hz;
+                stream_config->sampling_frequency_index = codec_configurations[i].samplingrate_index;
+                stream_config->frame_duration = codec_configurations[i].variants[j].frame_duration;
+                stream_config->octets_per_frame = codec_configurations[i].variants[j].octets_per_frame;
                 i = 6;
                 break;
             }
+        }
+    }
+}
+
+static void set_qos_config( enum config_role_e role, const char *set_name ) {
+    stream_config_t *stream_config = NULL;
+    switch( role ) {
+        case ROLE_SPEAKER:
+            stream_config = &speaker_stream_config;
+            break;
+        case ROLE_MICROPHON:
+            stream_config = &microphone_stream_config;
+            break;
+        default:
+        break;
+    }
+    for( int i=0; i<sizeof(qos_configs)/sizeof(qos_config_t); ++i ) {
+        if( !strcmp(qos_configs[i].set_name, set_name) ) {
+            set_codec_config( role, qos_configs[i].codec_config );
+            stream_config->set_name = qos_configs[i].set_name;
+            stream_config->max_transport_latency_ms = qos_configs[i].max_transport_latency;
+            stream_config->retransmissions = qos_configs[i].retransmissions;
+            stream_config->presentation_delay_ms = qos_configs[i].presentation_delay;
+            break;
         }
     }
 }
@@ -2258,6 +2462,7 @@ int btstack_main(int argc, char * const *argv){
     menu_sampling_frequency = 5;
     menu_variant = 3;
     enable_speaker = true;
+    enable_microphone = false;
 
     opterr = 0;
     int opt;
@@ -2269,21 +2474,18 @@ int btstack_main(int argc, char * const *argv){
         }
         switch (opt)
         {
-        case 'c': {
-            set_codec( optarg );
+        case 'c':
+            set_codec_config( ROLE_SPEAKER, optarg );
             break;
-        }
-        case 'e': {
-            for( int i=0; i<sizeof(qos_configs)/sizeof(qos_config_t); ++i ) {
-                if( !strcmp(qos_configs[i].set_name, optarg) ) {
-                    set_codec( qos_configs[i].codec_config );
-                    max_transport_latency = qos_configs[i].max_transport_latency;
-                    retransmissions = qos_configs[i].retransmissions;
-                    break;
-                }
-            }
+        case 'd':
+            set_codec_config( ROLE_MICROPHON, optarg );
             break;
-        }
+        case 'e':
+            set_qos_config( ROLE_SPEAKER, optarg );
+            break;
+        case 'f':
+            set_qos_config( ROLE_MICROPHON, optarg );
+            break;
         case 'm':
             enable_microphone = true;
             break;
@@ -2295,6 +2497,15 @@ int btstack_main(int argc, char * const *argv){
                 }
             }
             break;
+        case 't': {
+            int value = atoi(optarg);
+            if( value != 0 ) {
+                loopback_disconnect_time_ms = value;
+            } else {
+                printf("invalid timeout value specified: %s\n", optarg);
+            }
+            break;
+        }
         case 's':
             enable_speaker = true;
             break;
