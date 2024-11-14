@@ -217,20 +217,22 @@ Tool: avrcp_test
 - AVRCP/TG/MCN/NP/BV-11-C: (wait)
 - AVRCP/TG/MCN/NP/BV-01-C: p8
 - AVRCP/TG/MCN/NP/BV-08-C: (wait)
-    + AVRCP/TG/MCN/NP/BV-03-C: (wait)
+- AVRCP/TG/MCN/NP/BV-03-C: (wait)
+    <!-- Note: PTS sends SERCH cmd with wron param_length param, remove code check in avrcp_browsing_target.c 254-258 -->
 - AVRCP/TG/MCN/NP/BV-10-C: pb, tp
 - AVRCP/TG/MCN/NP/BV-05-C: t8
 - AVRCP/TG/MCN/NP/BV-12-C: (wait)
 - AVRCP/TG/MCN/NP/BV-13-C: (wait)
 
-    + AVRCP/TG/MCN/SRC/BV-01-C: (wait)
-    + AVRCP/TG/MCN/SRC/BV-02-C: (wait)
-    + AVRCP/TG/MCN/SRC/BV-03-C: (wait)
-    + AVRCP/TG/MCN/SRC/BV-04-C: (wait)
-    + AVRCP/TG/MCN/SRC/BV-05-C: (wait)
-    + AVRCP/TG/MCN/SRC/BV-06-C: (wait)
-    + AVRCP/TG/MCN/SRC/BV-07-C: (wait)
-    + AVRCP/TG/MCN/SRC/BV-08-C: (wait)
+<!-- Note: PTS sends SERCH cmd with wron param_length param, remove code check in avrcp_browsing_target.c 254-258 -->
+- AVRCP/TG/MCN/SRC/BV-01-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-02-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-03-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-04-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-05-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-06-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-07-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-08-C: (wait)
 
 - AVRCP/TG/MDI/BV-02-C: (wait)
 - AVRCP/TG/MDI/BV-04-C: (wait)
