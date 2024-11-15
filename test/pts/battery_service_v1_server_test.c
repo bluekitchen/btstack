@@ -51,6 +51,7 @@
 #define BATTERY_SERVICE_MAX_NUM 2
 #define BATTERY_SERVICE_SERVER_CONNECTION_MAX_NUM  3
 
+#define BROADCAST_ROUND_ROBIN
 /*
 #define BATTERY_LEVEL_POWER_STATE_BITMASK_EXTERNAL_BATTERY_PRESENT                 0x0001    // 0 = No, 1 = Yes
 #define BATTERY_LEVEL_POWER_STATE_BITMASK_WIRED_EXTERNAL_POWER_SOURCE_CONNECTED    0x0004    // 0 = No, 1 = Yes, 2 = Unknown, 3 = RFU
@@ -64,8 +65,8 @@
 
 static uint8_t battery_level[] = {70, 70};
 static battery_level_status_t battery_level_status[] = {
-        {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 1, 70, 0},
-        {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 2, 70, 0}
+        {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 0x0106, 70, 0},
+        {(uint8_t) ~BATTERY_LEVEL_STATUS_BITMASK_RFU, 0x10C0, 0x0108, 70, 0}
 };
 static uint32_t estimated_service_date_days[] = {100, 100};
 static uint8_t critical_status_flags[] = {0, 0};
