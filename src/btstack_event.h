@@ -22263,6 +22263,34 @@ static inline uint8_t leaudio_subevent_has_client_preset_record_unavailable_get_
 }
 
 /**
+ * @brief Get field has_cid from event LEAUDIO_SUBEVENT_HAS_CLIENT_WRITE_DONE
+ * @param event packet
+ * @return has_cid
+ * @note: btstack_type 2
+ */
+static inline uint16_t leaudio_subevent_has_client_write_done_get_has_cid(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
+ * @brief Get field characteristic_uuid from event LEAUDIO_SUBEVENT_HAS_CLIENT_WRITE_DONE
+ * @param event packet
+ * @return characteristic_uuid
+ * @note: btstack_type 2
+ */
+static inline uint16_t leaudio_subevent_has_client_write_done_get_characteristic_uuid(const uint8_t * event){
+    return little_endian_read_16(event, 5);
+}
+/**
+ * @brief Get field att_status from event LEAUDIO_SUBEVENT_HAS_CLIENT_WRITE_DONE
+ * @param event packet
+ * @return att_status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_has_client_write_done_get_att_status(const uint8_t * event){
+    return event[7];
+}
+
+/**
  * @brief Get field con_handle from event LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO
  * @param event packet
  * @return con_handle
