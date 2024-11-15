@@ -1,8 +1,12 @@
-PRIMARY_SERVICE, GAP_SERVICE
+ PRIMARY_SERVICE, GAP_SERVICE
 CHARACTERISTIC, GAP_DEVICE_NAME, READ, "Battery V1"
 
 // add Battery Service
 #import <battery_service_v1.gatt>
+// identifier: FORMAT-1, format: uint8_t, exponent:0, unit: percentage, name space: Bluetooth SIG, description: main , as defined in Assigned_Numbers.pdf
+CHARACTERISTIC_FORMAT, FORMAT-1, 04, 00, 27AD, 01, 0106,
 
 // add Battery Service
 #import <battery_service_v1.gatt>
+// identifier: FORMAT-2, format: uint8_t, exponent:0, unit: percentage, name space: Bluetooth SIG, description: auxiliary , as defined in Assigned_Numbers.pdf
+CHARACTERISTIC_FORMAT, FORMAT-2, 04, 00, 27AD, 01, 0108,
