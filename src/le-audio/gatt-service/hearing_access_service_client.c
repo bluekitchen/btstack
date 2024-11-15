@@ -131,6 +131,27 @@ static void has_client_emit_connection_established(has_client_connection_t * con
     (*connection->events_packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
+static void has_client_emit_done_event(has_client_connection_t  * connection, uint8_t index, uint8_t att_status){
+    btstack_assert(connection != NULL);
+
+    uint16_t characteristic_uuid16 = gatt_service_client_characteristic_uuid16_for_index(&has_client, index);
+
+    uint8_t event[9];
+    uint16_t pos = 0;
+    event[pos++] = HCI_EVENT_LEAUDIO_META;
+    event[pos++] = sizeof(event) - 2;
+    event[pos++] = LEAUDIO_SUBEVENT_HAS_CLIENT_WRITE_DONE;
+
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
+    pos+= 2;
+    event[pos++] = connection->basic_connection.service_index;
+    little_endian_store_16(event, pos, characteristic_uuid16);
+    pos+= 2;
+    event[pos++] = att_status;
+    (*connection->events_packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
+}
+
+
 static void has_client_connected(has_client_connection_t * connection, uint8_t status) {
     if (status == ERROR_CODE_SUCCESS){
         connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_READY;
@@ -378,7 +399,6 @@ static uint8_t has_client_request_read_characteristic(uint16_t has_cid, has_clie
 
 static uint8_t has_client_request_write_characteristic(has_client_connection_t * connection, has_client_characteristic_index_t characteristic_index){
     log_info("has_client_request_write_characteristic, con handle 0x%04x", connection->basic_connection.con_handle);
-    connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
     return has_client_request_send_gatt_query(connection, characteristic_index);
 }
 
@@ -481,13 +501,21 @@ static void has_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
             connection_id = gatt_event_query_complete_get_connection_id(packet);
             connection = has_client_get_connection_for_cid(connection_id);
             btstack_assert(connection != NULL);
-            emit_value_event = connection->state == HEARING_ACCESS_SERVICE_CLIENT_STATE_W4_READ_CHARACTERISTIC_VALUE_RESULT;
-            connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_READY;
-            if (emit_value_event){
-                has_client_emit_read_event(connection,
-                                           has_uuid16s[connection->characteristic_index],
-                                           gatt_event_query_complete_get_att_status(packet));
+
+            switch (connection->state){
+                case HEARING_ACCESS_SERVICE_CLIENT_STATE_W4_WRITE_CHARACTERISTIC_VALUE_RESULT:
+                    has_client_emit_done_event(connection, connection->characteristic_index,
+                                               gatt_event_query_complete_get_att_status(packet));
+                    break;
+                case HEARING_ACCESS_SERVICE_CLIENT_STATE_W4_READ_CHARACTERISTIC_VALUE_RESULT:
+                    has_client_emit_read_event(connection,
+                                               has_uuid16s[connection->characteristic_index],
+                                               gatt_event_query_complete_get_att_status(packet));
+                    break;
+                default:
+                    break;
             }
+            connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_READY;
             break;
 
         default:
@@ -590,6 +618,7 @@ uint8_t hearing_access_service_client_read_presets_request(uint16_t has_cid, uin
     if (connection->state != HEARING_ACCESS_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
+    connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
     connection->value_buffer[0] = (uint8_t)HAS_OPCODE_READ_PRESETS_REQUEST;
     connection->value_buffer[1] = start_index;
     connection->value_buffer[2] = num_presets;
@@ -616,6 +645,7 @@ uint8_t hearing_access_service_client_write_preset_name(uint16_t has_cid, uint8_
     if (name == NULL){
         return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
+    connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
 
     connection->value_buffer[0] = (uint8_t)HAS_OPCODE_WRITE_PRESET_NAME;
     connection->value_buffer[1] = index;
@@ -639,6 +669,8 @@ uint8_t hearing_access_service_client_set_active_preset(uint16_t has_cid, uint8_
     if (connection->state != HEARING_ACCESS_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
+    connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
+
     connection->value_buffer[0] = synchronized_locally ? (uint8_t)HAS_OPCODE_SET_ACTIVE_PRESET_SYNCHRONIZED_LOCALLY : (uint8_t)HAS_OPCODE_SET_ACTIVE_PRESET;
     connection->value_buffer[1] = index;
     connection->value_len = 2;
@@ -659,6 +691,8 @@ uint8_t hearing_access_service_client_set_next_preset(uint16_t has_cid, bool syn
     if (connection->state != HEARING_ACCESS_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
+    connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
+
     connection->value_buffer[0]  = synchronized_locally ? (uint8_t)HAS_OPCODE_SET_NEXT_PRESET_SYNCHRONIZED_LOCALLY : (uint8_t)HAS_OPCODE_SET_NEXT_PRESET;
     connection->value_len = 1;
     return has_client_request_write_characteristic(connection, HAS_CLIENT_CHARACTERISTIC_INDEX_HEARING_AID_PRESET_CONTROL_POINT);
@@ -678,6 +712,8 @@ uint8_t hearing_access_service_client_set_previous_preset(uint16_t has_cid, bool
     if (connection->state != HEARING_ACCESS_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
+    connection->state = HEARING_ACCESS_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
+
     connection->value_buffer[0] = synchronized_locally ? (uint8_t)HAS_OPCODE_SET_PREVIOUS_PRESET_SYNCHRONIZED_LOCALLY : (uint8_t)HAS_OPCODE_SET_PREVIOUS_PRESET;
     connection->value_len = 1;
     return has_client_request_write_characteristic(connection, HAS_CLIENT_CHARACTERISTIC_INDEX_HEARING_AID_PRESET_CONTROL_POINT);
