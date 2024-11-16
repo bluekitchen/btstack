@@ -16,7 +16,6 @@
 - A2DP/SRC/AVP/BI-25-C: 8
 - A2DP/SRC/AVP/BI-26-C: 9
 - A2DP/SRC/AVP/BI-30-C: +
-
 - A2DP/SRC/CC/BV-09-I : (wait)
 - A2DP/SRC/CC/BV-10-I : (wait)
 
