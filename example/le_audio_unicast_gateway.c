@@ -395,25 +395,25 @@ static stream_config_t microphone_stream_config = {
 };
 
 enum {
-    CIS_BID, //bidirectional
-    CIS_UNI, //unidirectional
+    CIS_BID, // bidirectional
+    CIS_UNI, // unidirectional
 };
 typedef struct {
     const char *name;
     uint8_t cis_count;
     uint8_t dev_count;
-    uint8_t channels_per_cis[2];
+    uint8_t speaker_channels_per_cis[2];
+    uint8_t microphone_channels_per_cis[2];
     uint8_t cis_type[2];
 } audio_config_t;
-// microphone is always mono so not encoded
 static const audio_config_t audio_configs[] = {
-    {    "ac3", 1, 1, {1}, {CIS_BID} },
-    {    "ac5", 1, 1, {2}, {CIS_BID} },
-    {  "ac7ii", 2, 2, {1, 1}, {CIS_UNI, CIS_UNI} },
-    {   "ac8i", 2, 1, {1, 1}, {CIS_UNI, CIS_BID} },
-    {  "ac8ii", 2, 2, {1, 1}, {CIS_UNI, CIS_BID} },
-    {  "ac11i", 2, 1, {1, 1}, {CIS_BID, CIS_BID} },
-    { "ac11ii", 2, 2, {1, 1}, {CIS_BID, CIS_BID} },
+    {    "ac3", 1, 1, {1}, {1},  {CIS_BID} },
+    {    "ac5", 1, 1, {2},  {1}, {CIS_BID} },
+    {  "ac7ii", 2, 2, {1, 0}, {0, 1},{CIS_UNI, CIS_UNI} },
+    {   "ac8i", 2, 1, {1, 1}, {0, 1},{CIS_UNI, CIS_BID} },
+    {  "ac8ii", 2, 2, {1, 1}, {0, 1},{CIS_UNI, CIS_BID} },
+    {  "ac11i", 2, 1, {1, 1}, {1, 1},{CIS_BID, CIS_BID} },
+    { "ac11ii", 2, 2, {1, 1}, {1, 1},{CIS_BID, CIS_BID} },
 };
 
 static const audio_config_t *audio_config = NULL;
