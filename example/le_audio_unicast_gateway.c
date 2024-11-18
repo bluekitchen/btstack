@@ -875,10 +875,15 @@ static void set_discovery_complete(void) {
 static void set_discovery_timeout_handler(btstack_timer_source_t * ts){
     (void) ts;
 
-    // we could not find all members, continue
-    printf("Set discovery incomplete, only %u out of %u members found, continue with subset\n", num_active_servers, num_servers);
-
-    set_discovery_complete();
+    if (audio_config == NULL){
+        // we could not find all members, continue
+        printf("Set discovery incomplete, only %u out of %u members found, continue with subset\n", num_active_servers, num_servers);
+        set_discovery_complete();
+    } else {
+        // we could not find all members, continue
+        printf("Set discovery incomplete, only %u out of %u members found, abort\n", num_active_servers, num_servers);
+        btstack_assert(false);
+    }
 }
 
 static void app_run(void){
