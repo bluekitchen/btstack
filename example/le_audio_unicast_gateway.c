@@ -2081,11 +2081,24 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 uint8_t num_source_ases_needed = 0;
 
                 // figure out how many ASEs we'll need
-                if (enable_speaker && (sink_ase_count > 0)) {
-                    num_sink_ases_needed++;
-                }
-                if (enable_microphone && (server->server_id == 0) && (source_ase_count > 0)){
-                    num_source_ases_needed++;
+                if (audio_config == NULL){
+                    if (enable_speaker && (sink_ase_count > 0)) {
+                        num_sink_ases_needed++;
+                    }
+                    if (enable_microphone && (server->server_id == 0) && (source_ase_count > 0)){
+                        num_source_ases_needed++;
+                    }
+                } else {
+                    for (i=0;audio_config->cis_count;i++){
+                        if ((num_servers == 1) || (server->server_id == i)){
+                            if (audio_config->speaker_channels_per_cis[i] > 0){
+                                num_sink_ases_needed++;
+                            }
+                            if (audio_config->microphone_channels_per_cis[i] > 0){
+                                num_sink_ases_needed++;
+                            }
+                        }
+                    }
                 }
 
                 // dump ASEs and assign ASE IDs for sink and source
