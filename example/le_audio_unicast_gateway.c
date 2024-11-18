@@ -965,7 +965,11 @@ static void assign_ases_and_setup_cig_params(void){
         }
 
         // dump ASEs and assign ASE IDs for sink and source
-        if ((sink_channels > 0) && ((server->ascs_num_sink_ases_available - server->ascs_num_sink_ases_used) > 0)){
+        if (sink_channels > 0){
+            if ((server->ascs_num_sink_ases_available - server->ascs_num_sink_ases_used) == 0){
+                printf("Need SINK ASE, but none available\n");
+                btstack_assert(false);
+            }
             uint8_t sink_ase_id = server->ascs_sink_ase_ids[server->ascs_num_sink_ases_used++];
             server->ascs_have_sink_ase = true;
             printf("ASCS Client %u: Use ASE ID %u as audio sink on CIS ID #%u\n", server->server_id, sink_ase_id, i);
@@ -975,7 +979,11 @@ static void assign_ases_and_setup_cig_params(void){
             server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
             server->ascs_selected_ases_num++;
         }
-        if ((source_channels > 0) && (server->ascs_num_source_ases_available - server->ascs_num_source_ases_used)){
+        if ((source_channels > 0)){
+            if (server->ascs_num_source_ases_available - server->ascs_num_source_ases_used){
+                printf("Need SOURCE ASE, but none available\n");
+                btstack_assert(false);
+            }
             uint8_t source_ase_id = server->ascs_source_ase_ids[server->ascs_num_source_ases_used++];
             server->ascs_have_source_ase = true;
             printf("ASCS Client %u: Use ASE ID %u as audio source on CIS ID #%u\n", server->server_id, source_ase_id, i);
