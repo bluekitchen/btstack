@@ -64,10 +64,17 @@ extern "C" {
  * To use with your application, add `#import <audio_stream_control_service.gatt>` to your .gatt file. 
  */
 
+typedef enum {
+    ASCS_SERVER_CONNECTION_STATE_READY = 0,
+    ASCS_SERVER_CONNECTION_STATE_W4_APPLICATION_RESPONSE,
+    ASCS_SERVER_CONNECTION_STATE_W4_CAN_SEND_NOW
+} ascs_server_connection_state_t;
 
 typedef struct {
     hci_con_handle_t con_handle;
     ascs_streamendpoint_t streamendpoints[ASCS_STREAMENDPOINTS_MAX_NUM];
+
+    ascs_server_connection_state_t state;
 
     uint8_t  write_long_buffer[ASCS_SERVER_WRITE_LONG_MAX];
     uint16_t write_long_length;
