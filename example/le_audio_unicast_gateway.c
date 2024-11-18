@@ -886,18 +886,28 @@ static void app_run(void){
     uint8_t i;
     switch (app_state){
         case APP_W4_COORDINATED_SET_INFO:
-            if (servers[0].server_state == SERVER_CSIS_QUERY_COMPLETED){
+            if (servers[0].server_state == SERVER_CSIS_QUERY_COMPLETED) {
                 servers[0].server_state = SERVER_W4_ALL_MEMBERS;
-                uint8_t set_size = servers[0].coordinated_set_size;
-                num_servers  = set_size;
-//                num_channels = set_size;
-                speaker_stream_config.channels = set_size;
-                printf("CAP client %u: set size %u - assume 1 channel per server\n", servers[0].server_id, set_size);
+                if (audio_config == NULL) {
+                    num_servers = servers[0].coordinated_set_size;
+                    speaker_stream_config.channels = num_servers;
+                    printf("CAP client %u: set size %u - assume 1 channel per server\n", servers[0].server_id, num_servers);
+                } else {
+                    // use Audio Config, ignore CSIS results
+                    num_servers = audio_config->dev_count;
+                    // count speaker channels
+                    speaker_stream_config.channels = 0;
+                    for (i=0;i<AUDIO_CONFIX_MAX_CIS_COUNT;i++){
+                        speaker_stream_config.channels += audio_config->speaker_channels_per_cis[i];
+                    }
+                    printf("CAP client %u: set size %u - num speaker channels r\n", servers[0].server_id, speaker_stream_config.channels);
+                }
+
                 if (num_servers > 1){
                     // need more servers
                     app_state = APP_W4_COORDINATED_SET_ADV;
                     coordinated_set_identification_service_client_find_members(rsi_entries, NR_RSI_ENTRIES, servers[0].sirk);
-                    printf("CAP client %u: look for %u more Set Members, timeout %u seconds\n", servers[0].server_id, set_size - 1, SET_DISCOVERY_TIMEOUT_MS / 1000);
+                    printf("CAP client %u: look for %u more Set Members, timeout %u seconds\n", servers[0].server_id, num_servers - 1, SET_DISCOVERY_TIMEOUT_MS / 1000);
                     btstack_run_loop_remove_timer(&set_discovery_timer);
                     btstack_run_loop_set_timer_handler(&set_discovery_timer, &set_discovery_timeout_handler);
                     btstack_run_loop_set_timer(&set_discovery_timer, SET_DISCOVERY_TIMEOUT_MS);
