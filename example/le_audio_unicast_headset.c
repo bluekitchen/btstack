@@ -887,7 +887,14 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             qos_configuration.max_transport_latency_ms = leaudio_subevent_ascs_server_qos_configuration_get_max_transport_latency(packet);
             qos_configuration.presentation_delay_us = leaudio_subevent_ascs_server_qos_configuration_get_presentation_delay_us(packet);
 
-            printf("ASCS: QOS_CONFIGURATION_RECEIVED ase_id %d\n", ase_id);
+            printf("ASCS: QOS_CONFIGURATION_RECEIVED ase_id, CIS #%u %d\n", ase_id, qos_configuration.cis_id );
+
+            // HACK: detect dual CIS setup
+            if (qos_configuration.cis_id > 0){
+                num_cis = 2;
+                printf("Two CIS to this server used\n");
+            }
+
             audio_stream_control_service_server_streamendpoint_configure_qos(con_handle, ase_id, &qos_configuration);
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_ENABLE:
