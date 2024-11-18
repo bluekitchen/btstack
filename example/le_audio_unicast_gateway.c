@@ -2075,11 +2075,24 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                        server->server_id, con_handle, sink_ase_count, source_ase_count);
                 const uint8_t * source_ase_ids = leaudio_subevent_ascs_client_connected_get_source_ase_ids(packet);
                 const uint8_t * sink_ase_ids = leaudio_subevent_ascs_client_connected_get_sink_ase_ids(packet);
+                server->ascs_selected_ases_num = 0;
+
+                uint8_t num_sink_ases_needed = 0;
+                uint8_t num_source_ases_needed = 0;
+
+                // figure out how many ASEs we'll need
+                if (enable_speaker && (sink_ase_count > 0)) {
+                    num_sink_ases_needed++;
+                }
+                if (enable_microphone && (server->server_id == 0) && (source_ase_count > 0)){
+                    num_source_ases_needed++;
+                }
 
                 // dump ASEs and assign ASE IDs for sink and source
-                server->ascs_selected_ases_num = 0;
-                if (enable_speaker && (sink_ase_count > 0)){
-                    uint8_t sink_ase_id = *sink_ase_ids;
+                while ((num_sink_ases_needed > 0) && (sink_ase_count > 0)){
+                    uint8_t sink_ase_id = *sink_ase_ids++;
+                    sink_ase_count--;
+                    num_sink_ases_needed--;
                     server->ascs_have_sink_ase = true;
                     printf("ASCS Client %u: Use ASE ID %u as audio sink\n", server->server_id, sink_ase_id);
                     server->ascs_ase_ids[server->ascs_selected_ases_num] = sink_ase_id;
@@ -2088,8 +2101,10 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                     server->ascs_selected_ases_num++;
                 }
                 // only enable microphone on first server
-                if (enable_microphone && (server->server_id == 0) && (source_ase_count > 0)){
-                    uint8_t source_ase_id = *source_ase_ids;
+                while ((num_sink_ases_needed > 0) && (source_ase_count > 0)){
+                    uint8_t source_ase_id = *source_ase_ids++;
+                    source_ase_count--;
+                    num_source_ases_needed--;
                     server->ascs_have_source_ase = true;
                     printf("ASCS Client %u: Use ASE ID %u as audio source\n", server->server_id, source_ase_id);
                     server->ascs_ase_ids[server->ascs_selected_ases_num] = source_ase_id;
