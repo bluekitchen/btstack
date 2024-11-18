@@ -312,6 +312,17 @@ static uint8_t adv_handle = 0;
 
 static bool ui_wait_for_configuration;
 
+static le_audio_role_t ascs_server_get_role_for_cid(uint8_t ase_cid){
+    uint8_t i;
+    for (i=0;i<ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS;i++){
+        if (ascs_streamendpoint_characteristics[i].ase_id == ase_cid){
+            return ascs_streamendpoint_characteristics[i].role;
+        }
+    }
+    btstack_unreachable();
+    return 0;
+}
+
 static void start_advertising(void) {
 
     static bool adv_initialized = false;
@@ -859,8 +870,9 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
                 }
                 printf("- channel allocation: 0x%02" PRIx32 " -> %u channels\n", codec_configuration.specific_codec_configuration.audio_channel_allocation_mask, num_channels);
             }
+
             // same codec configuration, but individual number of channels per ASE
-            if (ase_id == ascs_server_sink_ase_id){
+            if (ascs_server_get_role_for_cid(ase_id) == LE_AUDIO_ROLE_SINK){
                 sink_octets_per_frame = codec_configuration.specific_codec_configuration.octets_per_codec_frame;
                 sink_num_channels = num_channels;
             } else {
@@ -898,11 +910,11 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             audio_stream_control_service_server_streamendpoint_configure_qos(con_handle, ase_id, &qos_configuration);
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_ENABLE:
-            ascs_server_current_ase_id = leaudio_subevent_ascs_server_disable_get_ase_id(packet);
+            ase_id = leaudio_subevent_ascs_server_disable_get_ase_id(packet);
             con_handle = leaudio_subevent_ascs_server_disable_get_con_handle(packet);
-            printf("ASCS: ENABLE ase_id %d\n", ascs_server_current_ase_id);
+            printf("ASCS: ENABLE ase_id %d, role %u\n", ase_id, ascs_server_get_role_for_cid(ase_id));
             le_audio_util_metadata_using_mask_from_enable_event(packet, size, &ascs_server_audio_metadata);
-            audio_stream_control_service_server_streamendpoint_enable(con_handle, ascs_server_current_ase_id, &ascs_server_audio_metadata);
+            audio_stream_control_service_server_streamendpoint_enable(con_handle, ase_id, &ascs_server_audio_metadata);
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_METADATA:
             con_handle = leaudio_subevent_ascs_server_metadata_get_con_handle(packet);
