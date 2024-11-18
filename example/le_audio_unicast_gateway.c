@@ -1719,11 +1719,16 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                     printf("CSIS client %u: connection failed, cid 0x%04x, con_handle 0x%04x, status 0x%02x\n",
                            server->server_id, server->csis_cid, server->acl_con_handle,
                            leaudio_subevent_csis_client_connected_get_status(packet));
-                    printf("CSIS client %u: assume individual device\n", server->server_id);
-                    server->coordinated_set_size = 1;
-                    num_servers = 1;
-//                    num_channels = 1;
-                    server->server_state = SERVER_CSIS_QUERY_COMPLETED;
+
+                    if (audio_config == NULL){
+                        printf("CSIS client %u: assume individual device\n", server->server_id);
+                        server->coordinated_set_size = 1;
+                        num_servers = 1;
+                        server->server_state = SERVER_CSIS_QUERY_COMPLETED;
+                    } else {
+                        printf("Connection failed, no fallback supported when Audio Config is specified\n");
+                        btstack_assert(false);
+                    }
                 } else {
                     printf("CSIS client %u: connected, cid 0x%04x\n", server->server_id, server->csis_cid);
 
@@ -1738,6 +1743,11 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
             status = leaudio_subevent_csis_client_coordinated_set_size_get_status(packet);
             if (status != ERROR_CODE_SUCCESS){
                 printf("CSIS client %u: read coordinated set size failed, 0x%02x\n", server->server_id, status);
+
+                if (audio_config == NULL){
+                    printf("Read set size failed, no fallback supported when Audio Config is specified\n");
+                    btstack_assert(false);
+                }
             } else {
                 uint8_t set_size = leaudio_subevent_csis_client_coordinated_set_size_get_coordinated_set_size(packet);
                 server->coordinated_set_size = set_size;
@@ -1752,6 +1762,7 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
             if (status != ERROR_CODE_SUCCESS){
                 printf("CSIS client %u: read SIRK failed, 0x%02x\n", server->server_id, status);
                 printf("TODO: handle get sirk failed\n");
+                btstack_assert(false);
                 break;
             }
             leaudio_subevent_csis_client_sirk_get_sirk(packet, server->sirk);
