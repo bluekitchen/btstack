@@ -1193,9 +1193,7 @@ static void le_audio_unicast_source_handle_adv(bd_addr_type_t adv_addr_type, bd_
     app_run();
 }
 
-static void create_cig(void){
-    btstack_assert((num_active_servers > 0) || (num_active_servers <= MAX_NR_CIS));
-
+static void setup_cig_params() {
     uint8_t i;
 
     // select cig id
@@ -1238,6 +1236,12 @@ static void create_cig(void){
                cig_params.cis_params[i].max_sdu_c_to_p,
                cig_params.cis_params[i].max_sdu_p_to_c);
     }
+}
+
+static void create_cig(void){
+    btstack_assert((num_active_servers > 0) || (num_active_servers <= MAX_NR_CIS));
+
+    setup_cig_params();
 
     // ascs configured
     uint8_t status = gap_cig_create(&cig, &cig_params);
