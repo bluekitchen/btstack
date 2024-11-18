@@ -299,10 +299,6 @@ typedef struct {
 
     uint8_t sink_channel_allocation;
 
-    // CIS
-    uint8_t          cis_id;
-    hci_con_handle_t cis_con_handle;
-
 } server_t;
 
 static server_t servers[MAX_NUM_SERVERS];
@@ -1241,9 +1237,6 @@ static void create_cig(void){
                cig_params.cis_params[i].cis_id,
                cig_params.cis_params[i].max_sdu_c_to_p,
                cig_params.cis_params[i].max_sdu_p_to_c);
-
-        servers[i].cis_id = cis_id;
-        servers[i].cis_con_handle = HCI_CON_HANDLE_INVALID;
     }
 
     // ascs configured
@@ -1485,7 +1478,6 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                         for (i = 0; i < cig.num_cis; i++) {
                             cis_con_handle = gap_subevent_cig_created_get_cis_con_handles(packet, i);
                             cis_con_handles[i]        = cis_con_handle;
-                            servers[i].cis_con_handle = cis_con_handle;
                             printf("- server %u, ASCS Client %u: 0x%04x \n", i, servers[i].server_id, cis_con_handles[i]);
                         }
                     }
