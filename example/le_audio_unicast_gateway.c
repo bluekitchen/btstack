@@ -158,7 +158,7 @@ typedef enum {
     SERVER_ASCS_W2_CONNECT,
     SERVER_ASCS_W4_CONNECTED,
     SERVER_ASCS_CONNECTED,
-    SERVER_ASCS_W2_CODEC_CONFIGURE,
+    SERVER_ASCS_W2_CONFIGURE_CODEC,
     SERVER_ASCS_W4_CODEC_CONFIGURED,
     SERVER_ASCS_CODEC_CONFIGURED,
     SERVER_ASCS_W4_QOS_CONFIGURED,
@@ -339,9 +339,6 @@ static uint8_t  flush_timeout;
 static hci_con_handle_t cis_con_handles[MAX_NUM_CIS];
 static hci_con_handle_t acl_con_handles[MAX_NUM_CIS];
 static bool cis_established[MAX_NUM_CIS];
-
-static uint8_t source_ase_count;
-static uint8_t sink_ase_count;
 
 static ascs_qos_configuration_t ascs_qos_configuration;
 
@@ -642,11 +639,6 @@ static void servers_set_state(server_state_t state){
 }
 
 static void configure_audio_stream(void) {
-    // use values from table
-//    sampling_frequency_hz = codec_configurations[menu_sampling_frequency].samplingrate_hz;
-//    octets_per_frame      = codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame;
-//    frame_duration        = codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration;
-
     uint8_t num_channels_per_stream = speaker_stream_config.channels / num_servers;
     printf("num_channels_per_stream %d\nspeaker_stream_config.octets_per_frame %d\n",
             num_channels_per_stream,
@@ -704,7 +696,7 @@ static void run_for_server(server_t * server){
                                                         ASCS_CLIENT_NUM_STREAMENDPOINTS,
                                                         server->acl_con_handle, &server->ascs_cid);
             break;
-        case SERVER_ASCS_W2_CODEC_CONFIGURE:
+        case SERVER_ASCS_W2_CONFIGURE_CODEC:
 //            print_server_state( server->server_state );
             // configure codec
             ase_id = server->ascs_ase_ids[server->ascs_operation_ase_index];
@@ -748,7 +740,7 @@ static void run_for_server(server_t * server){
         case SERVER_ASCS_CODEC_CONFIGURED:
             if (app_state == APP_CIG_CREATED) {
                 ase_id = server->ascs_ase_ids[server->ascs_operation_ase_index];
-                uint8_t cis_id = server->ascs_ase_ids[server->ascs_operation_ase_index];
+                uint8_t cis_id = server->ascs_ase_cis_ids[server->ascs_operation_ase_index];
                 uint8_t role = server->ascs_ase_roles[server->ascs_operation_ase_index];
                 status = audio_stream_control_service_client_qos_configuration_for_cig_params(&ascs_qos_configuration,
                                                                                               &cig_params, cis_id,
@@ -891,15 +883,16 @@ static void set_discovery_timeout_handler(btstack_timer_source_t * ts){
     }
 }
 
-static void setup_cig_params_main(void){
+static void setup_cig_params_main(uint8_t num_cis){
     // select cig id
     cig_id = 1;
 
-    // TODO: setup CIG
+    printf("CIG params -- num cis %u\n", num_cis);
+
     cig_params.cig_id =  cig_id;
-    cig_params.num_cis = num_active_servers;
-    cig_params.sdu_interval_c_to_p = codec_configuration.specific_codec_configuration.frame_duration_index == LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US ? 7500 : 10000;
-    cig_params.sdu_interval_p_to_c = codec_configuration.specific_codec_configuration.frame_duration_index == LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US ? 7500 : 10000;
+    cig_params.num_cis = num_cis;
+    cig_params.sdu_interval_c_to_p = speaker_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? 7500 : 10000;
+    cig_params.sdu_interval_p_to_c = speaker_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? 7500 : 10000;
     cig_params.worst_case_sca = 0; // 251 ppm to 500 ppm
     cig_params.packing = 0;        // sequential
     cig_params.framing = 0;
@@ -907,24 +900,15 @@ static void setup_cig_params_main(void){
     cig_params.max_transport_latency_p_to_c = microphone_stream_config.max_transport_latency_ms;
 }
 
-static void setup_cig_cis(uint8_t cis_id, bool have_sink_ase, bool have_source_ase){
+static void setup_cig_cis(uint8_t cis_id, uint8_t num_sink_channels, bool num_source_channels){
     cig_params.cis_params[cis_id].cis_id = cis_id;
-    // SINK
-    if (have_sink_ase){
-        cig_params.cis_params[cis_id].max_sdu_c_to_p = codec_configuration.specific_codec_configuration.octets_per_codec_frame * speaker_stream_config.channels / num_servers;
-    } else {
-        cig_params.cis_params[cis_id].max_sdu_c_to_p = 0;
-    }
-    // SOURCE (use mono for microphone)
-    if (have_source_ase){
-        cig_params.cis_params[cis_id].max_sdu_p_to_c =  codec_configuration.specific_codec_configuration.octets_per_codec_frame * 1;
-    } else {
-        cig_params.cis_params[cis_id].max_sdu_p_to_c =  0;
-    }
+    cig_params.cis_params[cis_id].max_sdu_c_to_p = speaker_stream_config.octets_per_frame * num_sink_channels;
+    cig_params.cis_params[cis_id].max_sdu_p_to_c =  microphone_stream_config.octets_per_frame * num_source_channels;
     cig_params.cis_params[cis_id].phy_c_to_p = LE_AUDIO_SERVER_PHY_MASK_2M;
     cig_params.cis_params[cis_id].phy_p_to_c = LE_AUDIO_SERVER_PHY_MASK_2M;
     cig_params.cis_params[cis_id].rtn_c_to_p = speaker_stream_config.retransmissions;
     cig_params.cis_params[cis_id].rtn_p_to_c = microphone_stream_config.retransmissions;
+
     printf("CIS #%u params -- sdu_c_to_p %u, sdu_p_to_c %u\n",
            cig_params.cis_params[cis_id].cis_id,
            cig_params.cis_params[cis_id].max_sdu_c_to_p,
@@ -935,13 +919,13 @@ static void assign_ases_and_setup_cig_params(void){
     uint8_t i;
     uint8_t num_cis;
 
-    setup_cig_params_main();
-
     if (audio_config == NULL) {
         num_cis = num_servers;
     } else {
         num_cis = audio_config->cis_count;
     }
+
+    setup_cig_params_main(num_cis);
 
     for (i=0; i<num_cis;i++){
         // get server for this cis
@@ -960,29 +944,28 @@ static void assign_ases_and_setup_cig_params(void){
         }
 
         // get requirements
-        bool sink_ase_needed = false;
-        bool source_ase_needed = false;
+        uint8_t sink_channels   = 0;
+        uint8_t source_channels = 0;
 
         if (audio_config == NULL){
-            if (enable_speaker && (sink_ase_count > 0)) {
-                sink_ase_needed = true;
+            if (enable_speaker && (server->ascs_num_sink_ases_available > 0)) {
+                // copy & paste from pacs_client_event_handler
+                if ((num_servers == 1) && count_set_bits_uint32(server->pacs_audio_locations_sink) > 1){
+                    sink_channels = 2;
+                } else {
+                    sink_channels = 1;
+                }
             }
-            if (enable_microphone && (server->server_id == 0) && (source_ase_count > 0)){
-                source_ase_needed = true;
+            if (enable_microphone && (server->server_id == 0) && (server->ascs_num_source_ases_available > 0)){
+                source_channels = 1;
             }
         } else {
-            if (audio_config->speaker_channels_per_cis[i] > 0){
-                sink_ase_needed = true;
-            }
-            if (audio_config->microphone_channels_per_cis[i] > 0){
-                source_ase_needed = true;
-            }
+            sink_channels = audio_config->speaker_channels_per_cis[i];
+            source_channels = audio_config->microphone_channels_per_cis[i];
         }
 
         // dump ASEs and assign ASE IDs for sink and source
-        bool have_sink_ase = false;
-        if (sink_ase_needed && ((server->ascs_num_sink_ases_available - server->ascs_num_sink_ases_used) > 0)){
-            have_sink_ase = true;
+        if ((sink_channels > 0) && ((server->ascs_num_sink_ases_available - server->ascs_num_sink_ases_used) > 0)){
             uint8_t sink_ase_id = server->ascs_sink_ase_ids[server->ascs_num_sink_ases_used++];
             server->ascs_have_sink_ase = true;
             printf("ASCS Client %u: Use ASE ID %u as audio sink on CIS ID #%u\n", server->server_id, sink_ase_id, i);
@@ -992,10 +975,7 @@ static void assign_ases_and_setup_cig_params(void){
             server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
             server->ascs_selected_ases_num++;
         }
-        // only enable microphone on first server
-        bool have_source_ase = false;
-        if (source_ase_needed && (server->ascs_num_source_ases_available - server->ascs_num_source_ases_used)){
-            have_source_ase = true;
+        if ((source_channels > 0) && (server->ascs_num_source_ases_available - server->ascs_num_source_ases_used)){
             uint8_t source_ase_id = server->ascs_source_ase_ids[server->ascs_num_source_ases_used++];
             server->ascs_have_source_ase = true;
             printf("ASCS Client %u: Use ASE ID %u as audio source on CIS ID #%u\n", server->server_id, source_ase_id, i);
@@ -1007,7 +987,7 @@ static void assign_ases_and_setup_cig_params(void){
         }
 
         // configure this CIS
-        setup_cig_cis(i, have_sink_ase, have_source_ase);
+        setup_cig_cis(i, sink_channels, source_channels);
     }
 }
 
@@ -1030,7 +1010,7 @@ static void app_run(void){
                     for (i=0;i<AUDIO_CONFIX_MAX_CIS_COUNT;i++){
                         speaker_stream_config.channels += audio_config->speaker_channels_per_cis[i];
                     }
-                    printf("CAP client %u: set size %u - num speaker channels r\n", servers[0].server_id, speaker_stream_config.channels);
+                    printf("CAP client %u: set size %u - total speaker channels %u\n", servers[0].server_id, num_servers, speaker_stream_config.channels);
                 }
 
                 if (num_servers > 1){
@@ -1068,7 +1048,7 @@ static void app_run(void){
         case APP_SET_CONNECTED:
             if (servers_in_state(SERVER_ASCS_CONNECTED)){
                 assign_ases_and_setup_cig_params();
-                servers_set_state(SERVER_ASCS_W2_CODEC_CONFIGURE);
+                servers_set_state(SERVER_ASCS_W2_CONFIGURE_CODEC);
             }
             break;
         case APP_CONNECT_TO_NEXT_MEMBER:
@@ -1483,8 +1463,8 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                         printf("CIS Connection Handles: \n");
                         for (i = 0; i < cig.num_cis; i++) {
                             cis_con_handle = gap_subevent_cig_created_get_cis_con_handles(packet, i);
-                            cis_con_handles[i]        = cis_con_handle;
-                            printf("- server %u, ASCS Client %u: 0x%04x \n", i, servers[i].server_id, cis_con_handles[i]);
+                            cis_con_handles[i] = cis_con_handle;
+                            printf("- CIS #%u, con handle 0x%04x \n", i, cis_con_handles[i]);
                         }
                     }
                     app_state = APP_CIG_CREATED;
@@ -1734,13 +1714,15 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                 if (leaudio_subevent_pacs_client_audio_locations_get_le_audio_role(packet) == LE_AUDIO_ROLE_SINK){
                     server->pacs_audio_locations_sink = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
                     printf("PACS Client %u: Audio Locations Sink- 0x%04x \n", server->server_id, server->pacs_audio_locations_sink);
-
                     server->sink_channel_allocation = 1 << server->server_id;
-                    // support single-speaker stereo mode
-                    if ((num_servers == 1) && count_set_bits_uint32(server->pacs_audio_locations_sink) > 1){
-                        printf("PACS Client %u: Single Server with more than one Audio Location -> enable STEREO Mode \n", server->server_id);
-                        server->sink_channel_allocation = 3;
-                        speaker_stream_config.channels = 2;
+
+                    if (audio_config == NULL){
+                        // support single-speaker stereo mode
+                        if ((num_servers == 1) && count_set_bits_uint32(server->pacs_audio_locations_sink) > 1){
+                            printf("PACS Client %u: Single Server with more than one Audio Location -> enable STEREO Mode \n", server->server_id);
+                            server->sink_channel_allocation = 3;
+                            speaker_stream_config.channels = 2;
+                        }
                     }
                 } else {
                     server->pacs_audio_locations_source = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
@@ -2161,7 +2143,7 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 server->ascs_num_sink_ases_used = 0;
                 server->ascs_num_source_ases_used = 0;
                 printf("ASCS Client %u: connected, con_handle 0x%04x, num Sink ASEs: %u, num Source ASEs: %u\n",
-                       server->server_id, con_handle, sink_ase_count, source_ase_count);
+                       server->server_id, con_handle, server->ascs_num_sink_ases_available, server->ascs_num_source_ases_available);
                 memcpy(server->ascs_sink_ase_ids, leaudio_subevent_ascs_client_connected_get_sink_ase_ids(packet), server->ascs_num_sink_ases_available);
                 memcpy(server->ascs_source_ase_ids, leaudio_subevent_ascs_client_connected_get_source_ase_ids(packet), server->ascs_num_source_ases_available);
 
@@ -2256,7 +2238,7 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                         server->ascs_operation_ase_index++;
                         if (server->ascs_operation_ase_index < server->ascs_selected_ases_num){
                             // next ASE
-                            server->server_state = SERVER_ASCS_CONNECTED;
+                            server->server_state = SERVER_ASCS_W2_CONFIGURE_CODEC;
                         } else {
                             // done
                             server->ascs_operation_ase_index = 0;
