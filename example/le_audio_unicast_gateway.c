@@ -2073,32 +2073,31 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 sink_ase_count = leaudio_subevent_ascs_client_connected_get_sink_ase_num(packet);
                 printf("ASCS Client %u: connected, con_handle 0x%04x, num Sink ASEs: %u, num Source ASEs: %u\n",
                        server->server_id, con_handle, sink_ase_count, source_ase_count);
+                const uint8_t * source_ase_ids = leaudio_subevent_ascs_client_connected_get_source_ase_ids(packet);
+                const uint8_t * sink_ase_ids = leaudio_subevent_ascs_client_connected_get_sink_ase_ids(packet);
 
                 // dump ASEs and assign ASE IDs for sink and source
                 server->ascs_selected_ases_num = 0;
-                server->ascs_have_source_ase = false;
-                server->ascs_have_sink_ase = false;
-                for (i=0 ; i < (source_ase_count+sink_ase_count) ; i++){
-                    ascs_streamendpoint_characteristic_t * characteristic = server->ascs_connection.streamendpoints[i].ase_characteristic;
-                    printf("ASCS Client %u: ASE ID: %u - role %s\n", server->server_id, characteristic->ase_id, characteristic->role == LE_AUDIO_ROLE_SOURCE ? "Source" : "Sink");
-                    if (enable_speaker && !server->ascs_have_sink_ase && (characteristic->role == LE_AUDIO_ROLE_SINK)){
-                        server->ascs_have_sink_ase = true;
-                        printf("ASCS Client %u: Using ASE ID %u as audio sink\n", server->server_id, characteristic->ase_id);
-                        server->ascs_ase_ids[server->ascs_selected_ases_num] = characteristic->ase_id;
-                        server->ascs_ase_roles[server->ascs_selected_ases_num] = LE_AUDIO_ROLE_SINK;
-                        server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
-                        server->ascs_selected_ases_num++;
-                    }
-                    // only enable microphone on first server
-                    if (enable_microphone && (server->server_id == 0) && !server->ascs_have_source_ase && (characteristic->role == LE_AUDIO_ROLE_SOURCE)){
-                        server->ascs_have_source_ase = true;
-                        printf("ASCS Client %u: Using ASE ID %u as audio source\n", server->server_id, characteristic->ase_id);
-                        server->ascs_ase_ids[server->ascs_selected_ases_num] = characteristic->ase_id;
-                        server->ascs_ase_roles[server->ascs_selected_ases_num] = LE_AUDIO_ROLE_SOURCE;
-                        server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
-                        server->ascs_selected_ases_num++;
-                    }
+                if (enable_speaker && (sink_ase_count > 0)){
+                    uint8_t sink_ase_id = *sink_ase_ids;
+                    server->ascs_have_sink_ase = true;
+                    printf("ASCS Client %u: Use ASE ID %u as audio sink\n", server->server_id, sink_ase_id);
+                    server->ascs_ase_ids[server->ascs_selected_ases_num] = sink_ase_id;
+                    server->ascs_ase_roles[server->ascs_selected_ases_num] = LE_AUDIO_ROLE_SINK;
+                    server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
+                    server->ascs_selected_ases_num++;
                 }
+                // only enable microphone on first server
+                if (enable_microphone && (server->server_id == 0) && (source_ase_count > 0)){
+                    uint8_t source_ase_id = *source_ase_ids;
+                    server->ascs_have_source_ase = true;
+                    printf("ASCS Client %u: Use ASE ID %u as audio source\n", server->server_id, source_ase_id);
+                    server->ascs_ase_ids[server->ascs_selected_ases_num] = source_ase_id;
+                    server->ascs_ase_roles[server->ascs_selected_ases_num] = LE_AUDIO_ROLE_SOURCE;
+                    server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
+                    server->ascs_selected_ases_num++;
+                }
+
                 server->ascs_operation_ase_index = 0;
                 server->server_state = SERVER_ASCS_CONNECTED;
             }
