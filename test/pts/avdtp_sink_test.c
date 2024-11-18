@@ -1179,12 +1179,12 @@ static uint8_t media_sbc_codec_reconfiguration[] = {
 };
 
 static uint8_t media_aac_codec_capabilities[] = {
-        0xF0,
-        0xFF,
-        0xFC,
-        0x80,
-        0,
-        0
+        0xFF,   // object type(7) + DRC(1)
+        0xFF,   // Sampling Frequency
+        0xFF,   // Sampling Frequency(4) + Channels (4)
+        0xFF,   // VBR(1) + Bit Rate(7)
+        0xFF,      // Bit Rate (8)
+        0xFF       // Bit Rate (8)
 };
 
 static uint8_t media_aac_codec_configuration[6];
@@ -1413,7 +1413,26 @@ static void stdin_process(char cmd){
             printf("Reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");
             reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_CODEC_TYPE;
             break;
-        
+        case 'Z':
+            printf("Reject codec configuration: INVALID_OBJECT_TYPE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_OBJECT_TYPE;
+            break;
+        case 'z':
+            printf("Reject codec configuration: NOT_SUPPORTED_OBJECT_TYPE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_OBJECT_TYPE;
+            break;
+        case 'Y':
+            printf("Reject codec configuration: INVALID_CHANNELS\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_CHANNELS;
+            break;
+        case 'y':
+            printf("Reject codec configuration: NOT_SUPPORTED_CHANNELS\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_CHANNELS;
+            break;
+        case 'X':
+            printf("Reject codec configuration: INVALID_DRC\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_DRC;
+            break;
         case '\n':
         case '\r':
             is_cmd_triggered_locally = 0;
