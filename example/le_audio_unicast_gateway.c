@@ -1128,7 +1128,7 @@ static void create_cig(void){
     cig_params.packing = 0;        // sequential
     cig_params.framing = 0;
     cig_params.max_transport_latency_c_to_p = speaker_stream_config.max_transport_latency_ms;
-    cig_params.max_transport_latency_p_to_c = speaker_stream_config.max_transport_latency_ms;
+    cig_params.max_transport_latency_p_to_c = microphone_stream_config.max_transport_latency_ms;
 
     printf("CIG_CREATE cig %u, num cis %u, interval %u us\n", cig_params.cig_id, cig_params.num_cis, cig_params.sdu_interval_c_to_p );
     for (i = 0; i < cig_params.num_cis; i++) {
@@ -1150,7 +1150,7 @@ static void create_cig(void){
         cig_params.cis_params[i].phy_c_to_p = LE_AUDIO_SERVER_PHY_MASK_2M;
         cig_params.cis_params[i].phy_p_to_c = LE_AUDIO_SERVER_PHY_MASK_2M;
         cig_params.cis_params[i].rtn_c_to_p = speaker_stream_config.retransmissions;
-        cig_params.cis_params[i].rtn_p_to_c = speaker_stream_config.retransmissions;
+        cig_params.cis_params[i].rtn_p_to_c = microphone_stream_config.retransmissions;
         printf("CIG_CREATE -- cis %u, sdu_c_to_p %u, sdu_p_to_c %u\n",
                cig_params.cis_params[i].cis_id,
                cig_params.cis_params[i].max_sdu_c_to_p,
