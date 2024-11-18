@@ -891,9 +891,51 @@ static void set_discovery_timeout_handler(btstack_timer_source_t * ts){
     }
 }
 
-static void assign_ase(void){
+static void setup_cig_params_main(void){
+    // select cig id
+    cig_id = 1;
+
+    // TODO: setup CIG
+    cig_params.cig_id =  cig_id;
+    cig_params.num_cis = num_active_servers;
+    cig_params.sdu_interval_c_to_p = codec_configuration.specific_codec_configuration.frame_duration_index == LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US ? 7500 : 10000;
+    cig_params.sdu_interval_p_to_c = codec_configuration.specific_codec_configuration.frame_duration_index == LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US ? 7500 : 10000;
+    cig_params.worst_case_sca = 0; // 251 ppm to 500 ppm
+    cig_params.packing = 0;        // sequential
+    cig_params.framing = 0;
+    cig_params.max_transport_latency_c_to_p = speaker_stream_config.max_transport_latency_ms;
+    cig_params.max_transport_latency_p_to_c = microphone_stream_config.max_transport_latency_ms;
+}
+
+static void setup_cig_cis(uint8_t cis_id, bool have_sink_ase, bool have_source_ase){
+    cig_params.cis_params[cis_id].cis_id = cis_id;
+    // SINK
+    if (have_sink_ase){
+        cig_params.cis_params[cis_id].max_sdu_c_to_p = codec_configuration.specific_codec_configuration.octets_per_codec_frame * speaker_stream_config.channels / num_servers;
+    } else {
+        cig_params.cis_params[cis_id].max_sdu_c_to_p = 0;
+    }
+    // SOURCE (use mono for microphone)
+    if (have_source_ase){
+        cig_params.cis_params[cis_id].max_sdu_p_to_c =  codec_configuration.specific_codec_configuration.octets_per_codec_frame * 1;
+    } else {
+        cig_params.cis_params[cis_id].max_sdu_p_to_c =  0;
+    }
+    cig_params.cis_params[cis_id].phy_c_to_p = LE_AUDIO_SERVER_PHY_MASK_2M;
+    cig_params.cis_params[cis_id].phy_p_to_c = LE_AUDIO_SERVER_PHY_MASK_2M;
+    cig_params.cis_params[cis_id].rtn_c_to_p = speaker_stream_config.retransmissions;
+    cig_params.cis_params[cis_id].rtn_p_to_c = microphone_stream_config.retransmissions;
+    printf("CIS #%u params -- sdu_c_to_p %u, sdu_p_to_c %u\n",
+           cig_params.cis_params[cis_id].cis_id,
+           cig_params.cis_params[cis_id].max_sdu_c_to_p,
+           cig_params.cis_params[cis_id].max_sdu_p_to_c);
+}
+
+static void assign_ases_and_setup_cig_params(void){
     uint8_t i;
     uint8_t num_cis;
+
+    setup_cig_params_main();
 
     if (audio_config == NULL) {
         num_cis = num_servers;
@@ -919,7 +961,7 @@ static void assign_ase(void){
 
         // get requirements
         bool sink_ase_needed = false;
-        bool source_ase_needed = true;
+        bool source_ase_needed = false;
 
         if (audio_config == NULL){
             if (enable_speaker && (sink_ase_count > 0)) {
@@ -938,10 +980,12 @@ static void assign_ase(void){
         }
 
         // dump ASEs and assign ASE IDs for sink and source
+        bool have_sink_ase = false;
         if (sink_ase_needed && ((server->ascs_num_sink_ases_available - server->ascs_num_sink_ases_used) > 0)){
+            have_sink_ase = true;
             uint8_t sink_ase_id = server->ascs_sink_ase_ids[server->ascs_num_sink_ases_used++];
             server->ascs_have_sink_ase = true;
-            printf("ASCS Client %u: Use ASE ID %u as audio sink\n", server->server_id, sink_ase_id);
+            printf("ASCS Client %u: Use ASE ID %u as audio sink on CIS ID #%u\n", server->server_id, sink_ase_id, i);
             server->ascs_ase_ids[server->ascs_selected_ases_num] = sink_ase_id;
             server->ascs_ase_roles[server->ascs_selected_ases_num] = LE_AUDIO_ROLE_SINK;
             server->ascs_ase_cis_ids[server->ascs_selected_ases_num] = i;
@@ -949,16 +993,21 @@ static void assign_ase(void){
             server->ascs_selected_ases_num++;
         }
         // only enable microphone on first server
-        while (source_ase_needed && (server->ascs_num_source_ases_available - server->ascs_num_source_ases_used)){
+        bool have_source_ase = false;
+        if (source_ase_needed && (server->ascs_num_source_ases_available - server->ascs_num_source_ases_used)){
+            have_source_ase = true;
             uint8_t source_ase_id = server->ascs_source_ase_ids[server->ascs_num_source_ases_used++];
             server->ascs_have_source_ase = true;
-            printf("ASCS Client %u: Use ASE ID %u as audio source\n", server->server_id, source_ase_id);
+            printf("ASCS Client %u: Use ASE ID %u as audio source on CIS ID #%u\n", server->server_id, source_ase_id, i);
             server->ascs_ase_ids[server->ascs_selected_ases_num] = source_ase_id;
             server->ascs_ase_roles[server->ascs_selected_ases_num] = LE_AUDIO_ROLE_SOURCE;
             server->ascs_ase_cis_ids[server->ascs_selected_ases_num] = i;
             server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
             server->ascs_selected_ases_num++;
         }
+
+        // configure this CIS
+        setup_cig_cis(i, have_sink_ase, have_source_ase);
     }
 }
 
@@ -1018,7 +1067,7 @@ static void app_run(void){
             break;
         case APP_SET_CONNECTED:
             if (servers_in_state(SERVER_ASCS_CONNECTED)){
-                assign_ase();
+                assign_ases_and_setup_cig_params();
                 servers_set_state(SERVER_ASCS_W2_CODEC_CONFIGURE);
             }
             break;
@@ -1193,55 +1242,8 @@ static void le_audio_unicast_source_handle_adv(bd_addr_type_t adv_addr_type, bd_
     app_run();
 }
 
-static void setup_cig_params() {
-    uint8_t i;
-
-    // select cig id
-    cig_id = 1;
-
-    // TODO: setup CIG
-    cig_params.cig_id =  cig_id;
-    cig_params.num_cis = num_active_servers;
-    cig_params.sdu_interval_c_to_p = codec_configuration.specific_codec_configuration.frame_duration_index == LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US ? 7500 : 10000;
-    cig_params.sdu_interval_p_to_c = codec_configuration.specific_codec_configuration.frame_duration_index == LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US ? 7500 : 10000;
-    cig_params.worst_case_sca = 0; // 251 ppm to 500 ppm
-    cig_params.packing = 0;        // sequential
-    cig_params.framing = 0;
-    cig_params.max_transport_latency_c_to_p = speaker_stream_config.max_transport_latency_ms;
-    cig_params.max_transport_latency_p_to_c = microphone_stream_config.max_transport_latency_ms;
-
-    printf("CIG_CREATE cig %u, num cis %u, interval %u us\n", cig_params.cig_id, cig_params.num_cis, cig_params.sdu_interval_c_to_p );
-    for (i = 0; i < cig_params.num_cis; i++) {
-        uint8_t cis_id = i;
-
-        cig_params.cis_params[i].cis_id = cis_id;
-        // SINK
-        if (servers[i].ascs_have_sink_ase){
-            cig_params.cis_params[i].max_sdu_c_to_p = codec_configuration.specific_codec_configuration.octets_per_codec_frame * speaker_stream_config.channels / num_servers;
-        } else {
-            cig_params.cis_params[i].max_sdu_c_to_p = 0;
-        }
-        // SOURCE (use mono for microphone)
-        if (servers[i].ascs_have_source_ase){
-            cig_params.cis_params[i].max_sdu_p_to_c =  codec_configuration.specific_codec_configuration.octets_per_codec_frame * 1;
-        } else {
-            cig_params.cis_params[i].max_sdu_p_to_c =  0;
-        }
-        cig_params.cis_params[i].phy_c_to_p = LE_AUDIO_SERVER_PHY_MASK_2M;
-        cig_params.cis_params[i].phy_p_to_c = LE_AUDIO_SERVER_PHY_MASK_2M;
-        cig_params.cis_params[i].rtn_c_to_p = speaker_stream_config.retransmissions;
-        cig_params.cis_params[i].rtn_p_to_c = microphone_stream_config.retransmissions;
-        printf("CIG_CREATE -- cis %u, sdu_c_to_p %u, sdu_p_to_c %u\n",
-               cig_params.cis_params[i].cis_id,
-               cig_params.cis_params[i].max_sdu_c_to_p,
-               cig_params.cis_params[i].max_sdu_p_to_c);
-    }
-}
-
 static void create_cig(void){
     btstack_assert((num_active_servers > 0) || (num_active_servers <= MAX_NR_CIS));
-
-    setup_cig_params();
 
     // ascs configured
     uint8_t status = gap_cig_create(&cig, &cig_params);
