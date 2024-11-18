@@ -394,6 +394,7 @@ static stream_config_t microphone_stream_config = {
     .presentation_delay_ms = 40000,
 };
 
+#define AUDIO_CONFIX_MAX_CIS_COUNT 2
 enum {
     CIS_BID, // bidirectional
     CIS_UNI, // unidirectional
@@ -402,9 +403,9 @@ typedef struct {
     const char *name;
     uint8_t cis_count;
     uint8_t dev_count;
-    uint8_t speaker_channels_per_cis[2];
-    uint8_t microphone_channels_per_cis[2];
-    uint8_t cis_type[2];
+    uint8_t speaker_channels_per_cis[AUDIO_CONFIX_MAX_CIS_COUNT];
+    uint8_t microphone_channels_per_cis[AUDIO_CONFIX_MAX_CIS_COUNT];
+    uint8_t cis_type[AUDIO_CONFIX_MAX_CIS_COUNT];
 } audio_config_t;
 static const audio_config_t audio_configs[] = {
     {    "ac3", 1, 1, {1}, {1},  {CIS_BID} },
