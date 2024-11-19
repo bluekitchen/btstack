@@ -1341,7 +1341,7 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
         if (packet_counter_delta < 10) {
             // printf("%02x\n", packet_counter_value );
             //  printf_hexdump(&packet[offset], PACKET_PREFIX_LEN );
-            time_delta = btstack_time_delta(btstack_run_loop_get_time_ms(), counter_times[packet_counter_value]);
+            time_delta = btstack_time_delta(receive_time_ms, counter_times[packet_counter_value]);
             // printf("system latency: %" PRId32 "\n", time_delta);
             if (!statistics_init) {
                 statistics_init = true;
@@ -1362,7 +1362,11 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
 
     uint16_t last_seq_no = last_packet_sequence[stream_index];
     bool packet_missed = (last_seq_no != 0) && ((last_seq_no + 1) != packet_sequence_number);
+    UNUSED(last_packet_time_ms);
     if (packet_missed){
+#if 0
+        // temporary disabled - code doesn't work for loopback with 2 bi-directional cis, e.g. AC 8(ii)
+
         // print last packet
         printf("\n");
         printf("%04x %10"PRIu32" %u ", last_seq_no, last_packet_time_ms[stream_index], stream_index);
@@ -1379,6 +1383,7 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
         // print current packet
         printf("%04x %10"PRIu32" %u ", packet_sequence_number, receive_time_ms, stream_index);
         printf_hexdump(&packet[offset], PACKET_PREFIX_LEN);
+#endif
     }
     last_packet_sequence[stream_index] = packet_sequence_number;
     // cache current packet
