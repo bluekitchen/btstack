@@ -1312,24 +1312,27 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
     static int32_t s_max = INT32_MIN;
     uint8_t packet_counter_value = packet[offset];
     int32_t time_delta;
-    if( (size>offset) && (last_packet_counter_value != -1 ) && (last_packet_counter_value+1 == packet_counter_value ) ) {
-//        printf("%02x\n", packet_counter_value );
-//        printf_hexdump(&packet[offset], PACKET_PREFIX_LEN );
-        time_delta = btstack_time_delta( btstack_run_loop_get_time_ms(), counter_times[packet_counter_value] );
-//        printf("system latency: %" PRId32 "\n", time_delta);
-        if( !statistics_init ) {
-            statistics_init = true;
-            s = time_delta;
-        } else {
-            s = a*time_delta+(1.f - a)*s;
+    if( (size>offset) && (last_packet_counter_value != -1 )){
+        int8_t packet_counter_delta = (int8_t)(packet_counter_value - last_packet_counter_value);
+        if (packet_counter_delta < 10) {
+            // printf("%02x\n", packet_counter_value );
+            //  printf_hexdump(&packet[offset], PACKET_PREFIX_LEN );
+            time_delta = btstack_time_delta(btstack_run_loop_get_time_ms(), counter_times[packet_counter_value]);
+            // printf("system latency: %" PRId32 "\n", time_delta);
+            if (!statistics_init) {
+                statistics_init = true;
+                s = time_delta;
+            } else {
+                s = a * time_delta + (1.f - a) * s;
+            }
+            if (time_delta > s_max) {
+                s_max = time_delta;
+            }
+            if (time_delta < s_min) {
+                s_min = time_delta;
+            }
+            printf("average: %f +%f -%f min: %"PRId32" max: %"PRId32"\n", s, s_max - s, s - s_min, s_min, s_max);
         }
-        if( time_delta > s_max ) {
-            s_max = time_delta;
-        }
-        if( time_delta < s_min ) {
-            s_min = time_delta;
-        }
-        printf("average: %f +%f -%f min: %"PRId32" max: %"PRId32"\n", s, s_max-s, s-s_min, s_min, s_max );
     }
     last_packet_counter_value = packet_counter_value;
 
