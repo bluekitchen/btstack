@@ -980,7 +980,7 @@ static void assign_ases_and_setup_cig_params(void){
             server->ascs_selected_ases_num++;
         }
         if ((source_channels > 0)){
-            if (server->ascs_num_source_ases_available - server->ascs_num_source_ases_used){
+            if ((server->ascs_num_source_ases_available - server->ascs_num_source_ases_used) == 0){
                 printf("Need SOURCE ASE, but none available\n");
                 btstack_assert(false);
             }
@@ -1255,22 +1255,25 @@ static void loopback_disconnect_handler(btstack_timer_source_t * ts){
 
 static void loopback_source_count_send( hci_con_handle_t con_handle ) {
     hci_reserve_packet_buffer();
-//    printf("%s\n", __func__);
+
+    uint8_t num_frames_per_stream = speaker_stream_config.channels / cig_params.num_cis;
+    uint16_t frame_len = num_frames_per_stream * speaker_stream_config.octets_per_frame;
+
+    //    printf("%s\n", __func__);
     uint8_t * buffer = hci_get_outgoing_packet_buffer();
     // complete SDU, no TimeStamp
     little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
     // len
-    little_endian_store_16(buffer, 2, 0 + 4 + speaker_stream_config.channels * speaker_stream_config.octets_per_frame);
+    little_endian_store_16(buffer, 2, 0 + 4 + frame_len);
     // TimeStamp if TS flag is set
     // packet seq nr
     little_endian_store_16(buffer, 4, loopback_packet_sequence_number);
     // iso sdu len
-    little_endian_store_16(buffer, 6, speaker_stream_config.channels * speaker_stream_config.octets_per_frame);
+    little_endian_store_16(buffer, 6, frame_len);
     uint16_t offset = 8;
     // copy encoded payload
-    uint32_t bytes_needed = speaker_stream_config.octets_per_frame * speaker_stream_config.channels;
-    memset( &buffer[offset], (uint8_t)loopback_packet_sequence_number, bytes_needed );
-    offset += bytes_needed;
+    memset( &buffer[offset], (uint8_t)loopback_packet_sequence_number, frame_len );
+    offset += frame_len;
     counter_times[(uint8_t)loopback_packet_sequence_number] = btstack_run_loop_get_time_ms();
     loopback_packet_sequence_number += 1;
 //    printf("iso_packet_size: %d\n", offset );
