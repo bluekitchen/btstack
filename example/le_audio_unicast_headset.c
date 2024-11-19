@@ -415,7 +415,11 @@ static void enter_streaming(void){
         // init source
         le_audio_demo_util_source_configure(1, source_num_channels, sampling_frequency_hz, frame_duration, source_octets_per_frame);
         if (counter_mode){
-            hci_request_cis_can_send_now_events(loopback_out_cis_handle);
+            if (loopback_out_cis_handle == HCI_CON_HANDLE_INVALID){
+                printf("Loopback: don't start sending, no output CIS found!");
+            } else {
+                hci_request_cis_can_send_now_events(loopback_out_cis_handle);
+            }
         } else {
             le_audio_demo_util_source_generate_iso_frame(audio_source);
             hci_request_cis_can_send_now_events(cis_con_handles[0]);
@@ -570,12 +574,12 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         printf("- Burst Number:  %u\n", burst_number);
                         printf("- Flush Timeout: %u\n", flush_timeout);
                         if (counter_mode){
-                            printf("- Loopback In:  CIS ID %u with handle 0x%04x\n", loopback_in_cis_handle,  cis_handle);
-                            printf("- Loopback Out: CIS ID %u with handle 0x%04x\n", loopback_out_cis_handle, cis_handle);
+                            printf("- Loopback In:  CIS ID %u with handle 0x%04x\n", loopback_in_cis_id,  loopback_in_cis_handle);
+                            printf("- Loopback Out: CIS ID %u with handle 0x%04x\n", loopback_out_cis_id, loopback_out_cis_handle);
                         }
                         for (i=0;i<ascs_server_num_ready_sink_ases;i++){
                             uint8_t ase_id = ascs_server_ready_sink_ase_ids[i];
-                            printf("ASCS Server: Receiver Start Ready for ASE ID %u\n", ase_id);
+                            printf("ASCS Server: Send Receiver Start Ready for ASE ID %u\n", ase_id);
                             audio_stream_control_service_server_streamendpoint_receiver_start_ready(acl_handle, ase_id);
                         }
 
