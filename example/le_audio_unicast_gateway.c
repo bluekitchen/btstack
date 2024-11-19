@@ -1104,12 +1104,37 @@ static bool all_cis_established(void) {
 static void try_transition_to_streaming() {
     // CIS Ready?
     if (all_cis_established() == false) {
-        printf("Transition_to_streaming: not all cis establisehd\n");
+        printf("Transition_to_streaming: not all cis established\n");
         return;
     }
+
+    // detect streaming
+    uint8_t i;
+    printf("Transition_to_streaming: ASE overview\n");
+    for (i=0;i<num_servers;i++) {
+        // check if all streaming
+        server_t *server = &servers[i];
+        bool all_streaming = true;
+        uint8_t j;
+        for (j = 0; j < server->ascs_selected_ases_num; j++) {
+            printf("- Server %u, ASE ID %u, streaming %u\n", i, server->ascs_ase_cis_ids[j], server->ascs_ase_streaming[j]);
+            if (server->ascs_ase_streaming[j] == false) {
+                all_streaming = false;
+            }
+        }
+        if (all_streaming == false) {
+            break;
+        }
+        server->server_state = SERVER_ASCS_STREAMING;
+    }
+
     // Server Ready?
     if (servers_in_state(SERVER_ASCS_STREAMING) == false){
         printf("Transition_to_streaming: not all server ready\n");
+        for (i=0;i<num_servers;i++){
+            server_t * server = &servers[i];
+            printf("- Server %u: state %s\n", i, server_state_to_string[server->server_state]);
+        }
         return;
     }
 
@@ -1126,7 +1151,6 @@ static void try_transition_to_streaming() {
     configure_audio_stream();
     generic_media_player.media_state = MCS_MEDIA_STATE_PLAYING;
     app_state = APP_STREAMING;
-    uint8_t i;
     for (i=0; i < cig_params.num_cis; i++) {
         hci_request_cis_can_send_now_events(cis_con_handles[i]);
     }
@@ -2313,17 +2337,6 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                                 server->ascs_ase_streaming[i] = true;
                             }
                         }
-                        // check if all streaming
-                        bool all_streaming = true;
-                        for (i=0;i<server->ascs_selected_ases_num;i++){
-                            if (server->ascs_ase_streaming[i] == false){
-                                all_streaming = false;
-                            }
-                        }
-                        if (all_streaming == false){
-                            break;
-                        }
-                        server->server_state = SERVER_ASCS_STREAMING;
 
                         try_transition_to_streaming();
                         break;
