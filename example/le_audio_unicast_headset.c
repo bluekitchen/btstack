@@ -222,6 +222,7 @@ static hci_con_handle_t remote_handle;
 // iso info
 static uint8_t num_cis;
 static uint8_t num_cis_requests;
+static uint8_t cis_ids[MAX_CHANNELS];
 static hci_con_handle_t cis_con_handles[MAX_CHANNELS];
 static bool cis_established[MAX_CHANNELS];
 static uint16_t iso_interval_1250us;
@@ -832,6 +833,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
     ascs_qos_configuration_t   qos_configuration;
     uint8_t ase_id;
     uint8_t num_channels;
+    uint8_t i;
 
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
         case LEAUDIO_SUBEVENT_ASCS_SERVER_CONNECTED:
@@ -846,6 +848,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             }
 #endif
             ascs_server_num_ready_sink_ases = 0;
+            num_cis = 0;
             loopback_in_cis_id = 0xff;
             loopback_out_cis_id = 0xff;
             loopback_in_cis_handle = HCI_CON_HANDLE_INVALID;
@@ -889,7 +892,6 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             codec_configuration.specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_server_codec_configuration_get_frame_blocks_per_sdu(packet);
 
             // store in existing state
-            num_cis = 1;
             num_channels = 1;
             sampling_frequency_hz = le_audio_get_sampling_frequency_hz(codec_configuration.specific_codec_configuration.sampling_frequency_index );
             frame_duration = le_audio_util_get_btstack_lc3_frame_duration(codec_configuration.specific_codec_configuration.frame_duration_index);
@@ -942,10 +944,15 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
                 loopback_out_cis_id = qos_configuration.cis_id;
             }
 
-            // HACK: detect dual CIS setup
-            if ((num_cis == 1) && (qos_configuration.cis_id > 0)){
-                num_cis = 2;
-                printf("Two CIS to this server used\n");
+            // Add CIS ID to list
+            for (i=0;i<num_cis;i++){
+                if (cis_ids[i] == qos_configuration.cis_id){
+                    break;
+                }
+            }
+            if (i == num_cis){
+                cis_ids[num_cis++] = qos_configuration.cis_id;
+                printf("Adding CID ID %u to list of expected CIS, num cis = %u\n", qos_configuration.cis_id, num_cis);
             }
 
             audio_stream_control_service_server_streamendpoint_configure_qos(con_handle, ase_id, &qos_configuration);
