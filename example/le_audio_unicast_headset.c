@@ -221,6 +221,7 @@ static hci_con_handle_t remote_handle;
 
 // iso info
 static uint8_t num_cis;
+static uint8_t num_cis_requests;
 static hci_con_handle_t cis_con_handles[MAX_CHANNELS];
 static bool cis_established[MAX_CHANNELS];
 static uint16_t iso_interval_1250us;
@@ -252,6 +253,11 @@ static pacs_streamendpoint_t source_node;
 static void loopback_init();
 static void loopback_store_samples(uint8_t *packet, uint16_t size);
 static int loopback_iso_frame_send( hci_con_handle_t con_handle );
+static uint8_t loopback_in_cis_id;
+static uint8_t loopback_out_cis_id;
+static hci_con_handle_t loopback_in_cis_handle;
+static hci_con_handle_t loopback_out_cis_handle;
+
 
 // CSIS Server
 #ifdef ENABLE_CSIS_SERVER
@@ -278,8 +284,8 @@ static le_audio_metadata_t     ascs_server_audio_metadata;
 static hci_con_handle_t ascs_server_current_client_con_handle;
 static uint8_t ascs_server_current_ase_id;
 
-static uint8_t ascs_server_source_ase_id;
-static uint8_t ascs_server_sink_ase_id;
+static uint8_t ascs_server_num_ready_sink_ases;
+static uint8_t ascs_server_ready_sink_ase_ids[5];
 
 #ifdef ENABLE_MCS_CLIENT
 // MCS Client Handler
@@ -408,10 +414,12 @@ static void enter_streaming(void){
     if (source_num_channels > 0){
         // init source
         le_audio_demo_util_source_configure(1, source_num_channels, sampling_frequency_hz, frame_duration, source_octets_per_frame);
-        if( !counter_mode ) {
+        if (counter_mode){
+            hci_request_cis_can_send_now_events(loopback_out_cis_handle);
+        } else {
             le_audio_demo_util_source_generate_iso_frame(audio_source);
+            hci_request_cis_can_send_now_events(cis_con_handles[0]);
         }
-        hci_request_cis_can_send_now_events(cis_con_handles[0]);
     }
 #endif
 }
@@ -498,10 +506,12 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             break;
         case HCI_EVENT_LE_META:
             switch(hci_event_le_meta_get_subevent_code(packet)) {
-                case HCI_SUBEVENT_LE_CIS_REQUEST:
-                    cis_con_handles[0] = hci_subevent_le_cis_request_get_cis_connection_handle(packet);
-                    gap_cis_accept(cis_con_handles[0]);
+                case HCI_SUBEVENT_LE_CIS_REQUEST: {
+                    hci_con_handle_t cis_handle = hci_subevent_le_cis_request_get_cis_connection_handle(packet);
+                    cis_con_handles[num_cis_requests++] = cis_handle;
+                    gap_cis_accept(cis_handle);
                     break;
+                }
                 default:
                     break;
             }
@@ -539,6 +549,14 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                             iso_interval_1250us = gap_subevent_cis_created_get_iso_interval_1250us(packet);
                             burst_number        = gap_subevent_cis_created_get_burst_number_c_to_p(packet);
                             flush_timeout       = gap_subevent_cis_created_get_flush_timeout_c_to_p(packet);
+                            // track cis handle for loopback
+                            uint8_t cis_id = gap_subevent_cis_created_get_cis_id(packet);
+                            if (loopback_in_cis_id == cis_id){
+                                loopback_in_cis_handle = cis_handle;
+                            }
+                            if (loopback_out_cis_id == cis_id){
+                                loopback_out_cis_handle = cis_handle;
+                            }
                         }
                     }
                     // check for complete
@@ -549,13 +567,16 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     if (complete) {
                         printf("All CIS Established\n");
                         printf("- ISO Interval:  %u\n", iso_interval_1250us * 1250);
-                        printf("- Burst NUmber:  %u\n", burst_number);
+                        printf("- Burst Number:  %u\n", burst_number);
                         printf("- Flush Timeout: %u\n", flush_timeout);
-
-                        // Trigger streaming for single Source ASE
-                        if (ascs_server_sink_ase_id != 0){
-                            printf("ASCS Server: Receiver Start Ready for ASE ID %u\n", ascs_server_sink_ase_id);
-                            audio_stream_control_service_server_streamendpoint_receiver_start_ready(acl_handle, ascs_server_sink_ase_id);
+                        if (counter_mode){
+                            printf("- Loopback In:  CIS ID %u with handle 0x%04x\n", loopback_in_cis_handle,  cis_handle);
+                            printf("- Loopback Out: CIS ID %u with handle 0x%04x\n", loopback_out_cis_handle, cis_handle);
+                        }
+                        for (i=0;i<ascs_server_num_ready_sink_ases;i++){
+                            uint8_t ase_id = ascs_server_ready_sink_ase_ids[i];
+                            printf("ASCS Server: Receiver Start Ready for ASE ID %u\n", ase_id);
+                            audio_stream_control_service_server_streamendpoint_receiver_start_ready(acl_handle, ase_id);
                         }
 
                         // ready
@@ -615,7 +636,7 @@ static void loopback_store_samples(uint8_t *packet, uint16_t size) {
     } else {
         printf("loopback buffer overrun!\n");
     }
-    hci_request_cis_can_send_now_events(cis_con_handles[0]);
+    hci_request_cis_can_send_now_events(loopback_out_cis_handle);
 }
 
 static int loopback_iso_frame_send( hci_con_handle_t con_handle ) {
@@ -665,7 +686,9 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t 
 
     if (counter_mode){
 #ifdef ENABLE_MICROPHONE
-        loopback_store_samples(packet, size);
+        if (con_handle == loopback_in_cis_handle){
+            loopback_store_samples(packet, size);
+        }
 #else
         le_audio_demo_util_sink_count(stream_index, packet, size);
 #endif
@@ -818,6 +841,11 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
                 printf("MCS: Only left/stereo speaker connect to MCS Server -> don't connect\n");
             }
 #endif
+            ascs_server_num_ready_sink_ases = 0;
+            loopback_in_cis_id = 0xff;
+            loopback_out_cis_id = 0xff;
+            loopback_in_cis_handle = HCI_CON_HANDLE_INVALID;
+            loopback_out_cis_handle = HCI_CON_HANDLE_INVALID;
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_DISCONNECTED:
             con_handle = leaudio_subevent_ascs_server_disconnected_get_con_handle(packet);
@@ -901,8 +929,17 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
 
             printf("ASCS: QOS_CONFIGURATION_RECEIVED ase_id, CIS #%u %d\n", ase_id, qos_configuration.cis_id );
 
+            // select ASE for loopback
+            if (ascs_server_get_role_for_cid(ase_id) == LE_AUDIO_ROLE_SINK){
+                printf("Using CIS ID %u as loopback in\n", qos_configuration.cis_id);
+                loopback_in_cis_id = qos_configuration.cis_id;
+            } else {
+                printf("Using CIS ID %u as loopback out\n", qos_configuration.cis_id);
+                loopback_out_cis_id = qos_configuration.cis_id;
+            }
+
             // HACK: detect dual CIS setup
-            if (qos_configuration.cis_id > 0){
+            if ((num_cis == 1) && (qos_configuration.cis_id > 0)){
                 num_cis = 2;
                 printf("Two CIS to this server used\n");
             }
@@ -913,6 +950,10 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             ase_id = leaudio_subevent_ascs_server_disable_get_ase_id(packet);
             con_handle = leaudio_subevent_ascs_server_disable_get_con_handle(packet);
             printf("ASCS: ENABLE ase_id %d, role %u\n", ase_id, ascs_server_get_role_for_cid(ase_id));
+            if (ascs_server_get_role_for_cid(ase_id) == LE_AUDIO_ROLE_SINK){
+                printf("ASCS: adding ase_id %u to list of ASEs that will send Receiver Ready\n", ase_id);
+                ascs_server_ready_sink_ase_ids[ascs_server_num_ready_sink_ases++] = ase_id;
+            }
             le_audio_util_metadata_using_mask_from_enable_event(packet, size, &ascs_server_audio_metadata);
             audio_stream_control_service_server_streamendpoint_enable(con_handle, ase_id, &ascs_server_audio_metadata);
             break;
@@ -1152,22 +1193,6 @@ int btstack_main(int argc, const char * argv[]){
     // ASCS Server
     audio_stream_control_service_server_init(ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS, ascs_streamendpoint_characteristics, ASCS_NUM_CLIENTS, ascs_clients);
     audio_stream_control_service_server_register_packet_handler(&ascs_server_packet_handler);
-
-    // hack: identify sink and source ASE IDs
-    uint8_t i;
-    bool have_source_ase = false;
-    bool have_sink_ase = false;
-    for (i=0 ; i < ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS ; i++){
-        ascs_streamendpoint_characteristic_t * characteristic = &ascs_streamendpoint_characteristics[i];
-        if (!have_sink_ase && (characteristic->role == LE_AUDIO_ROLE_SINK)){
-            have_sink_ase = true;
-            ascs_server_sink_ase_id = characteristic->ase_id;
-        }
-        if (!have_source_ase && (characteristic->role == LE_AUDIO_ROLE_SOURCE)){
-            have_source_ase = true;
-            ascs_server_source_ase_id = characteristic->ase_id;
-        }
-    }
 
     // VCS Server
     volume_control_service_server_init(255, VCS_MUTE_OFF, 0, NULL, 0, NULL);
