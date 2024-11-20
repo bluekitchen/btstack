@@ -875,6 +875,7 @@ static void set_discovery_timeout_handler(btstack_timer_source_t * ts){
     if (audio_config == NULL){
         // we could not find all members, continue
         printf("Set discovery incomplete, only %u out of %u members found, continue with subset\n", num_active_servers, num_servers);
+        num_servers = num_active_servers;
         set_discovery_complete();
     } else {
         // we could not find all members, continue
