@@ -43,15 +43,9 @@
 
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "btstack.h"
-#include "wav_util.h"
-#include "btstack_resample.h"
-#include "btstack_ring_buffer.h"
-
 #include "wav_util.h"
 
 #ifdef HAVE_AAC_FDK
@@ -90,14 +84,6 @@
 #define PREBUFFER_MS        100
 #define AUDIO_BUFFER_SIZE   (AUDIO_BUFFER_MS*SAMPLE_RATE/BYTES_PER_FRAME)
 #define AUDIO_BUFFER_MS     200
-
-#define MAX_SBC_FRAME_SIZE 120
-
-// ring buffer for SBC Frames
-// below 30: add samples, 30-40: fine, above 40: drop samples
-#define OPTIMAL_FRAMES_MIN 30
-#define OPTIMAL_FRAMES_MAX 40
-#define ADDITIONAL_FRAMES  20
 
 static const char * wav_filename = "avdtp_sink_test.wav";
 
@@ -253,6 +239,9 @@ static int read_sbc_header(uint8_t * packet, uint16_t size, uint16_t * offset, a
 static codec_specific_error_code_t reject_configuration_reason = 0;
 
 static uint8_t media_config_validator_packet_handler(const avdtp_stream_endpoint_t * stream_endpoint, const uint8_t * event, uint16_t size){
+    UNUSED(stream_endpoint);
+    UNUSED(event);
+    UNUSED(size);
     return (uint8_t) reject_configuration_reason;
 }
 
@@ -290,8 +279,8 @@ static void playback_handler(int16_t * buffer, uint16_t num_audio_frames){
     btstack_ring_buffer_read(&decoded_audio_ring_buffer, (uint8_t *) buffer, num_audio_frames * BYTES_PER_FRAME, &bytes_read);
 }
 
-static int playback_init(playback_configuration_t * configuration){
-    if (playback_initialized) return 0;
+static void playback_init(playback_configuration_t * configuration){
+    if (playback_initialized) return;
     playback_initialized = 1;
 
     playback_active = false;
@@ -308,8 +297,6 @@ static int playback_init(playback_configuration_t * configuration){
         audio->init(NUM_CHANNELS, configuration->sampling_frequency, &playback_handler);
         audio->start_stream();
     }
-
-    return 0;
 }
 
 static void playback_start(void){
@@ -440,14 +427,21 @@ static void handle_l2cap_media_data_packet_aac(uint8_t *packet, uint16_t size){
     uSize = size - 12; // RTP header length
     uValid = uSize;
     UCHAR *ptr = (UCHAR *) (packet+pos);
-    if ((err = aacDecoder_Fill(aac_handle, &ptr, &uSize, &uValid)) != AAC_DEC_OK) return;
-    if ((err = aacDecoder_DecodeFrame(aac_handle, (INT_PCM *) decode_buf, sizeof(decode_buf) / sizeof(INT_PCM), 0)) != AAC_DEC_OK) {
+
+    err = aacDecoder_Fill(aac_handle, &ptr, &uSize, &uValid);
+    if (err != AAC_DEC_OK) {
+        return;
+    }
+
+    err = aacDecoder_DecodeFrame(aac_handle, (INT_PCM *) decode_buf, sizeof(decode_buf) / sizeof(INT_PCM), 0);
+    if (err != AAC_DEC_OK) {
         printf("decode error %d\n", err);
         return;
     }
+
     CStreamInfo *aac_info = aacDecoder_GetStreamInfo(aac_handle);
     framesize = aac_info->frameSize * 2; // 2 channels
-
+    UNUSED(framesize);
     playback_queue_audio(decode_buf, aac_info->frameSize, 2);
 }
 #endif
@@ -957,7 +951,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             codec_type = AVDTP_CODEC_SBC;
             local_seid = avdtp_subevent_signaling_media_codec_sbc_configuration_get_local_seid(packet);
             playback_configuration.num_channels = avdtp_subevent_signaling_media_codec_sbc_configuration_get_num_channels(packet);
-            playback_configuration.sampling_frequency = avdtp_subevent_signaling_media_codec_sbc_configuration_get_sampling_frequency(packet);;
+            playback_configuration.sampling_frequency = avdtp_subevent_signaling_media_codec_sbc_configuration_get_sampling_frequency(packet);
             btstack_sbc_decoder_init(&state, mode, sbc_handle_pcm_data, NULL);
 
             printf("Received SBC codec configuration: avdtp_cid 0x%02x.\n", avdtp_cid);
@@ -980,7 +974,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             codec_type = AVDTP_CODEC_MPEG_2_4_AAC;
             local_seid = a2dp_subevent_signaling_media_codec_mpeg_aac_configuration_get_local_seid(packet);
             playback_configuration.num_channels = a2dp_subevent_signaling_media_codec_mpeg_aac_configuration_get_num_channels(packet);
-            playback_configuration.sampling_frequency = a2dp_subevent_signaling_media_codec_mpeg_aac_configuration_get_sampling_frequency(packet);;
+            playback_configuration.sampling_frequency = a2dp_subevent_signaling_media_codec_mpeg_aac_configuration_get_sampling_frequency(packet);
 
             aac_configuration.reconfigure = a2dp_subevent_signaling_media_codec_mpeg_aac_configuration_get_reconfigure(packet);
             aac_configuration.sampling_frequency = a2dp_subevent_signaling_media_codec_mpeg_aac_configuration_get_sampling_frequency(packet);
@@ -1275,7 +1269,7 @@ static void show_usage(void){
     printf("6      - reject codec configuration: INVALID_MINIMUM_BITPOOL_VALUE\n");
     printf("7      - reject codec configuration: INVALID_MAXIMUM_BITPOOL_VALUE\n");
     printf("8      - reject codec configuration: INVALID_BLOCK_LENGTH\n");
-    printf("9      - reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");;
+    printf("9      - reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");
         
     printf("C      - disconnect\n");
     printf("Ctrl-c - exit\n");
