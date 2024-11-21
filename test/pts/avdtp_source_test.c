@@ -245,12 +245,12 @@ static int set_configuration();
 
 #ifdef HAVE_AAC_FDK
 static uint8_t media_aac_codec_capabilities[] = {
-        0xF0,
-        0xFF,
-        0xFC,
-        0x80,
-        0,
-        0
+        0xFF,   // object type(7) + DRC(1)
+        0xFF,   // Sampling Frequency
+        0xFF,   // Sampling Frequency(4) + Channels (4)
+        0xFF,   // VBR(1) + Bit Rate(7)
+        0xFF,      // Bit Rate (8)
+        0xFF       // Bit Rate (8)
 };
 #endif
 
@@ -297,6 +297,7 @@ static uint8_t local_stream_endpoint_lc3plus_media_codec_configuration[10];
 static avdtp_media_codec_configuration_lc3plus_t lc3plus_configuration;
 
 static codec_specific_error_code_t reject_configuration_reason = 0;
+static avdtp_aac_object_type_t aac_object_type = AVDTP_AAC_MPEG2_LC;
 
 static uint8_t media_config_validator_packet_handler(const avdtp_stream_endpoint_t * stream_endpoint, const uint8_t * event, uint16_t size){
     return (uint8_t) reject_configuration_reason;
@@ -944,16 +945,29 @@ static void setup_mpeg_audio_codec_config(uint8_t local_remote_seid_index) {
     media_codec_config_len = 4;
 }
 
-static void setup_mpeg_aac_codec_config(uint8_t local_remote_seid_index) {
+static void setup_mpeg2_aac_codec_config(uint8_t local_remote_seid_index, avdtp_aac_object_type_t object_type) {
     UNUSED(local_remote_seid_index);
     // setup MPEG AAC configuration (MPEG 2 LC, 48 kHz, 2 channels, 300 kbps, no vbr)
     avdtp_configuration_mpeg_aac_t configuration;
-    configuration.object_type = AVDTP_AAC_MPEG2_LC;
+    configuration.object_type = object_type;
     configuration.sampling_frequency = 48000;
     configuration.channels = 2;
-    configuration.bit_rate = 300000;
-    configuration.vbr = 0;
+    configuration.bit_rate = 23040;
+    configuration.vbr = 1;
     avdtp_config_mpeg_aac_store(media_codec_config_data, &configuration);
+    media_codec_config_len = 6;
+}
+
+static void setup_mpegd_usac_codec_config(uint8_t local_remote_seid_index) {
+    UNUSED(local_remote_seid_index);
+    // setup MPEG AAC configuration (MPEG 2 LC, 48 kHz, 2 channels, 300 kbps, no vbr)
+    avdtp_configuration_mpegd_usac_t configuration;
+    configuration.object_type = AVDTP_USAC_OBJECT_TYPE_MPEG_D_DRC;
+    configuration.sampling_frequency = 441000;
+    configuration.channels = 2;
+    configuration.bit_rate = 23040;
+    configuration.vbr = 1;
+    avdtp_config_mpegd_usac_store(media_codec_config_data, &configuration);
     media_codec_config_len = 6;
 }
 
@@ -1059,11 +1073,15 @@ static bool setup_remote_config(uint8_t local_remote_seid_index){
             setup_mpeg_audio_codec_config(local_remote_seid_index);
             break;
         case AVDTP_CODEC_MPEG_2_4_AAC:
-            setup_mpeg_aac_codec_config(local_remote_seid_index);
+            setup_mpeg2_aac_codec_config(local_remote_seid_index, aac_object_type);
             break;
         case AVDTP_CODEC_ATRAC_FAMILY:
             setup_atrac_codec_config(local_remote_seid_index);
             break;
+        case AVDTP_CODEC_MPEG_D_USAC:
+            setup_mpegd_usac_codec_config(local_remote_seid_index);
+            break;
+
         case AVDTP_CODEC_NON_A2DP:
             setup_non_a2dp_codec_config(local_remote_seid_index);
             break;
@@ -1802,7 +1820,16 @@ static void show_usage(void){
     printf("7      - reject codec configuration: INVALID_MINIMUM_BITPOOL_VALUE\n");
     printf("8      - reject codec configuration: INVALID_MAXIMUM_BITPOOL_VALUE\n");
     printf("9      - reject codec configuration: INVALID_BLOCK_LENGTH\n");
-    printf("+      - reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");
+    printf("b      - reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");
+    printf("B      - reject codec configuration: INVALID_DRC\n");
+    printf("D      - reject codec configuration: NOT_SUPPORTED_VBR\n");
+    printf("e      - reject codec configuration: NOT_SUPPORTED_OBJECT_TYPE\n");
+    printf("E      - reject codec configuration: NOT_SUPPORTED_CHANNELS\n");
+    printf("F      - reject codec configuration: NOT_SUPPORTED_SAMPLING_FREQUENCY\n");
+    printf("G      - reject codec configuration: NOT_SUPPORTED_CHANNEL_MODE\n");
+    printf("h      - reject codec configuration: NOT_SUPPORTED_SUBBANDS\n");
+    printf("H      - reject codec configuration: NOT_SUPPORTED_ALLOCATION_METHOD\n");
+
 
     printf("Ctrl-c - exit\n");
     printf("---\n");
@@ -2003,9 +2030,41 @@ static void stdin_process(char cmd){
             printf("Reject codec configuration: INVALID_BLOCK_LENGTH\n");
             reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_BLOCK_LENGTH;
             break;
-        case '+':
+        case 'b':
             printf("Reject codec configuration: NOT_SUPPORTED_CODEC_TYPE\n");
             reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_CODEC_TYPE;
+            break;
+        case 'B':
+            printf("Reject codec configuration: INVALID_DRC\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_INVALID_DRC;
+            break;
+        case 'D':
+            printf("Reject codec configuration: NOT_SUPPORTED_VBR\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_VBR;
+            break;
+        case 'e':
+            printf("Reject codec configuration: NOT_SUPPORTED_OBJECT_TYPE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_OBJECT_TYPE;
+            break;
+        case 'E':
+            printf("Reject codec configuration: NOT_SUPPORTED_CHANNELS\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_CHANNELS;
+            break;
+        case 'F':
+            printf("Reject codec configuration: NOT_SUPPORTED_SAMPLING_FREQUENCY\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_SAMPLING_FREQUENCY;
+            break;
+        case 'G':
+            printf("Reject codec configuration: NOT_SUPPORTED_CHANNEL_MODE\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_CHANNEL_MODE;
+            break;
+        case 'h':
+            printf("Reject codec configuration: NOT_SUPPORTED_SUBBANDS\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_SUBBANDS;
+            break;
+        case 'H':
+            printf("Reject codec configuration: NOT_SUPPORTED_ALLOCATION_METHOD\n");
+            reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_ALLOCATION_METHOD;
             break;
 
         case '\n':
