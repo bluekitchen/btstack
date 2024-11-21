@@ -229,7 +229,7 @@ static uint16_t remote_configuration_bitmap;
 static avdtp_capabilities_t remote_configuration;
 static bool delay_reporting_supported_on_remote = false;
 
-static uint8_t num_remote_seids;
+static uint8_t num_remote_seids = 0;
 static uint8_t first_remote_seid;
 
 // prototypes
@@ -850,9 +850,11 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                 first_remote_seid = remote_seid;
             }
             num_remote_seids++;
+            remote_seid = first_remote_seid;
             break;
 
         case AVDTP_SUBEVENT_SIGNALING_SEP_DICOVERY_DONE:
+            remote_seid = first_remote_seid;
             // select remote if there's only a single remote
             if (num_remote_seids == 1){
                 printf("Only one remote Stream Endpoint with SEID %u, select it for initiator commands\n", first_remote_seid);
@@ -1173,15 +1175,41 @@ static uint8_t media_sbc_codec_reconfiguration[] = {
 };
 
 static uint8_t media_aac_codec_capabilities[] = {
-        0xFF,   // object type(7) + DRC(1)
+        (AVDTP_AAC_MPEG4_LTP << 1 | 1),   // object type(7) + DRC(1)
         0xFF,   // Sampling Frequency
         0xFF,   // Sampling Frequency(4) + Channels (4)
         0xFF,   // VBR(1) + Bit Rate(7)
         0xFF,      // Bit Rate (8)
         0xFF       // Bit Rate (8)
 };
-
 static uint8_t media_aac_codec_configuration[6];
+
+#ifdef HAVE_ATRAC
+static uint8_t media_atrac_codec_capabilities[] = {
+        (AVDTP_ATRAC_VERSION_3 << 5) | (1 << 2),    // v3, mono,
+        (1 << 4) | (1<<3) | 0x07,   // Sampling Frequency(48k) + VBR | 
+        0xFF,   // Sampling Frequency
+        0xFF,   // Sampling Frequency(4) + Channels (4) 
+        0xFF,   // maximum_sul
+        0xFF,   // maximum_sul
+        0
+};
+static uint8_t media_atrac_codec_configuration[7];
+#endif
+
+#ifdef HAVE_MPEG_D_USAC
+static uint8_t media_mpgd_usac_codec_capabilities[] = {
+        0xBF,   // MPEG-D DRC
+        0xFF,   // Sampling Frequency
+        0xFF,   // Sampling Frequency(4) + Channels (4)
+        0xFF,   // VBR(1) + Bit Rate(7)
+        0xFF,      // Bit Rate (8)
+        0xFF,       // Bit Rate (8)
+        0
+};
+static uint8_t media_mpgd_usac_codec_configuration[7];
+static uint8_t local_seid_mpgd_usac;
+#endif
 
 #ifdef HAVE_APTX
 static uint8_t media_aptx_codec_capabilities[] = {
@@ -1469,7 +1497,29 @@ int btstack_main(int argc, const char * argv[]){
     local_stream_endpoint->media_codec_configuration_len  = sizeof(media_aac_codec_configuration);
     local_seid_aac = avdtp_local_seid(local_stream_endpoint);
     avdtp_sink_register_media_transport_category(local_seid_aac);
-    avdtp_sink_register_media_codec_category(local_seid_aac, AVDTP_AUDIO, AVDTP_CODEC_MPEG_2_4_AAC, media_aac_codec_capabilities, sizeof(media_aac_codec_capabilities));
+    avdtp_sink_register_media_codec_category(local_seid_aac, AVDTP_AUDIO, AVDTP_CODEC_MPEG_1_2_AUDIO, media_aac_codec_capabilities, sizeof(media_aac_codec_capabilities));
+#endif
+
+#ifdef HAVE_MPEG_D_USAC
+    // Setup MPEG-D Usac Endpoint
+    local_stream_endpoint = avdtp_sink_create_stream_endpoint(AVDTP_SINK, AVDTP_AUDIO);
+    btstack_assert(local_stream_endpoint != NULL);
+    local_stream_endpoint->media_codec_configuration_info =  media_mpgd_usac_codec_configuration;
+    local_stream_endpoint->media_codec_configuration_len  = sizeof(media_mpgd_usac_codec_configuration);
+    local_seid_mpgd_usac = avdtp_local_seid(local_stream_endpoint);
+    avdtp_sink_register_media_transport_category(local_seid_mpgd_usac);
+    avdtp_sink_register_media_codec_category(local_seid_mpgd_usac, AVDTP_AUDIO, AVDTP_CODEC_MPEG_D_USAC, media_mpgd_usac_codec_capabilities, sizeof(media_mpgd_usac_codec_capabilities));
+#endif
+
+#ifdef HAVE_ATRAC_FDK
+    // Setup ATRAC Endpoint
+    local_stream_endpoint = avdtp_sink_create_stream_endpoint(AVDTP_SINK, AVDTP_AUDIO);
+    btstack_assert(local_stream_endpoint != NULL);
+    local_stream_endpoint->media_codec_configuration_info = media_atrac_codec_configuration;
+    local_stream_endpoint->media_codec_configuration_len  = sizeof(media_atrac_codec_configuration);
+    local_seid_aac = avdtp_local_seid(local_stream_endpoint);
+    avdtp_sink_register_media_transport_category(local_seid_aac);
+    avdtp_sink_register_media_codec_category(local_seid_aac, AVDTP_AUDIO, AVDTP_CODEC_ATRAC_FAMILY, media_atrac_codec_capabilities, sizeof(media_atrac_codec_capabilities));
 #endif
 
 #ifdef HAVE_LDAC_DECODER
