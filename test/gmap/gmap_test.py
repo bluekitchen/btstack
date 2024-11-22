@@ -37,6 +37,7 @@ class Node:
         self._got_line = False
         self.peer_addr = None
         self.failure   = None
+        self.packet_log = None
 
     def get_name(self):
         return self.name
@@ -85,7 +86,7 @@ class Node:
         return line
 
     def start_process(self, extra=[]):
-        args = ["stdbuf", "-oL", self.prog, '-u', self.usb_dev] + extra
+        args = ["stdbuf", "-oL", self.prog, '-u', self.usb_dev, '-l', self.packet_log] + extra
         print('%s - "%s"' % (self.name, ' '.join(args)))
         self.p = subprocess.Popen(args, bufsize=0, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         (self.stdin, self.stdout) = (self.p.stdin, self.p.stdout)
@@ -93,9 +94,6 @@ class Node:
 
     def set_packet_log(self, path):
         self.packet_log = path
-
-    def get_packet_log(self):
-        return self.packet_log
 
     def set_bd_addr(self, addr):
         self.bd_addr = addr
@@ -147,10 +145,6 @@ def run(test_descriptor, nodes):
                 line = node.fetch_line()
                 if debug:
                     print('%s: %s' % (node.get_name(), line))
-                if line.startswith('Packet Log: '):
-                    path = line.split(': ')[1]
-                    node.set_packet_log(path)
-                    print('%s log %s' % (node.get_name(), path))
                 elif line.startswith('RSI ready.'): #line.startswith( 'Please select speaker' ):
                     audio_config = test_descriptor['ac']
                     ac_for_ugt = audio_config_to_ugt[ audio_config ]
@@ -163,6 +157,7 @@ def run(test_descriptor, nodes):
                         gateway.set_prog('../../port/posix-h4/build/le_audio_unicast_gateway')
                         gateway.set_name('UGG')
                         gateway.usb_dev = usb_devs_gateway
+                        gateway.set_packet_log(os.path.join(test_folder, gateway.get_name() + '.pklg'))
                         extra_args = []
                         extra_args += [ '-m' ]
                         extra_args += [ '-o', 'counter' ]
@@ -309,11 +304,10 @@ def run_test(test_descriptor):
         ugt.set_prog('../../port/posix-h4/build/le_audio_unicast_headset');
         ugt.set_name('UGT{}'.format(num))
         ugt.usb_dev = usb_devs_headset[num]
+        ugt.set_packet_log(os.path.join(test_folder, ugt.get_name() + '.pklg'))
 
-         # start up slave
-        log_path = os.path.join(test_folder, ugt.get_name() + '.pklg')
-        extra_args = [f'-l { log_path }']
-        ugt.start_process(extra_args)
+        # start up slave
+        ugt.start_process()
         nodes.append(ugt)
 
     # run test
