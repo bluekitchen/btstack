@@ -1,1 +1,2 @@
 logic2-automation
+pdfplumber
