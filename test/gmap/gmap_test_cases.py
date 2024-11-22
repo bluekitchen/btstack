@@ -1,4 +1,4 @@
-testcases = {
+testcases_combined_latencies = {
     'GMAP/UGG/MXLT/BV-220-C'  : { 'ac' :    'ac3', 'qos_ugg_to_ugt' : '32_1_gr', 'qos_ugt_to_ugg' : '16_1_gs', 'lt_count' : 1, },
     'GMAP/UGG/MXLT/BV-221-C'  : { 'ac' :    'ac3', 'qos_ugg_to_ugt' : '32_2_gr', 'qos_ugt_to_ugg' : '16_2_gs', 'lt_count' : 1, },
     'GMAP/UGG/MXLT/BV-222-C'  : { 'ac' :    'ac3', 'qos_ugg_to_ugt' : '48_1_gr', 'qos_ugt_to_ugg' : '16_1_gs', 'lt_count' : 1, },
@@ -83,4 +83,30 @@ testcases = {
     'GMAP/UGG/MXLT/BV-301-C'  : { 'ac' : 'ac11ii', 'qos_ugg_to_ugt' : '48_2_gr', 'qos_ugt_to_ugg' : '32_2_gs', 'lt_count' : 2, },
     'GMAP/UGG/MXLT/BV-302-C'  : { 'ac' : 'ac11ii', 'qos_ugg_to_ugt' : '48_3_gr', 'qos_ugt_to_ugg' : '32_1_gs', 'lt_count' : 2, },
     'GMAP/UGG/MXLT/BV-303-C'  : { 'ac' : 'ac11ii', 'qos_ugg_to_ugt' : '48_4_gr', 'qos_ugt_to_ugg' : '32_2_gs', 'lt_count' : 2, },
+
+}
+testcases_true_wireless_unicast = {
+    # 4.5.1 Audio output synchronization between two UGT devices
+    'GMAP/UGT/SYNC/BV-16-C': {'ac': 'AC 6(ii)', 'qos_ugg_to_ugt': '48_1_gr', 'qos_ugt_to_ugg': 'N/A', },
+    'GMAP/UGT/SYNC/BV-17-C': {'ac': 'AC 6(ii)', 'qos_ugg_to_ugt': '48_2_gr', 'qos_ugt_to_ugg': 'N/A', },
+    'GMAP/UGT/SYNC/BV-07-C': {'ac': 'AC 6(ii)', 'qos_ugg_to_ugt': '48_3_gr', 'qos_ugt_to_ugg': 'N/A', },
+    'GMAP/UGT/SYNC/BV-08-C': {'ac': 'AC 6(ii)', 'qos_ugg_to_ugt': '48_4_gr', 'qos_ugt_to_ugg': 'N/A', },
+    'GMAP/UGT/SYNC/BV-01-C': {'ac': 'AC 8(ii)', 'qos_ugg_to_ugt': '48_1_gr', 'qos_ugt_to_ugg': '32_1_gs', },
+    'GMAP/UGT/SYNC/BV-02-C': {'ac': 'AC 8(ii)', 'qos_ugg_to_ugt': '48_2_gr', 'qos_ugt_to_ugg': '32_2_gs', },
+    'GMAP/UGT/SYNC/BV-20-C': {'ac': 'AC 8(ii)', 'qos_ugg_to_ugt': '48_1_gr', 'qos_ugt_to_ugg': '48_1_gs', },
+    'GMAP/UGT/SYNC/BV-21-C': {'ac': 'AC 8(ii)', 'qos_ugg_to_ugt': '48_2_gr', 'qos_ugt_to_ugg': '48_2_gs', },
+    'GMAP/UGT/SYNC/BV-22-C': {'ac': 'AC 8(ii)', 'qos_ugg_to_ugt': '48_3_gr', 'qos_ugt_to_ugg': '32_1_gs', },
+    'GMAP/UGT/SYNC/BV-23-C': {'ac': 'AC 8(ii)', 'qos_ugg_to_ugt': '48_4_gr', 'qos_ugt_to_ugg': '32_2_gs', },
+    'GMAP/UGT/SYNC/BV-03-C': {'ac': 'AC 11(ii)', 'qos_ugg_to_ugt': '48_1_gr', 'qos_ugt_to_ugg': '32_1_gs', },
+    'GMAP/UGT/SYNC/BV-04-C': {'ac': 'AC 11(ii)', 'qos_ugg_to_ugt': '48_2_gr', 'qos_ugt_to_ugg': '32_2_gs', },
+    'GMAP/UGT/SYNC/BV-24-C': {'ac': 'AC 11(ii)', 'qos_ugg_to_ugt': '48_3_gr', 'qos_ugt_to_ugg': '32_1_gs', },
+    'GMAP/UGT/SYNC/BV-25-C': {'ac': 'AC 11(ii)', 'qos_ugg_to_ugt': '48_4_gr', 'qos_ugt_to_ugg': '32_2_gs', },
+}
+
+testcases_true_wireless_broadcast = {
+    # 4.5.2 Audio output synchronization between two BGR devices
+    'GMAP/BGR/SYNC/BV-03-C': {'ac': 'AC 13', 'QoS Setting': '48_1_g', },
+    'GMAP/BGR/SYNC/BV-04-C': {'ac': 'AC 13', 'QoS Setting': '48_2_g', },
+    'GMAP/BGR/SYNC/BV-01-C': {'ac': 'AC 13', 'QoS Setting': '48_3_g', },
+    'GMAP/BGR/SYNC/BV-02-C': {'ac': 'AC 13', 'QoS Setting': '48_4_g', },
 }
