@@ -244,6 +244,9 @@ static bool counter_mode = false;
 static uint8_t  playback_volume = 255;
 static bool     playback_active;
 
+// ui / automation
+static bool advertising_requested;
+
 // PACS Server
 static pacs_streamendpoint_t sink_node;
 #ifdef ENABLE_MICROPHONE
@@ -334,11 +337,17 @@ static void start_advertising(void) {
 
     static bool adv_initialized = false;
 
+#ifdef ENABLE_CSIS_SERVER
+    if (rsi_ready == false) {
+        advertising_requested = true;
+        return;
+    }
+#endif
+
     if (adv_initialized == false){
         adv_initialized = true;
 
 #ifdef ENABLE_CSIS_SERVER
-        if (rsi_ready == false) return;
         uint8_t offset = 3 + 2;
         printf("RSI in advertisements at offset %u: ", offset);
         printf_hexdump(rsi, 6);
@@ -740,8 +749,13 @@ static void csis_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *
             printf("CSIS: LEAUDIO_SUBEVENT_CSIS_SERVER_COORDINATED_SET_SIZE\n");
             break;
         case LEAUDIO_SUBEVENT_CSIS_SERVER_RSI:
+            printf("CSIS: LEAUDIO_SUBEVENT_CSIS_SERVER_RSI\n");
             leaudio_subevent_csis_server_rsi_get_rsi(packet, rsi);
             rsi_ready = true;
+            if (advertising_requested) {
+                advertising_requested = false;
+                start_advertising();
+            }
             break;
         default:
             break;
