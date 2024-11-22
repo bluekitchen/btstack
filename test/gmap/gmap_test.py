@@ -14,7 +14,13 @@ import select
 import fcntl
 import shutil
 import datetime
-import gmap_combined_latencies
+import process
+
+import gmap_test_cases
+
+from saleae import automation
+
+from process import true_wireless
 
 # tester config
 debug      = False
@@ -119,6 +125,7 @@ class Node:
 audio_config_to_ugt = {
     'ac3'    : { 'UGT0': 'b', },
     'ac5'    : { 'UGT0': 'a', },
+    'ac6ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
     'ac7ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
     'ac8i'   : { 'UGT0': 'c', 'UGT1': 'd' },
     'ac8ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
@@ -161,7 +168,9 @@ def run(test_descriptor, nodes):
                         extra_args += [ '-o', 'counter' ]
                         extra_args += [ '--audio_config', test_descriptor['ac']]
                         extra_args += [ '--speaker_set_name', test_descriptor['qos_ugg_to_ugt']]
-                        extra_args += [ '--microphone_set_name', test_descriptor['qos_ugt_to_ugg']]
+                        speaker_set_name = test_descriptor['qos_ugt_to_ugg']
+                        if speaker_set_name != "N/A":
+                            extra_args += [ '--microphone_set_name', test_descriptor['qos_ugt_to_ugg']]
                         gateway.start_process(extra_args)
                         nodes.append(gateway)
                 elif line.startswith('Please select speaker'):
@@ -171,7 +180,8 @@ def run(test_descriptor, nodes):
                 elif line.startswith('EXIT'):
                     nodes_ready -= 1
                     if nodes_ready < 0:
-                        print( test_descriptor['latency_measurement'] )
+                        if 'latency_measurement' in test_descriptor:
+                            print( test_descriptor['latency_measurement'] )
                         return
                 elif line.startswith('average:'):
                     measurement = line.split(': ')[1]
@@ -190,38 +200,106 @@ def run(test_descriptor, nodes):
 
 def write_config(fout, test_descriptor):
     attributes = [
-        'header',
-        '---',
-        'qos_ugt_to_ugg',
+        'latency_measurement',
+        'static_latency_us',
+        'dynamic_latency_min_us',
+        'dynamic_latency_max_us',
         'qos_ugg_to_ugt',
+        'qos_ugt_to_ugg',
+        'ac',
     ]
 
     # header
     fout.write('Test: %s\n' % test_descriptor['name'])
     fout.write('Date: %s\n' % str(datetime.datetime.now()))
     fout.write('\n')
-    fout.write(test_descriptor['latency_measurement'])
-    attribute_len = 28
-    value_len     = 35
-    format_string = '%%-%us|%%-%us|%%-%us\n' % (attribute_len, value_len, value_len)
+    for key in attributes:
+        if key in test_descriptor:
+            value = test_descriptor[key]
+            fout.write(f'{key}: {value}\n')
+
+
+def run_with_logic_analyzer(test_descriptor, nodes):
+    with automation.Manager.connect(port=10430) as manager:
+        # configure channels and samplerate
+        device_configuration = automation.LogicDeviceConfiguration(
+            enabled_digital_channels=[0, 1, 2, 3],
+            digital_sample_rate=10_000_000,
+        )
+        # Select Manual Capture mode
+        capture_configuration = automation.CaptureConfiguration(
+            capture_mode=automation.ManualCaptureMode()
+        )
+        # start capture
+        with manager.start_capture(
+                # device_id='F4241',
+                device_id='EB9522BD7AEC0BB3',
+                device_configuration=device_configuration,
+                capture_configuration=capture_configuration) as capture:
+
+            # run actual tests
+            run(test_descriptor, nodes)
+
+            # stop capture
+            capture.stop()
+
+            # export files
+            # Add an analyzer to the capture
+            analyzers = []
+            for i in range(2):
+                label = f'UART {i}'
+                channel = 1 + i*2
+                uart_analyzer = capture.add_analyzer('Async Serial', label=label, settings={
+                    'Input Channel': channel,
+                    'Bit Rate (Bits/s)': 1000000,
+                    'Bits per Frame': '8 Bits per Transfer (Standard)',
+                    'Stop Bits': '1 Stop Bit (Standard)',
+                    'Parity Bit': 'No Parity Bit (Standard)',
+                    'Significant Bit': 'Least Significant Bit Sent First (Standard)',
+                    'Signal inversion': 'Non Inverted (Standard)',
+                    'Mode': 'Normal'
+                })
+                analyzers.append(uart_analyzer)
+
+            # Store output in test folder
+            output_dir = test_descriptor['test_folder']
+
+            # Export analyzer data to a CSV file
+            analyzer_export_filepath = os.path.join(output_dir, 'uart.csv')
+            capture.export_data_table(
+                filepath=analyzer_export_filepath,
+                analyzers=analyzers
+            )
+
+            # Export raw digital data to a CSV file
+            capture.export_raw_data_csv(directory=output_dir, digital_channels=[0, 1, 2, 3])
+
+            # Finally, save the capture to a file
+            capture_filepath = os.path.join(output_dir, 'session.sal')
+            capture.save_capture(filepath=capture_filepath)
 
 
 def run_test(test_descriptor):
-    # shutdown previous sm_test instances
+    # shutdown previous instances
     try:
         subprocess.run(['killall', 'le_audio_unicast_gateway'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(['killall', 'le_audio_unicast_headset'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except:
         pass
 
-    # trash all bonding informatino
+    # trash all bonding information
     try:
         subprocess.call(['rm', '-f', '/tmp/btstack_*'])
     except:
         pass
 
     test_name = test_descriptor['name']
-    print('Test: %s' % test_name,  file=sys.stderr)
+    test_folder = test_descriptor['test_folder']
+    print('Test: %s' % test_name,    file=sys.stderr)
+    print('Path: %s' % test_folder,  file=sys.stderr)
+
+    # create test folder for everything
+    os.makedirs(test_folder)
 
     nodes = []
     for num in range(test_descriptor['lt_count']):
@@ -233,29 +311,28 @@ def run_test(test_descriptor):
         ugt.usb_dev = usb_devs_headset[num]
 
          # start up slave
-        ugt.start_process()
+        log_path = os.path.join(test_folder, ugt.get_name() + '.pklg')
+        extra_args = [f'-l { log_path }']
+        ugt.start_process(extra_args)
         nodes.append(ugt)
 
     # run test
     try:
-        run(test_descriptor, nodes)
+        print( test_folder )
+        if 'logic_analyzer' in test_descriptor:
+            run_with_logic_analyzer(test_descriptor, nodes)
+            pass
+        else:
+            run(test_descriptor, nodes)
+
         if 'error' in test_descriptor:
             sys.exit()
-            raise NameError(test_descriptor['error'])
 
-        test_folder =  test_descriptor['test_folder']
-
-        # check result
-        test_ok = True
-
-        # rename folder if test not ok
-        if not test_ok:
-            test_folder = 'TEST_FAIL-' + test_folder
-        print( test_folder )
-        # move hci logs into result folder
-        os.makedirs(test_folder)
-        for node in nodes:
-            shutil.move(node.get_packet_log(), test_folder + '/' + node.get_name() + '.pklg')
+        # post process
+        if 'logic_analyzer' in test_descriptor:
+            if test_descriptor['logic_analyzer'] == "true-wireless":
+                result = true_wireless(test_folder)
+                test_descriptor.update(result)
 
         # write config
         with open (test_folder + '/config.txt', "wt") as fout:
@@ -275,39 +352,63 @@ def run_test(test_descriptor):
 
 
 if __name__ == "__main__":
-    for test_name in gmap_combined_latencies.testcases:
-        test_descriptor = gmap_combined_latencies.testcases[test_name]
-        test_descriptor['name'] = test_name
+    testcase_groups = {
+        'combined_latencies'    : {
+        },
+        'true_wireless_unicast' : {
+            'logic_analyzer' : 'true-wireless'
+        }
+    }
 
-        test_folder = test_name.replace('/', '_')
-        test_descriptor['test_folder'] = test_folder
+    for testcase_group, config in testcase_groups.items():
+        # TODO get test cases by name
+        if testcase_group == 'combined_latencies':
+            testcases = gmap_test_cases.testcases_combined_latencies
+        elif testcase_group == 'true_wireless_unicast':
+            testcases = gmap_test_cases.testcases_true_wireless_unicast
+        else:
+            continue
 
-        # skip test if regenerate not requested
-        if os.path.exists(test_folder):
-            if regenerate:
-                shutil.rmtree(test_folder)
-            else:
-                print('Test: %s (completed)' % test_name)
-                continue
+        for test_name, test_descriptor in testcases.items():
+            test_descriptor['name'] = test_name
+            test_descriptor.update(config)
 
-        # run test (max 10 times)
-        tries = 10
-        done = False
-        while not done:
-            print(test_descriptor)
-            run_test(test_descriptor)
-            tries = tries - 1
-            done = True
+            # map audio config
+            test_descriptor['ac'] = test_descriptor['ac'].lower().replace('(','').replace(')','').replace(' ','')
 
-            # escalate CTRL-C
+            # get lt_count
+            test_descriptor['lt_count'] = len(audio_config_to_ugt[test_descriptor['ac']])
+
+            test_folder = test_name.replace('/', '_')
+            test_descriptor['test_folder'] = os.path.join(os.getcwd(), test_folder)
+
+            # skip test if regenerate not requested
+            if os.path.exists(test_folder):
+                if regenerate:
+                    shutil.rmtree(test_folder)
+                else:
+                    print('Test: %s (completed)' % test_name)
+                    continue
+
+            # run test (max 10 times)
+            tries = 10
+            done = False
+            while not done:
+                print(test_descriptor)
+                run_test(test_descriptor)
+                tries = tries - 1
+                done = True
+
+                # escalate CTRL-C
+                if 'interrupted' in test_descriptor:
+                    break
+
+                # repeat on 'error'
+                if 'error' in test_descriptor:
+                    del test_descriptor['error']
+                    if tries > 0:
+                        done = False
+
             if 'interrupted' in test_descriptor:
                 break
 
-            # repeat on 'error'
-            if 'error' in test_descriptor:
-                del test_descriptor['error']
-                if tries > 0:
-                    done = False
-
-        if 'interrupted' in test_descriptor:
-            break
