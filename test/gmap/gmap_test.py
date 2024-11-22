@@ -8,23 +8,23 @@
 import os
 import subprocess
 import sys
-import time
-import signal
 import select
-import fcntl
 import shutil
 import datetime
-import process
 
 import gmap_test_cases
 
-from saleae import automation
-
 from process import true_wireless
 
+from saleae import automation
+
+
 # tester config
-debug      = False
+debug      = True
 regenerate = False
+
+BUILD_FOLDER = '../../port/posix-h4/build'
+
 usb_devs_gateway = '/dev/tty.usbmodemC4449C7C2A391'
 usb_devs_headset = ['/dev/tty.usbmodem111401', '/dev/tty.usbmodem112401']
 
@@ -131,6 +131,19 @@ audio_config_to_ugt = {
     'ac11ii' : { 'UGT0': 'c', 'UGT1': 'd' },
 }
 
+audio_configurations = {
+    # (num lower tests)
+    'ac3':   (1),
+    'ac5':   (1),
+    'ac13':  (2),
+    'ac6ii': (2),
+    'ac7ii': (2),
+    'ac8i':  (2),
+    'ac8ii': (2),
+    'ac11i': (2),
+    'ac11ii':(2),
+}
+
 def run(test_descriptor, nodes):
     nodes_ready = 0
     while True:
@@ -145,7 +158,7 @@ def run(test_descriptor, nodes):
                 line = node.fetch_line()
                 if debug:
                     print('%s: %s' % (node.get_name(), line))
-                elif line.startswith('RSI ready.'): #line.startswith( 'Please select speaker' ):
+                if 'LEAUDIO_SUBEVENT_CSIS_SERVER_RSI' in line:
                     audio_config = test_descriptor['ac']
                     ac_for_ugt = audio_config_to_ugt[ audio_config ]
                     node.write( ac_for_ugt[node.get_name()] )
@@ -154,7 +167,7 @@ def run(test_descriptor, nodes):
                     nodes_ready += 1
                     if nodes_ready == test_descriptor['lt_count']:
                         gateway = Node()
-                        gateway.set_prog('../../port/posix-h4/build/le_audio_unicast_gateway')
+                        gateway.set_prog('%s/le_audio_unicast_gateway' % BUILD_FOLDER)
                         gateway.set_name('UGG')
                         gateway.usb_dev = usb_devs_gateway
                         gateway.set_packet_log(os.path.join(test_folder, gateway.get_name() + '.pklg'))
@@ -168,8 +181,22 @@ def run(test_descriptor, nodes):
                             extra_args += [ '--microphone_set_name', test_descriptor['qos_ugt_to_ugg']]
                         gateway.start_process(extra_args)
                         nodes.append(gateway)
-                elif line.startswith('Please select speaker'):
-                    node.write('a')
+                elif line.startswith('Please select BIS channel if needed and start scanning'):
+                    node.write( 's')
+                    # up and running
+                    nodes_ready += 1
+                    if nodes_ready == test_descriptor['lt_count']:
+                        gateway = Node()
+                        gateway.set_prog('%s/le_audio_broadcast_source' % BUILD_FOLDER)
+                        gateway.set_name('BGS')
+                        gateway.usb_dev = usb_devs_gateway
+                        gateway.set_packet_log(os.path.join(test_folder, gateway.get_name() + '.pklg'))
+                        extra_args = []
+                        extra_args += [ '-o', 'counter' ]
+                        extra_args += [ '--audio_config', test_descriptor['ac']]
+                        extra_args += [ '--qos_setting', test_descriptor['QoS Setting']]
+                        gateway.start_process(extra_args)
+                        nodes.append(gateway)
                 elif line.startswith('Please select sample'):
                     node.write( 's' )
                 elif line.startswith('EXIT'):
@@ -276,11 +303,14 @@ def run_with_logic_analyzer(test_descriptor, nodes):
 
 def run_test(test_descriptor):
     # shutdown previous instances
-    try:
-        subprocess.run(['killall', 'le_audio_unicast_gateway'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(['killall', 'le_audio_unicast_headset'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except:
-        pass
+    for process in ['le_audio_unicast_gateway',
+                    'le_audio_unicast_headset',
+                    'le_audio_broadcast_source',
+                    'le_audio_broadcast_sink']:
+        try:
+            subprocess.run(['killall', process], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except:
+            pass
 
     # trash all bonding information
     try:
@@ -301,8 +331,12 @@ def run_test(test_descriptor):
         ugt = Node()
 
         # configure headset
-        ugt.set_prog('../../port/posix-h4/build/le_audio_unicast_headset');
-        ugt.set_name('UGT{}'.format(num))
+        if test_descriptor['mode'] == 'unicast':
+            ugt.set_prog('%s/le_audio_unicast_headset' % BUILD_FOLDER)
+            ugt.set_name('UGT{}'.format(num))
+        else:
+            ugt.set_prog('%s/le_audio_broadcast_sink' % BUILD_FOLDER)
+            ugt.set_name('BGR{}'.format(num))
         ugt.usb_dev = usb_devs_headset[num]
         ugt.set_packet_log(os.path.join(test_folder, ugt.get_name() + '.pklg'))
 
@@ -315,7 +349,6 @@ def run_test(test_descriptor):
         print( test_folder )
         if 'logic_analyzer' in test_descriptor:
             run_with_logic_analyzer(test_descriptor, nodes)
-            pass
         else:
             run(test_descriptor, nodes)
 
@@ -351,29 +384,40 @@ if __name__ == "__main__":
         },
         '4.5.1' : {
             'logic_analyzer' : 'true-wireless'
+        },
+        '4.5.2': {
+            'logic_analyzer': 'true-wireless'
         }
     }
 
     for testcase_group, config in testcase_groups.items():
         testcases = gmap_test_cases.testcases[testcase_group]
 
+        if os.path.exists(testcase_group):
+            continue
+
         for test_name, test_descriptor in testcases.items():
             test_descriptor['name'] = test_name
             test_descriptor.update(config)
 
-            # map audio config
+            # map and get audio config
             test_descriptor['ac'] = test_descriptor['ac'].lower().replace('(','').replace(')','').replace(' ','')
+            lt_count = audio_configurations[test_descriptor['ac']]
+            test_descriptor['lt_count'] = lt_count
 
-            # get lt_count
-            test_descriptor['lt_count'] = len(audio_config_to_ugt[test_descriptor['ac']])
+            # get mode
+            if test_name.startswith("GMAP/U"):
+                test_descriptor['mode'] = 'unicast'
+            else:
+                test_descriptor['mode'] = 'broadcast'
 
             test_folder = test_name.replace('/', '_')
             test_descriptor['test_folder'] = os.path.join(os.getcwd(), test_folder)
 
             # skip test if regenerate not requested
             if os.path.exists(test_folder):
-                empty = len(os.listdir(test_folder)) == 0
-                if empty or regenerate:
+                config_exists = os.path.exists(test_folder + '/config.txt')
+                if not config_exists or regenerate:
                     shutil.rmtree(test_folder)
                 else:
                     print('Test: %s (completed)' % test_name)
