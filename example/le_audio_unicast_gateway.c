@@ -412,10 +412,13 @@ typedef struct {
 static const audio_config_t audio_configs[] = {
     {    "ac3", 1, 1, {1}, {1},  {CIS_BID} },
     {    "ac5", 1, 1, {2},  {1}, {CIS_BID} },
+    {  "ac6ii", 2, 2, {1, 1}, {0, 0},{CIS_UNI, CIS_UNI} },
     {  "ac7ii", 2, 2, {1, 0}, {0, 1},{CIS_UNI, CIS_UNI} },
     {   "ac8i", 2, 1, {1, 1}, {0, 1},{CIS_UNI, CIS_BID} },
     {  "ac8ii", 2, 2, {1, 1}, {0, 1},{CIS_UNI, CIS_BID} },
+    {  "ac8ii", 2, 2, {1, 1}, {0, 1},{CIS_UNI, CIS_BID} },
     {  "ac11i", 2, 1, {1, 1}, {1, 1},{CIS_BID, CIS_BID} },
+    { "ac11ii", 2, 2, {1, 1}, {1, 1},{CIS_BID, CIS_BID} },
     { "ac11ii", 2, 2, {1, 1}, {1, 1},{CIS_BID, CIS_BID} },
 };
 
