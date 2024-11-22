@@ -353,21 +353,15 @@ def run_test(test_descriptor):
 
 if __name__ == "__main__":
     testcase_groups = {
-        'combined_latencies'    : {
+        '4.4.4'    : {
         },
-        'true_wireless_unicast' : {
+        '4.5.1' : {
             'logic_analyzer' : 'true-wireless'
         }
     }
 
     for testcase_group, config in testcase_groups.items():
-        # TODO get test cases by name
-        if testcase_group == 'combined_latencies':
-            testcases = gmap_test_cases.testcases_combined_latencies
-        elif testcase_group == 'true_wireless_unicast':
-            testcases = gmap_test_cases.testcases_true_wireless_unicast
-        else:
-            continue
+        testcases = gmap_test_cases.testcases[testcase_group]
 
         for test_name, test_descriptor in testcases.items():
             test_descriptor['name'] = test_name
@@ -384,7 +378,8 @@ if __name__ == "__main__":
 
             # skip test if regenerate not requested
             if os.path.exists(test_folder):
-                if regenerate:
+                empty = len(os.listdir(test_folder)) == 0
+                if empty or regenerate:
                     shutil.rmtree(test_folder)
                 else:
                     print('Test: %s (completed)' % test_name)
