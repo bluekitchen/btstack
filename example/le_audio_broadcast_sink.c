@@ -444,6 +444,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     start_scanning();
 #else
                     show_usage();
+                    printf("Please select BIS channel if needed and start scanning\n");
 #endif
                     break;
                 case HCI_STATE_OFF:
