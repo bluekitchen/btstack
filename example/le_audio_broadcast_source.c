@@ -45,6 +45,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <btstack_debug.h>
+#include <getopt.h>
 
 #include "bluetooth_data_types.h"
 #include "btstack_stdin.h"
@@ -219,6 +220,122 @@ static struct {
         }
     },
 };
+
+typedef struct {
+    const char *set_name;
+    const char *codec_config_name;
+    uint16_t sampling_frequency_hz;
+    uint8_t sampling_frequency_index;
+    uint8_t channels;
+    btstack_lc3_frame_duration_t frame_duration;
+    uint16_t octets_per_frame;
+    uint16_t max_transport_latency_ms;
+    uint8_t retransmissions;
+    uint32_t presentation_delay_ms;
+} stream_config_t;
+
+// qos config, defaults for high-reliability 48_4_2
+static stream_config_t speaker_stream_config = {
+    .set_name = "48_4_2",
+    .codec_config_name = "48_4",
+    .sampling_frequency_hz = 48000,
+    .sampling_frequency_index = 8,
+    .channels = 2,
+    .frame_duration = BTSTACK_LC3_FRAME_DURATION_10000US,
+    .octets_per_frame = 120,
+    .max_transport_latency_ms = 75,
+    .retransmissions = 13,
+    .presentation_delay_ms = 40000,
+};
+
+
+typedef struct {
+    const char *set_name;
+    const char *codec_config;
+    unsigned retransmissions;
+    unsigned max_transport_latency;
+    unsigned presentation_delay;
+} qos_config_t;
+
+static const qos_config_t qos_configs[] = {
+    // GMAP QOS configs
+    { "16_1_gs",  "16_1",  1,  15, 60000 },
+    { "16_2_gs",  "16_2",  1,  20, 60000 },
+    { "32_1_gs",  "32_1",  1,  15, 60000 },
+    { "32_2_gs",  "32_2",  1,  20, 60000 },
+    { "48_1_gs",  "48_1",  1,  15, 60000 },
+    { "48_2_gs",  "48_2",  1,  20, 60000 },
+    { "32_1_gr",  "32_1",  1,  15, 10000 },
+    { "32_2_gr",  "32_2",  1,  20, 10000 },
+    { "48_1_gr",  "48_1",  1,  15, 10000 },
+    { "48_2_gr",  "48_2",  1,  20, 10000 },
+    { "48_3_gr",  "48_3",  1,  15, 10000 },
+    { "48_4_gr",  "48_4",  1,  20, 10000 },
+    // BAP QOS configs
+    // low latency
+    {   "8_1_1",   "8_1",  2,   8, 40000 },
+    {   "8_2_1",   "8_2",  2,  10, 40000 },
+    {  "16_1_1",  "16_1",  2,   8, 40000 },
+    {  "16_2_1",  "16_2",  2,  10, 40000 },
+    {  "24_1_1",  "24_1",  2,   8, 40000 },
+    {  "24_2_1",  "24_2",  2,  10, 40000 },
+    {  "32_1_1",  "32_1",  2,   8, 40000 },
+    {  "32_2_1",  "32_2",  2,  10, 40000 },
+    { "441_1_1", "441_1",  5,  24, 40000 },
+    { "441_2_1", "441_2",  5,  31, 40000 },
+    {  "48_1_1",  "48_1",  5,  15, 40000 },
+    {  "48_2_1",  "48_2",  5,  20, 40000 },
+    {  "48_3_1",  "48_3",  5,  15, 40000 },
+    {  "48_4_1",  "48_4",  5,  20, 40000 },
+    {  "48_5_1",  "48_5",  5,  15, 40000 },
+    {  "48_6_1",  "48_6",  5,  20, 40000 },
+    // high-reliability
+    {   "8_1_2",   "8_1", 13,  75, 40000 },
+    {   "8_2_2",   "8_2", 13,  95, 40000 },
+    {  "16_1_2",  "16_1", 13,  75, 40000 },
+    {  "16_2_2",  "16_2", 13,  95, 40000 },
+    {  "24_1_2",  "24_1", 13,  75, 40000 },
+    {  "24_2_2",  "24_2", 13,  95, 40000 },
+    {  "32_1_2",  "32_1", 13,  75, 40000 },
+    {  "32_2_2",  "32_2", 13,  95, 40000 },
+    { "441_1_2", "441_1", 13,  80, 40000 },
+    { "441_2_2", "441_2", 13,  85, 40000 },
+    {  "48_1_2",  "48_1", 13,  75, 40000 },
+    {  "48_2_2",  "48_2", 13,  95, 40000 },
+    {  "48_3_2",  "48_3", 13,  75, 40000 },
+    {  "48_4_2",  "48_4", 13, 100, 40000 },
+    {  "48_5_2",  "48_5", 13,  75, 40000 },
+    {  "48_6_2",  "48_6", 13, 100, 40000 },
+};
+
+#define AUDIO_CONFIX_MAX_CIS_COUNT 2
+enum {
+    CIS_BID, // bidirectional
+    CIS_UNI, // unidirectional
+};
+typedef struct {
+    const char *name;
+    uint8_t cis_count;
+    uint8_t dev_count;
+    uint8_t speaker_channels_per_cis[AUDIO_CONFIX_MAX_CIS_COUNT];
+    uint8_t microphone_channels_per_cis[AUDIO_CONFIX_MAX_CIS_COUNT];
+    uint8_t cis_type[AUDIO_CONFIX_MAX_CIS_COUNT];
+} audio_config_t;
+static const audio_config_t audio_configs[] = {
+    {    "ac3", 1, 1, {1}, {1},  {CIS_BID} },
+    {    "ac5", 1, 1, {2},  {1}, {CIS_BID} },
+    {  "ac6ii", 2, 2, {1, 1}, {0, 0},{CIS_UNI, CIS_UNI} },
+    {  "ac7ii", 2, 2, {1, 0}, {0, 1},{CIS_UNI, CIS_UNI} },
+    {   "ac8i", 2, 1, {1, 1}, {0, 1},{CIS_UNI, CIS_BID} },
+    {  "ac8ii", 2, 2, {1, 1}, {0, 1},{CIS_UNI, CIS_BID} },
+    {  "ac8ii", 2, 2, {1, 1}, {0, 1},{CIS_UNI, CIS_BID} },
+    {  "ac11i", 2, 1, {1, 1}, {1, 1},{CIS_BID, CIS_BID} },
+    { "ac11ii", 2, 2, {1, 1}, {1, 1},{CIS_BID, CIS_BID} },
+    { "ac11ii", 2, 2, {1, 1}, {1, 1},{CIS_BID, CIS_BID} },
+};
+
+static const audio_config_t *audio_config = NULL;
+static uint32_t measurement_disconnect_time_ms = 10000;
 
 static void show_usage(void);
 
@@ -496,11 +613,148 @@ static void stdin_process(char c){
     }
 }
 
-int btstack_main(int argc, const char * argv[]);
-int btstack_main(int argc, const char * argv[]){
-    (void) argv;
-    (void) argc;
-    
+
+static const char short_options[] = "c:e:o:t:vVha:";
+
+static const struct option long_options[] = {
+    {"audio_config",            required_argument, NULL, 'a'},
+    {"speaker_codec_config",    required_argument, NULL, 'c'},
+    {"speaker_set_name",        required_argument, NULL, 'e'},
+    {"mode",                    required_argument, NULL, 'o'},
+    {"timeout",                 required_argument, NULL, 't'},
+    {"vebose",                  no_argument,       NULL, 'v'},
+    {"version",                 no_argument,       NULL, 'V'},
+    {"help",                    no_argument,       NULL, 'h'},
+    {NULL}
+};
+
+static const char *help_options[] = {
+    "audio configuration",
+    "specify speaker codec configuration according to specification eg. \"48_1\"",
+    "specify speaker QoS configuration according to specification eg. \"48_4_2\"",
+    "operation mode eg. sine, mod, recording or counter",
+    "terminate timeout in counter mode in ms",
+    "verbose mode",
+    "display version number",
+    "give this help",
+};
+
+static void usage(const char* filename)
+{
+    int i;
+    printf( "Usage: %s [OPTION]...\n", filename );
+    printf("Connect to a LE audio headset sending/receiving audio.\n");
+    for( i=0; long_options[i].name != 0; i++)
+    {
+        printf("--%s|-%c\t\t%s\n", long_options[i].name, long_options[i].val, help_options[i] );
+    }
+}
+
+static void set_codec_config( const char *name ) {
+    stream_config_t *stream_config = &speaker_stream_config;
+    for( int i=0; i<6; ++i ) {
+        for( int j=0; j<codec_configurations[i].num_variants; ++j ) {
+            if( !strcmp( codec_configurations[i].variants[j].name, name) ) {
+                menu_sampling_frequency = i;
+                menu_variant = j;
+
+                stream_config->codec_config_name = codec_configurations[i].variants[j].name;
+                stream_config->sampling_frequency_hz = codec_configurations[i].samplingrate_hz;
+                stream_config->sampling_frequency_index = codec_configurations[i].samplingrate_index;
+                stream_config->frame_duration = codec_configurations[i].variants[j].frame_duration;
+                stream_config->octets_per_frame = codec_configurations[i].variants[j].octets_per_frame;
+                return;
+            }
+        }
+    }
+    printf("unknown codec config: \"%s\"\n", name);
+}
+
+static void set_qos_config( const char *set_name ) {
+    stream_config_t *stream_config = &speaker_stream_config;
+    for( int i=0; i<sizeof(qos_configs)/sizeof(qos_config_t); ++i ) {
+        if( !strcmp(qos_configs[i].set_name, set_name) ) {
+            set_codec_config( qos_configs[i].codec_config );
+            stream_config->set_name = qos_configs[i].set_name;
+            stream_config->max_transport_latency_ms = qos_configs[i].max_transport_latency;
+            stream_config->retransmissions = qos_configs[i].retransmissions;
+            stream_config->presentation_delay_ms = qos_configs[i].presentation_delay;
+            return;
+        }
+    }
+    printf("unknown qos config:\"%s\"\n", set_name);
+}
+
+static void set_audio_config( const char *name ) {
+    for( int i=0; i<sizeof(audio_configs)/sizeof(audio_config_t); ++i ) {
+        if( !strcmp(audio_configs[i].name, name) ) {
+            audio_config = &audio_configs[i];
+            return;
+        }
+    }
+    printf("unknown audio config \"%s\"!\n", name);
+}
+
+typedef struct {
+    const char *name;
+    int id;
+} audio_source_t;
+
+static const audio_source_t audio_source_types[] = {
+    { "sine",      AUDIO_SOURCE_SINE      },
+    { "mod",       AUDIO_SOURCE_MODPLAYER },
+    { "recording", AUDIO_SOURCE_RECORDING },
+    { "counter",   AUDIO_SOURCE_COUNTER   },
+};
+
+int btstack_main(int argc, char * argv[]);
+int btstack_main(int argc, char * argv[]){
+
+    opterr = 0;
+    int opt;
+    while ((opt = getopt_long(argc, argv, short_options, long_options, NULL)) != -1)
+    {
+        if( opt == '?' ) {
+            optind++;
+            continue;
+        }
+        switch (opt)
+        {
+            case 'a':
+                set_audio_config( optarg );
+                break;
+            case 'c':
+                set_codec_config(  optarg );
+                break;
+                break;
+            case 'e':
+                set_qos_config( optarg );
+                break;
+            case 'o':
+                for( int i=0; i<sizeof(audio_source_types)/sizeof(audio_source_t); ++i ) {
+                    if( !strcmp( audio_source_types[i].name, optarg ) ) {
+                        audio_source = audio_source_types[i].id;
+                        break;
+                    }
+                }
+            break;
+            case 't': {
+                int value = atoi(optarg);
+                if( value != 0 ) {
+                    measurement_disconnect_time_ms = value;
+                } else {
+                    printf("invalid timeout value specified: %s\n", optarg);
+                }
+                break;
+            }
+            case 'h':
+                default:
+                    usage(argv[0]);
+            exit(EXIT_FAILURE);
+        }
+    }
+    print_config();
+
     // register for HCI events
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
