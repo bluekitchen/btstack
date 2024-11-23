@@ -335,19 +335,20 @@ static const audio_config_t audio_configs[] = {
 };
 
 static const audio_config_t *audio_config = NULL;
-static uint32_t measurement_disconnect_time_ms = 10000;
+static uint32_t measurement_disconnect_time_ms = 15000;
+static btstack_timer_source_t measurement_disconnect_timer;
 
 static void show_usage(void);
 
 static void print_config(void) {
-    static const char * generator[] = { "Sine", "Modplayer", "Recording"};
+    static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", };
     printf("Config '%s_%u': %u, %s ms, %u octets - %s%s\n",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].name,
            num_bis,
            codec_configurations[menu_sampling_frequency].samplingrate_hz,
            codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame,
-           generator[audio_source - AUDIO_SOURCE_SINE],
+           generator[audio_source],
            encryption ? " (encrypted)" : "");
 }
 
@@ -398,6 +399,15 @@ static void setup_big(void){
     gap_big_create(&big_storage, &big_params);
 }
 
+static void stop_broadcast(void) {
+    printf("Terminate BIG\n");
+    gap_big_terminate(big_params.big_handle);
+}
+
+static void measurement_disconnect_handler(btstack_timer_source_t * ts){
+    UNUSED(ts);
+    stop_broadcast();
+}
 
 static void start_broadcast() {
     // use values from table
@@ -448,11 +458,15 @@ static void start_broadcast() {
 
     // setup big
     setup_big();
-}
 
-static void stop_broadcast(void) {
-    printf("Terminate BIG\n");
-    gap_big_terminate(big_params.big_handle);
+    // set timer for counter mode
+    if (audio_source == AUDIO_SOURCE_COUNTER){
+        btstack_run_loop_set_timer_handler(&measurement_disconnect_timer, measurement_disconnect_handler);
+        btstack_run_loop_set_timer(&measurement_disconnect_timer, measurement_disconnect_time_ms);
+        printf("Terminate BIG after %u s\n", measurement_disconnect_time_ms / 1000);
+        btstack_run_loop_add_timer(&measurement_disconnect_timer);
+    }
+
 }
 
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -499,6 +513,14 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     app_state = APP_STREAMING;
                     printf("Start streaming\n");
                     hci_request_bis_can_send_now_events(big_params.big_handle);
+                    break;
+                case GAP_SUBEVENT_BIG_TERMINATED:
+                    printf("BIG TERMINATED\n");
+                    if (audio_source == AUDIO_SOURCE_COUNTER){
+                        // shut down
+                        printf("EXIT\n");
+                        btstack_run_loop_trigger_exit();
+                    }
                     break;
                 default:
                     break;
@@ -737,7 +759,7 @@ int btstack_main(int argc, char * argv[]){
                         break;
                     }
                 }
-            break;
+                break;
             case 't': {
                 int value = atoi(optarg);
                 if( value != 0 ) {
