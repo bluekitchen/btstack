@@ -179,6 +179,9 @@ static btstack_lc3_frame_duration_t frame_duration;
 static uint16_t octets_per_frame;
 static uint8_t  num_bis;
 
+// analysis / counter mode
+static bool counter_mode = true;
+
 static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size){
     // nRF534_audio quirk - no BASE in periodic advertisement
     if (nrf5340_audio_demo){
@@ -559,9 +562,14 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                             sink->close();
                         }
                     }
-                    // start over
-                    if (!standalone_mode) break;
-                    start_scanning();
+                    if (counter_mode){
+                        // shut down
+                        printf("EXIT\n");
+                        btstack_run_loop_trigger_exit();
+                    } else {
+                        // start over
+                        if (!standalone_mode) break;
+                    }
                     break;
                 default:
                     break;
