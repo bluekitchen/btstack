@@ -258,54 +258,10 @@ typedef struct {
 } qos_config_t;
 
 static const qos_config_t qos_configs[] = {
-    // GMAP QOS configs
-    { "16_1_gs",  "16_1",  1,  15, 60000 },
-    { "16_2_gs",  "16_2",  1,  20, 60000 },
-    { "32_1_gs",  "32_1",  1,  15, 60000 },
-    { "32_2_gs",  "32_2",  1,  20, 60000 },
-    { "48_1_gs",  "48_1",  1,  15, 60000 },
-    { "48_2_gs",  "48_2",  1,  20, 60000 },
-    { "32_1_gr",  "32_1",  1,  15, 10000 },
-    { "32_2_gr",  "32_2",  1,  20, 10000 },
-    { "48_1_gr",  "48_1",  1,  15, 10000 },
-    { "48_2_gr",  "48_2",  1,  20, 10000 },
-    { "48_3_gr",  "48_3",  1,  15, 10000 },
-    { "48_4_gr",  "48_4",  1,  20, 10000 },
-    // BAP QOS configs
-    // low latency
-    {   "8_1_1",   "8_1",  2,   8, 40000 },
-    {   "8_2_1",   "8_2",  2,  10, 40000 },
-    {  "16_1_1",  "16_1",  2,   8, 40000 },
-    {  "16_2_1",  "16_2",  2,  10, 40000 },
-    {  "24_1_1",  "24_1",  2,   8, 40000 },
-    {  "24_2_1",  "24_2",  2,  10, 40000 },
-    {  "32_1_1",  "32_1",  2,   8, 40000 },
-    {  "32_2_1",  "32_2",  2,  10, 40000 },
-    { "441_1_1", "441_1",  5,  24, 40000 },
-    { "441_2_1", "441_2",  5,  31, 40000 },
-    {  "48_1_1",  "48_1",  5,  15, 40000 },
-    {  "48_2_1",  "48_2",  5,  20, 40000 },
-    {  "48_3_1",  "48_3",  5,  15, 40000 },
-    {  "48_4_1",  "48_4",  5,  20, 40000 },
-    {  "48_5_1",  "48_5",  5,  15, 40000 },
-    {  "48_6_1",  "48_6",  5,  20, 40000 },
-    // high-reliability
-    {   "8_1_2",   "8_1", 13,  75, 40000 },
-    {   "8_2_2",   "8_2", 13,  95, 40000 },
-    {  "16_1_2",  "16_1", 13,  75, 40000 },
-    {  "16_2_2",  "16_2", 13,  95, 40000 },
-    {  "24_1_2",  "24_1", 13,  75, 40000 },
-    {  "24_2_2",  "24_2", 13,  95, 40000 },
-    {  "32_1_2",  "32_1", 13,  75, 40000 },
-    {  "32_2_2",  "32_2", 13,  95, 40000 },
-    { "441_1_2", "441_1", 13,  80, 40000 },
-    { "441_2_2", "441_2", 13,  85, 40000 },
-    {  "48_1_2",  "48_1", 13,  75, 40000 },
-    {  "48_2_2",  "48_2", 13,  95, 40000 },
-    {  "48_3_2",  "48_3", 13,  75, 40000 },
-    {  "48_4_2",  "48_4", 13, 100, 40000 },
-    {  "48_5_2",  "48_5", 13,  75, 40000 },
-    {  "48_6_2",  "48_6", 13, 100, 40000 },
+    {  "48_1_g",  "48_1", 13,  75, 40000 },
+    {  "48_2_g",  "48_2", 13, 100, 40000 },
+    {  "48_3_g",  "48_3", 13,  75, 40000 },
+    {  "48_4_g",  "48_4", 13, 100, 40000 },
 };
 
 #define AUDIO_CONFIX_MAX_CIS_COUNT 2
@@ -640,11 +596,11 @@ static const char short_options[] = "c:e:o:t:vVha:";
 
 static const struct option long_options[] = {
     {"audio_config",            required_argument, NULL, 'a'},
-    {"speaker_codec_config",    required_argument, NULL, 'c'},
-    {"speaker_set_name",        required_argument, NULL, 'e'},
+    {"codec_config",            required_argument, NULL, 'c'},
+    {"qos_setting",             required_argument, NULL, 'e'},
     {"mode",                    required_argument, NULL, 'o'},
     {"timeout",                 required_argument, NULL, 't'},
-    {"vebose",                  no_argument,       NULL, 'v'},
+    {"verbose",                  no_argument,       NULL, 'v'},
     {"version",                 no_argument,       NULL, 'V'},
     {"help",                    no_argument,       NULL, 'h'},
     {NULL}
@@ -652,8 +608,8 @@ static const struct option long_options[] = {
 
 static const char *help_options[] = {
     "audio configuration",
-    "specify speaker codec configuration according to specification eg. \"48_1\"",
-    "specify speaker QoS configuration according to specification eg. \"48_4_2\"",
+    "specify Codec configuration according to specification eg. \"48_1\"",
+    "specify QoS Setting according to specification eg. \"48_4_g\"",
     "operation mode eg. sine, mod, recording or counter",
     "terminate timeout in counter mode in ms",
     "verbose mode",
