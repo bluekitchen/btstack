@@ -45,13 +45,12 @@ def true_wireless(folder_path):
             device_id = ['UART 0', 'UART 1','UART 2'].index(analyzer_name)
             # get character
             c = fields[4][1]
-            if c == '!':
-                # handle complete
+            if c == '@':
+                # handle time complete
                 delta_time = devices[device_id]['text_time']
                 delta_text = devices[device_id]['text']
                 delta_value = int(delta_text[1:]) / 1000000.0
                 devices[device_id]['deltas'].append((delta_time, delta_value))
-                pass
             elif c in 'RT':
                 # start of timestamp
                 devices[device_id]['text_time'] = float(fields[2])
