@@ -339,6 +339,7 @@ static uint8_t  flush_timeout;
 static hci_con_handle_t cis_con_handles[MAX_NUM_CIS];
 static hci_con_handle_t acl_con_handles[MAX_NUM_CIS];
 static bool cis_established[MAX_NUM_CIS];
+static bool cis_read_tx_time[MAX_NUM_CIS];
 
 static ascs_qos_configuration_t ascs_qos_configuration;
 
@@ -1421,6 +1422,16 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
     uint8_t adv_size;
     const uint8_t *adv_data;
 
+    // Read TX ISO Time
+    for (i=0;i<cig_params.num_cis;i++) {
+        if (cis_read_tx_time[i]) {
+            if (hci_can_send_command_packet_now()) {
+                cis_read_tx_time[i] = false;
+                hci_send_cmd(&hci_le_read_iso_tx_sync, cis_con_handles[i]);
+            }
+        }
+    }
+
     switch (packet[0]) {
         case BTSTACK_EVENT_STATE:
             switch(btstack_event_state_get_state(packet)) {
@@ -1564,6 +1575,7 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                                 }
                             }
                         }
+                        cis_read_tx_time[i] = true;
                         hci_request_cis_can_send_now_events(cis_con_handle);
                     }
                 }
