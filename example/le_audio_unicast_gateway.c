@@ -1453,6 +1453,21 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     break;
             }
             break;
+        case HCI_EVENT_COMMAND_COMPLETE:
+            if ((hci_event_command_complete_get_command_opcode(packet)) == HCI_OPCODE_HCI_LE_READ_ISO_TX_SYNC) {
+                const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
+                hci_con_handle_t handle = little_endian_read_16(return_params, 1);
+                uint16_t packet_sequence_number = little_endian_read_16(return_params, 3);
+                // we sent READ ISO TX after sending a packet. We expect it to return the packet sequence number
+                // of the previously sent packet, so we'll use this number + 1 as the new outgoing sequence number
+                for (i=0;i<cig_params.num_cis;i++) {
+                    if (handle == cis_con_handles[i]) {
+                        log_info("our seq %u, tx seq %u", loopback_packet_sequence_number, packet_sequence_number);
+                        loopback_packet_sequence_number = packet_sequence_number + 1;
+                    }
+                }
+            }
+            break;
         case GAP_EVENT_ADVERTISING_REPORT:
             adv_size = gap_event_advertising_report_get_data_length(packet);
             adv_data = gap_event_advertising_report_get_data(packet);
