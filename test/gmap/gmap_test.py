@@ -121,6 +121,7 @@ class Node:
 #            self.read_stdout()
 
 audio_config_to_ugt = {
+    'ac1'    : { 'UGT0': 'b', },
     'ac3'    : { 'UGT0': 'b', },
     'ac5'    : { 'UGT0': 'a', },
     'ac6ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
@@ -133,6 +134,7 @@ audio_config_to_ugt = {
 
 audio_configurations = {
     # (num lower tests)
+    'ac1':   (1),
     'ac3':   (1),
     'ac5':   (1),
     'ac13':  (2),
@@ -380,6 +382,9 @@ def run_test(test_descriptor):
 
 if __name__ == "__main__":
     testcase_groups = {
+        '4.4.1.1'    : {
+            'logic_analyzer': 'audio-in-to-sdu-sync'
+        },
         '4.4.4'    : {
         },
         '4.5.1' : {
