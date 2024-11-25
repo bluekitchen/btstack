@@ -393,9 +393,6 @@ if __name__ == "__main__":
     for testcase_group, config in testcase_groups.items():
         testcases = gmap_test_cases.testcases[testcase_group]
 
-        if os.path.exists(testcase_group):
-            continue
-
         for test_name, test_descriptor in testcases.items():
             test_descriptor['name'] = test_name
             test_descriptor.update(config)
@@ -406,12 +403,12 @@ if __name__ == "__main__":
             test_descriptor['lt_count'] = lt_count
 
             # get mode
-            if test_name.startswith("GMAP/U"):
+            if test_name.startswith("GMAP/UG"):
                 test_descriptor['mode'] = 'unicast'
             else:
                 test_descriptor['mode'] = 'broadcast'
 
-            test_folder = test_name.replace('/', '_')
+            test_folder = testcase_group + '/' + test_name.replace('/', '_')
             test_descriptor['test_folder'] = os.path.join(os.getcwd(), test_folder)
 
             # skip test if regenerate not requested
