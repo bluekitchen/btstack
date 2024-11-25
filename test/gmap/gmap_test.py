@@ -138,9 +138,9 @@ audio_configurations = {
     'ac13':  (2),
     'ac6ii': (2),
     'ac7ii': (2),
-    'ac8i':  (2),
+    'ac8i':  (1),
     'ac8ii': (2),
-    'ac11i': (2),
+    'ac11i': (1),
     'ac11ii':(2),
 }
 
