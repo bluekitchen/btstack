@@ -411,6 +411,7 @@ typedef struct {
     uint8_t cis_type[AUDIO_CONFIX_MAX_CIS_COUNT];
 } audio_config_t;
 static const audio_config_t audio_configs[] = {
+    {    "ac1", 1, 1, {1}, {0},  {CIS_UNI} },
     {    "ac3", 1, 1, {1}, {1},  {CIS_BID} },
     {    "ac5", 1, 1, {2},  {1}, {CIS_BID} },
     {  "ac6ii", 2, 2, {1, 1}, {0, 0},{CIS_UNI, CIS_UNI} },
