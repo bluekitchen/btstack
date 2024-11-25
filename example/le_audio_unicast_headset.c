@@ -224,6 +224,7 @@ static uint8_t num_cis;
 static uint8_t num_cis_requests;
 static uint8_t cis_ids[MAX_CHANNELS];
 static hci_con_handle_t cis_con_handles[MAX_CHANNELS];
+static bool cis_read_tx_time[MAX_CHANNELS];
 static bool cis_established[MAX_CHANNELS];
 static uint16_t iso_interval_1250us;
 static uint8_t  burst_number;
@@ -488,6 +489,17 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
     bool complete;
     unsigned int i;
     if (packet_type != HCI_EVENT_PACKET) return;
+
+    // Read TX ISO Time
+    for (i=0;i<num_cis;i++) {
+        if (cis_read_tx_time[i]) {
+            if (hci_can_send_command_packet_now()) {
+                cis_read_tx_time[i] = false;
+                hci_send_cmd(&hci_le_read_iso_tx_sync, cis_con_handles[i]);
+            }
+        }
+    }
+
     switch (packet[0]) {
         case BTSTACK_EVENT_STATE:
             switch(btstack_event_state_get_state(packet)) {
@@ -536,6 +548,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 log_info("ISO can send now %04x", cis_handle);
                 if( counter_mode ) {
                     if( loopback_iso_frame_send( cis_handle ) == 0 ) {
+                        cis_read_tx_time[0] = true;
                         hci_request_cis_can_send_now_events(cis_handle);
                     }
                 } else {
