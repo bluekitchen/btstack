@@ -415,8 +415,10 @@ static void update_playback_volume(void){
 
 static void enter_streaming(void){
     // init sink
-    le_audio_demo_util_sink_configure_unicast(1, sink_num_channels, sampling_frequency_hz,
-                                              frame_duration, sink_octets_per_frame, iso_interval_1250us, flush_timeout);
+    if (sink_num_channels > 0) {
+        le_audio_demo_util_sink_configure_unicast(1, sink_num_channels, sampling_frequency_hz,
+                                                  frame_duration, sink_octets_per_frame, iso_interval_1250us, flush_timeout);
+    }
     playback_active = true;
     // init loopback
     loopback_init();
@@ -440,7 +442,9 @@ static void enter_streaming(void){
 }
 
 static void stop_streaming(void){
-    le_audio_demo_util_sink_close();
+    if (sink_num_channels > 0) {
+        le_audio_demo_util_sink_close();
+    }
     playback_active = false;
 }
 
