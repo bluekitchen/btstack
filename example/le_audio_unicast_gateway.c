@@ -842,6 +842,19 @@ static void all_members_connected(void){
 
     printf("[-] CSIS - all members connected\n");
 
+    // sort members by BD ADDR
+    if (num_active_servers == 2) {
+        printf("Server [0] %s\n", bd_addr_to_str(servers[0].remote_addr));
+        printf("Server [1] %s\n", bd_addr_to_str(servers[1].remote_addr));
+        if (memcmp(servers[0].remote_addr, servers[1].remote_addr, 6) < 0) {
+            server_t temp_server = servers[0];
+            servers[0] = servers[1];
+            servers[1] = temp_server;
+            printf("SWAP\n");
+        } else {
+            printf("Already sorted, nothing to do\n");
+        }
+    }
 #ifdef ENABLE_PACS_QUERY
     // next: connect to PACS
     servers_set_state(SERVER_PACS_W2_CONNECT);
