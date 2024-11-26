@@ -25,8 +25,36 @@ regenerate = False
 
 BUILD_FOLDER = '../../port/posix-h4/build'
 
-usb_devs_gateway = '/dev/tty.usbmodemC4449C7C2A391'
-usb_devs_headset = ['/dev/tty.usbmodem111401', '/dev/tty.usbmodem112401']
+# 1 IUT + 1-2 LTs: iut, lt1, lt2
+usb_devs_regular =      ['/dev/tty.usbmodemC4449C7C2A391']
+usb_devs_instrumented = ['/dev/tty.usbmodem111401', '/dev/tty.usbmodem112401']
+
+
+audio_config_to_ugt = {
+    'ac1'    : { 'UGT0': 'b', },
+    'ac3'    : { 'UGT0': 'b', },
+    'ac5'    : { 'UGT0': 'a', },
+    'ac6ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
+    'ac7ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
+    'ac8i'   : { 'UGT0': 'c', 'UGT1': 'd' },
+    'ac8ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
+    'ac11i'  : { 'UGT0': 'c', 'UGT1': 'd' },
+    'ac11ii' : { 'UGT0': 'c', 'UGT1': 'd' },
+}
+
+audio_configurations = {
+    # (num lower testers)
+    'ac1':   (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
+    'ac3':   (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
+    'ac5':   (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
+    'ac13':  (2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'} ),
+    'ac6ii': (2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'} ),
+    'ac7ii': (2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'} ),
+    'ac8i':  (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
+    'ac8ii': (2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'}),
+    'ac11i': (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
+    'ac11ii':(2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'}),
+}
 
 class Node:
 
@@ -120,32 +148,6 @@ class Node:
 #        while not self.p.poll() is None:
 #            self.read_stdout()
 
-audio_config_to_ugt = {
-    'ac1'    : { 'UGT0': 'b', },
-    'ac3'    : { 'UGT0': 'b', },
-    'ac5'    : { 'UGT0': 'a', },
-    'ac6ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
-    'ac7ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
-    'ac8i'   : { 'UGT0': 'c', 'UGT1': 'd' },
-    'ac8ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
-    'ac11i'  : { 'UGT0': 'c', 'UGT1': 'd' },
-    'ac11ii' : { 'UGT0': 'c', 'UGT1': 'd' },
-}
-
-audio_configurations = {
-    # (num lower tests)
-    'ac1':   (1),
-    'ac3':   (1),
-    'ac5':   (1),
-    'ac13':  (2),
-    'ac6ii': (2),
-    'ac7ii': (2),
-    'ac8i':  (1),
-    'ac8ii': (2),
-    'ac11i': (1),
-    'ac11ii':(2),
-}
-
 def run(test_descriptor, nodes):
     nodes_ready = 0
     while True:
@@ -168,11 +170,11 @@ def run(test_descriptor, nodes):
                     # up and running
                     nodes_ready += 1
                     if nodes_ready == test_descriptor['lt_count']:
-                        gateway = Node()
-                        gateway.set_prog('%s/le_audio_unicast_gateway' % BUILD_FOLDER)
-                        gateway.set_name('UGG')
-                        gateway.usb_dev = usb_devs_gateway
-                        gateway.set_packet_log(os.path.join(test_folder, gateway.get_name() + '.pklg'))
+                        iut = Node()
+                        iut.set_prog('%s/le_audio_unicast_gateway' % BUILD_FOLDER)
+                        iut.set_name('UGG')
+                        iut.usb_dev = test_descriptor['devices'][iut.get_name()]
+                        iut.set_packet_log(os.path.join(test_folder, iut.get_name() + '.pklg'))
                         extra_args = []
                         extra_args += [ '-m' ]
                         extra_args += [ '-o', 'counter' ]
@@ -181,24 +183,24 @@ def run(test_descriptor, nodes):
                         speaker_set_name = test_descriptor['qos_ugt_to_ugg']
                         if speaker_set_name != "N/A":
                             extra_args += [ '--microphone_set_name', test_descriptor['qos_ugt_to_ugg']]
-                        gateway.start_process(extra_args)
-                        nodes.append(gateway)
+                        iut.start_process(extra_args)
+                        nodes.append(iut)
                 elif line.startswith('Please select BIS channel if needed and start scanning'):
                     node.write( 's')
                     # up and running
                     nodes_ready += 1
                     if nodes_ready == test_descriptor['lt_count']:
-                        gateway = Node()
-                        gateway.set_prog('%s/le_audio_broadcast_source' % BUILD_FOLDER)
-                        gateway.set_name('BGS')
-                        gateway.usb_dev = usb_devs_gateway
-                        gateway.set_packet_log(os.path.join(test_folder, gateway.get_name() + '.pklg'))
+                        iut = Node()
+                        iut.set_prog('%s/le_audio_broadcast_source' % BUILD_FOLDER)
+                        iut.set_name('BGS')
+                        iut.usb_dev = test_descriptor['devices'][iut.get_name()]
+                        iut.set_packet_log(os.path.join(test_folder, iut.get_name() + '.pklg'))
                         extra_args = []
                         extra_args += [ '-o', 'counter' ]
                         extra_args += [ '--audio_config', test_descriptor['ac']]
                         extra_args += [ '--qos_setting', test_descriptor['QoS Setting']]
-                        gateway.start_process(extra_args)
-                        nodes.append(gateway)
+                        iut.start_process(extra_args)
+                        nodes.append(iut)
                 elif line.startswith('Please select sample'):
                     node.write( 's' )
                 elif line.startswith('EXIT'):
@@ -330,21 +332,21 @@ def run_test(test_descriptor):
 
     nodes = []
     for num in range(test_descriptor['lt_count']):
-        ugt = Node()
+        lt = Node()
 
         # configure headset
         if test_descriptor['mode'] == 'unicast':
-            ugt.set_prog('%s/le_audio_unicast_headset' % BUILD_FOLDER)
-            ugt.set_name('UGT{}'.format(num))
+            lt.set_prog('%s/le_audio_unicast_headset' % BUILD_FOLDER)
+            lt.set_name('UGT{}'.format(num))
         else:
-            ugt.set_prog('%s/le_audio_broadcast_sink' % BUILD_FOLDER)
-            ugt.set_name('BGR{}'.format(num))
-        ugt.usb_dev = usb_devs_headset[num]
-        ugt.set_packet_log(os.path.join(test_folder, ugt.get_name() + '.pklg'))
+            lt.set_prog('%s/le_audio_broadcast_sink' % BUILD_FOLDER)
+            lt.set_name('BGR{}'.format(num))
+        lt.usb_dev = test_descriptor['devices'][lt.get_name()]
+        lt.set_packet_log(os.path.join(test_folder, lt.get_name() + '.pklg'))
 
         # start up slave
-        ugt.start_process()
-        nodes.append(ugt)
+        lt.start_process()
+        nodes.append(lt)
 
     # run test
     try:
@@ -404,7 +406,7 @@ if __name__ == "__main__":
 
             # map and get audio config
             test_descriptor['ac'] = test_descriptor['ac'].lower().replace('(','').replace(')','').replace(' ','')
-            lt_count = audio_configurations[test_descriptor['ac']]
+            lt_count, device_mapping = audio_configurations[test_descriptor['ac']]
             test_descriptor['lt_count'] = lt_count
 
             # get mode
@@ -412,6 +414,19 @@ if __name__ == "__main__":
                 test_descriptor['mode'] = 'unicast'
             else:
                 test_descriptor['mode'] = 'broadcast'
+
+            # provide devices based on audio configuration
+            devices = {}
+            devs_regular      = 0
+            devs_instrumented = 0
+            for device_name, device_type in device_mapping.items():
+                if device_type == 'instrumented':
+                    devices[device_name] = usb_devs_instrumented[devs_instrumented]
+                    devs_instrumented += 1
+                else:
+                    devices[device_name] = usb_devs_regular[devs_regular]
+                    devs_regular += 1
+            test_descriptor['devices'] = devices
 
             test_folder = testcase_group + '/' + test_name.replace('/', '_')
             test_descriptor['test_folder'] = os.path.join(os.getcwd(), test_folder)
