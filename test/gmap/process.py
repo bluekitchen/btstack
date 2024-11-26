@@ -83,33 +83,19 @@ def get_toggles(folder_path):
     return devices
 
 
-def true_wireless(folder_path):
+def calculate_average(latencies_us):
     result = {}
-
-    devices = get_toggles(folder_path)
-
-    # match sdu sync references
-    offsets_us = []
-    for (sdu_sync_reference_a, _) in devices[0]['events_r']:
-        # find matching ref
-        for (sdu_sync_reference_b, _) in devices[1]['events_r']:
-            delta = sdu_sync_reference_a - sdu_sync_reference_b
-            if abs(delta) < MAX_LATENCY_OFFSET:
-                delta_us = int(delta * 1000000)
-                if abs(delta_us) > 10:
-                    print(f"{sdu_sync_reference_a} {sdu_sync_reference_b} -> { delta_us }")
-                offsets_us.append(delta_us)
 
     # get average offset
     latency_sum_us = 0
-    for offset_us in offsets_us:
-        latency_sum_us += offset_us
-    latency_static_us = latency_sum_us / len(offsets_us)
+    for latency_us in latencies_us:
+        latency_sum_us += latency_us
+    latency_static_us = latency_sum_us / len(latencies_us)
 
     # get min/max
     jitter_min = 0
     jitter_max = 0
-    for offset_us in offsets_us:
+    for offset_us in latencies_us:
         jitter = offset_us - latency_static_us
         if jitter < jitter_min:
             jitter_min = jitter
@@ -125,7 +111,51 @@ def true_wireless(folder_path):
 
     return result
 
+
+def true_wireless(folder_path):
+
+    devices = get_toggles(folder_path)
+
+    # match sdu sync references
+    offsets_us = []
+    for (sdu_sync_reference_a, _) in devices[0]['events_r']:
+        # find matching ref
+        for (sdu_sync_reference_b, _) in devices[1]['events_r']:
+            delta = sdu_sync_reference_a - sdu_sync_reference_b
+            if abs(delta) < MAX_LATENCY_OFFSET:
+                delta_us = int(delta * 1000000)
+                if abs(delta_us) > 10:
+                    print(f"{sdu_sync_reference_a} {sdu_sync_reference_b} -> { delta_us }")
+                offsets_us.append(delta_us)
+
+    return calculate_average(offsets_us)
+
+
+def audio_in_to_sdu_sync(folder_path):
+
+    result = {}
+    devices = get_toggles(folder_path)
+
+    # get outgoing packets
+    tx_packets = devices[0]['events_t'][10:]
+    rx_packets = devices[1]['events_r']
+
+    transport_latencies_us = []
+    for tx_time, tx_counter in tx_packets:
+        for (rx_time, rx_counter) in rx_packets:
+            if tx_counter == rx_counter and tx_time < rx_time:
+                transport_latency = rx_time - tx_time
+                if transport_latency < 1.0:
+                    transport_latency_us = int(transport_latency * 1000000)
+                    # ignore outliers
+                    if transport_latency_us < 5000:
+                        transport_latencies_us.append(transport_latency_us)
+                break
+
+    return calculate_average(transport_latencies_us)
+
+
 if __name__ == "__main__":
-    folder_path = 'GMAP_UGT_SYNC_BV-16-C'
-    result = true_wireless(folder_path)
+    folder_path = '4.4.1.1/GMAP_UGG_MXLT_BV-56-C'
+    result = audio_in_to_sdu_sync(folder_path)
     print(result)
