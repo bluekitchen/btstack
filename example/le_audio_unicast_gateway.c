@@ -2363,7 +2363,9 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                                 // all servers are in state enabling, create all cis
                                 printf("Create all CIS\n");
                                 for (i=0;i<cig_params.num_cis;i++){
-                                    acl_con_handles[i] = servers[i].acl_con_handle;
+                                    // all/both cis on first server
+                                    uint8_t server_index = (num_servers == 1) ? 0 : i;
+                                    acl_con_handles[i] = servers[server_index].acl_con_handle;
                                 }
                                 status = gap_cis_create(cig_id, cis_con_handles, acl_con_handles);
                                 btstack_assert(status == ERROR_CODE_SUCCESS);
