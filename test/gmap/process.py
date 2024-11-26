@@ -140,6 +140,9 @@ def audio_in_to_sdu_sync(folder_path):
     tx_packets = devices[0]['events_t'][10:]
     rx_packets = devices[1]['events_r']
 
+    # print(tx_packets)
+    # print(rx_packets)
+
     transport_latencies_us = []
     for tx_time, tx_counter in tx_packets:
         for (rx_time, rx_counter) in rx_packets:
@@ -148,7 +151,7 @@ def audio_in_to_sdu_sync(folder_path):
                 if transport_latency < 1.0:
                     transport_latency_us = int(transport_latency * 1000000)
                     # ignore outliers
-                    if transport_latency_us < 5000:
+                    if transport_latency_us < 7000:
                         transport_latencies_us.append(transport_latency_us)
                 break
 
