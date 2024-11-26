@@ -58,13 +58,19 @@ audio_configurations = {
     'ac8ii': (2),
     'ac11i': (1),
     'ac11ii':(2),
+    'ac12':  (1),
     'ac13':  (2),
+    'ac14':  (1),
 }
 
 testcase_groups = {
     '4.4.1.1': {
         'logic_analyzer': 'audio-in-to-sdu-sync',
         'device_types': { 'UGG' : 'instrumented', 'UGT0' : 'instrumented', 'UGT1' : 'regular'}
+    },
+    '4.4.1.2': {
+        'logic_analyzer': 'audio-in-to-sdu-sync',
+        'device_types': { 'BGS' : 'instrumented', 'BGR0' : 'instrumented', 'BGR1' : 'regular'}
     },
     '4.4.4' : {
         'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'}
