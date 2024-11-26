@@ -11,10 +11,11 @@ import sys
 import select
 import shutil
 import datetime
+import time
 
 import gmap_test_cases
 
-from process import true_wireless
+from process import true_wireless, audio_in_to_sdu_sync
 
 from saleae import automation
 
@@ -33,7 +34,9 @@ usb_devs_instrumented = ['/dev/tty.usbmodem111401', '/dev/tty.usbmodem112401']
 audio_config_to_ugt = {
     'ac1'    : { 'UGT0': 'b', },
     'ac3'    : { 'UGT0': 'b', },
+    'ac4'    : { 'UGT0': 'a', },
     'ac5'    : { 'UGT0': 'a', },
+    'ac6i'   : { 'UGT0': 'b', },
     'ac6ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
     'ac7ii'  : { 'UGT0': 'c', 'UGT1': 'd' },
     'ac8i'   : { 'UGT0': 'c', 'UGT1': 'd' },
@@ -43,18 +46,39 @@ audio_config_to_ugt = {
 }
 
 audio_configurations = {
-    # (num lower testers)
-    'ac1':   (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
-    'ac3':   (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
-    'ac5':   (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
-    'ac13':  (2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'} ),
-    'ac6ii': (2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'} ),
-    'ac7ii': (2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'} ),
-    'ac8i':  (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
-    'ac8ii': (2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'}),
-    'ac11i': (1, { 'UGG' : 'instrumented', 'UGT0' : 'instrumented'}),
-    'ac11ii':(2, { 'UGG' : 'regular', 'UGT0' : 'instrumented', 'UGT1' : 'instrumented'}),
+    # (num lower testers, device type mapping)
+    'ac1':   (1),
+    'ac3':   (1),
+    'ac4':   (1),
+    'ac5':   (1),
+    'ac6i':  (1),
+    'ac6ii': (2),
+    'ac7ii': (2),
+    'ac8i':  (1),
+    'ac8ii': (2),
+    'ac11i': (1),
+    'ac11ii':(2),
+    'ac13':  (2),
 }
+
+testcase_groups = {
+    '4.4.1.1': {
+        'logic_analyzer': 'audio-in-to-sdu-sync',
+        'device_types': { 'UGG' : 'instrumented', 'UGT0' : 'instrumented', 'UGT1' : 'regular'}
+    },
+    '4.4.4' : {
+        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'}
+    },
+    '4.5.1' : {
+        'logic_analyzer' : 'true-wireless',
+        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'}
+    },
+    '4.5.2': {
+        'logic_analyzer': 'true-wireless',
+        'device_types': {'BGS': 'regular', 'BGR0': 'instrumented', 'BGR1': 'instrumented'}
+    }
+}
+
 
 class Node:
 
@@ -361,8 +385,12 @@ def run_test(test_descriptor):
 
         # post process
         if 'logic_analyzer' in test_descriptor:
-            if test_descriptor['logic_analyzer'] == "true-wireless":
+            analysis_type = test_descriptor['logic_analyzer']
+            if analysis_type == "true-wireless":
                 result = true_wireless(test_folder)
+                test_descriptor.update(result)
+            if analysis_type == "audio-in-to-sdu-sync":
+                result = audio_in_to_sdu_sync(test_folder)
                 test_descriptor.update(result)
 
         # write config
@@ -383,19 +411,6 @@ def run_test(test_descriptor):
 
 
 if __name__ == "__main__":
-    testcase_groups = {
-        '4.4.1.1'    : {
-            'logic_analyzer': 'audio-in-to-sdu-sync'
-        },
-        '4.4.4'    : {
-        },
-        '4.5.1' : {
-            'logic_analyzer' : 'true-wireless'
-        },
-        '4.5.2': {
-            'logic_analyzer': 'true-wireless'
-        }
-    }
 
     for testcase_group, config in testcase_groups.items():
         testcases = gmap_test_cases.testcases[testcase_group]
@@ -406,7 +421,7 @@ if __name__ == "__main__":
 
             # map and get audio config
             test_descriptor['ac'] = test_descriptor['ac'].lower().replace('(','').replace(')','').replace(' ','')
-            lt_count, device_mapping = audio_configurations[test_descriptor['ac']]
+            lt_count = audio_configurations[test_descriptor['ac']]
             test_descriptor['lt_count'] = lt_count
 
             # get mode
@@ -419,7 +434,7 @@ if __name__ == "__main__":
             devices = {}
             devs_regular      = 0
             devs_instrumented = 0
-            for device_name, device_type in device_mapping.items():
+            for device_name, device_type in config['device_types'].items():
                 if device_type == 'instrumented':
                     devices[device_name] = usb_devs_instrumented[devs_instrumented]
                     devs_instrumented += 1
@@ -461,4 +476,3 @@ if __name__ == "__main__":
 
             if 'interrupted' in test_descriptor:
                 break
-
