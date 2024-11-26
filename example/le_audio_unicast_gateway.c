@@ -1422,6 +1422,7 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
     bd_addr_type_t adv_addr_type;
     uint8_t adv_size;
     const uint8_t *adv_data;
+    bool at_least_one_disconnected;
 
     // Read TX ISO Time
     for (i=0;i<cig_params.num_cis;i++) {
@@ -1486,16 +1487,18 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
         case HCI_EVENT_DISCONNECTION_COMPLETE:
             // identify server / cis
             acl_con_handle = hci_event_disconnection_complete_get_connection_handle(packet);
+            at_least_one_disconnected = false;
             for (i=0; i < num_active_servers; i++) {
                 server_t *server = &servers[i];
                 if (server->acl_con_handle == acl_con_handle) {
                     printf("GAP Client %u: Disconnected\n", server->server_id);
                     server->acl_con_handle = HCI_CON_HANDLE_INVALID;
                     server->server_state = SERVER_IDLE;
+                    at_least_one_disconnected = true;
                 }
             }
             //
-            if (servers_in_state(SERVER_IDLE)){
+            if (at_least_one_disconnected && servers_in_state(SERVER_IDLE)){
 
                 if (enable_microphone && (audio_source != AUDIO_SOURCE_COUNTER)){
                     le_audio_demo_util_sink_close();
