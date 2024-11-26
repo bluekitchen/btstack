@@ -4,9 +4,7 @@ NUM_DEVICES = 3
 MAX_DELTA_OFFSET = 0.0001
 MAX_LATENCY_OFFSET = 0.0001
 
-def true_wireless(folder_path):
-    result = {}
-
+def get_toggles(folder_path):
     devices = []
 
     for i in range(NUM_DEVICES):
@@ -45,37 +43,56 @@ def true_wireless(folder_path):
             device_id = ['UART 0', 'UART 1','UART 2'].index(analyzer_name)
             # get character
             c = fields[4][1]
-            if c == '@':
+            if c == '!':
                 # handle time complete
-                delta_time = devices[device_id]['text_time']
-                delta_text = devices[device_id]['text']
-                delta_value = int(delta_text[1:]) / 1000000.0
-                devices[device_id]['deltas'].append((delta_time, delta_value))
+                delta_time    = devices[device_id]['text_time']
+                delta_type    = devices[device_id]['text_type']
+                delta_value   = devices[device_id]['text_value']
+                delta_counter = devices[device_id]['text']
+                devices[device_id]['deltas'].append((delta_time, delta_value, delta_type, delta_counter))
+                pass
+            elif c == '@':
+                devices[device_id]['text_value'] = int(devices[device_id]['text']) / 1000000.0
+                devices[device_id]['text'] = ''
             elif c in 'RT':
                 # start of timestamp
                 devices[device_id]['text_time'] = float(fields[2])
-                devices[device_id]['text'] = c
+                devices[device_id]['text_type'] = c
+                devices[device_id]['text'] = ''
             else:
                 # append character
                 devices[device_id]['text'] += c
 
-    # Merge toggles with deltas
-    for i in range(NUM_DEVICES):
-        sdu_sync_references = []
-        for toggle in devices[i]['toggles']:
-            # find delta for it
-            for (delta_time, delta_value) in devices[i]['deltas']:
-                if abs(delta_time - toggle) < MAX_DELTA_OFFSET:
-                    # found it
-                    sdu_sync_reference = toggle - delta_value
-                    sdu_sync_references.append(sdu_sync_reference)
-        devices[i]['sdu_sync_refs'] = sdu_sync_references
+        # Merge toggles with deltas
+        for i in range(NUM_DEVICES):
+            events_r = []
+            events_t = []
+            for toggle in devices[i]['toggles']:
+                # find delta for it
+                for (delta_time, delta_value, delta_type, delta_counter) in devices[i]['deltas']:
+                    if abs(delta_time - toggle) < MAX_DELTA_OFFSET:
+                        # found it
+                        event_time = toggle - delta_value
+                        if delta_type == 'R':
+                            events_r.append((event_time, delta_counter))
+                        else:
+                            events_t.append((event_time, delta_counter))
+            devices[i]['events_r'] = events_r
+            devices[i]['events_t'] = events_t
+
+    return devices
+
+
+def true_wireless(folder_path):
+    result = {}
+
+    devices = get_toggles(folder_path)
 
     # match sdu sync references
     offsets_us = []
-    for sdu_sync_reference_a in devices[0]['sdu_sync_refs']:
+    for (sdu_sync_reference_a, _) in devices[0]['events_r']:
         # find matching ref
-        for sdu_sync_reference_b in devices[1]['sdu_sync_refs']:
+        for (sdu_sync_reference_b, _) in devices[1]['events_r']:
             delta = sdu_sync_reference_a - sdu_sync_reference_b
             if abs(delta) < MAX_LATENCY_OFFSET:
                 delta_us = int(delta * 1000000)
