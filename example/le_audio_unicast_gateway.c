@@ -1424,16 +1424,6 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
     const uint8_t *adv_data;
     bool at_least_one_disconnected;
 
-    // Read TX ISO Time
-    for (i=0;i<cig_params.num_cis;i++) {
-        if (cis_read_tx_time[i]) {
-            if (hci_can_send_command_packet_now()) {
-                cis_read_tx_time[i] = false;
-                hci_send_cmd(&hci_le_read_iso_tx_sync, cis_con_handles[i]);
-            }
-        }
-    }
-
     switch (packet[0]) {
         case BTSTACK_EVENT_STATE:
             switch(btstack_event_state_get_state(packet)) {
@@ -1603,6 +1593,16 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
 
         default:
             break;
+    }
+
+    // Read TX ISO Time
+    for (i=0;i<cig_params.num_cis;i++) {
+        if (cis_read_tx_time[i]) {
+            if (hci_can_send_command_packet_now()) {
+                cis_read_tx_time[i] = false;
+                hci_send_cmd(&hci_le_read_iso_tx_sync, cis_con_handles[i]);
+            }
+        }
     }
 
     app_run();
