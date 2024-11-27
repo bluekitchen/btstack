@@ -239,7 +239,12 @@ static uint8_t  sink_num_channels;
 static uint8_t  source_num_channels;
 
 // analysis / counter mode
-static bool counter_mode = false;
+static uint16_t headset_mode = BTSTACK_CODEC_ID_NONE;
+static char *headset_mode_name[] = {
+    [BTSTACK_CODEC_ID_NONE] = "Default",
+    [BTSTACK_CODEC_ID_COUNTER] = "Counter",
+    [BTSTACK_CODEC_ID_LOOPBACK] = "Loopback",
+};
 
 // playback - volume in 0..255 to match VCS
 static uint8_t  playback_volume = 255;
@@ -256,8 +261,12 @@ static pacs_streamendpoint_t source_node;
 
 // loopback
 static void loopback_init();
-static void loopback_store_samples(uint8_t *packet, uint16_t size);
-static int loopback_iso_frame_send( hci_con_handle_t con_handle );
+#ifdef ENABLE_MICROPHONE
+static void loopback_counter_store_samples(uint8_t *packet, uint16_t size);
+#endif
+static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t size );
+static void loopback_source_count_send( hci_con_handle_t con_handle );
+static int loopback_sink_count_send( hci_con_handle_t con_handle );
 static uint8_t loopback_in_cis_id;
 static uint8_t loopback_out_cis_id;
 static hci_con_handle_t loopback_in_cis_handle;
@@ -416,8 +425,14 @@ static void update_playback_volume(void){
 static void enter_streaming(void){
     // init sink
     if (sink_num_channels > 0) {
-        le_audio_demo_util_sink_configure_unicast(1, sink_num_channels, sampling_frequency_hz,
-                                                  frame_duration, sink_octets_per_frame, iso_interval_1250us, flush_timeout);
+        switch( headset_mode ) {
+            case BTSTACK_CODEC_ID_NONE:
+                le_audio_demo_util_sink_configure_unicast(1, sink_num_channels, sampling_frequency_hz,
+                                                          frame_duration, sink_octets_per_frame, iso_interval_1250us, flush_timeout);
+                break;
+            default:
+                break;
+        }
     }
     playback_active = true;
     // init loopback
@@ -427,15 +442,20 @@ static void enter_streaming(void){
     if (source_num_channels > 0){
         // init source
         le_audio_demo_util_source_configure(1, source_num_channels, sampling_frequency_hz, frame_duration, source_octets_per_frame);
-        if (counter_mode){
-            if (loopback_out_cis_handle == HCI_CON_HANDLE_INVALID){
-                printf("Loopback: don't start sending, no output CIS found!");
-            } else {
-                hci_request_cis_can_send_now_events(loopback_out_cis_handle);
-            }
-        } else {
-            le_audio_demo_util_source_generate_iso_frame(audio_source);
-            hci_request_cis_can_send_now_events(cis_con_handles[0]);
+        switch( headset_mode ) {
+            case BTSTACK_CODEC_ID_COUNTER:
+            case BTSTACK_CODEC_ID_LOOPBACK:
+                if (loopback_out_cis_handle == HCI_CON_HANDLE_INVALID){
+                    printf("Loopback: don't start sending, no output CIS found!");
+                } else {
+                    hci_request_cis_can_send_now_events(loopback_out_cis_handle);
+                }
+                break;
+            case BTSTACK_CODEC_ID_NONE:
+            default:
+                le_audio_demo_util_source_generate_iso_frame(audio_source);
+                hci_request_cis_can_send_now_events(cis_con_handles[0]);
+                break;
         }
     }
 #endif
@@ -520,17 +540,22 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             break;
         case HCI_EVENT_DISCONNECTION_COMPLETE:
             if (hci_event_disconnection_complete_get_connection_handle(packet) == remote_handle){
-                printf("Disconnected, back to advertising\n");
 #ifdef ENABLE_MCS_CLIENT
                 mcs_cid = 0;
 #endif
                 stop_streaming();
-                if (counter_mode){
-                    // shut down
-                    printf("EXIT\n");
-                    btstack_run_loop_trigger_exit();
-                } else {
-                    start_advertising();
+                switch(headset_mode) {
+                    case BTSTACK_CODEC_ID_LOOPBACK:
+                    case BTSTACK_CODEC_ID_COUNTER:
+                        // shut down
+                        printf("EXIT\n");
+                        btstack_run_loop_trigger_exit();
+                        break;
+                    case BTSTACK_CODEC_ID_NONE:
+                    default:
+                        printf("Disconnected, back to advertising\n");
+                        start_advertising();
+                        break;
                 }
             }
             break;
@@ -550,15 +575,24 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             if (app_state == APP_STREAMING){
                 cis_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
                 log_info("ISO can send now %04x", cis_handle);
-                if( counter_mode ) {
-                    if( loopback_iso_frame_send( cis_handle ) == 0 ) {
+                switch(headset_mode) {
+                    case BTSTACK_CODEC_ID_COUNTER:
+                        if( loopback_sink_count_send( cis_handle ) == 0 ) {
+                            cis_read_tx_time[0] = true;
+                            hci_request_cis_can_send_now_events(cis_handle);
+                        }
+                        break;
+                    case BTSTACK_CODEC_ID_LOOPBACK:
+                        loopback_source_count_send( cis_handle );
                         cis_read_tx_time[0] = true;
                         hci_request_cis_can_send_now_events(cis_handle);
-                    }
-                } else {
-                    le_audio_demo_util_source_send(0, cis_handle);
-                    le_audio_demo_util_source_generate_iso_frame(audio_source);
-                    hci_request_cis_can_send_now_events(cis_handle);
+                        break;
+                    case BTSTACK_CODEC_ID_NONE:
+                    default:
+                        le_audio_demo_util_source_send(0, cis_handle);
+                        le_audio_demo_util_source_generate_iso_frame(audio_source);
+                        hci_request_cis_can_send_now_events(cis_handle);
+                        break;
                 }
             }
             break;
@@ -600,9 +634,14 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         printf("- ISO Interval:  %u\n", iso_interval_1250us * 1250);
                         printf("- Burst Number:  %u\n", burst_number);
                         printf("- Flush Timeout: %u\n", flush_timeout);
-                        if (counter_mode){
-                            printf("- Loopback In:  CIS ID %u with handle 0x%04x\n", loopback_in_cis_id,  loopback_in_cis_handle);
-                            printf("- Loopback Out: CIS ID %u with handle 0x%04x\n", loopback_out_cis_id, loopback_out_cis_handle);
+                        switch (headset_mode) {
+                            case BTSTACK_CODEC_ID_COUNTER:
+                            case BTSTACK_CODEC_ID_LOOPBACK:
+                                printf("- Loopback In:  CIS ID %u with handle 0x%04x\n", loopback_in_cis_id,  loopback_in_cis_handle);
+                                printf("- Loopback Out: CIS ID %u with handle 0x%04x\n", loopback_out_cis_id, loopback_out_cis_handle);
+                                break;
+                            default:
+                                break;
                         }
                         for (i=0;i<ascs_server_num_ready_sink_ases;i++){
                             uint8_t ase_id = ascs_server_ready_sink_ase_ids[i];
@@ -631,16 +670,110 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
 static uint8_t loopback_storage[MAX_CHANNELS * 2 * SAMPLES_PER_CHANNEL_LOOPBACK];
 static btstack_ring_buffer_t loopback_buffer;
+
+static uint16_t last_packet_sequence[MAX_CHANNELS];
+static uint32_t last_packet_time_ms[MAX_CHANNELS];
+static uint8_t  last_packet_prefix[MAX_CHANNELS * LOOPBACK_PATTERN_LEN];
 static uint16_t loopback_packet_sequence_number = 0;
+static uint32_t counter_times[256];
 
 static void loopback_init() {
     btstack_ring_buffer_init(&loopback_buffer, loopback_storage, sizeof(loopback_storage));
     loopback_packet_sequence_number = 0;
 }
 
-static void loopback_store_samples(uint8_t *packet, uint16_t size) {
+static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t size) {
+    UNUSED(size);
+//    printf("%s\n", __func__);
+    // check for missing packet
     uint16_t header = little_endian_read_16(packet, 0);
     uint8_t ts_flag = (header >> 14) & 1;
+
+    uint16_t offset = 4;
+    uint32_t time_stamp = 0;
+    if (ts_flag){
+        time_stamp = little_endian_read_32(packet, offset);
+        offset += 4;
+    }
+    UNUSED(time_stamp);
+    uint32_t receive_time_ms = btstack_run_loop_get_time_ms();
+
+    uint16_t packet_sequence_number = little_endian_read_16(packet, offset);
+    offset += 4;
+
+    if( offset == size ) {
+        return;
+    }
+    static int last_packet_counter_value = -1;
+    static bool statistics_init = false;
+    static const float a = 0.01f;
+    static float s;
+    static int32_t s_min = INT32_MAX;
+    static int32_t s_max = INT32_MIN;
+    uint8_t packet_counter_value = packet[offset];
+    int32_t time_delta;
+    if( (size>offset) && (last_packet_counter_value != -1 )){
+        int8_t packet_counter_delta = (int8_t)(packet_counter_value - last_packet_counter_value);
+        if (packet_counter_delta < 10) {
+            // printf("%02x\n", packet_counter_value );
+            //  printf_hexdump(&packet[offset], PACKET_PREFIX_LEN );
+            time_delta = btstack_time_delta(receive_time_ms, counter_times[packet_counter_value]);
+            // printf("system latency: %" PRId32 "\n", time_delta);
+            if (!statistics_init) {
+                statistics_init = true;
+                s = time_delta;
+            } else {
+                s = a * time_delta + (1.f - a) * s;
+            }
+            if (time_delta > s_max) {
+                s_max = time_delta;
+            }
+            if (time_delta < s_min) {
+                s_min = time_delta;
+            }
+            printf("average: %f +%f -%f min: %"PRId32" max: %"PRId32"\n", s, s_max - s, s - s_min, s_min, s_max);
+        }
+    }
+    last_packet_counter_value = packet_counter_value;
+
+    uint16_t last_seq_no = last_packet_sequence[stream_index];
+    bool packet_missed = (last_seq_no != 0) && ((last_seq_no + 1) != packet_sequence_number);
+    UNUSED(last_packet_time_ms);
+    if (packet_missed){
+#if 0
+        // temporary disabled - code doesn't work for loopback with 2 bi-directional cis, e.g. AC 8(ii)
+
+        // print last packet
+        printf("\n");
+        printf("%04x %10"PRIu32" %u ", last_seq_no, last_packet_time_ms[stream_index], stream_index);
+        printf_hexdump(&last_packet_prefix[stream_index*PACKET_PREFIX_LEN], PACKET_PREFIX_LEN);
+        last_seq_no++;
+
+        printf(ANSI_COLOR_RED);
+        while (last_seq_no < packet_sequence_number){
+            printf("%04x            %u MISSING\n", last_seq_no, stream_index);
+            last_seq_no++;
+        }
+        printf(ANSI_COLOR_RESET);
+
+        // print current packet
+        printf("%04x %10"PRIu32" %u ", packet_sequence_number, receive_time_ms, stream_index);
+        printf_hexdump(&packet[offset], PACKET_PREFIX_LEN);
+#endif
+    }
+    last_packet_sequence[stream_index] = packet_sequence_number;
+    // cache current packet
+    if( offset == size ) {
+        memset( &last_packet_prefix[stream_index*PACKET_PREFIX_LEN], 0, PACKET_PREFIX_LEN );
+    } else {
+        memcpy(&last_packet_prefix[stream_index*PACKET_PREFIX_LEN], &packet[offset], PACKET_PREFIX_LEN);
+    }
+}
+
+static void loopback_counter_store_samples(uint8_t *packet, uint16_t size) {
+    uint16_t header = little_endian_read_16(packet, 0);
+    uint8_t ts_flag = (header >> 14) & 1;
+    hci_con_handle_t con_handle = header & 0x0fff;
 
     uint16_t offset = 4;
     uint32_t time_stamp = 0;
@@ -670,7 +803,33 @@ static void loopback_store_samples(uint8_t *packet, uint16_t size) {
     hci_request_cis_can_send_now_events(loopback_out_cis_handle);
 }
 
-static int loopback_iso_frame_send( hci_con_handle_t con_handle ) {
+static void loopback_source_count_send( hci_con_handle_t con_handle ) {
+    uint16_t iso_sdu_len = source_num_channels * source_octets_per_frame;
+
+    hci_reserve_packet_buffer();
+    uint8_t * buffer = hci_get_outgoing_packet_buffer();
+    // complete SDU, no TimeStamp
+    little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
+    // len
+    little_endian_store_16(buffer, 2, 0 + 4 + iso_sdu_len);
+    // TimeStamp if TS flag is set
+    // packet seq nr
+    little_endian_store_16(buffer, 4, loopback_packet_sequence_number);
+    // iso sdu len
+    little_endian_store_16(buffer, 6, iso_sdu_len);
+    uint16_t offset = 8;
+    // re-generate test data from first byte
+    memset( &buffer[offset], (uint8_t)loopback_packet_sequence_number, iso_sdu_len);
+    offset += iso_sdu_len;
+
+    counter_times[(uint8_t)loopback_packet_sequence_number] = btstack_run_loop_get_time_ms();
+    loopback_packet_sequence_number += 1;
+
+    // send
+    hci_send_iso_packet_buffer(offset);
+}
+
+static int loopback_sink_count_send( hci_con_handle_t con_handle ) {
     uint32_t bytes_needed = LOOPBACK_PATTERN_LEN;
     if (btstack_ring_buffer_bytes_available(&loopback_buffer) < bytes_needed){
         return -1;
@@ -715,16 +874,24 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t 
     // infer stream from con handle - only works for up to 2 channels
     uint8_t stream_index = (con_handle == cis_con_handles[0]) ? 0 : 1;
 
-    if (counter_mode){
+    switch(headset_mode) {
+        case BTSTACK_CODEC_ID_COUNTER:
 #ifdef ENABLE_MICROPHONE
-        if (con_handle == loopback_in_cis_handle){
-            loopback_store_samples(packet, size);
-        }
+            if (con_handle == loopback_in_cis_handle){
+                loopback_counter_store_samples(packet, size);
+            }
 #else
-        le_audio_demo_util_sink_count(stream_index, packet, size);
+            le_audio_demo_util_sink_count(stream_index, packet, size);
 #endif
-    } else {
-        le_audio_demo_util_sink_receive(stream_index, packet, size);
+           break;
+        case BTSTACK_CODEC_ID_LOOPBACK:
+           loopback_sink_count( 0, packet, size );
+           // TODO
+           break;
+        case BTSTACK_CODEC_ID_NONE:
+        default:
+            le_audio_demo_util_sink_receive(stream_index, packet, size);
+            break;
     }
 }
 
@@ -912,8 +1079,10 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             codec_configuration.company_id = leaudio_subevent_ascs_server_codec_configuration_get_company_id(packet);
             codec_configuration.vendor_specific_codec_id = leaudio_subevent_ascs_server_codec_configuration_get_vendor_specific_codec_id(packet);
 
-            // use codec fromat & company id to indicate counter mode
-            counter_mode = (codec_configuration.coding_format == HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC) && (codec_configuration.company_id == BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH);
+            // use codec fromat & company id to indicate headest mode in vendor specific codec id
+            if( (codec_configuration.coding_format == HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC) && (codec_configuration.company_id == BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH)) {
+                headset_mode = codec_configuration.vendor_specific_codec_id;
+            }
 
             codec_configuration.specific_codec_configuration.codec_configuration_mask = leaudio_subevent_ascs_server_codec_configuration_get_specific_codec_configuration_mask(packet);
             codec_configuration.specific_codec_configuration.sampling_frequency_index = leaudio_subevent_ascs_server_codec_configuration_get_sampling_frequency_index(packet);
@@ -927,8 +1096,8 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             sampling_frequency_hz = le_audio_get_sampling_frequency_hz(codec_configuration.specific_codec_configuration.sampling_frequency_index );
             frame_duration = le_audio_util_get_btstack_lc3_frame_duration(codec_configuration.specific_codec_configuration.frame_duration_index);
 
-            printf("ASCS: CODEC_CONFIGURATION_RECEIVED ase_id %d, codec_configuration_mask %02x, con_handle 0x%04x, counter mode %u\n", ase_id,
-                   codec_configuration.specific_codec_configuration.codec_configuration_mask, con_handle, counter_mode);
+            printf("ASCS: CODEC_CONFIGURATION_RECEIVED ase_id %d, codec_configuration_mask %02x, con_handle 0x%04x, headset mode %s\n", ase_id,
+                   codec_configuration.specific_codec_configuration.codec_configuration_mask, con_handle, headset_mode_name[headset_mode]);
             if (codec_configuration.specific_codec_configuration.codec_configuration_mask & (1 <<LE_AUDIO_CODEC_CONFIGURATION_TYPE_AUDIO_CHANNEL_ALLOCATION)){
                 if (codec_configuration.specific_codec_configuration.audio_channel_allocation_mask == 3){
                     num_channels = 2;
