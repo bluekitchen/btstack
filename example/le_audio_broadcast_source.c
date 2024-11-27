@@ -123,6 +123,7 @@ static uint16_t period_adv_data_len;
 
 static uint8_t adv_handle = 0;
 static hci_con_handle_t bis_con_handles[MAX_NUM_BIS];
+static bool bis_read_tx_time[MAX_NUM_BIS];
 
 static le_audio_big_t big_storage;
 static le_audio_big_params_t big_params;
@@ -133,6 +134,8 @@ static le_audio_big_params_t big_params;
 static uint32_t send_time_bins[MAX_PACKET_INTERVAL_BINS_MS];
 static uint32_t send_last_ms;
 #endif
+
+static uint16_t counter_packet_sequence_number;
 
 // lc3 codec config
 static uint16_t sampling_frequency_hz;
@@ -425,10 +428,38 @@ static void start_broadcast() {
 
 }
 
+static void loopback_source_count_send( hci_con_handle_t con_handle ) {
+    hci_reserve_packet_buffer();
+
+    uint8_t num_frames_per_stream = speaker_stream_config.channels / num_bis;
+    uint16_t frame_len = num_frames_per_stream * speaker_stream_config.octets_per_frame;
+
+    //    printf("%s\n", __func__);
+    uint8_t * buffer = hci_get_outgoing_packet_buffer();
+    // complete SDU, no TimeStamp
+    little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
+    // len
+    little_endian_store_16(buffer, 2, 0 + 4 + frame_len);
+    // TimeStamp if TS flag is set
+    // packet seq nr
+    little_endian_store_16(buffer, 4, counter_packet_sequence_number);
+    // iso sdu len
+    little_endian_store_16(buffer, 6, frame_len);
+    uint16_t offset = 8;
+    // copy encoded payload
+    memset( &buffer[offset], (uint8_t) counter_packet_sequence_number, frame_len );
+    offset += frame_len;
+    counter_packet_sequence_number += 1;
+    //    printf("iso_packet_size: %d\n", offset );
+    // send
+    hci_send_iso_packet_buffer(offset);
+}
+
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     if (packet_type != HCI_EVENT_PACKET) return;
     uint8_t bis_index;
+    uint8_t i;
 
     switch (packet[0]) {
         case BTSTACK_EVENT_STATE:
@@ -455,6 +486,21 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     break;
                 default:
                     break;
+            }
+            break;
+        case HCI_EVENT_COMMAND_COMPLETE:
+            if ((hci_event_command_complete_get_command_opcode(packet)) == HCI_OPCODE_HCI_LE_READ_ISO_TX_SYNC) {
+                const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
+                hci_con_handle_t handle = little_endian_read_16(return_params, 1);
+                uint16_t packet_sequence_number = little_endian_read_16(return_params, 3);
+                // we sent READ ISO TX after sending a packet. We expect it to return the packet sequence number
+                // of the previously sent packet, so we'll use this number + 1 as the new outgoing sequence number
+                for (i=0;i<num_bis;i++) {
+                    if (handle == bis_con_handles[i]) {
+                        log_info("our seq %u, tx seq %u", counter_packet_sequence_number, packet_sequence_number);
+                        counter_packet_sequence_number = packet_sequence_number + 1;
+                    }
+                }
             }
             break;
         case HCI_EVENT_META_GAP:
@@ -484,15 +530,30 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             break;
         case HCI_EVENT_BIS_CAN_SEND_NOW:
             bis_index = hci_event_bis_can_send_now_get_bis_index(packet);
-            le_audio_demo_util_source_send(bis_index, bis_con_handles[bis_index]);
+            if( audio_source == AUDIO_SOURCE_COUNTER) {
+                loopback_source_count_send(bis_con_handles[bis_index]);
+            } else {
+                le_audio_demo_util_source_send(bis_index, bis_con_handles[bis_index]);
+            }
             bis_index++;
             if (bis_index == num_bis){
                 le_audio_demo_util_source_generate_iso_frame(audio_source);
+                bis_read_tx_time[0] = true;
                 hci_request_bis_can_send_now_events(big_params.big_handle);
             }
             break;
         default:
             break;
+    }
+
+    // Read TX ISO Time
+    for (i=0;i<num_bis;i++) {
+        if (bis_read_tx_time[i]) {
+            if (hci_can_send_command_packet_now()) {
+                bis_read_tx_time[i] = false;
+                hci_send_cmd(&hci_le_read_iso_tx_sync, bis_con_handles[i]);
+            }
+        }
     }
 }
 
