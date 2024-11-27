@@ -279,7 +279,7 @@ def run_with_logic_analyzer(test_descriptor, nodes):
     with automation.Manager.connect(port=10430) as manager:
         # configure channels and samplerate
         device_configuration = automation.LogicDeviceConfiguration(
-            enabled_digital_channels=[0, 1, 2, 3],
+            enabled_digital_channels=[0, 1, 2, 3, 4, 5],
             digital_sample_rate=10_000_000,
         )
         # Select Manual Capture mode
@@ -304,7 +304,7 @@ def run_with_logic_analyzer(test_descriptor, nodes):
             analyzers = []
             for i in range(2):
                 label = f'UART {i}'
-                channel = 1 + i*2
+                channel = 1 + i*3
                 uart_analyzer = capture.add_analyzer('Async Serial', label=label, settings={
                     'Input Channel': channel,
                     'Bit Rate (Bits/s)': 1000000,
@@ -328,7 +328,7 @@ def run_with_logic_analyzer(test_descriptor, nodes):
             )
 
             # Export raw digital data to a CSV file
-            capture.export_raw_data_csv(directory=output_dir, digital_channels=[0, 1, 2, 3])
+            capture.export_raw_data_csv(directory=output_dir, digital_channels=[0, 1, 2, 3, 4, 5])
 
             # Finally, save the capture to a file
             capture_filepath = os.path.join(output_dir, 'session.sal')

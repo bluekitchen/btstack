@@ -20,8 +20,8 @@ def get_toggles(folder_path):
             fields = line.split(',')
             time = float(fields[0])
             for i in range(NUM_DEVICES):
-                if (1 + i*2) < len(fields):
-                    field = fields[1 + i*2]
+                if (1 + i*3) < len(fields):
+                    field = fields[1 + i*3]
                     new_state = int(field)
                     if line_number == 1:
                         devices[i]['current_state'] = new_state
