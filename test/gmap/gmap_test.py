@@ -15,7 +15,7 @@ import time
 
 import gmap_test_cases
 
-from process import true_wireless, audio_in_to_sdu_sync
+from process import true_wireless, audio_in_to_sdu_sync, sdu_sync_ref_to_audio_out
 
 from saleae import automation
 
@@ -28,8 +28,7 @@ BUILD_FOLDER = '../../port/posix-h4/build'
 
 # 1 IUT + 1-2 LTs: iut, lt1, lt2
 usb_devs_regular =      ['/dev/tty.usbmodemC4449C7C2A391']
-usb_devs_instrumented = ['/dev/tty.usbmodem111401', '/dev/tty.usbmodem112401']
-
+usb_devs_instrumented = ['/dev/tty.usbmodem11223401', '/dev/tty.usbmodem11224401']
 
 audio_config_to_ugt = {
     'ac1'    : { 'UGT0': 'b', },
@@ -66,22 +65,33 @@ audio_configurations = {
 testcase_groups = {
     '4.4.1.1': {
         'logic_analyzer': 'audio-in-to-sdu-sync',
-        'device_types': { 'UGG' : 'instrumented', 'UGT0' : 'instrumented', 'UGT1' : 'regular'}
+        'device_types': { 'UGG' : 'instrumented', 'UGT0' : 'instrumented', 'UGT1' : 'regular'},
     },
     '4.4.1.2': {
         'logic_analyzer': 'audio-in-to-sdu-sync',
-        'device_types': { 'BGS' : 'instrumented', 'BGR0' : 'instrumented', 'BGR1' : 'regular'}
+        'device_types': { 'BGS' : 'instrumented', 'BGR0' : 'instrumented', 'BGR1' : 'regular'},
+    },
+    '4.4.2.1' : {
+        'device_types': {'UGG': 'instrumented', 'UGT0': 'instrumented' },
+        'logic_analyzer': 'sdu-sync-ref-to-audio-out',
+    },
+    '4.4.2.2' : {
+        'device_types': {'BGS': 'instrumented', 'BGR0': 'instrumented', 'BGR1': 'regular' },
+        'logic_analyzer': 'sdu-sync-ref-to-audio-out',
+    },
+    '4.4.3.1' : {
+        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'},
     },
     '4.4.4' : {
-        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'}
+        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'},
     },
     '4.5.1' : {
         'logic_analyzer' : 'true-wireless',
-        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'}
+        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'},
     },
     '4.5.2': {
         'logic_analyzer': 'true-wireless',
-        'device_types': {'BGS': 'regular', 'BGR0': 'instrumented', 'BGR1': 'instrumented'}
+        'device_types': {'BGS': 'regular', 'BGR0': 'instrumented', 'BGR1': 'instrumented'},
     }
 }
 
@@ -393,11 +403,11 @@ def run_test(test_descriptor):
         if 'logic_analyzer' in test_descriptor:
             analysis_type = test_descriptor['logic_analyzer']
             if analysis_type == "true-wireless":
-                result = true_wireless(test_folder)
-                test_descriptor.update(result)
+                test_descriptor.update(true_wireless(test_folder))
             if analysis_type == "audio-in-to-sdu-sync":
-                result = audio_in_to_sdu_sync(test_folder)
-                test_descriptor.update(result)
+                test_descriptor.update(audio_in_to_sdu_sync(test_folder))
+            if analysis_type == "sdu-sync-ref-to-audio-out":
+                test_descriptor.update(sdu_sync_ref_to_audio_out(test_folder))
 
         # write config
         with open (test_folder + '/config.txt', "wt") as fout:
