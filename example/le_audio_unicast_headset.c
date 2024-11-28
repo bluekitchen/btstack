@@ -832,10 +832,6 @@ static void loopback_source_count_send( hci_con_handle_t con_handle ) {
 }
 
 static int loopback_sink_count_send( hci_con_handle_t con_handle ) {
-    uint32_t bytes_needed = LOOPBACK_PATTERN_LEN;
-    if (btstack_ring_buffer_bytes_available(&loopback_buffer) < bytes_needed){
-        return -1;
-    }
     uint16_t iso_sdu_len = source_num_channels * source_octets_per_frame;
 
     hci_reserve_packet_buffer();
@@ -851,14 +847,8 @@ static int loopback_sink_count_send( hci_con_handle_t con_handle ) {
     little_endian_store_16(buffer, 6, iso_sdu_len);
     uint16_t offset = 8;
     // copy encoded payload
-    uint32_t bytes_read;
-    btstack_ring_buffer_read(&loopback_buffer, &buffer[offset], bytes_needed, &bytes_read);
-    printf("loopback read %u of %u bytes\n", LOOPBACK_PATTERN_LEN, iso_sdu_len);
-    btstack_assert(bytes_read == bytes_needed);
-    // re-generate test data from first byte
-    memset( &buffer[offset], buffer[offset], iso_sdu_len);
+    memset( &buffer[offset], (uint8_t)loopback_packet_sequence_number, iso_sdu_len );
     offset += iso_sdu_len;
-
     // send
     hci_send_iso_packet_buffer(offset);
     return 0;
