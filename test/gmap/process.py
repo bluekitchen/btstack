@@ -157,8 +157,40 @@ def audio_in_to_sdu_sync(folder_path):
 
     return calculate_average(transport_latencies_us)
 
+def sdu_sync_ref_to_audio_out(folder_path):
+    devices = []
+    sdu_sync_ref_to_audio_out_latencies_us = []
+
+    for i in range(NUM_DEVICES):
+        new_dict = {}
+        devices.append(new_dict)
+
+    # Get raw toggles
+    with open(folder_path + "/digital.csv",'r') as digital:
+        for line_number, line in enumerate(digital):
+            # skip header
+            if line_number == 0:
+                continue
+            fields = line.split(',')
+            time = float(fields[0])
+            for i in range(NUM_DEVICES):
+                if (3 + i*3) < len(fields):
+                    field = fields[3 + i*3]
+                    new_state = int(field)
+                    if line_number == 1:
+                        devices[i]['current_state'] = new_state
+                    else:
+                        old_state = devices[i]['current_state']
+                        if old_state == 0 and new_state == 1:
+                            devices[i]['raise_us'] = time
+                        if old_state == 1 and new_state == 0:
+                            pulse_us = int((time - devices[i]['raise_us']) * 1000000)
+                            sdu_sync_ref_to_audio_out_latencies_us.append(pulse_us)
+                        devices[i]['current_state'] = new_state
+
+    return calculate_average(sdu_sync_ref_to_audio_out_latencies_us)
 
 if __name__ == "__main__":
-    folder_path = '4.4.1.1/GMAP_UGG_MXLT_BV-56-C'
-    result = audio_in_to_sdu_sync(folder_path)
+    folder_path = '4.4.2.1/GMAP_UGT_MXLT_BV-03-C'
+    result = sdu_sync_ref_to_audio_out(folder_path)
     print(result)
