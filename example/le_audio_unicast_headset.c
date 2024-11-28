@@ -771,10 +771,12 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
 }
 
 static void loopback_counter_store_samples(uint8_t *packet, uint16_t size) {
+    
     uint16_t header = little_endian_read_16(packet, 0);
     uint8_t ts_flag = (header >> 14) & 1;
     hci_con_handle_t con_handle = header & 0x0fff;
-
+    UNUSED(con_handle);
+    
     uint16_t offset = 4;
     uint32_t time_stamp = 0;
     if (ts_flag){

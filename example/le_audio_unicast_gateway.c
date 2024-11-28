@@ -1526,10 +1526,7 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
 static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(packet_type);
     UNUSED(channel);
-
-    uint16_t header = little_endian_read_16(packet, 0);
-    //hci_con_handle_t con_handle = header & 0x0fff;
-
+    
     switch( audio_source ) {
         case AUDIO_SOURCE_COUNTER:
             loopback_sink_count(0, packet, size);
