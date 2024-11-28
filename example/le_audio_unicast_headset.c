@@ -265,12 +265,12 @@ static void loopback_init();
 static void loopback_counter_store_samples(uint8_t *packet, uint16_t size);
 #endif
 static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t size );
-static void loopback_source_count_send( hci_con_handle_t con_handle );
 static int loopback_sink_count_send( hci_con_handle_t con_handle );
 static uint8_t loopback_in_cis_id;
 static uint8_t loopback_out_cis_id;
 static hci_con_handle_t loopback_in_cis_handle;
 static hci_con_handle_t loopback_out_cis_handle;
+static uint16_t loopback_packet_sequence_number = 0;
 
 
 // CSIS Server
@@ -444,7 +444,6 @@ static void enter_streaming(void){
         le_audio_demo_util_source_configure(1, source_num_channels, sampling_frequency_hz, frame_duration, source_octets_per_frame);
         switch( headset_mode ) {
             case BTSTACK_CODEC_ID_COUNTER:
-            case BTSTACK_CODEC_ID_LOOPBACK:
                 if (loopback_out_cis_handle == HCI_CON_HANDLE_INVALID){
                     printf("Loopback: don't start sending, no output CIS found!");
                 } else {
@@ -534,6 +533,22 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     break;
             }
             break;
+        case HCI_EVENT_COMMAND_COMPLETE:
+            if ((hci_event_command_complete_get_command_opcode(packet)) == HCI_OPCODE_HCI_LE_READ_ISO_TX_SYNC) {
+                const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
+                hci_con_handle_t handle = little_endian_read_16(return_params, 1);
+                uint16_t packet_sequence_number = little_endian_read_16(return_params, 3);
+                // we sent READ ISO TX after sending a packet. We expect it to return the packet sequence number
+                // of the previously sent packet, so we'll use this number + 1 as the new outgoing sequence number
+                for (i=0;i<num_cis;i++) {
+                    if (handle == cis_con_handles[i]) {
+                        log_info("our seq %u, tx seq %u", loopback_packet_sequence_number, packet_sequence_number);
+                        loopback_packet_sequence_number = packet_sequence_number + 1;
+                    }
+                }
+            }
+            break;
+
         case SM_EVENT_JUST_WORKS_REQUEST:
             printf("Just Works requested\n");
             sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
@@ -545,7 +560,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 #endif
                 stop_streaming();
                 switch(headset_mode) {
-                    case BTSTACK_CODEC_ID_LOOPBACK:
                     case BTSTACK_CODEC_ID_COUNTER:
                         // shut down
                         printf("EXIT\n");
@@ -577,17 +591,10 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 log_info("ISO can send now %04x", cis_handle);
                 switch(headset_mode) {
                     case BTSTACK_CODEC_ID_COUNTER:
-                        if( loopback_sink_count_send( cis_handle ) == 0 ) {
-                            cis_read_tx_time[0] = true;
-                            hci_request_cis_can_send_now_events(cis_handle);
-                        }
-                        break;
-                    case BTSTACK_CODEC_ID_LOOPBACK:
-                        loopback_source_count_send( cis_handle );
+                        loopback_sink_count_send( cis_handle );
                         cis_read_tx_time[0] = true;
                         hci_request_cis_can_send_now_events(cis_handle);
                         break;
-                    case BTSTACK_CODEC_ID_NONE:
                     default:
                         le_audio_demo_util_source_send(0, cis_handle);
                         le_audio_demo_util_source_generate_iso_frame(audio_source);
@@ -636,7 +643,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         printf("- Flush Timeout: %u\n", flush_timeout);
                         switch (headset_mode) {
                             case BTSTACK_CODEC_ID_COUNTER:
-                            case BTSTACK_CODEC_ID_LOOPBACK:
                                 printf("- Loopback In:  CIS ID %u with handle 0x%04x\n", loopback_in_cis_id,  loopback_in_cis_handle);
                                 printf("- Loopback Out: CIS ID %u with handle 0x%04x\n", loopback_out_cis_id, loopback_out_cis_handle);
                                 break;
@@ -665,20 +671,13 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
 // loopback support (8_1 uses 26 octets per frame)
 #define LOOPBACK_PATTERN_LEN         16
-#define LOOPBACK_BUFFER_MS           40
-#define SAMPLES_PER_CHANNEL_LOOPBACK (LOOPBACK_PATTERN_LEN * LOOPBACK_BUFFER_MS / 10)
-
-static uint8_t loopback_storage[MAX_CHANNELS * 2 * SAMPLES_PER_CHANNEL_LOOPBACK];
-static btstack_ring_buffer_t loopback_buffer;
 
 static uint16_t last_packet_sequence[MAX_CHANNELS];
 static uint32_t last_packet_time_ms[MAX_CHANNELS];
 static uint8_t  last_packet_prefix[MAX_CHANNELS * LOOPBACK_PATTERN_LEN];
-static uint16_t loopback_packet_sequence_number = 0;
 static uint32_t counter_times[256];
 
 static void loopback_init() {
-    btstack_ring_buffer_init(&loopback_buffer, loopback_storage, sizeof(loopback_storage));
     loopback_packet_sequence_number = 0;
 }
 
@@ -771,41 +770,11 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
 }
 
 static void loopback_counter_store_samples(uint8_t *packet, uint16_t size) {
-    
-    uint16_t header = little_endian_read_16(packet, 0);
-    uint8_t ts_flag = (header >> 14) & 1;
-    hci_con_handle_t con_handle = header & 0x0fff;
-    UNUSED(con_handle);
-    
-    uint16_t offset = 4;
-    uint32_t time_stamp = 0;
-    if (ts_flag){
-        time_stamp = little_endian_read_32(packet, offset);
-        offset += 4;
-    }
-
-    UNUSED(time_stamp);
-    uint32_t receive_time_ms = btstack_run_loop_get_time_ms();
-    UNUSED(receive_time_ms);
-    uint16_t packet_sequence_number = little_endian_read_16(packet, offset);
-    UNUSED( packet_sequence_number );
-    offset += 4;
-
-    uint32_t bytes_to_store = size-offset;
-    if( bytes_to_store == 0 ) {
-        return;
-    }
-    if (size < btstack_ring_buffer_bytes_free(&loopback_buffer)){
-        printf("loopback store %u of %u bytes\n", LOOPBACK_PATTERN_LEN, bytes_to_store);
-        bytes_to_store = LOOPBACK_PATTERN_LEN;
-        btstack_ring_buffer_write(&loopback_buffer, &packet[offset], bytes_to_store);
-    } else {
-        printf("loopback buffer overrun!\n");
-    }
-    hci_request_cis_can_send_now_events(loopback_out_cis_handle);
+    UNUSED(packet);
+    UNUSED(size);
 }
 
-static void loopback_source_count_send( hci_con_handle_t con_handle ) {
+static int loopback_sink_count_send( hci_con_handle_t con_handle ) {
     uint16_t iso_sdu_len = source_num_channels * source_octets_per_frame;
 
     hci_reserve_packet_buffer();
@@ -820,35 +789,12 @@ static void loopback_source_count_send( hci_con_handle_t con_handle ) {
     // iso sdu len
     little_endian_store_16(buffer, 6, iso_sdu_len);
     uint16_t offset = 8;
-    // re-generate test data from first byte
-    memset( &buffer[offset], (uint8_t)loopback_packet_sequence_number, iso_sdu_len);
-    offset += iso_sdu_len;
-
-    counter_times[(uint8_t)loopback_packet_sequence_number] = btstack_run_loop_get_time_ms();
-    loopback_packet_sequence_number += 1;
-
-    // send
-    hci_send_iso_packet_buffer(offset);
-}
-
-static int loopback_sink_count_send( hci_con_handle_t con_handle ) {
-    uint16_t iso_sdu_len = source_num_channels * source_octets_per_frame;
-
-    hci_reserve_packet_buffer();
-    uint8_t * buffer = hci_get_outgoing_packet_buffer();
-    // complete SDU, no TimeStamp
-    little_endian_store_16(buffer, 0, ((uint16_t) con_handle) | (2 << 12));
-    // len
-    little_endian_store_16(buffer, 2, 0 + 4 + iso_sdu_len);
-    // TimeStamp if TS flag is set
-    // packet seq nr
-    little_endian_store_16(buffer, 4, loopback_packet_sequence_number++);
-    // iso sdu len
-    little_endian_store_16(buffer, 6, iso_sdu_len);
-    uint16_t offset = 8;
     // copy encoded payload
     memset( &buffer[offset], (uint8_t)loopback_packet_sequence_number, iso_sdu_len );
     offset += iso_sdu_len;
+
+    loopback_packet_sequence_number += 1;
+
     // send
     hci_send_iso_packet_buffer(offset);
     return 0;
@@ -876,11 +822,6 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t 
             le_audio_demo_util_sink_count(stream_index, packet, size);
 #endif
            break;
-        case BTSTACK_CODEC_ID_LOOPBACK:
-           loopback_sink_count( 0, packet, size );
-           // TODO
-           break;
-        case BTSTACK_CODEC_ID_NONE:
         default:
             le_audio_demo_util_sink_receive(stream_index, packet, size);
             break;
