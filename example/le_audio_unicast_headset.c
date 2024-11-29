@@ -271,6 +271,7 @@ static uint8_t loopback_out_cis_id;
 static hci_con_handle_t loopback_in_cis_handle;
 static hci_con_handle_t loopback_out_cis_handle;
 static uint16_t loopback_packet_sequence_number = 0;
+static btstack_timer_source_t loopback_single_packet_timer;
 
 
 // CSIS Server
@@ -444,6 +445,7 @@ static void enter_streaming(void){
         le_audio_demo_util_source_configure(1, source_num_channels, sampling_frequency_hz, frame_duration, source_octets_per_frame);
         switch( headset_mode ) {
             case BTSTACK_CODEC_ID_COUNTER:
+            case BTSTACK_CODEC_ID_LOOPBACK:
                 if (loopback_out_cis_handle == HCI_CON_HANDLE_INVALID){
                     printf("Loopback: don't start sending, no output CIS found!");
                 } else {
@@ -500,6 +502,11 @@ static void list_configurations(void){
                channel_names[configurations[option].channel_id]);
     }
     printf("\n");
+}
+
+static void looback_single_packet_handler(btstack_timer_source_t * ts) {
+    UNUSED(ts);
+    hci_request_cis_can_send_now_events(loopback_out_cis_handle);
 }
 
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -561,6 +568,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 stop_streaming();
                 switch(headset_mode) {
                     case BTSTACK_CODEC_ID_COUNTER:
+                    case BTSTACK_CODEC_ID_LOOPBACK:
                         // shut down
                         printf("EXIT\n");
                         btstack_run_loop_trigger_exit();
@@ -590,6 +598,12 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 cis_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
                 log_info("ISO can send now %04x", cis_handle);
                 switch(headset_mode) {
+                    case BTSTACK_CODEC_ID_LOOPBACK:
+                        loopback_sink_count_send( cis_handle );
+                        btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
+                        btstack_run_loop_set_timer(&loopback_single_packet_timer, 50);
+                        btstack_run_loop_add_timer(&loopback_single_packet_timer);
+                        break;
                     case BTSTACK_CODEC_ID_COUNTER:
                         loopback_sink_count_send( cis_handle );
                         cis_read_tx_time[0] = true;
