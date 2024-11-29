@@ -31,7 +31,7 @@ def get_toggles(folder_path):
                             devices[i]['toggles'].append(time)
                             devices[i]['current_state'] = new_state
 
-    # Get deltas
+    # Get text
     with open(folder_path + '/uart.csv') as uart:
         for line_number, line in enumerate(uart):
             # skip header
@@ -63,7 +63,7 @@ def get_toggles(folder_path):
                 # append character
                 devices[device_id]['text'] += c
 
-        # Merge toggles with deltas
+        # Merge toggles with texts
         for i in range(NUM_DEVICES):
             events_r = []
             events_t = []
@@ -131,17 +131,10 @@ def true_wireless(folder_path):
     return calculate_average(offsets_us)
 
 
-def audio_in_to_sdu_sync(folder_path):
+def audio_in_to_sdu_sync(tx_packets, rx_packets):
 
-    result = {}
-    devices = get_toggles(folder_path)
-
-    # get outgoing packets
-    tx_packets = devices[0]['events_t'][10:]
-    rx_packets = devices[1]['events_r']
-
-    # print(tx_packets)
-    # print(rx_packets)
+    for i in range(20):
+        print(tx_packets[i], rx_packets[i])
 
     transport_latencies_us = []
     for tx_time, tx_counter in tx_packets:
@@ -156,6 +149,29 @@ def audio_in_to_sdu_sync(folder_path):
                 break
 
     return calculate_average(transport_latencies_us)
+
+
+def audio_in_to_sdu_sync_ugt_to_ugg(folder_path):
+
+    devices = get_toggles(folder_path)
+
+    # get outgoing packets
+    tx_packets = devices[0]['events_t'][10:]
+    rx_packets = devices[1]['events_r']
+
+    return audio_in_to_sdu_sync(tx_packets, rx_packets)
+
+
+def audio_in_to_sdu_sync_ugg_to_ugt(folder_path):
+
+    devices = get_toggles(folder_path)
+
+    # get outgoing packets
+    tx_packets = devices[1]['events_t'][10:]
+    rx_packets = devices[0]['events_r']
+
+    return audio_in_to_sdu_sync(tx_packets, rx_packets)
+
 
 def sdu_sync_ref_to_audio_out(folder_path):
     devices = []
@@ -191,6 +207,6 @@ def sdu_sync_ref_to_audio_out(folder_path):
     return calculate_average(sdu_sync_ref_to_audio_out_latencies_us)
 
 if __name__ == "__main__":
-    folder_path = '4.4.2.1/GMAP_UGT_MXLT_BV-03-C'
-    result = sdu_sync_ref_to_audio_out(folder_path)
+    folder_path = '4.4.3.1/GMAP_UGT_MXLT_BV-84-C'
+    result = audio_in_to_sdu_sync_ugt_to_ugg(folder_path)
     print(result)

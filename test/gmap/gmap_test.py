@@ -15,7 +15,8 @@ import time
 
 import gmap_test_cases
 
-from process import true_wireless, audio_in_to_sdu_sync, sdu_sync_ref_to_audio_out
+from process import true_wireless, audio_in_to_sdu_sync, sdu_sync_ref_to_audio_out, audio_in_to_sdu_sync_ugg_to_ugt, \
+    audio_in_to_sdu_sync_ugt_to_ugg
 
 from saleae import automation
 
@@ -28,10 +29,11 @@ BUILD_FOLDER = '../../port/posix-h4/build'
 
 # 1 IUT + 1-2 LTs: iut, lt1, lt2
 usb_devs_regular =      ['/dev/tty.usbmodemC4449C7C2A391']
-usb_devs_instrumented = ['/dev/tty.usbmodem11223401', '/dev/tty.usbmodem11224401']
+usb_devs_instrumented = ['/dev/tty.usbmodem111401', '/dev/tty.usbmodem112401']
 
 audio_config_to_ugt = {
     'ac1'    : { 'UGT0': 'b', },
+    'ac2'    : { 'UGT0': 'b', },
     'ac3'    : { 'UGT0': 'b', },
     'ac4'    : { 'UGT0': 'a', },
     'ac5'    : { 'UGT0': 'a', },
@@ -48,6 +50,7 @@ audio_configurations = {
     # (num lower testers, device type mapping)
     'ac1':   (1),
     'ac3':   (1),
+    'ac2':   (1),
     'ac4':   (1),
     'ac5':   (1),
     'ac6i':  (1),
@@ -64,11 +67,11 @@ audio_configurations = {
 
 testcase_groups = {
     '4.4.1.1': {
-        'logic_analyzer': 'audio-in-to-sdu-sync',
+        'logic_analyzer': 'audio-in-to-sdu-sync-ugg-to-ugt',
         'device_types': { 'UGG' : 'instrumented', 'UGT0' : 'instrumented', 'UGT1' : 'regular'},
     },
     '4.4.1.2': {
-        'logic_analyzer': 'audio-in-to-sdu-sync',
+        'logic_analyzer': 'audio-in-to-sdu-sync-ugg-to-ugt',
         'device_types': { 'BGS' : 'instrumented', 'BGR0' : 'instrumented', 'BGR1' : 'regular'},
     },
     '4.4.2.1' : {
@@ -80,10 +83,16 @@ testcase_groups = {
         'logic_analyzer': 'sdu-sync-ref-to-audio-out',
     },
     '4.4.3.1' : {
-        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'},
+        'logic_analyzer': 'audio-in-to-sdu-sync-ugt-to-ugg',
+        'device_types': {'UGG': 'instrumented', 'UGT0': 'instrumented', 'UGT1': 'regular'},
+    },
+    '4.4.3.2' : {
+        'device_types': {'UGG': 'instrumented', 'UGT0': 'instrumented', 'UGT1': 'regular' },
+        'logic_analyzer': 'sdu-sync-ref-to-audio-out',
     },
     '4.4.4' : {
         'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'},
+        'iut_mode' : 'loopback',
     },
     '4.5.1' : {
         'logic_analyzer' : 'true-wireless',
@@ -217,12 +226,14 @@ def run(test_descriptor, nodes):
                         iut.set_packet_log(os.path.join(test_folder, iut.get_name() + '.pklg'))
                         extra_args = []
                         extra_args += [ '-m' ]
-                        extra_args += [ '-o', 'counter' ]
+                        extra_args += [ '-o',  test_descriptor['iut_mode'] ]
                         extra_args += [ '--audio_config', test_descriptor['ac']]
-                        extra_args += [ '--speaker_set_name', test_descriptor['qos_ugg_to_ugt']]
-                        speaker_set_name = test_descriptor['qos_ugt_to_ugg']
+                        speaker_set_name = test_descriptor['qos_ugg_to_ugt']
                         if speaker_set_name != "N/A":
-                            extra_args += [ '--microphone_set_name', test_descriptor['qos_ugt_to_ugg']]
+                            extra_args += [ '--speaker_set_name', speaker_set_name]
+                        microphone_set_name = test_descriptor['qos_ugt_to_ugg']
+                        if microphone_set_name != "N/A":
+                            extra_args += [ '--microphone_set_name', microphone_set_name]
                         iut.start_process(extra_args)
                         nodes.append(iut)
                 elif line.startswith('Please select BIS channel if needed and start scanning'):
@@ -236,7 +247,7 @@ def run(test_descriptor, nodes):
                         iut.usb_dev = test_descriptor['devices'][iut.get_name()]
                         iut.set_packet_log(os.path.join(test_folder, iut.get_name() + '.pklg'))
                         extra_args = []
-                        extra_args += [ '-o', 'counter' ]
+                        extra_args += [ '-o',  test_descriptor['iut_mode'] ]
                         extra_args += [ '--audio_config', test_descriptor['ac']]
                         extra_args += [ '--qos_setting', test_descriptor['QoS Setting']]
                         iut.start_process(extra_args)
@@ -404,8 +415,10 @@ def run_test(test_descriptor):
             analysis_type = test_descriptor['logic_analyzer']
             if analysis_type == "true-wireless":
                 test_descriptor.update(true_wireless(test_folder))
-            if analysis_type == "audio-in-to-sdu-sync":
-                test_descriptor.update(audio_in_to_sdu_sync(test_folder))
+            if analysis_type == "audio-in-to-sdu-sync-ugg-to-ugt":
+                test_descriptor.update(audio_in_to_sdu_sync_ugg_to_ugt(test_folder))
+            if analysis_type == "audio-in-to-sdu-sync-ugt-to-ugg":
+                test_descriptor.update(audio_in_to_sdu_sync_ugt_to_ugg(test_folder))
             if analysis_type == "sdu-sync-ref-to-audio-out":
                 test_descriptor.update(sdu_sync_ref_to_audio_out(test_folder))
 
@@ -429,10 +442,19 @@ def run_test(test_descriptor):
 if __name__ == "__main__":
 
     for testcase_group, config in testcase_groups.items():
+
+        # if testcase_group != '4.4.4':
+        #     continue
+
         testcases = gmap_test_cases.testcases[testcase_group]
 
         for test_name, test_descriptor in testcases.items():
+
+            if test_name != 'GMAP/UGG/MXLT/BV-246-C':
+                continue
+
             test_descriptor['name'] = test_name
+            test_descriptor['iut_mode'] = 'counter'
             test_descriptor.update(config)
 
             # map and get audio config
