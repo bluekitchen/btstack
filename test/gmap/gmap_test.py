@@ -17,6 +17,7 @@ import gmap_test_cases
 
 from process import true_wireless, sdu_sync_ref_to_audio_out, audio_in_to_sdu_sync_ugg_to_ugt, \
     audio_in_to_sdu_sync_ugt_to_ugg, tx_packet_to_sdu_sync
+from process_loopback import process_loopback
 
 from saleae import automation
 
@@ -65,6 +66,17 @@ audio_configurations = {
     'ac14':  (1),
 }
 
+audio_config_to_loopback_files = {
+    # TX -> RX
+    'ac3'    : ('UGT0', 'UGG'),
+    'ac5'    : ('UGT0', 'UGG'),
+    'ac7ii'  : ('UGT0', 'UGT1'),
+    'ac8i'   : ('UGT0', 'UGG'),
+    'ac8ii'  : ('UGT0', 'UGT0'),
+    'ac11i'  : ('UGT0', 'UGG'),
+    'ac11ii' : ('UGT1', 'UGT0'),
+}
+
 testcase_groups = {
     '4.4.1.1': {
         'logic_analyzer': 'audio-in-to-sdu-sync-ugg-to-ugt',
@@ -92,8 +104,9 @@ testcase_groups = {
         'logic_analyzer': 'sdu-sync-ref-to-audio-out',
     },
     '4.4.4' : {
-        'device_types': {'UGG': 'regular', 'UGT0': 'instrumented', 'UGT1': 'instrumented'},
+        'device_types': {'UGG': 'instrumented', 'UGT0': 'instrumented', 'UGT1': 'regular'},
         'iut_mode' : 'loopback',
+        'hci_process' : 'loopback',
     },
     '4.5.1' : {
         'logic_analyzer' : 'true-wireless',
@@ -428,6 +441,13 @@ def run_test(test_descriptor):
             if analysis_type == 'tx-packet-to-sdu-sync':
                 test_descriptor.update(tx_packet_to_sdu_sync(test_folder))
 
+        if 'hci_process' in test_descriptor:
+            tx_name, rx_name = audio_config_to_loopback_files[test_descriptor['ac']]
+            tx_file = test_folder + "/" + tx_name + '.pklg'
+            rx_file = test_folder + "/" + rx_name + '.pklg'
+            print(f"Process HCI traces: TX {tx_file}, RX {rx_file}")
+            test_descriptor.update(process_loopback(tx_file, rx_file))
+
         # write config
         with open (test_folder + '/config.txt', "wt") as fout:
             write_config(fout, test_descriptor)
@@ -449,8 +469,8 @@ if __name__ == "__main__":
 
     for testcase_group, config in testcase_groups.items():
 
-        if testcase_group != '4.4.1.2':
-            continue
+        # if testcase_group != '4.4.4':
+        #    continue
 
         testcases = gmap_test_cases.testcases[testcase_group]
 
