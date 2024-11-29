@@ -296,11 +296,12 @@ static const audio_config_t audio_configs[] = {
 static const audio_config_t *audio_config = NULL;
 static uint32_t measurement_disconnect_time_ms = 15000;
 static btstack_timer_source_t measurement_disconnect_timer;
+static btstack_timer_source_t loopback_single_packet_timer;
 
 static void show_usage(void);
 
 static void print_config(void) {
-    static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", };
+    static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", "Loopback (test)"};
     printf("Config '%s_%u': %u, %s ms, %u octets - %s%s\n",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].name,
            num_bis,
@@ -377,7 +378,9 @@ static void start_broadcast() {
     number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
 
     le_audio_demo_util_source_configure(num_bis, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
-    le_audio_demo_util_source_generate_iso_frame(audio_source);
+    if (audio_source != AUDIO_SOURCE_LOOPBACK) {
+        le_audio_demo_util_source_generate_iso_frame(audio_source);
+    }
 
     // setup base
     uint8_t codec_id[] = { 0x06, 0x00, 0x00, 0x00, 0x00 };
@@ -455,6 +458,11 @@ static void loopback_source_count_send( hci_con_handle_t con_handle ) {
     hci_send_iso_packet_buffer(offset);
 }
 
+static void looback_single_packet_handler(btstack_timer_source_t * ts) {
+    UNUSED(ts);
+    hci_request_bis_can_send_now_events(big_params.big_handle);
+}
+
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     if (packet_type != HCI_EVENT_PACKET) return;
@@ -530,16 +538,28 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             break;
         case HCI_EVENT_BIS_CAN_SEND_NOW:
             bis_index = hci_event_bis_can_send_now_get_bis_index(packet);
-            if( audio_source == AUDIO_SOURCE_COUNTER) {
-                loopback_source_count_send(bis_con_handles[bis_index]);
-            } else {
-                le_audio_demo_util_source_send(bis_index, bis_con_handles[bis_index]);
+            switch (audio_source) {
+                case AUDIO_SOURCE_COUNTER:
+                case AUDIO_SOURCE_LOOPBACK:
+                    loopback_source_count_send(bis_con_handles[bis_index]);
+                    break;
+                default:
+                    le_audio_demo_util_source_send(bis_index, bis_con_handles[bis_index]);
+                    break;
             }
             bis_index++;
             if (bis_index == num_bis){
-                le_audio_demo_util_source_generate_iso_frame(audio_source);
-                bis_read_tx_time[0] = true;
-                hci_request_bis_can_send_now_events(big_params.big_handle);
+                // HCI LE Read TX ISO Sync does not work on NCS 2.7 or 2.7
+                // bis_read_tx_time[0] = true;
+                // we use timer to send individual packets
+                if (audio_source == AUDIO_SOURCE_LOOPBACK) {
+                    btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
+                    btstack_run_loop_set_timer(&loopback_single_packet_timer, 50);
+                    btstack_run_loop_add_timer(&loopback_single_packet_timer);
+                } else {
+                    le_audio_demo_util_source_generate_iso_frame(audio_source);
+                    hci_request_bis_can_send_now_events(big_params.big_handle);
+                }
             }
             break;
         default:
@@ -744,6 +764,7 @@ static const audio_source_t audio_source_types[] = {
     { "mod",       AUDIO_SOURCE_MODPLAYER },
     { "recording", AUDIO_SOURCE_RECORDING },
     { "counter",   AUDIO_SOURCE_COUNTER   },
+    { "loopback",  AUDIO_SOURCE_LOOPBACK  },
 };
 
 int btstack_main(int argc, char * argv[]);
