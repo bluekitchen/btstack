@@ -15,8 +15,8 @@ import time
 
 import gmap_test_cases
 
-from process import true_wireless, audio_in_to_sdu_sync, sdu_sync_ref_to_audio_out, audio_in_to_sdu_sync_ugg_to_ugt, \
-    audio_in_to_sdu_sync_ugt_to_ugg
+from process import true_wireless, sdu_sync_ref_to_audio_out, audio_in_to_sdu_sync_ugg_to_ugt, \
+    audio_in_to_sdu_sync_ugt_to_ugg, tx_packet_to_sdu_sync
 
 from saleae import automation
 
@@ -71,8 +71,9 @@ testcase_groups = {
         'device_types': { 'UGG' : 'instrumented', 'UGT0' : 'instrumented', 'UGT1' : 'regular'},
     },
     '4.4.1.2': {
-        'logic_analyzer': 'audio-in-to-sdu-sync-ugg-to-ugt',
+        'logic_analyzer': 'tx-packet-to-sdu-sync',
         'device_types': { 'BGS' : 'instrumented', 'BGR0' : 'instrumented', 'BGR1' : 'regular'},
+        'iut_mode': 'loopback',
     },
     '4.4.2.1' : {
         'device_types': {'UGG': 'instrumented', 'UGT0': 'instrumented' },
@@ -256,6 +257,7 @@ def run(test_descriptor, nodes):
                     node.write( 's' )
                 elif line.startswith('EXIT'):
                     nodes_ready -= 1
+                    print(f'Node {node.get_name()} stopped, still running: {nodes_ready}')
                     if nodes_ready < 0:
                         if 'latency_measurement' in test_descriptor:
                             print( test_descriptor['latency_measurement'] )
@@ -410,6 +412,8 @@ def run_test(test_descriptor):
         if 'error' in test_descriptor:
             sys.exit()
 
+        print("Test runner done")
+
         # post process
         if 'logic_analyzer' in test_descriptor:
             analysis_type = test_descriptor['logic_analyzer']
@@ -421,6 +425,8 @@ def run_test(test_descriptor):
                 test_descriptor.update(audio_in_to_sdu_sync_ugt_to_ugg(test_folder))
             if analysis_type == "sdu-sync-ref-to-audio-out":
                 test_descriptor.update(sdu_sync_ref_to_audio_out(test_folder))
+            if analysis_type == 'tx-packet-to-sdu-sync':
+                test_descriptor.update(tx_packet_to_sdu_sync(test_folder))
 
         # write config
         with open (test_folder + '/config.txt', "wt") as fout:
@@ -430,8 +436,8 @@ def run_test(test_descriptor):
         print('Interrupted')
         test_descriptor['interrupted'] = 'EXIT'
 
-    except NameError:
-        print('Run-time error')
+    # except NameError:
+    #     print('Run-time error')
 
     # shutdown
     for node in nodes:
@@ -443,15 +449,15 @@ if __name__ == "__main__":
 
     for testcase_group, config in testcase_groups.items():
 
-        # if testcase_group != '4.4.4':
-        #     continue
+        if testcase_group != '4.4.1.2':
+            continue
 
         testcases = gmap_test_cases.testcases[testcase_group]
 
         for test_name, test_descriptor in testcases.items():
 
-            if test_name != 'GMAP/UGG/MXLT/BV-246-C':
-                continue
+            # if test_name != 'GMAP/BGS/MXLT/BV-05-C':
+            #     continue
 
             test_descriptor['name'] = test_name
             test_descriptor['iut_mode'] = 'counter'
