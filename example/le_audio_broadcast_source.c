@@ -338,7 +338,7 @@ static void setup_big(void){
     big_params.num_bis = num_bis;
     big_params.max_sdu = octets_per_frame;
     big_params.max_transport_latency_ms = 31;
-    big_params.rtn = 2;
+    big_params.rtn = 1;
     big_params.phy = 2;
     big_params.packing = 0;
     big_params.encryption = encryption;
@@ -422,20 +422,23 @@ static void start_broadcast() {
     setup_big();
 
     // set timer for counter mode
-    if (audio_source == AUDIO_SOURCE_COUNTER){
-        btstack_run_loop_set_timer_handler(&measurement_disconnect_timer, measurement_disconnect_handler);
-        btstack_run_loop_set_timer(&measurement_disconnect_timer, measurement_disconnect_time_ms);
-        printf("Terminate BIG after %u s\n", measurement_disconnect_time_ms / 1000);
-        btstack_run_loop_add_timer(&measurement_disconnect_timer);
+    switch (audio_source) {
+        case AUDIO_SOURCE_COUNTER:
+        case AUDIO_SOURCE_LOOPBACK:
+            btstack_run_loop_set_timer_handler(&measurement_disconnect_timer, measurement_disconnect_handler);
+            btstack_run_loop_set_timer(&measurement_disconnect_timer, measurement_disconnect_time_ms);
+            printf("Terminate BIG after %u s\n", measurement_disconnect_time_ms / 1000);
+            btstack_run_loop_add_timer(&measurement_disconnect_timer);
+            break;
+        default:
+            break;
     }
-
 }
 
 static void loopback_source_count_send( hci_con_handle_t con_handle ) {
     hci_reserve_packet_buffer();
 
-    uint8_t num_frames_per_stream = speaker_stream_config.channels / num_bis;
-    uint16_t frame_len = num_frames_per_stream * speaker_stream_config.octets_per_frame;
+    uint16_t frame_len = speaker_stream_config.octets_per_frame;
 
     //    printf("%s\n", __func__);
     uint8_t * buffer = hci_get_outgoing_packet_buffer();
@@ -526,10 +529,15 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     break;
                 case GAP_SUBEVENT_BIG_TERMINATED:
                     printf("BIG TERMINATED\n");
-                    if (audio_source == AUDIO_SOURCE_COUNTER){
-                        // shut down
-                        printf("EXIT\n");
-                        btstack_run_loop_trigger_exit();
+                    switch (audio_source) {
+                        case AUDIO_SOURCE_COUNTER:
+                        case AUDIO_SOURCE_LOOPBACK:
+                            // shut down
+                            printf("EXIT\n");
+                            btstack_run_loop_trigger_exit();
+                            break;
+                        default:
+                            break;
                     }
                     break;
                 default:
