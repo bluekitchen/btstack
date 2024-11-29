@@ -59,6 +59,13 @@ def get_toggles(folder_path):
                 devices[device_id]['text_time'] = float(fields[2])
                 devices[device_id]['text_type'] = c
                 devices[device_id]['text'] = ''
+            elif c in 'B':
+                # start of timestamp
+                delta_time = float(fields[2])
+                delta_type = c
+                delta_value = 0
+                delta_counter = ''
+                devices[device_id]['deltas'].append((delta_time, delta_value, delta_type, delta_counter))
             else:
                 # append character
                 devices[device_id]['text'] += c
@@ -67,6 +74,7 @@ def get_toggles(folder_path):
         for i in range(NUM_DEVICES):
             events_r = []
             events_t = []
+            events_b = []
             for toggle in devices[i]['toggles']:
                 # find delta for it
                 for (delta_time, delta_value, delta_type, delta_counter) in devices[i]['deltas']:
@@ -75,10 +83,14 @@ def get_toggles(folder_path):
                         event_time = toggle - delta_value
                         if delta_type == 'R':
                             events_r.append((event_time, delta_counter))
-                        else:
+                        elif delta_type == 'T':
                             events_t.append((event_time, delta_counter))
+                        else:
+                            events_b.append((event_time, delta_counter))
+
             devices[i]['events_r'] = events_r
             devices[i]['events_t'] = events_t
+            devices[i]['events_b'] = events_b
 
     return devices
 
@@ -133,8 +145,8 @@ def true_wireless(folder_path):
 
 def audio_in_to_sdu_sync(tx_packets, rx_packets):
 
-    for i in range(20):
-        print(tx_packets[i], rx_packets[i])
+    # for i in range(20):
+    #     print(tx_packets[i], rx_packets[i])
 
     transport_latencies_us = []
     for tx_time, tx_counter in tx_packets:
@@ -172,6 +184,28 @@ def audio_in_to_sdu_sync_ugg_to_ugt(folder_path):
 
     return audio_in_to_sdu_sync(tx_packets, rx_packets)
 
+def tx_packet_to_sdu_sync(folder_path):
+
+    devices = get_toggles(folder_path)
+
+    # get outgoing packets
+    tx_packets = devices[0]['events_b'][20:]
+    rx_packets = devices[1]['events_r']
+
+    transport_latencies_us = []
+    for tx_time, _ in tx_packets:
+        for (rx_time, rx_counter) in rx_packets:
+            if tx_time < rx_time:
+                transport_latency = rx_time - tx_time
+                if transport_latency < 1.0:
+                    transport_latency_us = int(transport_latency * 1000000)
+                    # ignore outliers
+                    if transport_latency_us < 100000:
+                        transport_latencies_us.append(transport_latency_us)
+                    break
+
+    return calculate_average(transport_latencies_us)
+
 
 def sdu_sync_ref_to_audio_out(folder_path):
     devices = []
@@ -207,6 +241,6 @@ def sdu_sync_ref_to_audio_out(folder_path):
     return calculate_average(sdu_sync_ref_to_audio_out_latencies_us)
 
 if __name__ == "__main__":
-    folder_path = '4.4.3.1/GMAP_UGT_MXLT_BV-84-C'
-    result = audio_in_to_sdu_sync_ugt_to_ugg(folder_path)
+    folder_path = '4.4.1.2/GMAP_BGS_MXLT_BV-05-C'
+    result = tx_packet_to_sdu_sync(folder_path)
     print(result)
