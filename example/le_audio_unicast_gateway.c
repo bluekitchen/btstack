@@ -942,7 +942,7 @@ static void setup_cig_params_main(uint8_t num_cis){
 static void setup_cig_cis(uint8_t cis_id, uint8_t num_sink_channels, bool num_source_channels){
     cig_params.cis_params[cis_id].cis_id = cis_id;
     cig_params.cis_params[cis_id].max_sdu_c_to_p = speaker_stream_config.octets_per_frame * num_sink_channels;
-    cig_params.cis_params[cis_id].max_sdu_p_to_c =  microphone_stream_config.octets_per_frame * num_source_channels;
+    cig_params.cis_params[cis_id].max_sdu_p_to_c = microphone_stream_config.octets_per_frame * num_source_channels;
     cig_params.cis_params[cis_id].phy_c_to_p = LE_AUDIO_SERVER_PHY_MASK_2M;
     cig_params.cis_params[cis_id].phy_p_to_c = LE_AUDIO_SERVER_PHY_MASK_2M;
     cig_params.cis_params[cis_id].rtn_c_to_p = speaker_stream_config.retransmissions;
@@ -1181,25 +1181,32 @@ static void try_transition_to_streaming() {
 
     printf("All CIS Established and IO Paths setup, start streaming\n");
 
-    // set timer for counter mode
+    // update state
+    generic_media_player.media_state = MCS_MEDIA_STATE_PLAYING;
+    app_state = APP_STREAMING;
+
+    // configure audio source
     switch( audio_source ) {
         case AUDIO_SOURCE_COUNTER:
         case AUDIO_SOURCE_LOOPBACK:
+            printf("Loopback: init\n");
+            loopback_init();
+            // set timer for test modes
             btstack_run_loop_set_timer_handler(&loopback_disconnect_timer, loopback_disconnect_handler);
             btstack_run_loop_set_timer(&loopback_disconnect_timer, loopback_disconnect_time_ms);
-            printf("Disconnect after %u s\n", loopback_disconnect_time_ms / 1000);
             btstack_run_loop_add_timer(&loopback_disconnect_timer);
-            loopback_init();
+            printf("Disconnect after %u s\n", loopback_disconnect_time_ms / 1000);
             break;
         default:
             configure_audio_stream();
             break;
     }
 
-    generic_media_player.media_state = MCS_MEDIA_STATE_PLAYING;
-    app_state = APP_STREAMING;
     for (i=0; i < cig_params.num_cis; i++) {
-        hci_request_cis_can_send_now_events(cis_con_handles[i]);
+        if (cig_params.cis_params[i].max_sdu_c_to_p > 0) {
+            printf("Streaming: request to send CIS #%u\n", i);
+            hci_request_cis_can_send_now_events(cis_con_handles[i]);
+        }
     }
 }
 
@@ -1362,8 +1369,7 @@ static int loopback_sink_count_send( hci_con_handle_t con_handle ) {
         return -1;
     }
 
-    uint8_t num_frames_per_stream = speaker_stream_config.channels / cig_params.num_cis;
-    uint16_t iso_sdu_len = num_frames_per_stream * speaker_stream_config.octets_per_frame;
+    uint16_t iso_sdu_len = speaker_stream_config.octets_per_frame;
 
     hci_reserve_packet_buffer();
     uint8_t * buffer = hci_get_outgoing_packet_buffer();
@@ -1527,18 +1533,19 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
 static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(packet_type);
     UNUSED(channel);
-    
-    switch( audio_source ) {
-        case AUDIO_SOURCE_COUNTER:
-            loopback_sink_count(0, packet, size);
-            break;
-        case AUDIO_SOURCE_LOOPBACK:
-            loopback_counter_store_samples( packet, size );
-            break;
-        default:
-            le_audio_demo_util_sink_receive(0, packet, size);
-            break;
 
+    if (app_state == APP_STREAMING) {
+        switch( audio_source ) {
+            case AUDIO_SOURCE_COUNTER:
+                loopback_sink_count(0, packet, size);
+            break;
+            case AUDIO_SOURCE_LOOPBACK:
+                loopback_counter_store_samples( packet, size );
+            break;
+            default:
+                le_audio_demo_util_sink_receive(0, packet, size);
+            break;
+        }
     }
 }
 
