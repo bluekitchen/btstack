@@ -96,7 +96,7 @@ testcase_groups = {
         'logic_analyzer': 'sdu-sync-ref-to-audio-out',
     },
     '4.4.3.1' : {
-        'logic_analyzer': 'audio-in-to-sdu-sync-ugt-to-ugg',
+        'logic_analyzer': 'sdu-sync-ref-to-audio-out',
         'device_types': {'UGG': 'instrumented', 'UGT0': 'instrumented', 'UGT1': 'regular'},
     },
     '4.4.3.2' : {
