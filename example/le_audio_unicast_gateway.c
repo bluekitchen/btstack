@@ -2762,6 +2762,9 @@ static void set_codec_config( enum config_role_e role, const char *name ) {
                 stream_config->sampling_frequency_index = codec_configurations[i].samplingrate_index;
                 stream_config->frame_duration = codec_configurations[i].variants[j].frame_duration;
                 stream_config->octets_per_frame = codec_configurations[i].variants[j].octets_per_frame;
+
+                // set sdu interval: must be identical for both directions
+                speaker_stream_config.frame_duration = stream_config->frame_duration;
                 return;
             }
         }
