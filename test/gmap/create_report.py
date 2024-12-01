@@ -2,6 +2,7 @@
 import os
 import sys
 from datetime import datetime
+import re
 
 gmap_report_file      = "gmap_report.md"
 gmap_measurement_file = "config.txt"
@@ -9,7 +10,7 @@ folders_without_config = []
 
 test_report_template = 'gmap_report_template.md'
 
-single_test_per_group = True
+single_test_per_group = False
 
 test_group_meta = {
 	"4.4.1.1" : {
@@ -116,6 +117,11 @@ def add_text(fout, text):
 	fout.write(text)
 	# print(text, end='')
 
+def extract_number(test_case):
+    # Search for the numeric part in the format "BV-<number>"
+    match = re.search(r'BV-(\d+)', test_case)
+    return int(match.group(1)) if match else float('inf')  # Return large number if no match
+
 
 gmap_root = os.path.abspath(os.path.dirname(sys.argv[0])) + "/"
 outfile = gmap_root + "/" + gmap_report_file
@@ -139,7 +145,8 @@ with open(outfile, 'wt') as fout:
 				if measurements_type.startswith('latency'):
 					test_group_path = gmap_root + "/" + test_group_name
 					test_cases = os.listdir(test_group_path)
-					for test_case in test_cases:
+					test_cases_sorted = sorted(test_cases, key=extract_number)
+					for test_case in test_cases_sorted:
 						if test_case == '.DS_Store':
 							continue
 
@@ -158,7 +165,8 @@ with open(outfile, 'wt') as fout:
 				if measurements_type == '*.png':
 					test_group_path = gmap_root + "/" + test_group_name
 					test_case_pngs = os.listdir(test_group_path)
-					for test_case_png in test_case_pngs:
+					test_case_pngs_sorted = sorted(test_case_pngs, key=extract_number)
+					for test_case_png in test_case_pngs_sorted:
 						test_case_name = test_case_png.replace('.png', '').replace('_','/')
 						png_path = test_group_name + '/' + test_case_png
 						add_text(fout, f'### {test_case_name}\n')
