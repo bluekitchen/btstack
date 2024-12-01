@@ -74,7 +74,7 @@ audio_config_to_loopback_files = {
     'ac8i'   : ('UGT0', 'UGG'),
     'ac8ii'  : ('UGT0', 'UGT0'),
     'ac11i'  : ('UGT0', 'UGG'),
-    'ac11ii' : ('UGT1', 'UGT0'),
+    'ac11ii' : ('UGT0', 'UGT1'),
 }
 
 testcase_groups = {
