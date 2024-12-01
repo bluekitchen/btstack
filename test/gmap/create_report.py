@@ -71,11 +71,6 @@ report_group_header = '''
 ## {TEST_GROUP_TITLE}
 '''
 
-report_table_header = '''
-| Test Case | Average Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
-|-----------|----------------------|------------------|-----------------|
-'''
-
 report_table_row = '''| {TEST_NAME:22} | {AVG_LATENCY:6} | {MIN_JITTER:6} | {MAX_JITTER:6} |
 '''
 
@@ -129,7 +124,6 @@ with open(outfile, 'wt') as fout:
 
 				# latency measurements
 				if measurements_type == 'config.txt':
-					add_text(fout, report_table_header)
 					test_group_path = gmap_root + "/" + test_group_name
 					test_cases = os.listdir(test_group_path)
 					for test_case in test_cases:
