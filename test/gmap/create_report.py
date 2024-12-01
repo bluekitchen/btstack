@@ -6,7 +6,7 @@ gmap_report_file      = "gmap_report.md"
 gmap_measurement_file = "config.txt"
 folders_without_config = []
 
-test_report_into = 'gmap_report_intro.md'
+test_report_template = 'gmap_report_template.md'
 
 test_group_meta = {
 	"4.4.1.1" : {
@@ -119,51 +119,43 @@ outfile = gmap_root + "/" + gmap_report_file
 with open(outfile, 'wt') as fout:
 
 	# add intro
-	with open(test_report_into, 'rt') as fin:
-		test_report_into = fin.read()
-		add_text(fout, test_report_into)
+	with open(test_report_template, 'rt') as fin:
+		for line in fin:
 
-	# iterate over list of test groups
-	for test_group_name, test_group_info in test_group_meta.items():
+			if line.startswith('TEST_GROUP'):
+				test_group_name = line.split(':')[1].strip()
+			elif line.startswith('MEASUREMENTS'):
+				measurements_type = line.split(':')[1].strip()
 
-		# chapter header
-		if len(test_group_info['title']) > 0:
-			test_group_title = test_group_name + " - " + test_group_info['title']
-		else:
-			test_group_title = test_group_name
-		add_text(fout, report_group_header.format(TEST_GROUP_TITLE=test_group_title))
+				# latency measurements
+				if measurements_type == 'config.txt':
+					add_text(fout, report_table_header)
+					test_group_path = gmap_root + "/" + test_group_name
+					test_cases = os.listdir(test_group_path)
+					for test_case in test_cases:
+						if test_case == '.DS_Store':
+							continue
 
-		# intro
-		add_text(fout, test_group_info['intro'])
+						test_case_path = test_group_path + "/" + test_case
+						measurement_path = test_case_path + "/" + gmap_measurement_file
+						if os.path.exists(measurement_path):
+							add_text(fout, create_table_row_for_measurement_file(
+								test_case_path + "/" + gmap_measurement_file))
+						else:
+							folders_without_config.append(test_case_path)
 
-		if 'measurements' in test_group_info:
-			measurements_type = test_group_info['measurements']
+				# oscilloscope screenshots
+				if measurements_type == '*.png':
+					test_group_path = gmap_root + "/" + test_group_name
+					test_case_pngs = os.listdir(test_group_path)
+					for test_case_png in test_case_pngs:
+						test_case_name = test_case_png.replace('.png', '')
+						png_path = test_group_name + '/' + test_case_png
+						add_text(fout, f'### {test_case_name}\n')
+						add_text(fout, f'![{test_case_name}]({png_path})\n')
 
-			# latency measurements
-			if measurements_type == 'config.txt':
-				add_text(fout,report_table_header)
-				test_group_path = gmap_root + "/" + test_group_name
-				test_cases = os.listdir(test_group_path)
-				for test_case in test_cases:
-					if test_case == '.DS_Store':
-						continue
-
-					test_case_path = test_group_path + "/" + test_case
-					measurement_path = test_case_path+"/"+gmap_measurement_file
-					if os.path.exists(measurement_path):
-						add_text(fout, create_table_row_for_measurement_file(test_case_path+"/"+gmap_measurement_file))
-					else:
-						folders_without_config.append(test_case_path)
-
-			# oscilloscope screenshots
-			if measurements_type == '*.png':
-				test_group_path = gmap_root + "/" + test_group_name
-				test_case_pngs = os.listdir(test_group_path)
-				for test_case_png in test_case_pngs:
-					test_case_name = test_case_png.replace('.png','')
-					png_path = test_group_name + '/' + test_case_png
-					add_text(fout, f'### {test_case_name}\n')
-					add_text(fout, f'![{test_case_name}]({png_path})\n')
+			else:
+				add_text(fout, line)
 
 
 for folder in folders_without_config:
