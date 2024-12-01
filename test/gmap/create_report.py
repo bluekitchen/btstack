@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 import os
 import sys
+from datetime import datetime
 
 gmap_report_file      = "gmap_report.md"
 gmap_measurement_file = "config.txt"
 folders_without_config = []
 
 test_report_template = 'gmap_report_template.md'
+
+single_test_per_group = True
 
 test_group_meta = {
 	"4.4.1.1" : {
@@ -71,14 +74,12 @@ report_group_header = '''
 ## {TEST_GROUP_TITLE}
 '''
 
-report_table_row = '''| {TEST_NAME:22} | {AVG_LATENCY:6} | {MIN_JITTER:6} | {MAX_JITTER:6} |
+report_table_row = '''| {TEST_NAME:22} | {AVERAGE:6} | {MIN_VALUE:6} | {MAX_VALUE:6} |
 '''
 
-def create_table_row_for_measurement_file(measurement_path):
+def create_table_row_for_measurement_file(measurement_path, measurement_type):
 	test_name = ""
 	avg_latency = 0
-	min_jitter = 0
-	max_jitter = 0
 
 	with open(measurement_path, 'rt') as fin:
 		for line in fin:
@@ -91,15 +92,23 @@ def create_table_row_for_measurement_file(measurement_path):
 				continue
 
 			if line.startswith("dynamic_latency_min_us"):
-				min_jitter = int(float(line.split(":")[1].strip()))
+				value = int(float(line.split(":")[1].strip()))
+				if measurement_type == 'latency-min-max':
+					min_value = avg_latency + value
+				else:
+					min_value = value
 				continue
 
 			if line.startswith("dynamic_latency_max_us"):
-				max_jitter = int(float(line.split(":")[1].strip()))
+				value = int(float(line.split(":")[1].strip()))
+				if measurement_type == 'latency-min-max':
+					max_value = avg_latency + value
+				else:
+					max_value = value
 				continue
 
-	line_out = report_table_row.format(TEST_NAME=test_name, AVG_LATENCY=avg_latency, MIN_JITTER=min_jitter,
-									   MAX_JITTER=max_jitter)
+	line_out = report_table_row.format(TEST_NAME=test_name, AVERAGE=avg_latency, MIN_VALUE=min_value,
+									   MAX_VALUE=max_value)
 	return line_out
 
 
@@ -117,13 +126,17 @@ with open(outfile, 'wt') as fout:
 	with open(test_report_template, 'rt') as fin:
 		for line in fin:
 
-			if line.startswith('TEST_GROUP'):
+			if line.startswith("DATE"):
+				add_text(fout, datetime.now().strftime("%B %d, %Y %H:%M") + "  \n")
+
+			elif line.startswith('TEST_GROUP'):
 				test_group_name = line.split(':')[1].strip()
+
 			elif line.startswith('MEASUREMENTS'):
 				measurements_type = line.split(':')[1].strip()
 
 				# latency measurements
-				if measurements_type == 'config.txt':
+				if measurements_type.startswith('latency'):
 					test_group_path = gmap_root + "/" + test_group_name
 					test_cases = os.listdir(test_group_path)
 					for test_case in test_cases:
@@ -134,19 +147,25 @@ with open(outfile, 'wt') as fout:
 						measurement_path = test_case_path + "/" + gmap_measurement_file
 						if os.path.exists(measurement_path):
 							add_text(fout, create_table_row_for_measurement_file(
-								test_case_path + "/" + gmap_measurement_file))
+								test_case_path + "/" + gmap_measurement_file, measurements_type))
 						else:
 							folders_without_config.append(test_case_path)
+
+						if single_test_per_group:
+							break
 
 				# oscilloscope screenshots
 				if measurements_type == '*.png':
 					test_group_path = gmap_root + "/" + test_group_name
 					test_case_pngs = os.listdir(test_group_path)
 					for test_case_png in test_case_pngs:
-						test_case_name = test_case_png.replace('.png', '')
+						test_case_name = test_case_png.replace('.png', '').replace('_','/')
 						png_path = test_group_name + '/' + test_case_png
 						add_text(fout, f'### {test_case_name}\n')
 						add_text(fout, f'![{test_case_name}]({png_path})\n')
+
+						if single_test_per_group:
+							break
 
 			else:
 				add_text(fout, line)
