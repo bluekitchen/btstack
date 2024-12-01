@@ -41,14 +41,14 @@ For the tests that are not available in PTS, different test setups have been use
 To access the SDU Synchronization Reference, the HCI firmware running on the NRF5340 Audio DK has been modified to 
 toggle a GPIO at the time indicated by the timestamp in each received ISO packet.
 
-Similarly, a GPIO is toggled at the time indicated by the result for the HCI LE Read ISO TX Sync command.
+Similarly, a GPIO is toggled at the time indicated by the result of the HCI LE Read ISO TX Sync command.
 For the Peripheral to Central direction, the reported time corresponds to the SDU Synchronization Reference.
 
 As shown in the following diagram, the test automation system controls up to three logical device "nodes" consisting
 of a Host Subsystem (running on the laptop) and a connected Controller Subsystem. These nodes are assigned the roles
 of IUT, Lower Tester 1, and Lower Tester 2 as needed. The HCI traces of the Host Subsystems can be processed as well.
 
-The instrumented nRF5340 Audio DKs are connected to a logic analyzer which records a logic trace with 10 MSamples/s, 
+The instrumented nRF5340 Audio DKs are connected to a logic analyzer, which records a logic trace with 10 MSamples/s, 
 resulting in a time resolution of 0.1 us seconds.
 
 For the audio synchronization tests of a single device, a 1 kHz audio signal was sent from the Lower Tester and played
@@ -147,8 +147,8 @@ resp. Presentation Time of 10 ms. With the provided 70 ms budget, the measured
 latency needs to stay below 50 ms.
 
 
-| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
-|-----------|------------------------|------------------|-----------------|
+| Test Case | Transport Latency (us) | Min. Time (us) | Max. Time (us) |
+|-----------|------------------------|----------------|----------------|
 TEST_GROUP: 4.4.4
 MEASUREMENTS: latency-min-max
 
@@ -160,7 +160,7 @@ SDU Synchronization Reference of both UGTs via the logic analyzer.
 | Test Case | Synchronization Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
 |-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.5.1
-MEASUREMENTS: latency-min-max
+MEASUREMENTS: latency-jitter
 
 ## 4.5.2 - Audio output synchronization between two BGR devices
 
