@@ -54,46 +54,72 @@ IUT consists of Host Subsystem running on MacBook Air M2 connected to Bl654/PTS 
 
 ## 4.4.1.1 - Audio In to SDU Sync max latency, UGG to UGT – UGG
 
+In this setup, we capture both the HCI LE Read ISO TX Sync of the outgoing packet in the UGG as well as 
+the SDU Synchronization Reference of the received packet on the UGG via the logic analyzer.
+This interval corresponds to the effective Transport Latency.
+The Audio In to Sync Latency is equal to the Audio Processing time plus the Transport Latency.
+The audio processing on our Host Subsystem for the highest audio quality, 48_6, is less than 2 ms.
+We therefore conclude that the Audio Processing time on this systems is safely below 10 ms.
+With an Audio Processing time of 10 ms, the Transport Latency needs to be below 20 ms.
+
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.4.1.1
 MEASUREMENTS: config.txt
 
 ## 4.4.1.2 - Audio In to SDU Sync max latency – BGS
 
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.4.1.2
 MEASUREMENTS: config.txt
 
 ## 4.4.2.1 - SDU Sync to Audio Out max latency – UGT
 
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.4.2.1
 MEASUREMENTS: config.txt
 
 ## 4.4.2.2 - SDU Sync to Audio Out max latency – BGR
 
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.4.2.2
 MEASUREMENTS: config.txt
 
 ## 4.4.3.1 - Audio In to SDU Sync max latency, UGT to UGG – UGT
 
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.4.3.1
 MEASUREMENTS: config.txt
 
 ## 4.4.3.2 - SDU Sync to Audio Out max latency, UGT to UGG – UGG
 
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.4.3.2
 MEASUREMENTS: config.txt
 
 ## 4.4.4 - UGG Max Total Latency in both directions
 
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.4.4
 MEASUREMENTS: config.txt
 
 ## 4.5.1 - Audio output synchronization between two UGT devices
 
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.5.1
 MEASUREMENTS: config.txt
 
 ## 4.5.2 - Audio output synchronization between two BGR devices
 
+| Test Case | Transport Latency (us) | Min. Jitter (us) | Max. Jitter (us)|
+|-----------|------------------------|------------------|-----------------|
 TEST_GROUP: 4.5.2
 MEASUREMENTS: config.txt
 
