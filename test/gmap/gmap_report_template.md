@@ -51,3 +51,58 @@ IUT consists of Host Subsystem running on MacBook Air M2 connected to Bl654/PTS 
 Test Cases are in PTS. 
 
 IUT consists of Host Subsystem running on MacBook Air M2 connected to Bl654/PTS dongle over USB.
+
+## 4.4.1.1 - Audio In to SDU Sync max latency, UGG to UGT – UGG
+
+TEST_GROUP: 4.4.1.1
+MEASUREMENTS: config.txt
+
+## 4.4.1.2 - Audio In to SDU Sync max latency – BGS
+
+TEST_GROUP: 4.4.1.2
+MEASUREMENTS: config.txt
+
+## 4.4.2.1 - SDU Sync to Audio Out max latency – UGT
+
+TEST_GROUP: 4.4.2.1
+MEASUREMENTS: config.txt
+
+## 4.4.2.2 - SDU Sync to Audio Out max latency – BGR
+
+TEST_GROUP: 4.4.2.2
+MEASUREMENTS: config.txt
+
+## 4.4.3.1 - Audio In to SDU Sync max latency, UGT to UGG – UGT
+
+TEST_GROUP: 4.4.3.1
+MEASUREMENTS: config.txt
+
+## 4.4.3.2 - SDU Sync to Audio Out max latency, UGT to UGG – UGG
+
+TEST_GROUP: 4.4.3.2
+MEASUREMENTS: config.txt
+
+## 4.4.4 - UGG Max Total Latency in both directions
+
+TEST_GROUP: 4.4.4
+MEASUREMENTS: config.txt
+
+## 4.5.1 - Audio output synchronization between two UGT devices
+
+TEST_GROUP: 4.5.1
+MEASUREMENTS: config.txt
+
+## 4.5.2 - Audio output synchronization between two BGR devices
+
+TEST_GROUP: 4.5.2
+MEASUREMENTS: config.txt
+
+## 4.5.3 - Audio output synchronization between two Audio Outs from a single UGT
+
+TEST_GROUP: 4.5.3
+MEASUREMENTS: *.png
+
+## 4.5.4 - Audio output synchronization between two Audio Outs from a single BGR
+
+TEST_GROUP: 4.5.4
+MEASUREMENTS: *.png
