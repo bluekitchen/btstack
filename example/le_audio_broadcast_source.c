@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 BlueKitchen GmbH
+ * Copyr    ight (C) 2022 BlueKitchen GmbH
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -558,7 +558,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             bis_index++;
             if (bis_index == num_bis){
                 // HCI LE Read TX ISO Sync does not work on NCS 2.7 or 2.7
-                // bis_read_tx_time[0] = true;
+                bis_read_tx_time[0] = true;
                 // we use timer to send individual packets
                 if (audio_source == AUDIO_SOURCE_LOOPBACK) {
                     btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
