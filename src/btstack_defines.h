@@ -6913,16 +6913,6 @@ typedef SSIZE_T ssize_t;
 #define MAP_SUBEVENT_FOLDER_LISTING_ITEM                                  0x04u
 
 /**
- * @format 12D11
- * @param subevent_code
- * @param map_cid
- * @param handle
- * @param type map_message_type_t
- * @param read map_message_status_t
- */
-#define MAP_SUBEVENT_MESSAGE_LISTING_ITEM                                 0x05u
-
-/**
  * @format 12P
  * @param subevent_code
  * @param map_cid
@@ -7066,6 +7056,28 @@ typedef SSIZE_T ssize_t;
  * @param filter_period_end
  */
 #define MAP_SUBEVENT_GET_CONVERSATION_LISTING                      0x13u
+
+/**
+ * @format 12DK11JV
+ * @param subevent_code
+ * @param map_cid
+ * @param handle
+ * @param conversation_id
+ * @param type
+ * @param read
+ * @param datetime_len
+ * @param datetime
+ */
+#define MAP_SUBEVENT_MESSAGE_LISTING_ITEM                       0x14u
+
+/**
+ * @format 1242
+ * @param subevent_code
+ * @param opp_cid
+ * @param position
+ * @param buffer_size
+ */
+#define MAP_CLIENT_SUBEVENT_PUSH_OBJECT_DATA                    0x15u
 
 
 // MESH Meta Event Group

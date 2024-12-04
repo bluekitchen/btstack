@@ -24246,43 +24246,6 @@ static inline const uint8_t * map_subevent_folder_listing_item_get_name(const ui
 }
 
 /**
- * @brief Get field map_cid from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
- * @param event packet
- * @return map_cid
- * @note: btstack_type 2
- */
-static inline uint16_t map_subevent_message_listing_item_get_map_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field handle from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
- * @param event packet
- * @return handle
- * @note: btstack_type D
- */
-static inline const uint8_t * map_subevent_message_listing_item_get_handle(const uint8_t * event){
-    return (const uint8_t *) &event[5];
-}
-/**
- * @brief Get field type from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
- * @param event packet
- * @return type
- * @note: btstack_type 1
- */
-static inline uint8_t map_subevent_message_listing_item_get_type(const uint8_t * event){
-    return event[13];
-}
-/**
- * @brief Get field read from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
- * @param event packet
- * @return read
- * @note: btstack_type 1
- */
-static inline uint8_t map_subevent_message_listing_item_get_read(const uint8_t * event){
-    return event[14];
-}
-
-/**
  * @brief Get field map_cid from event MAP_SUBEVENT_CONVERSATION_LISTING_ITEM
  * @param event packet
  * @return map_cid
@@ -24825,6 +24788,98 @@ static inline uint8_t map_subevent_get_conversation_listing_get_filter_period_en
  */
 static inline const uint8_t * map_subevent_get_conversation_listing_get_filter_period_end(const uint8_t * event){
     return &event[12u + event[11] + 1u + event[12u + event[11]] + 1u + event[12u + event[11] + 1u + event[12u + event[11]]] + 1u];
+}
+
+/**
+ * @brief Get field map_cid from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
+ * @param event packet
+ * @return map_cid
+ * @note: btstack_type 2
+ */
+static inline uint16_t map_subevent_message_listing_item_get_map_cid(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
+ * @brief Get field handle from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
+ * @param event packet
+ * @return handle
+ * @note: btstack_type D
+ */
+static inline const uint8_t * map_subevent_message_listing_item_get_handle(const uint8_t * event){
+    return (const uint8_t *) &event[5];
+}
+/**
+ * @brief Get field conversation_id from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
+ * @param event packet
+ * @param Pointer to storage for conversation_id
+ * @note: btstack_type K
+ */
+static inline void map_subevent_message_listing_item_get_conversation_id(const uint8_t * event, uint8_t * conversation_id){
+    reverse_bytes(&event[13], conversation_id, 16);
+}
+/**
+ * @brief Get field type from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
+ * @param event packet
+ * @return type
+ * @note: btstack_type 1
+ */
+static inline uint8_t map_subevent_message_listing_item_get_type(const uint8_t * event){
+    return event[29];
+}
+/**
+ * @brief Get field read from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
+ * @param event packet
+ * @return read
+ * @note: btstack_type 1
+ */
+static inline uint8_t map_subevent_message_listing_item_get_read(const uint8_t * event){
+    return event[30];
+}
+/**
+ * @brief Get field datetime_len from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
+ * @param event packet
+ * @return datetime_len
+ * @note: btstack_type J
+ */
+static inline uint8_t map_subevent_message_listing_item_get_datetime_len(const uint8_t * event){
+    return event[31];
+}
+/**
+ * @brief Get field datetime from event MAP_SUBEVENT_MESSAGE_LISTING_ITEM
+ * @param event packet
+ * @return datetime
+ * @note: btstack_type V
+ */
+static inline const uint8_t * map_subevent_message_listing_item_get_datetime(const uint8_t * event){
+    return &event[32];
+}
+
+/**
+ * @brief Get field opp_cid from event MAP_CLIENT_SUBEVENT_PUSH_OBJECT_DATA
+ * @param event packet
+ * @return opp_cid
+ * @note: btstack_type 2
+ */
+static inline uint16_t map_client_subevent_push_object_data_get_opp_cid(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
+ * @brief Get field position from event MAP_CLIENT_SUBEVENT_PUSH_OBJECT_DATA
+ * @param event packet
+ * @return position
+ * @note: btstack_type 4
+ */
+static inline uint32_t map_client_subevent_push_object_data_get_position(const uint8_t * event){
+    return little_endian_read_32(event, 5);
+}
+/**
+ * @brief Get field buffer_size from event MAP_CLIENT_SUBEVENT_PUSH_OBJECT_DATA
+ * @param event packet
+ * @return buffer_size
+ * @note: btstack_type 2
+ */
+static inline uint16_t map_client_subevent_push_object_data_get_buffer_size(const uint8_t * event){
+    return little_endian_read_16(event, 9);
 }
 
 
