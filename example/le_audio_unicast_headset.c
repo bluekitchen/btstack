@@ -264,7 +264,6 @@ static void loopback_init();
 #ifdef ENABLE_MICROPHONE
 static void loopback_counter_store_samples(uint8_t *packet, uint16_t size);
 #endif
-static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t size );
 static int loopback_sink_count_send( hci_con_handle_t con_handle );
 static uint8_t loopback_in_cis_id;
 static uint8_t loopback_out_cis_id;
@@ -685,102 +684,8 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
 // loopback support (8_1 uses 26 octets per frame)
 #define LOOPBACK_PATTERN_LEN         16
-
-static uint16_t last_packet_sequence[MAX_CHANNELS];
-static uint32_t last_packet_time_ms[MAX_CHANNELS];
-static uint8_t  last_packet_prefix[MAX_CHANNELS * LOOPBACK_PATTERN_LEN];
-static uint32_t counter_times[256];
-
 static void loopback_init() {
     loopback_packet_sequence_number = 0;
-}
-
-static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t size) {
-    UNUSED(size);
-//    printf("%s\n", __func__);
-    // check for missing packet
-    uint16_t header = little_endian_read_16(packet, 0);
-    uint8_t ts_flag = (header >> 14) & 1;
-
-    uint16_t offset = 4;
-    uint32_t time_stamp = 0;
-    if (ts_flag){
-        time_stamp = little_endian_read_32(packet, offset);
-        offset += 4;
-    }
-    UNUSED(time_stamp);
-    uint32_t receive_time_ms = btstack_run_loop_get_time_ms();
-
-    uint16_t packet_sequence_number = little_endian_read_16(packet, offset);
-    offset += 4;
-
-    if( offset == size ) {
-        return;
-    }
-    static int last_packet_counter_value = -1;
-    static bool statistics_init = false;
-    static const float a = 0.01f;
-    static float s;
-    static int32_t s_min = INT32_MAX;
-    static int32_t s_max = INT32_MIN;
-    uint8_t packet_counter_value = packet[offset];
-    int32_t time_delta;
-    if( (size>offset) && (last_packet_counter_value != -1 )){
-        int8_t packet_counter_delta = (int8_t)(packet_counter_value - last_packet_counter_value);
-        if (packet_counter_delta < 10) {
-            // printf("%02x\n", packet_counter_value );
-            //  printf_hexdump(&packet[offset], PACKET_PREFIX_LEN );
-            time_delta = btstack_time_delta(receive_time_ms, counter_times[packet_counter_value]);
-            // printf("system latency: %" PRId32 "\n", time_delta);
-            if (!statistics_init) {
-                statistics_init = true;
-                s = time_delta;
-            } else {
-                s = a * time_delta + (1.f - a) * s;
-            }
-            if (time_delta > s_max) {
-                s_max = time_delta;
-            }
-            if (time_delta < s_min) {
-                s_min = time_delta;
-            }
-            printf("average: %f +%f -%f min: %"PRId32" max: %"PRId32"\n", s, s_max - s, s - s_min, s_min, s_max);
-        }
-    }
-    last_packet_counter_value = packet_counter_value;
-
-    uint16_t last_seq_no = last_packet_sequence[stream_index];
-    bool packet_missed = (last_seq_no != 0) && ((last_seq_no + 1) != packet_sequence_number);
-    UNUSED(last_packet_time_ms);
-    if (packet_missed){
-#if 0
-        // temporary disabled - code doesn't work for loopback with 2 bi-directional cis, e.g. AC 8(ii)
-
-        // print last packet
-        printf("\n");
-        printf("%04x %10"PRIu32" %u ", last_seq_no, last_packet_time_ms[stream_index], stream_index);
-        printf_hexdump(&last_packet_prefix[stream_index*PACKET_PREFIX_LEN], PACKET_PREFIX_LEN);
-        last_seq_no++;
-
-        printf(ANSI_COLOR_RED);
-        while (last_seq_no < packet_sequence_number){
-            printf("%04x            %u MISSING\n", last_seq_no, stream_index);
-            last_seq_no++;
-        }
-        printf(ANSI_COLOR_RESET);
-
-        // print current packet
-        printf("%04x %10"PRIu32" %u ", packet_sequence_number, receive_time_ms, stream_index);
-        printf_hexdump(&packet[offset], PACKET_PREFIX_LEN);
-#endif
-    }
-    last_packet_sequence[stream_index] = packet_sequence_number;
-    // cache current packet
-    if( offset == size ) {
-        memset( &last_packet_prefix[stream_index*PACKET_PREFIX_LEN], 0, PACKET_PREFIX_LEN );
-    } else {
-        memcpy(&last_packet_prefix[stream_index*PACKET_PREFIX_LEN], &packet[offset], PACKET_PREFIX_LEN);
-    }
 }
 
 static void loopback_counter_store_samples(uint8_t *packet, uint16_t size) {
