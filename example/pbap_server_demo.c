@@ -150,6 +150,8 @@ static uint16_t send_vcards(uint16_t phonebook_index, uint16_t first, uint16_t l
 }
 
 static uint16_t send_listing(uint16_t phonebook_index, bool header, uint16_t first, uint16_t last) {
+    UNUSED(phonebook_index);
+    UNUSED(header);
     uint16_t max_body_size = pbap_server_get_max_body_size(pbap_cid);
     char listing_buffer[200];
     uint16_t pos = 0;
