@@ -177,6 +177,7 @@ static mas_uint128hex_t ConversationListingVersionCounter = { 0 };
 static mas_uint128hex_t ConversationID = { 0 };
 
 static void increase_version_counter_by_1(char* name, mas_uint128hex_t counter) {
+    UNUSED(name);
     counter[BT_UINT128_HEX_LEN_BYTES - 1]++;
     log_debug("%s:", name);
     log_debug_hexdump(counter, BT_UINT128_HEX_LEN_BYTES);
@@ -419,7 +420,6 @@ TC_HIDE( .descr = "MAP/MSE/MMD/BV-05 AUTO"          , .type = &mr_v1_2_A0,.obj_c
 static struct test_config_s* mas_cfg = &test_configs[0];
 static char event_report_body_object[300];
 static struct test_config_s* evt_cfg = &test_configs[0];
-static int evtcfg_start_index = 0;
 static int curent_event_type = 0;
 
 static void MSE_MMU_BV_02_ClConn_Timer(void) {
@@ -430,14 +430,16 @@ static void MSE_MMU_BV_02_ClConn_Timer(void) {
     log_debug("Timer set count:%d times", count);
 }
 
+#if 0
 static void mas_init_event_report(void) {
     evtcfg_start_index = 0;
     curent_event_type = 0;
 }
+#endif
 
 static void mas_init_test_cases(struct test_set_config* cfg) {
-    
-    int i;
+    UNUSED(cfg);
+    unsigned i;
     for (i = 0; i < ARRAYSIZE(test_configs); i++) {
         test_configs[i].nr = i;
         memset(test_configs[i].msg_stati, 0, sizeof(test_configs[i].msg_stati));
@@ -487,15 +489,18 @@ static void mas_select_test_case_n(struct test_set_config* cfg, uint8_t n) {
 }
 
 static void mas_print_test_config(struct test_set_config* cfg) {
+    UNUSED(cfg);
     MAP_PRINTF("[%2u]:%s obj_count:%d %s\n", mas_cfg->nr, mas_cfg->descr, mas_cfg->obj_count, mas_cfg->helpstr ? mas_cfg->helpstr : "");
 }
 
 static void mas_print_test_case_help(struct test_set_config* cfg) {
+    UNUSED(cfg);
     MAP_PRINTF("[%2u] <%s> help/hint:%s\n", mas_cfg->nr, mas_cfg->descr, mas_cfg->helpstr? mas_cfg->helpstr:"no help/hint available");
 }
 
 static void mas_print_test_cases(struct test_set_config* cfg)
 {
+    UNUSED(cfg);
     struct test_config_s* tc = &test_configs[0];
     do {
         if (!tc->hide) {
@@ -538,7 +543,7 @@ static int gen_event_report(char* buf, int maxsize, int index)
 // internal event report selection indexes test_configs[] from the end with negativ indexes etc.
 static void select_event_report_n(int er) {
     er = ARRAYSIZE(test_configs) - 1 - er;
-    btstack_assert(er < ARRAYSIZE(test_configs));
+    btstack_assert(er < (int)ARRAYSIZE(test_configs));
     evt_cfg = &test_configs[er];
 }
 
@@ -739,6 +744,7 @@ static void send_obex_object(enum body_object obj, uint16_t map_cid, uint16_t st
         case o_msg:   type = &msg; break;
         case o_convo: type = &convo; break;
         case o_bmsg:  type = &s_bmsg; break;
+        default: break;
         }
     }
 
@@ -919,7 +925,7 @@ static void handle_set_message_status(char *msg_handle_str, uint8_t StatusIndica
 
     msg_handle = msg_handle_str[1] - '0';
 
-    if (msg_handle > ARRAYSIZE(mas_cfg->objects) - 1)
+    if (msg_handle > (int)ARRAYSIZE(mas_cfg->objects) - 1)
         ERROR("handle exceeds our nr of messages");
 
     log_debug("msg_handle_str:%s msg_handle:%u StatusIndicator:%u StatusValue:%u", msg_handle_str, msg_handle, StatusIndicator, StatusValue);
@@ -985,8 +991,8 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
 static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
-    uint8_t status, NotificationStatus, ChatState;
-    uint16_t pos, start_index, max_list_count = 0, current_map_cid;
+    uint8_t status, NotificationStatus;
+    uint16_t start_index, max_list_count = 0, current_map_cid;
     uint32_t continuation, ConnectionID,
            NotificationFilterMask = MAP_APP_PARAM_SUB_AllNotifications,
         newNotificationFilterMask = MAP_APP_PARAM_SUB_AllNotifications;
@@ -1002,7 +1008,6 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
             switch (hci_event_packet_get_type(packet)) {
                 case HCI_EVENT_MAP_META:
                     // set app message read to the first app parameter;
-                    pos = 3;
                     switch (hci_event_map_meta_get_subevent_code(packet)){
                         case MAP_SUBEVENT_NOTIFICATION_EVENT:
                             log_info("Notification!");
@@ -1199,7 +1204,6 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                         case MAP_SUBEVENT_SET_OWNER_STATUS: {
                             mas_UTCstmpoffstr_t LastActivity;
                             current_map_cid = map_subevent_set_owner_status_get_map_cid(packet);
-                            ChatState = map_subevent_set_owner_status_get_chat_state(packet);
                             btstack_strcpy((char *) LastActivity, sizeof(LastActivity), (const char *) map_subevent_set_owner_status_get_last_activity(packet));
                             MAP_PRINTF("[+] Put OwnerStatus\n");
                             map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
@@ -1270,6 +1274,7 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                             hci_event_packet_get_type(packet));
                     break;
             }
+            break;
 
         case MAP_DATA_PACKET: {
 #if 0 // set to 0 to only print data
@@ -1367,6 +1372,7 @@ const uint8_t supported_message_types =
 | MAP_SUPPORTED_MESSAGE_TYPE_IM;
 
 static void register_map_access_server(uint8_t instance_id) {
+    UNUSED(instance_id);
     map_util_create_access_service_sdp_record(map_message_access_service_buffer,
         sdp_create_service_record_handle(),
         1,
