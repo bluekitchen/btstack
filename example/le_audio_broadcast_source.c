@@ -468,6 +468,7 @@ static void looback_single_packet_handler(btstack_timer_source_t * ts) {
 
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
+    UNUSED(size);
     if (packet_type != HCI_EVENT_PACKET) return;
     uint8_t bis_index;
     uint8_t i;
@@ -689,10 +690,10 @@ static const struct option long_options[] = {
     {"qos_setting",             required_argument, NULL, 'e'},
     {"mode",                    required_argument, NULL, 'o'},
     {"timeout",                 required_argument, NULL, 't'},
-    {"verbose",                  no_argument,       NULL, 'v'},
+    {"verbose",                 no_argument,       NULL, 'v'},
     {"version",                 no_argument,       NULL, 'V'},
     {"help",                    no_argument,       NULL, 'h'},
-    {NULL}
+    {NULL,                      no_argument,       NULL, '\0'}
 };
 
 static const char *help_options[] = {
@@ -739,7 +740,7 @@ static void set_codec_config( const char *name ) {
 
 static void set_qos_config( const char *set_name ) {
     stream_config_t *stream_config = &speaker_stream_config;
-    for( int i=0; i<sizeof(qos_configs)/sizeof(qos_config_t); ++i ) {
+    for( uint8_t i=0; i < (uint8_t)(sizeof(qos_configs)/sizeof(qos_config_t)); ++i ) {
         if( !strcmp(qos_configs[i].set_name, set_name) ) {
             set_codec_config( qos_configs[i].codec_config );
             stream_config->set_name = qos_configs[i].set_name;
@@ -753,7 +754,7 @@ static void set_qos_config( const char *set_name ) {
 }
 
 static void set_audio_config( const char *name ) {
-    for( int i=0; i<sizeof(audio_configs)/sizeof(audio_config_t); ++i ) {
+    for( uint8_t i=0; i<(uint8_t)(sizeof(audio_configs)/sizeof(audio_config_t)); ++i ) {
         if( !strcmp(audio_configs[i].name, name) ) {
             audio_config = &audio_configs[i];
             return;
@@ -799,7 +800,7 @@ int btstack_main(int argc, char * argv[]){
                 set_qos_config( optarg );
                 break;
             case 'o':
-                for( int i=0; i<sizeof(audio_source_types)/sizeof(audio_source_t); ++i ) {
+                for( uint8_t i=0; i<(uint8_t)(sizeof(audio_source_types)/sizeof(audio_source_t)); ++i ) {
                     if( !strcmp( audio_source_types[i].name, optarg ) ) {
                         audio_source = audio_source_types[i].id;
                         break;
