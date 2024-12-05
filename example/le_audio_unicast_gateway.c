@@ -178,6 +178,7 @@ typedef enum {
 
 // debugging
 #define ENUM_TO_STRING(value) [value] = #value
+#ifdef DEBUG_APP_STATE
 static const char *app_state_to_string[] = {
     ENUM_TO_STRING(APP_W4_WORKING),
     ENUM_TO_STRING(APP_IDLE),
@@ -191,6 +192,7 @@ static const char *app_state_to_string[] = {
     ENUM_TO_STRING(APP_STREAMING),
     ENUM_TO_STRING(APP_DISCONNECTING),
 };
+#endif
 
 static const char *server_state_to_string[] = {
     ENUM_TO_STRING(SERVER_IDLE),
@@ -227,6 +229,7 @@ static const char *server_state_to_string[] = {
     ENUM_TO_STRING(SERVER_W4_DISCONNECTED),
 };
 
+#ifdef DEBUG_SUBEVENT
 static const char *subevent_to_string[] = {
     ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_CONNECTED),
     ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED),
@@ -236,17 +239,22 @@ static const char *subevent_to_string[] = {
     ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_CONTROL_POINT_OPERATION_RESPONSE),
     ENUM_TO_STRING(LEAUDIO_SUBEVENT_ASCS_CLIENT_STREAMENDPOINT_STATE),
 };
-
-static void print_app_state( int state ) {
-    printf( ANSI_COLOR_YELLOW "%s" ANSI_COLOR_RESET "\n", app_state_to_string[state] );
-}
+#endif
 
 static void print_server_state( int state ) {
+#ifdef DEBUG_SERVER_STATE
     printf( ANSI_COLOR_BLUE "%s" ANSI_COLOR_RESET "\n", server_state_to_string[state] );
+#else
+    UNUSED(state);
+#endif
 }
 
 static void print_subevent( int event ) {
+#ifdef DEBUG_SUBEVENT
     printf( ANSI_COLOR_GREEN "%s" ANSI_COLOR_RESET "\n", subevent_to_string[event] );
+#else
+    UNUSED(event);
+#endif
 }
 
 
@@ -678,7 +686,7 @@ static void run_for_server(server_t * server){
     uint8_t status;
     uint8_t ase_id;
     uint16_t audio_contexts_mask;
-//    print_server_state( server->server_state);
+    print_server_state( server->server_state);
     switch (server->server_state){
         case SERVER_READY:
             server->server_state = SERVER_W4_CONNECTED;
@@ -711,7 +719,7 @@ static void run_for_server(server_t * server){
                                                         server->acl_con_handle, &server->ascs_cid);
             break;
         case SERVER_ASCS_W2_CONFIGURE_CODEC:
-//            print_server_state( server->server_state );
+            // print_server_state( server->server_state );
             // configure codec
             ase_id = server->ascs_ase_ids[server->ascs_operation_ase_index];
             ascs_codec_configuration_request.target_latency = LE_AUDIO_CLIENT_TARGET_LATENCY_LOW_LATENCY;
@@ -1551,6 +1559,7 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
 
 static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
+    UNUSED(size);
     if (packet_type != HCI_EVENT_PACKET) return;
 
     hci_con_handle_t cis_con_handle;
@@ -2176,19 +2185,27 @@ static mcs_media_player_t * mcs_get_media_player_for_id(uint16_t media_player_id
 }
 
 static void mcs_seeking_speed_timer_start(uint16_t media_player_id){
+    UNUSED(media_player_id);
     log_info("timer start");
 }
 
 static void mcs_seeking_speed_timer_stop(uint16_t media_player_id){
+    UNUSED(media_player_id);
     log_info("timer stop");
 }
 
 static void mcs_server_trigger_notifications_for_opcode(mcs_media_player_t * media_player, media_control_point_opcode_t opcode){
+    UNUSED(media_player);
+    UNUSED(opcode);
     log_info("mcs_server_trigger_notifications_for_opcode %u", (uint8_t) opcode);
 }
 
 static void mcs_server_execute_track_operation(mcs_media_player_t * media_player,
                                                media_control_point_opcode_t opcode, uint8_t * packet, uint16_t packet_size) {
+    UNUSED(media_player);
+    UNUSED(opcode);
+    UNUSED(packet);
+    UNUSED(packet_size);
     log_info("mcs_server_execute_track_operation %u", (uint8_t) opcode);
 }
 
@@ -2371,8 +2388,9 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
     uint8_t i;
     uint8_t status;
     server_t * server = NULL;
-//    unsigned subevent_code = hci_event_leaudio_meta_get_subevent_code(packet);
-//    print_subevent( subevent_code );
+    unsigned subevent_code = hci_event_leaudio_meta_get_subevent_code(packet);
+    print_subevent( subevent_code );
+
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
         case LEAUDIO_SUBEVENT_ASCS_CLIENT_CONNECTED:
             con_handle = leaudio_subevent_ascs_client_connected_get_con_handle(packet);
@@ -2700,7 +2718,7 @@ static const struct option long_options[] = {
     {"vebose",                  no_argument,       NULL, 'v'},
     {"version",                 no_argument,       NULL, 'V'},
     {"help",                    no_argument,       NULL, 'h'},
-    {NULL}
+    {NULL,                          no_argument,        NULL, '\0'}
 };
 
 static const char *help_options[] = {
@@ -2784,7 +2802,7 @@ static void set_qos_config( enum config_role_e role, const char *set_name ) {
         default:
         break;
     }
-    for( int i=0; i<sizeof(qos_configs)/sizeof(qos_config_t); ++i ) {
+    for( uint8_t i=0; i<(uint8_t)(sizeof(qos_configs)/sizeof(qos_config_t)); ++i ) {
         if( !strcmp(qos_configs[i].set_name, set_name) ) {
             set_codec_config( role, qos_configs[i].codec_config );
             stream_config->set_name = qos_configs[i].set_name;
@@ -2798,7 +2816,7 @@ static void set_qos_config( enum config_role_e role, const char *set_name ) {
 }
 
 static void set_audio_config( const char *name ) {
-    for( int i=0; i<sizeof(audio_configs)/sizeof(audio_config_t); ++i ) {
+    for( uint8_t i=0; i<(uint8_t)(sizeof(audio_configs)/sizeof(audio_config_t)); ++i ) {
         if( !strcmp(audio_configs[i].name, name) ) {
             audio_config = &audio_configs[i];
             return;
@@ -2857,7 +2875,7 @@ int btstack_main(int argc, char * const *argv){
             enable_microphone = true;
             break;
         case 'o':
-            for( int i=0; i<sizeof(audio_source_types)/sizeof(audio_source_t); ++i ) {
+            for( uint8_t i=0; i<(uint8_t)(sizeof(audio_source_types)/sizeof(audio_source_t)); ++i ) {
                 if( !strcmp( audio_source_types[i].name, optarg ) ) {
                     audio_source = audio_source_types[i].id;
                     break;
