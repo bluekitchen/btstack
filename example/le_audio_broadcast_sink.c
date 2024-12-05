@@ -183,6 +183,7 @@ static uint8_t  num_bis;
 static bool counter_mode = true;
 
 static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size){
+    UNUSED(size);
     // nRF534_audio quirk - no BASE in periodic advertisement
     if (nrf5340_audio_demo){
         // hard coded config LC3
@@ -296,6 +297,7 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
 }
 
 static void handle_big_info(const uint8_t * packet, uint16_t size){
+    UNUSED(size);
     printf("BIG Info advertising report\n");
     sync_handle = hci_subevent_le_biginfo_advertising_report_get_sync_handle(packet);
     encryption = hci_subevent_le_biginfo_advertising_report_get_encryption(packet);
@@ -679,6 +681,8 @@ static void stdin_process(char c){
 }
 
 static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size) {
+    UNUSED(packet_type);
+    UNUSED(channel);
     void (*packet_receive)(uint8_t stream_index, uint8_t *packet, uint16_t size) = le_audio_demo_util_sink_receive;
 
     // get stream_index from con_handle
