@@ -483,7 +483,6 @@ static void has_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
 
     has_client_connection_t * connection = NULL;
     uint16_t connection_id;
-    bool emit_value_event = false;
 
     switch(hci_event_packet_get_type(packet)){
         case GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT:
