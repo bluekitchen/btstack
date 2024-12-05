@@ -93,7 +93,7 @@ static void mns_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
 
 static char* create_next_mnc_event_report_body_object(void);
 
-static uint8_t upload_buffer[1000];
+#define UPLOAD_BUFFER_SIZE 1000
 // we create the full obex body object and send it in chunks via continuations
 static uint8_t OBEX_body_object[40000];
 
@@ -751,8 +751,9 @@ static void send_obex_object(enum body_object obj, uint16_t map_cid, uint16_t st
     }
 
     // copy first part of OBEX body object into upload_buffer, limit len to space, buf size and packet size
+    // TODO: upload buffer is not used yet
     len = object_size - continuation; log_debug("len:%d", len);
-    len = btstack_min3((uint32_t)len, (uint32_t)body_size, (uint32_t) sizeof(upload_buffer));
+    len = btstack_min3((uint32_t)len, (uint32_t)body_size, UPLOAD_BUFFER_SIZE);
     continuation += (uint32_t)len;
     log_debug("len:%d pos:%d upload_buffer [%.*s]", len, continuation, len, &OBEX_body_object[start]);
 
