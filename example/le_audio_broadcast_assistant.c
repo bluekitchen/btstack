@@ -149,6 +149,7 @@ static void stop_scanning() {
 }
 
 static void broadcast_source_scan_timeout_handler(btstack_timer_source_t * ts) {
+    UNUSED(ts);
     stop_scanning();
     printf("Scanning done, found %u Broadcast Sources\n", broadcast_source_count);
     show_usage();
@@ -194,7 +195,7 @@ static void le_audio_broadcast_assistant_start_periodic_sync() {
 }
 
 static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size){
-
+    UNUSED(size);
     // periodic advertisement contains the BASE
     // TODO: BASE might be split across multiple advertisements
     const uint8_t * adv_data = hci_subevent_le_periodic_advertising_report_get_data(packet);
@@ -303,6 +304,7 @@ static void have_base_and_big_info(void){
 }
 
 static void handle_big_info(const uint8_t * packet, uint16_t size){
+    UNUSED(size);
     printf("BIG Info advertising report\n");
     sync_handle = hci_subevent_le_biginfo_advertising_report_get_sync_handle(packet);
     encryption = hci_subevent_le_biginfo_advertising_report_get_encryption(packet);
