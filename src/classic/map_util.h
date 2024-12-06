@@ -43,14 +43,14 @@ extern "C" {
 #endif
 
 #include <stdint.h>
-
 #include "btstack_config.h"
 #include "classic/map.h"
+
 #include "yxml.h"
 
 /* API_START */
 
-
+#define ISO_8601_LENGTH                  20
 /**
  * @brief Create SDP record for Message Access Service
  * @param service
@@ -107,6 +107,8 @@ typedef struct {
             map_message_type_t   msg_type;
             map_message_status_t msg_status;
             map_message_handle_t msg_handle;
+            map_conversation_id_t conv_id;
+            char datetime[ISO_8601_LENGTH + 1];
         } msg_listing;
         struct {
             int conv_found;
@@ -135,6 +137,7 @@ void map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
 void map_message_str_to_handle(const char * value, map_message_handle_t msg_handle);
 void map_message_handle_to_str(char * p, const map_message_handle_t msg_handle);
 void map_conversation_str_to_id(const char * value, map_conversation_id_t conv_id);
+void map_conversation_id_to_str(char* p, const map_conversation_id_t conversation_id);
 
 #if defined __cplusplus
 }
