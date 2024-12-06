@@ -59,7 +59,10 @@
 
 
 static att_service_handler_t    audio_stream_control_service;
-static btstack_packet_handler_t ascs_server_event_callback;
+static  btstack_packet_handler_t ascs_server_event_callback;
+
+void (*ascs_server_qos_config_callback)  (hci_con_handle_t con_handle, uint8_t ase_id, const ascs_qos_configuration_t * qos_config_request, uint8_t * out_response_code, uint8_t * out_reason);
+void (*ascs_server_codec_config_callback)(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_client_codec_configuration_request_t * codec_config_request, uint8_t * out_response_code, uint8_t * out_reason);
 
 static ascs_streamendpoint_characteristic_t * ascs_streamendpoint_characteristics;
 static uint8_t  ascs_streamendpoint_chr_num = 0;
@@ -994,11 +997,14 @@ ascs_server_handle_control_point_write(ascs_server_connection_t *connection, con
 
     switch (connection->response_opcode){
         case ASCS_OPCODE_CONFIG_CODEC:
-            // first read
             for (i = 0; i < connection->response_ases_num; i++){
                 ase_id = buffer[pos++];
                 pos += ascs_util_codec_configuration_request_parse(&buffer[pos], buffer_size-pos, &codec_config_request);
                 ascs_server_control_point_operation_prepare_response_for_codec_configuration(connection, i, ase_id, codec_config_request);
+
+                if (ascs_server_request_successfully_processed(connection, i) && (ascs_server_codec_config_callback != NULL)) {
+                    (*ascs_server_codec_config_callback)(connection->con_handle, ase_id, &codec_config_request, &connection->response[i].response_code, &connection->response[i].reason);
+                }
             }
             ascs_server_schedule_task(connection, ASCS_TASK_SEND_CONTROL_POINT_OPERATION_RESPONSE);
 
@@ -1017,7 +1023,12 @@ ascs_server_handle_control_point_write(ascs_server_connection_t *connection, con
                 ase_id = buffer[pos++];
                 pos += ascs_util_qos_configuration_parse(&buffer[pos], buffer_size - pos, &qos_config);
                 ascs_control_point_operation_prepare_response_for_qos_configuration(connection, i, ase_id, qos_config);
+
+                if (ascs_server_request_successfully_processed(connection, i) && (ascs_server_qos_config_callback != NULL)) {
+                    (*ascs_server_qos_config_callback)(connection->con_handle, ase_id, &qos_config, &connection->response[i].response_code, &connection->response[i].reason);
+                }
             }
+
             ascs_server_schedule_task(connection, ASCS_TASK_SEND_CONTROL_POINT_OPERATION_RESPONSE);
 
             pos = data_offset;
@@ -1382,6 +1393,20 @@ void audio_stream_control_service_server_init(
 void audio_stream_control_service_server_register_packet_handler(btstack_packet_handler_t packet_handler){
     btstack_assert(packet_handler != NULL);
     ascs_server_event_callback = packet_handler;
+}
+
+void audio_stream_control_service_server_register_qos_configuration_request_callback(
+                                                                                     void (*audio_stream_control_service_server_respond_qos_config_request)(
+                                                                                             hci_con_handle_t con_handle, uint8_t ase_id, const ascs_qos_configuration_t * qos_config,
+                                                                                             uint8_t * out_response_code, uint8_t * out_reason)) {
+    ascs_server_qos_config_callback = audio_stream_control_service_server_respond_qos_config_request;
+}
+
+void audio_stream_control_service_server_register_codec_configuration_request_callback(
+                                                                                  void (*audio_stream_control_service_server_respond_codec_config_request)(
+                                                                                          hci_con_handle_t con_handle, uint8_t ase_id, const ascs_client_codec_configuration_request_t * codec_config,
+                                                                                          uint8_t * out_response_code, uint8_t * out_reason)) {
+    ascs_server_codec_config_callback = audio_stream_control_service_server_respond_codec_config_request;
 }
 
 static void ascs_server_streamendpoint_schedule_value_changed_task(ascs_server_connection_t * client, ascs_streamendpoint_t * streamendpoint){
