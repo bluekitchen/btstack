@@ -49,14 +49,20 @@ extern "C" {
 #include "classic/map_util.h"
 #include "classic/obex_parser.h"
 #include "classic/obex_srm_client.h"
-
+#include "classic/map_access_app_params.h"
 #include <stdint.h>
 
 /* API_START */
 
+#define no_options (NULL)
+#define NO_CONVERSATION_ID NULL
+#define NO_MESSAGE_ID NULL
+#define NO_FOLDER_NAME ""
+
 
 typedef enum {
     MAP_INIT = 0,
+    MAP_W2_SEND_VIA_CALLBACK,
     MAP_W4_GOEP_CONNECTION,
     MAP_W2_SEND_CONNECT_REQUEST,
     MAP_W4_CONNECT_RESPONSE,
@@ -70,14 +76,20 @@ typedef enum {
 
     MAP_W2_SEND_GET_FOLDERS,
     MAP_W4_FOLDERS,
-    MAP_W2_SEND_GET_MESSAGES_FOR_FOLDER,
+    MAP_W2_SEND_GET_MESSAGE_LISTING,
     MAP_W4_MESSAGES_IN_FOLDER,
     MAP_W2_SEND_GET_MESSAGE_WITH_HANDLE,
     MAP_W4_MESSAGE,
+    MAP_W2_SEND_PUSH_MESSAGE,
+    MAP_W4_PUSH_MESSAGE_HANDLE,
     MAP_W2_SEND_GET_CONVERSATION_LISTING,
     MAP_W4_CONVERSATION_LISTING,
     MAP_W2_SEND_SET_MESSAGE_STATUS,
     MAP_W4_SET_MESSAGE_STATUS,
+    MAP_W2_SEND_SET_OWNER_STATUS,
+    MAP_W4_SET_OWNER_STATUS_OK,
+    MAP_W2_SEND_GET_OWNER_STATUS,
+    MAP_W4_GET_OWNER_STATUS,
     MAP_W2_SET_NOTIFICATION,
     MAP_W4_SET_NOTIFICATION,
     MAP_W2_SET_NOTIFICATION_FILTER,
@@ -93,7 +105,10 @@ typedef enum {
     MAP_W4_DISCONNECT_RESPONSE,
 } map_access_client_state_t;
 
-typedef struct {
+enum status_indicator { readStatus = 0, deletedStatus = 1, setExtendedData = 2 };
+enum status_value { no = 0, yes = 1 };
+typedef struct map_access_client_t map_access_client_t;
+struct map_access_client_t {
     // map access client linked list
     btstack_linked_item_t item;
 
@@ -105,7 +120,14 @@ typedef struct {
     uint16_t cid;
     uint8_t   incoming;
     btstack_packet_handler_t client_handler;
+    /* 
+     * state machine MAP request>response
+     * MAP_CONNECTED > API call > W2_SEND > handle_can_send_now > W4_RESP > MAP_CONNECTED
+     *                               |                               |
+     *                               +<<<<<<<<<<<<<<< CONTINUE <<<<<<+
+     */
     map_access_client_state_t state;
+    void (*handle_can_send_now)(map_access_client_t* mac);
 
     int request_number;
     /* obex parser */
@@ -114,6 +136,9 @@ typedef struct {
     uint8_t obex_header_buffer[4];
     /* srm */
     obex_srm_client_t obex_srm;
+    bool flow_control_enabled;
+    bool flow_wait_for_user;
+    uint16_t flow_next_triggered;
 
     const char * folder_name;
     const char * current_folder;
@@ -121,15 +146,84 @@ typedef struct {
     uint8_t  notifications_enabled;
     uint32_t notification_filter_mask;
     uint8_t  mas_instance_id;
-    int max_list_count;
-    int list_start_offset;
 
     map_message_handle_t message_handle;
-    uint8_t get_message_attachment;
-    int read_status;   /* for set_message_status */
-
+    uint8_t message_attachment;
+    const char* name_header;
+    const uint8_t *msg_body;
+    uint16_t msg_body_size;
+    uint16_t msg_body_offset;
+    uint16_t msg_body_total_pos;
+    uint8_t PresenceAvailability;
+    uint8_t ChatState;
+    map_UTCstmpoffstr_t LastActivity;
+    union mac_opts_u* mac_opts;
     map_util_xml_parser mu_parser;
-} map_access_client_t;
+};
+
+typedef struct get_messages_listing_t {
+    char* folder_name;
+    map_conversation_id_t* conv_id;
+    uint16_t* MaxListCount;
+    uint16_t* ListStartOffset;
+
+    uint8_t* SubjectLength;
+    uint32_t* ParameterMask;
+    uint8_t* FilterMessageType;
+
+    map_UTCstmpoffstr_t* FilterPeriodBegin;
+    map_UTCstmpoffstr_t* FilterPeriodEnd;
+
+    uint8_t* FilterReadStatus;
+    map_string_t* FilterRecipient;
+
+    map_string_t* FilterOriginator;
+    uint8_t* FilterPriority;
+
+    map_uint128_t* ConversationID;
+    map_string_t* FilterMessageHandle;
+} get_messages_listing_t;
+
+typedef struct push_message_s {
+    map_string_t* name_header;
+    uint8_t *Attachment;
+    map_string_t* Message_Handle;
+    map_conversation_id_t* ConversationID;
+    uint8_t *ModifyText;
+    uint16_t max_chunk_size;
+} push_message_t;
+
+typedef struct get_conversation_listing_s {
+    map_conversation_id_t* ConversationID;
+    uint16_t* MaxListCount;
+    uint16_t* ListStartOffset;
+    map_UTCstmpoffstr_t* FilterLastActivityBegin;
+    map_UTCstmpoffstr_t* FilterLastActivityEnd;
+    uint8_t* FilterReadStatus;
+    map_string_t* FilterRecipient;
+} get_conversation_listing_t;
+
+typedef struct owner_status_s {
+    map_message_handle_t* MapMessageHandle;
+    map_conversation_id_t* ConversationID;
+    uint8_t* PresenceAvailability;
+    uint8_t* ChatState;
+    map_UTCstmpoffstr_t* LastActivity;
+} owner_status_t;
+
+typedef struct message_status_s {
+    uint8_t *StatusIndicator;
+    uint8_t *StatusValue;
+    map_string_t* ExtendedData;
+} message_status_t;
+
+union mac_opts_u {
+    get_messages_listing_t get_messages_listing;
+    push_message_t push_message;
+    get_conversation_listing_t get_conversation_listing;
+    owner_status_t owner_status;
+    message_status_t message_status;
+};
 
 /**
  *
@@ -181,7 +275,25 @@ uint8_t map_access_client_get_folder_listing(uint16_t map_cid);
  * @param read_status
  * @return status
  */
-uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message_handle_t map_message_handle, int read_status);
+uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message_handle_t map_message_handle, message_status_t* opts);
+
+/** 
+ * @brief Set message status
+ * @param map_cid
+ * @param map_message_handle
+ * @param PresenceAvailability
+ * @param ChatState
+ * @return status
+ */
+uint8_t map_access_client_set_owner_status(uint16_t map_cid, owner_status_t* opts);
+
+/** 
+ * @brief Set message status
+ * @param map_cid
+ * @param map_message_handle
+ * @return status
+ */
+uint8_t map_access_client_get_owner_status(uint16_t map_cid, owner_status_t* opts);
 
 
 /** 
@@ -197,16 +309,30 @@ uint8_t map_access_client_set_path(uint16_t map_cid, const char * path);
  * @param folder_name
  * @return status
  */
-uint8_t map_access_client_get_message_listing_for_folder(uint16_t map_cid, const char * folder_name);
+uint8_t map_access_client_get_message_listing(uint16_t map_cid, get_messages_listing_t* opts);
 
-/** 
- * @brief Get list of conversations
+/**
+ * @brief iterate to next packet in SRMP based flow controll schemes
  * @param map_cid
- * @param max_list_count
- * @param list_start_offset
  * @return status
  */
-uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, int max_list_count, int list_start_offset);
+uint8_t map_access_client_next_packet(uint16_t map_cid);
+
+/**
+ * @brief enable/disable SRMP based flow controll schemes
+ * @param map_cid
+ * @param enable
+ * @return status
+ */
+uint8_t map_access_client_set_flow_control_mode(uint16_t map_cid, int enable);
+
+/** 
+ * @brief Get list of conversations with optional pointer to optional APP params in opts
+ * @param map_cid
+ * @param opts
+ * @return status
+ */
+uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, get_conversation_listing_t* opts);
 
 /** 
  * @brief Get message with particular handle.
@@ -217,19 +343,22 @@ uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, int max_lis
  */
 uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_message_handle_t map_message_handle, uint8_t with_attachment);
 
-/** 
- * @brief Enable notifications.
+/**
+ * @brief Push message to server. Adds mandantory and optional APP params in opts
  * @param map_cid
+ * @param msg_body
+ * @param msg_body_size
+ * @param opts struct pointing to pointers to mandantory and optional APP params.
  * @return status
  */
-uint8_t map_access_client_enable_notifications(uint16_t map_cid);
+uint8_t map_access_client_push_message(uint16_t map_cid, const uint8_t* msg_body, const uint16_t msg_body_size, push_message_t* opts);
 
 /** 
  * @brief Disable notifications.
  * @param map_cid
  * @return status
  */
-uint8_t map_access_client_disable_notifications(uint16_t map_cid);
+uint8_t map_access_client_set_notifications(uint16_t map_cid, bool enabled);
 
 /**
  * @brief Configure Notification Filter
