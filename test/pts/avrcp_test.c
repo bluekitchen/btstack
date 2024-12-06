@@ -1519,12 +1519,12 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             if (direction == AVRCP_BROWSING_DIRECTION_FOLDER_DOWN){
                 if (current_virtual_folder == browsable_folders_genres){
                     status = AVRCP_STATUS_DOES_NOT_EXIST;
-                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
+                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, status, 0);
                     break;
                 }
                 if (current_virtual_folder == browsable_folders_albums){
                     status = AVRCP_STATUS_DOES_NOT_EXIST;
-                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
+                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, status, 0);
                     break;
                 }
                 bool found = false;
@@ -1540,7 +1540,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
 
                 if (!found){
                     status = AVRCP_STATUS_DOES_NOT_EXIST;
-                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
+                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, status, 0);
                     break;
                 }
                 if (current_virtual_folder == browsable_folders_1){
@@ -1562,7 +1562,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
             } else {
                 if (current_virtual_folder == browsable_folders_1){
                     status = AVRCP_STATUS_DOES_NOT_EXIST;
-                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
+                    avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, status, 0);
                     break;
                 }
                 printf("Go up to ROOT\n");
@@ -1572,7 +1572,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
                 current_virtual_folder_tracks = tracks;
             }
 
-            avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, current_virtual_folder_len);
+            avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, status, current_virtual_folder_len);
             break;
         }
 
@@ -1583,7 +1583,7 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
 
             if (browsing_uid_counter != uid_counter){
                 status = AVRCP_STATUS_UID_CHANGED;
-                avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, browsing_uid_counter, status, 0);
+                avrcp_status = avrcp_browsing_target_send_change_path_response(browsing_cid, status, 0);
                 break;
             }
 
