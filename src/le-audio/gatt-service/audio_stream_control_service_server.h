@@ -103,8 +103,8 @@ void audio_stream_control_service_server_init(
  * @brief Register packet handler to receive events:
  * - LEAUDIO_SUBEVENT_ASCS_SERVER_CONNECTED
  * - LEAUDIO_SUBEVENT_ASCS_SERVER_DISCONNECTED
- * - LEAUDIO_SUBEVENT_ASCS_SERVER_CODEC_CONFIGURATION
- * - LEAUDIO_SUBEVENT_ASCS_SERVER_QOS_CONFIGURATION
+ * - LEAUDIO_SUBEVENT_ASCS_SERVER_CODEC_CONFIGURATION will be emitted for every configured ASE.
+ * - LEAUDIO_SUBEVENT_ASCS_SERVER_QOS_CONFIGURATION will be emitted for every configured ASE.
  * - LEAUDIO_SUBEVENT_ASCS_SERVER_METADATA
  * - LEAUDIO_SUBEVENT_ASCS_SERVER_START_READY
  * - LEAUDIO_SUBEVENT_ASCS_SERVER_DISABLE
@@ -114,6 +114,23 @@ void audio_stream_control_service_server_init(
  * @param packet_handler
  */
 void audio_stream_control_service_server_register_packet_handler(btstack_packet_handler_t packet_handler);
+
+
+/**
+ * Register callback to validate the codec configuration request.
+ * @param callback  If NULL, codec configuration request will be automatically accepted
+ */
+void audio_stream_control_service_server_register_codec_configuration_request_callback(
+        void (*callback)(hci_con_handle_t con_handle,
+                uint8_t ase_id, const ascs_client_codec_configuration_request_t * codec_config_request, uint8_t * out_response_code, uint8_t * out_reason));
+
+/**
+ * Register callback to validate the codec configuration request.
+ * @param callback
+ */
+void audio_stream_control_service_server_register_qos_configuration_response_callback(
+        void (*callback)(hci_con_handle_t con_handle,
+                uint8_t ase_id, const ascs_qos_configuration_t * qos_config_request, uint8_t * out_response_code, uint8_t * out_reason));
 
 /**
  * @brief Configure codec.
@@ -226,6 +243,7 @@ void audio_stream_control_service_server_set_available_audio_contexts(
  * @brief Deinit Audio Stream Control Service Server
  */
 void audio_stream_control_service_server_deinit(void);
+
 
 /* API_END */
 
