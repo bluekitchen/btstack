@@ -49,6 +49,7 @@
 #include "map.h"
 #include "yxml.h"
 #include "map_util.h"
+#include "hci_event_builder.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -206,6 +207,16 @@ void map_message_handle_to_str(char * p, const map_message_handle_t msg_handle){
     *p = 0;
 }
 
+void map_conversation_id_to_str(char* p, const map_conversation_id_t conversation_id) {
+    int i;
+    for (i = 0; i < MAP_CONVERSATION_ID_SIZE; i++) {
+        uint8_t byte = conversation_id[i];
+        *p++ = char_for_nibble(byte >> 4);
+        *p++ = char_for_nibble(byte & 0x0F);
+    }
+    *p = 0;
+}
+
 static void map_client_emit_folder_listing_item_event(btstack_packet_handler_t callback, uint16_t cid, uint8_t * folder_name, uint16_t folder_name_len){
     uint8_t event[7 + MAP_MAX_VALUE_LEN];
     uint16_t pos = 0;
@@ -224,24 +235,23 @@ static void map_client_emit_folder_listing_item_event(btstack_packet_handler_t c
     (*callback)(HCI_EVENT_PACKET, cid, &event[0], pos);
 }  
 
-static void map_client_emit_message_listing_item_event(btstack_packet_handler_t callback, uint16_t cid, map_message_handle_t message_handle, map_message_type_t msg_type, map_message_status_t msg_status){
-    uint8_t event[7 + MAP_MESSAGE_HANDLE_SIZE];
-    uint16_t pos = 0;
-    event[pos++] = HCI_EVENT_MAP_META;
-    pos++;  // skip len
-    event[pos++] = MAP_SUBEVENT_MESSAGE_LISTING_ITEM;
-    little_endian_store_16(event,pos,cid);
-    pos+=2;
-    
-    memcpy(event+pos, message_handle, MAP_MESSAGE_HANDLE_SIZE);
-    pos += MAP_MESSAGE_HANDLE_SIZE;
-    
-    event[pos++] = msg_type;
-    event[pos++] = msg_status;
-
-    event[1] = pos - 2;
-    if (pos > sizeof(event)) log_error("map_client_emit_message_listing_item_event size %u", pos);
-    (*callback)(HCI_EVENT_PACKET, cid, &event[0], pos);
+static void map_client_emit_message_listing_item_event(btstack_packet_handler_t callback, uint16_t cid,
+    map_message_handle_t message_handle, map_conversation_id_t conversation_id, map_message_type_t msg_type, map_message_status_t msg_status, const char * datetime){
+    uint8_t* p = &conversation_id[sizeof(map_conversation_id_t)-1];
+    log_debug("conversation_id:%02x %02x %02x %02x %02x %02x %02x %02x %02x %02x", *p--, *p--, *p--, *p--, *p--, *p--, *p--, *p--, *p--, *p--);
+    UNUSED(p);
+    uint8_t packet[7 + MAP_MESSAGE_HANDLE_SIZE + MAP_CONVERSATION_ID_SIZE + 2 + ISO_8601_LENGTH + 1];
+    hci_event_builder_context_t evb;
+    hci_event_builder_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_SUBEVENT_MESSAGE_LISTING_ITEM);
+    hci_event_builder_add_16(&evb,cid);
+    hci_event_builder_add_bytes(&evb, message_handle, MAP_MESSAGE_HANDLE_SIZE);
+    hci_event_builder_add_bytes(&evb, conversation_id, MAP_CONVERSATION_ID_SIZE);
+    hci_event_builder_add_08(&evb, msg_type);
+    hci_event_builder_add_08(&evb, msg_status);
+    hci_event_builder_add_16(&evb, ISO_8601_LENGTH);
+    hci_event_builder_add_string(&evb, (const char *) datetime);
+    hci_dump_btstack_event(packet, hci_event_builder_get_length(&evb));
+    (*callback)(HCI_EVENT_PACKET, 0, packet,hci_event_builder_get_length(&evb));
 } 
 
 static void map_client_emit_conversation_listing_item_event(btstack_packet_handler_t callback, uint16_t cid, map_conversation_id_t conv_id){
@@ -316,8 +326,10 @@ static void map_client_parse_folder_listing(map_util_xml_parser *mu_parser, cons
 enum {
     MAP_ATTR_INVALID = 0,
     MAP_MSG_ATTR_HANDLE,
+    MAP_MSG_ATTR_CONV_ID,
     MAP_MSG_ATTR_TYPE,
     MAP_MSG_ATTR_READ,
+    MAP_MSG_ATTR_DATETIME,
     MAP_CONV_ATTR_ID,
 };
 
@@ -334,19 +346,23 @@ void map_client_parse_message_listing(map_util_xml_parser *mu_parser, const uint
             case YXML_ELEMEND:
                 if (mu_parser->msg_listing.message_found == 0) break;
                 mu_parser->msg_listing.message_found = 0;
-                map_client_emit_message_listing_item_event(mu_parser->callback, mu_parser->cid, mu_parser->msg_listing.msg_handle,
-                                                           mu_parser->msg_listing.msg_type, mu_parser->msg_listing.msg_status);
+                map_client_emit_message_listing_item_event(mu_parser->callback, mu_parser->cid, mu_parser->msg_listing.msg_handle, mu_parser->msg_listing.conv_id,
+                                                           mu_parser->msg_listing.msg_type, mu_parser->msg_listing.msg_status, mu_parser->msg_listing.datetime);
                 break;
             case YXML_ATTRSTART:
                 mu_parser->cur_attr = MAP_ATTR_INVALID;
                 if (mu_parser->msg_listing.message_found == 0) break;
 
-                if (strcmp("handle", mu_parser->xml_parser.attr) == 0){
+                if (strcmp("handle", mu_parser->xml_parser.attr) == 0) {
                     mu_parser->cur_attr = MAP_MSG_ATTR_HANDLE;
+                } else if (strcmp("conversation_id", mu_parser->xml_parser.attr) == 0) {
+                    mu_parser->cur_attr = MAP_MSG_ATTR_CONV_ID;
                 } else if (strcmp("type", mu_parser->xml_parser.attr) == 0){
                     mu_parser->cur_attr = MAP_MSG_ATTR_TYPE;
                 } else if (strcmp("read", mu_parser->xml_parser.attr) == 0){
                     mu_parser->cur_attr = MAP_MSG_ATTR_READ;
+                } else if (strcmp("datetime", mu_parser->xml_parser.attr) == 0){
+                    mu_parser->cur_attr = MAP_MSG_ATTR_DATETIME;
                 }
                 mu_parser->attr_val[0] = 0;
                 break;
@@ -366,6 +382,15 @@ void map_client_parse_message_listing(map_util_xml_parser *mu_parser, const uint
                             break;
                         }
                         map_message_str_to_handle(mu_parser->attr_val, mu_parser->msg_listing.msg_handle);
+                        break;
+                    case MAP_MSG_ATTR_CONV_ID:
+                        if (strlen(mu_parser->attr_val) > MAP_CONVERSATION_ID_SIZE * 2) {
+                            log_info("conversation_id string length %u > %u", (unsigned int)strlen(mu_parser->attr_val), MAP_MESSAGE_HANDLE_SIZE * 2);
+                            /* discard message */
+                            mu_parser->msg_listing.message_found = 0;
+                            break;
+                        }
+                        map_conversation_str_to_id(mu_parser->attr_val, mu_parser->msg_listing.conv_id);
                         break;
                     case MAP_MSG_ATTR_TYPE:
                         if (strcmp (mu_parser->attr_val, "EMAIL") == 0) {
@@ -390,6 +415,15 @@ void map_client_parse_message_listing(map_util_xml_parser *mu_parser, const uint
                         } else {
                             mu_parser->msg_listing.msg_status = MAP_MESSAGE_STATUS_UNKNOWN;
                         }
+                        break;
+                    case MAP_MSG_ATTR_DATETIME:
+                        if (strlen(mu_parser->attr_val) > ISO_8601_LENGTH) {
+                            log_info("datetime string length %u > %u", (unsigned int)strlen(mu_parser->attr_val), ISO_8601_LENGTH);
+                            /* discard message */
+                            mu_parser->msg_listing.message_found = 0;
+                            break;
+                        }
+                        memcpy(mu_parser->msg_listing.datetime, mu_parser->attr_val, btstack_min( (uint32_t) ISO_8601_LENGTH, (uint32_t) strlen(mu_parser->attr_val)));
                         break;
                     default:
                         break;
