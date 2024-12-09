@@ -51,6 +51,9 @@ extern "C" {
 
 /**
  * @brief Init MAP Notification Server
+ * @param packet_handler
+ * @param rfcomm_channel_nr
+ * @param l2cap_psm
  * @param maximum_obex_packet_length
  */
 void map_notification_server_init(btstack_packet_handler_t packet_handler, uint8_t rfcomm_channel_nr, uint16_t l2cap_psm, uint16_t maximum_obex_packet_length);
