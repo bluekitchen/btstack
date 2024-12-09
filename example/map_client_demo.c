@@ -247,14 +247,24 @@ static void stdin_process(char c){
             printf("[+] Get folder listing\n");
             map_access_client_get_folder_listing(map_cid);
             break;
-        case 'F':
+        case 'F':{
             printf("[+] Get message listing for folder \'%s\'\n", folder_name);
-            map_access_client_get_message_listing_for_folder(map_cid, folder_name);
+
+            static get_messages_listing_t messages_listing_opts;
+            messages_listing_opts.folder_name = (char *) folder_name;
+            map_access_client_get_message_listing(map_cid, &messages_listing_opts);
             break;
-        case 'C':
+        }
+        case 'C': {
             printf("[+] Get conversation listing\n");
-            map_access_client_get_conversation_listing(map_cid, 10, 0);
+            static get_conversation_listing_t conversation_listing_opts;
+            static uint16_t MaxListCount = 10;
+            static uint16_t ListStartOffset = 0;
+            conversation_listing_opts.MaxListCount    = &MaxListCount;
+            conversation_listing_opts.ListStartOffset = &ListStartOffset;
+            map_access_client_get_conversation_listing(map_cid, &conversation_listing_opts);
             break;
+        }
         case 'i':
             printf("[+] Get MAS instance info for default instance\n");
             map_access_client_get_mas_instance_info(map_cid, 0);
@@ -287,27 +297,41 @@ static void stdin_process(char c){
             printf("[+] Get selected message\n");
             map_access_client_get_message_with_handle(map_cid, message_handle, 1);
             break;
-        case 'r':
+        case 'r':{
             printf("[+] Mark selected messages as read\n");
-            map_access_client_set_message_status(map_cid, message_handle, 1);
+            static message_status_t message_status_opts1;
+            static uint8_t StatusIndicator = MAP_APP_PARAM_SUB_readStatus;
+            static uint8_t StatusValue     = 1;
+            message_status_opts1.StatusIndicator = &StatusIndicator;
+            message_status_opts1.StatusValue = &StatusValue;
+
+            map_access_client_set_message_status(map_cid, message_handle, &message_status_opts1);
             break;
-        case 'u':
+        }
+        case 'u': {
             printf("[+] Mark selected message as unread\n");
-            map_access_client_set_message_status(map_cid, message_handle, 0);
+            static message_status_t message_status_opts2;
+            static uint8_t StatusIndicator = MAP_APP_PARAM_SUB_readStatus;
+            static uint8_t StatusValue     = 1;
+            message_status_opts2.StatusIndicator = &StatusIndicator;
+            message_status_opts2.StatusValue = &StatusValue;
+
+            map_access_client_set_message_status(map_cid, message_handle, &message_status_opts2);
             break;
+        }
         case 'n':
             // enable notifications for all/both mas instances
             mce_demo_select_mas_instance(0);
             map_mce_state = MCE_DEMO_NOTIFICATION_ENABLE;
             printf("[+] Enable notifications map_cid %u\n", map_cid);
-            status = map_access_client_enable_notifications(map_cid);
+            status = map_access_client_set_notifications(map_cid, true);
             break;
         case 'N':
             // disable notifications for all/both mas instances
             mce_demo_select_mas_instance(0);
             map_mce_state = MCE_DEMO_NOTIFICATION_DISABLE;
             printf("[+] Disable notifications map_cid %u\n", map_cid);
-            map_access_client_disable_notifications(map_cid);
+            status = map_access_client_set_notifications(map_cid, false);
             break;
         case 'm':
             notification_filter = !notification_filter;
@@ -389,12 +413,12 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                     switch (map_mce_state){
                                         case MCE_DEMO_NOTIFICATION_ENABLE:
                                             mce_demo_select_mas_instance(1);
-                                            status = map_access_client_enable_notifications(map_cid);
+                                            status = map_access_client_set_notifications(map_cid, true);
                                             printf("[+] Enable notifications map_cid %u, status 0x%02x\n", map_cid, status);
                                             break;
                                         case MCE_DEMO_NOTIFICATION_DISABLE:
                                             mce_demo_select_mas_instance(1);
-                                            status = map_access_client_disable_notifications(map_cid);
+                                            status = map_access_client_set_notifications(map_cid, false);
                                             printf("[+] Disable notifications map_cid %u, status 0x%02x\n", map_cid, status);
                                             break;
                                         default:
