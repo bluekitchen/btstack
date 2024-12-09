@@ -128,7 +128,7 @@ void audio_stream_control_service_server_register_codec_configuration_request_ca
  * Register callback to validate the codec configuration request.
  * @param callback
  */
-void audio_stream_control_service_server_register_qos_configuration_response_callback(
+void audio_stream_control_service_server_register_qos_configuration_request_callback(
         void (*callback)(hci_con_handle_t con_handle,
                 uint8_t ase_id, const ascs_qos_configuration_t * qos_config_request, uint8_t * out_response_code, uint8_t * out_reason));
 
