@@ -26,6 +26,7 @@ CFLAGS += -I${BTSTACK_ROOT}/test/map_client
 COMMON = \
     yxml.c \
     btstack_util.c \
+    hci_event_builder.c \
     hci_dump.c \
     map_util.c  \
     sdp_util.c  \
