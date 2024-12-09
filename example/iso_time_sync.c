@@ -56,11 +56,11 @@
 #include "btstack.h"
 #include "ble/gatt-service/battery_service_server.h"
 
-#define HEARTBEAT_PERIOD_MS 1000
+#define HEARTBEAT_PERIOD_MS 100
 
 static btstack_timer_source_t heartbeat;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
-static int counter;
+static uint32_t last_sync_time_us;
 
 static hci_cmd_t hci_iso_time_sync = {
         HCI_OPCODE (0x3f, 0x200), "1"
@@ -71,12 +71,10 @@ static void heartbeat_handler(struct btstack_timer_source *ts){
     uint8_t flags = 0;
     hci_send_cmd(&hci_iso_time_sync, flags);
 
-    printf("Sync %u\n", ++counter);
-    log_info("Sync");
-
     btstack_run_loop_set_timer(ts, HEARTBEAT_PERIOD_MS);
     btstack_run_loop_add_timer(ts);
 }
+
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
 
     UNUSED(channel);
@@ -95,7 +93,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             break;
         case HCI_EVENT_COMMAND_COMPLETE:
             if (hci_event_command_complete_get_command_opcode(packet) == hci_iso_time_sync.opcode){
-                printf("Sync timestamp %u us\n", little_endian_read_32(hci_event_command_complete_get_return_parameters(packet), 0));
+                uint32_t sync_time_us = little_endian_read_32(hci_event_command_complete_get_return_parameters(packet), 1);
+                printf("Sync timestamp %u us, delta %u\n",sync_time_us, sync_time_us - last_sync_time_us);
+                last_sync_time_us = sync_time_us;
             }
         default:
             break;
