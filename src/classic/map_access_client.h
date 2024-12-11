@@ -212,7 +212,7 @@ typedef struct owner_status_s {
 } owner_status_t;
 
 typedef struct message_status_s {
-    uint8_t *StatusIndicator;
+    map_app_param_sub_status_indicator_t *StatusIndicator;
     uint8_t *StatusValue;
     map_string_t* ExtendedData;
 } message_status_t;

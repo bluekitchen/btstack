@@ -439,43 +439,43 @@ static void can_send_now_handler_get_message_listing(map_access_client_t* map_ac
             }
 
             /* ConversationID */
-            app_param_str(MAP_APP_PARAM_ConversationID, opts->ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_CONVERSATION_ID, opts->ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
 
             /* MaxListCount */
-            app_param_16(MAP_APP_PARAM_MaxListCount, opts->MaxListCount, application_parameters, &pos);
+            app_param_16(MAP_APP_PARAM_MAX_LIST_COUNT, opts->MaxListCount, application_parameters, &pos);
 
             /* ListStartOffset */
-            app_param_bytes(MAP_APP_PARAM_ListStartOffset, opts->ListStartOffset, sizeof(*opts->ListStartOffset), application_parameters, &pos);
+            app_param_bytes(MAP_APP_PARAM_LIST_START_OFFSET, opts->ListStartOffset, sizeof(*opts->ListStartOffset), application_parameters, &pos);
 
             /* SubjectLength */
-            app_param_08(MAP_APP_PARAM_SubjectLength, opts->SubjectLength, application_parameters, &pos);
+            app_param_08((uint8_t)MAP_APP_PARAM_SUBJECT_LENGTH, opts->SubjectLength, application_parameters, &pos);
 
             /* ParameterMask */
-            app_param_32(MAP_APP_PARAM_ParameterMask, opts->ParameterMask, application_parameters, &pos);
+            app_param_32((uint8_t)MAP_APP_PARAM_PARAMETER_MASK, opts->ParameterMask, application_parameters, &pos);
 
             /* FilterMessageType */
-            app_param_08(MAP_APP_PARAM_FilterMessageType, opts->FilterMessageType, application_parameters, &pos);
+            app_param_08((uint8_t)MAP_APP_PARAM_FILTER_MESSAGE_TYPE, opts->FilterMessageType, application_parameters, &pos);
 
             /* FilterPeriodBegin */
-            app_param_str(MAP_APP_PARAM_FilterPeriodBegin, opts->FilterPeriodBegin, sizeof(*opts->FilterPeriodBegin), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_PERIOD_BEGIN, opts->FilterPeriodBegin, sizeof(*opts->FilterPeriodBegin), application_parameters, &pos);
 
             /* FilterPeriodEnd */
-            app_param_str(MAP_APP_PARAM_FilterPeriodEnd, opts->FilterPeriodEnd, sizeof(*opts->FilterPeriodEnd), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_PERIOD_END, opts->FilterPeriodEnd, sizeof(*opts->FilterPeriodEnd), application_parameters, &pos);
 
             /* FilterReadStatus */
-            app_param_08(MAP_APP_PARAM_FilterReadStatus, opts->FilterReadStatus, application_parameters, &pos);
+            app_param_08((uint8_t)MAP_APP_PARAM_FILTER_READ_STATUS, opts->FilterReadStatus, application_parameters, &pos);
 
             /* FilterRecipient */
-            app_param_str(MAP_APP_PARAM_FilterRecipient, opts->FilterRecipient, sizeof(*opts->FilterRecipient), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_RECIPIENT, opts->FilterRecipient, sizeof(*opts->FilterRecipient), application_parameters, &pos);
 
             /* FilterOriginator */
-            app_param_str(MAP_APP_PARAM_FilterOriginator, opts->FilterOriginator, sizeof(*opts->FilterOriginator), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_ORIGINATOR, opts->FilterOriginator, sizeof(*opts->FilterOriginator), application_parameters, &pos);
 
             /* FilterPriority */
-            app_param_08(MAP_APP_PARAM_FilterPriority, opts->FilterPriority, application_parameters, &pos);
+            app_param_08((uint8_t)MAP_APP_PARAM_FILTER_PRIORITY, opts->FilterPriority, application_parameters, &pos);
 
             /* FilterMessageHandle */
-            app_param_str(MAP_APP_PARAM_FilterMessageHandle, opts->FilterMessageHandle, sizeof(*opts->FilterMessageHandle), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_MESSAGE_HANDLE, opts->FilterMessageHandle, sizeof(*opts->FilterMessageHandle), application_parameters, &pos);
         }
 
         if (pos > 0) {
@@ -541,7 +541,7 @@ static void can_send_now_handler_connect_request(map_access_client_t* map_access
     goep_client_header_add_target(map_access_client->goep_client.cid, map_access_client_service_uuid, 16);
 
     if (goep_client_get_map_supported_features(map_access_client->goep_client.cid) != MAP_FEATURES_NOT_PRESENT) {
-        app_param_32(MAP_APP_PARAM_MapSupportedFeatures, &map_access_client_supported_features, application_parameters, &pos);
+        app_param_32((uint8_t)MAP_APP_PARAM_MAP_SUPPORTED_FEATURES, &map_access_client_supported_features, application_parameters, &pos);
         goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], 6);
     }
 
@@ -616,7 +616,8 @@ uint8_t map_access_client_set_path(uint16_t map_cid, const char* path) {
 * MAP_W2_SEND_GET_MESSAGE_WITH_HANDLE
 */
 static void can_send_now_handler_get_message_with_handle(map_access_client_t* map_access_client) {
-    uint8_t application_parameters[100], charset = MAP_APP_PARAM_SUB_UTF_8;
+    uint8_t application_parameters[100];
+    uint8_t charset = (uint8_t)MAP_APP_PARAM_SUB_CHARSET_UTF_8;
     uint16_t pos = 0;
     char handle_or_id_to_str_buffer[MAP_CONVERSATION_ID_SIZE * 2 + 1];
 
@@ -629,8 +630,8 @@ static void can_send_now_handler_get_message_with_handle(map_access_client_t* ma
         goep_client_header_add_name(map_access_client->goep_client.cid, handle_or_id_to_str_buffer);
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/message");
 
-        app_param_08(MAP_APP_PARAM_Attachment, &map_access_client->message_attachment, application_parameters, &pos);
-        app_param_08(MAP_APP_PARAM_Charset, &charset, application_parameters, &pos);
+        app_param_08((uint8_t)MAP_APP_PARAM_ATTACHMENT, &map_access_client->message_attachment, application_parameters, &pos);
+        app_param_08((uint8_t)MAP_APP_PARAM_CHARSET, &charset, application_parameters, &pos);
 
         goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
     }
@@ -662,7 +663,8 @@ uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_me
 * MAP_W2_SEND_PUSH_MESSAGE
 */
 static void can_send_now_handler_push_message(map_access_client_t* map_access_client) {
-    uint8_t application_parameters[100], charset = MAP_APP_PARAM_SUB_UTF_8;
+    uint8_t application_parameters[100];
+    uint8_t charset = (uint8_t) MAP_APP_PARAM_SUB_CHARSET_UTF_8;
     uint16_t pos = 0;
     union mac_opts_u* mac_opts = map_access_client->mac_opts;
 
@@ -675,12 +677,12 @@ static void can_send_now_handler_push_message(map_access_client_t* map_access_cl
 
         if (mac_opts) {
             push_message_t* opts = &mac_opts->push_message;
-            app_param_08(MAP_APP_PARAM_Charset, &charset, application_parameters, &pos);
+            app_param_08((uint8_t)MAP_APP_PARAM_CHARSET, &charset, application_parameters, &pos);
             goep_client_header_add_name(map_access_client->goep_client.cid, (const char*) opts->name_header);
-            app_param_str(MAP_APP_PARAM_MessageHandle, opts->Message_Handle, sizeof(*opts->Message_Handle), application_parameters, &pos);
-            app_param_08(MAP_APP_PARAM_Attachment, opts->Attachment, application_parameters, &pos);
-            app_param_08(MAP_APP_PARAM_ModifyText, opts->ModifyText, application_parameters, &pos);
-            app_param_str(MAP_APP_PARAM_ConversationID, opts->ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_MESSAGE_HANDLE, opts->Message_Handle, sizeof(*opts->Message_Handle), application_parameters, &pos);
+            app_param_08((uint8_t)MAP_APP_PARAM_ATTACHMENT, opts->Attachment, application_parameters, &pos);
+            app_param_08((uint8_t)MAP_APP_PARAM_MODIFY_TEXT, opts->ModifyText, application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_CONVERSATION_ID, opts->ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
             goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
         }        
     }
@@ -759,12 +761,12 @@ static void can_send_now_handler_get_conversation_listing(map_access_client_t* m
 
         if (mac_opts) {
             get_conversation_listing_t* opts = &mac_opts->get_conversation_listing;
-            app_param_16(MAP_APP_PARAM_MaxListCount, opts->MaxListCount, application_parameters, &pos);
-            app_param_16(MAP_APP_PARAM_ListStartOffset, opts->ListStartOffset, application_parameters, &pos);
-            app_param_str(MAP_APP_PARAM_FilterLastActivityBegin, opts->FilterLastActivityBegin, sizeof(*opts->FilterLastActivityBegin), application_parameters, &pos);
-            app_param_str(MAP_APP_PARAM_FilterLastActivityEnd, opts->FilterLastActivityEnd, sizeof(*opts->FilterLastActivityEnd), application_parameters, &pos);
-            app_param_08(MAP_APP_PARAM_FilterReadStatus, opts->FilterReadStatus, application_parameters, &pos);
-            app_param_str(MAP_APP_PARAM_FilterRecipient, opts->FilterRecipient, sizeof(*opts->FilterRecipient), application_parameters, &pos);
+            app_param_16(MAP_APP_PARAM_MAX_LIST_COUNT, opts->MaxListCount, application_parameters, &pos);
+            app_param_16(MAP_APP_PARAM_LIST_START_OFFSET, opts->ListStartOffset, application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_LAST_ACTIVITY_BEGIN, opts->FilterLastActivityBegin, sizeof(*opts->FilterLastActivityBegin), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_LAST_ACTIVITY_END, opts->FilterLastActivityEnd, sizeof(*opts->FilterLastActivityEnd), application_parameters, &pos);
+            app_param_08((uint8_t)MAP_APP_PARAM_FILTER_READ_STATUS, opts->FilterReadStatus, application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_RECIPIENT, opts->FilterRecipient, sizeof(*opts->FilterRecipient), application_parameters, &pos);
             goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
         }
     }
@@ -806,9 +808,9 @@ static void can_send_now_handler_set_message_status(map_access_client_t* map_acc
     goep_client_header_add_name(map_access_client->goep_client.cid, handle_or_id_to_str_buffer);
     if (mac_opts) {
         message_status_t* opts = &mac_opts->message_status;
-        app_param_08(MAP_APP_PARAM_StatusIndicator, opts->StatusIndicator, application_parameters, &pos);
-        app_param_08(MAP_APP_PARAM_StatusValue, opts->StatusValue, application_parameters, &pos);
-        app_param_str(MAP_APP_PARAM_ExtendedData, opts->ExtendedData, sizeof(*opts->ExtendedData), application_parameters, &pos);
+        app_param_08((uint8_t)MAP_APP_PARAM_STATUS_INDICATOR, (uint8_t *)opts->StatusIndicator, application_parameters, &pos);
+        app_param_08((uint8_t)MAP_APP_PARAM_STATUS_VALUE, opts->StatusValue, application_parameters, &pos);
+        app_param_str((uint8_t)MAP_APP_PARAM_EXTENDED_DATA, opts->ExtendedData, sizeof(*opts->ExtendedData), application_parameters, &pos);
     }
 
     goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
@@ -851,9 +853,9 @@ static void can_send_now_handler_set_owner_status(map_access_client_t* map_acces
             goep_client_header_add_name(map_access_client->goep_client.cid, handle_or_id_to_str_buffer);
         }
 
-        app_param_08(MAP_APP_PARAM_PresenceAvailability, opts->PresenceAvailability, application_parameters, &pos);
-        app_param_08(MAP_APP_PARAM_ChatState, opts->ChatState, application_parameters, &pos);
-        app_param_str(MAP_APP_PARAM_LastActivity, opts->LastActivity, sizeof(*opts->LastActivity), application_parameters, &pos);
+        app_param_08((uint8_t)MAP_APP_PARAM_PRESENCE_AVAILABILITY, opts->PresenceAvailability, application_parameters, &pos);
+        app_param_08((uint8_t)MAP_APP_PARAM_CHAT_STATE, opts->ChatState, application_parameters, &pos);
+        app_param_str((uint8_t)MAP_APP_PARAM_LAST_ACTIVITY, opts->LastActivity, sizeof(*opts->LastActivity), application_parameters, &pos);
         goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
     }
     goep_client_body_add_static(map_access_client->goep_client.cid, (uint8_t*)"0", 1);
@@ -893,7 +895,7 @@ static void can_send_now_handler_get_owner_status(map_access_client_t* map_acces
 
         if (mac_opts) {
             owner_status_t* opts = &mac_opts->owner_status;
-            app_param_str(MAP_APP_PARAM_ConversationID, mac_opts->owner_status.ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
+            app_param_str((uint8_t)MAP_APP_PARAM_CONVERSATION_ID, mac_opts->owner_status.ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
             goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
         }
     }
@@ -925,7 +927,7 @@ static void can_send_now_handler_set_notification(map_access_client_t* map_acces
     goep_client_request_create_put(map_access_client->goep_client.cid);
     goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/MAP-NotificationRegistration");
 
-    app_param_08(MAP_APP_PARAM_NotificationStatus, &map_access_client->notifications_enabled, application_parameters, &pos);
+    app_param_08((uint8_t)MAP_APP_PARAM_NOTIFICATION_STATUS, &map_access_client->notifications_enabled, application_parameters, &pos);
     goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
     goep_client_body_add_static(map_access_client->goep_client.cid, (uint8_t*)"0", 1);
 
@@ -957,7 +959,7 @@ static void can_send_now_handler_set_notification_filter(map_access_client_t* ma
     goep_client_request_create_put(map_access_client->goep_client.cid);
     goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/MAP-notification-filter");
 
-    app_param_32(MAP_APP_PARAM_NotificationFilterMask, &map_access_client->notification_filter_mask, application_parameters, &pos);
+    app_param_32((uint8_t)MAP_APP_PARAM_NOTIFICATION_FILTER_MASK, &map_access_client->notification_filter_mask, application_parameters, &pos);
     goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
     goep_client_body_add_static(map_access_client->goep_client.cid, (uint8_t*)"0", 1);
 
@@ -993,7 +995,7 @@ static void can_send_now_handler_get_mas_instance_info(map_access_client_t* map_
         map_access_client_prepare_srm_header(map_access_client);
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/MASInstanceInformation");
 
-        app_param_08(MAP_APP_PARAM_MASInstanceID, &map_access_client->mas_instance_id, application_parameters, &pos);
+        app_param_08((uint8_t)MAP_APP_PARAM_MAS_INSTANCE_ID, &map_access_client->mas_instance_id, application_parameters, &pos);
         goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
     }
 
