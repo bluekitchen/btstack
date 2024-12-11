@@ -692,10 +692,11 @@ static void vcs_client_run_for_connection(void * context){
     switch (connection->state){
         case VOLUME_CONTROL_SERVICE_CLIENT_STATE_W2_QUERY_CHANGE_COUNTER:
             connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W4_CHANGE_COUNTER_RESULT;
-            (void) gatt_client_read_value_of_characteristic_using_value_handle(
+            (void) gatt_client_read_value_of_characteristic_using_value_handle_with_context(
                     &vcs_client_handle_gatt_client_event, connection->basic_connection.con_handle,
                     gatt_service_client_characteristic_value_handle_for_index(&connection->basic_connection,
-                                                                              connection->characteristic_index));
+                                                                              connection->characteristic_index),
+                    vcs_client.service_id, connection_id);
             break;
 
         case VOLUME_CONTROL_SERVICE_CLIENT_STATE_W2_QUERY_INCLUDED_SERVICES:
@@ -705,31 +706,33 @@ static void vcs_client_run_for_connection(void * context){
 #ifdef ENABLE_TESTING_SUPPORT
             printf("\nVCS Client: Query included services\n");
 #endif
-            (void) gatt_client_find_included_services_for_service(
+            (void) gatt_client_find_included_services_for_service_with_context(
                     vcs_client_handle_gatt_client_event,
                     connection->basic_connection.con_handle,
-                    &service);
+                    &service,
+                    vcs_client.service_id, connection_id);
             break;
 
         case VOLUME_CONTROL_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_VALUE:
             connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W4_READ_CHARACTERISTIC_VALUE_RESULT;
 
-            (void) gatt_client_read_value_of_characteristic_using_value_handle(
+            (void) gatt_client_read_value_of_characteristic_using_value_handle_with_context(
                     &vcs_client_handle_gatt_client_event, connection->basic_connection.con_handle,
                     gatt_service_client_characteristic_value_handle_for_index(&connection->basic_connection,
-                                                                              connection->characteristic_index));
+                                                                              connection->characteristic_index),
+                    vcs_client.service_id, connection_id);
             break;
 
         case VOLUME_CONTROL_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE:
             connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W4_WRITE_CHARACTERISTIC_VALUE_RESULT;
 
             value_length = vcs_client_serialize_characteristic_value_for_write(connection, &value);
-            (void) gatt_client_write_value_of_characteristic(
+            (void) gatt_client_write_value_of_characteristic_with_context(
                     &vcs_client_handle_gatt_client_event, connection->basic_connection.con_handle,
                     gatt_service_client_characteristic_value_handle_for_index(&connection->basic_connection,
                                                                               connection->characteristic_index),
-                    value_length, value);
-            
+                    value_length, value,
+                    vcs_client.service_id, connection_id);
             break;
 
         default:
