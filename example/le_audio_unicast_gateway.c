@@ -718,12 +718,14 @@ static void run_for_server(server_t * server){
             // connect to CSIS
             printf("CSIS Client %u: connect\n", server->server_id);
             server->server_state = SERVER_W4_CSIS_CONNECTED;
-            status = volume_control_service_client_connect(server->acl_con_handle, vcs_client_event_handler, &server->vcs_connection, server->vcs_aics_connections, VCS_CONNECTIONS_MAX_NUM, server->vcs_vocs_connections, VCS_CONNECTIONS_MAX_NUM, &server->vcs_cid);
-            printf("CSIS Client %u: vcs connect status 0x%02x, cid 0x%04x\n", server->server_id, status, server->vcs_cid);
-            // status = coordinated_set_identification_service_client_connect(&server->csis_connection,
-                                                        // server->acl_con_handle, &server->csis_cid);
-            // printf("CSIS Client %u: csis connect status 0x%02x, cid 0x%04x\n", server->server_id, status, server->csis_cid);
-                                                        
+            status = coordinated_set_identification_service_client_connect(&server->csis_connection, server->acl_con_handle, &server->csis_cid);
+            break;
+        case SERVER_VCS_W2_CONNECT:
+            // connect to PACS
+            printf("VCS Client %u: connect\n", server->server_id);
+            server->server_state = SERVER_VCS_W4_CONNECTED;
+            status = volume_control_service_client_connect(server->acl_con_handle, vcs_client_event_handler, &server->vcs_connection,
+                server->vcs_aics_connections, VCS_CONNECTIONS_MAX_NUM, server->vcs_vocs_connections, VCS_CONNECTIONS_MAX_NUM, &server->vcs_cid);
             break;
         case SERVER_PACS_W2_CONNECT:
             // connect to PACS
@@ -906,8 +908,8 @@ static void all_members_connected(void){
         }
     }
 
-    // next: connect to PACS
-    servers_set_state(SERVER_PACS_W2_CONNECT);
+    // next: connect to VCS
+    servers_set_state(SERVER_VCS_W2_CONNECT);
 }
 
 static void set_discovery_complete(void) {
@@ -2192,6 +2194,57 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
     app_run();
 }
 
+static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(channel);
+    UNUSED(size);
+
+    if (packet_type != HCI_EVENT_PACKET) return;
+    if (hci_event_packet_get_type(packet) != HCI_EVENT_LEAUDIO_META) return;
+
+    hci_con_handle_t con_handle;
+    uint8_t status;
+    uint8_t volume;
+    uint8_t mute;
+    server_t * server = NULL;
+
+    switch (hci_event_leaudio_meta_get_subevent_code(packet)){
+        case LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED:
+            con_handle = leaudio_subevent_vcs_client_connected_get_con_handle(packet);
+            server = server_for_acl_con_handle(con_handle);
+            if (server != NULL){
+                status = leaudio_subevent_vcs_client_connected_get_att_status(packet);
+                if (status != ERROR_CODE_SUCCESS) {
+                    printf("VCS client %u: connection failed, con_handle 0x%04x, status 0x%02x\n", server->server_id, con_handle, status);
+                    return;
+                }
+                printf("VCS client %u: connected\n", server->server_id);
+            }
+            server->vcs_cid = leaudio_subevent_vcs_client_connected_get_vcs_cid(packet);
+            server->server_state = SERVER_PACS_W2_CONNECT;
+            break;
+
+        case LEAUDIO_SUBEVENT_VCS_CLIENT_DISCONNECTED:
+            server = server_for_vcs_cid(leaudio_subevent_vcs_client_disconnected_get_vcs_cid(packet));
+            if (server != NULL){
+                printf("VCS client %u: disconnected\n", server->server_id);
+            }
+            break;
+
+        case LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE:
+            server = server_for_vcs_cid(leaudio_subevent_vcs_client_volume_state_get_vcs_cid(packet));
+            if (server != NULL){
+                volume = leaudio_subevent_vcs_client_volume_state_get_volume_setting(packet);
+                mute = leaudio_subevent_vcs_client_volume_state_get_mute(packet);
+                printf("VCS client %u: volume state %u, mute %u\n", server->server_id, volume, mute);
+            }
+            break;
+        default:
+            break;
+    }
+
+    app_run();
+}
+
 static mcs_media_player_t * mcs_get_media_player_for_id(uint16_t media_player_id){
     mcs_media_player_t * media_player = NULL;
     if (media_player_id == generic_media_player.id){
@@ -2223,56 +2276,6 @@ static void mcs_server_execute_track_operation(mcs_media_player_t * media_player
     UNUSED(packet);
     UNUSED(packet_size);
     log_info("mcs_server_execute_track_operation %u", (uint8_t) opcode);
-}
-
-static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
-    UNUSED(channel);
-    UNUSED(size);
-
-    if (packet_type != HCI_EVENT_PACKET) return;
-    if (hci_event_packet_get_type(packet) != HCI_EVENT_LEAUDIO_META) return;
-
-    hci_con_handle_t con_handle;
-    uint8_t status;
-    uint8_t volume;
-    uint8_t mute;
-    server_t * server = NULL;
-
-    switch (hci_event_leaudio_meta_get_subevent_code(packet)){
-        case LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED:
-            con_handle = leaudio_subevent_vcs_client_connected_get_con_handle(packet);
-            server = server_for_acl_con_handle(con_handle);
-            if (server != NULL){
-                status = leaudio_subevent_vcs_client_connected_get_att_status(packet);
-                if (status != ERROR_CODE_SUCCESS) {
-                    printf("VCS client %u: connection failed, con_handle 0x%04x, status 0x%02x\n", server->server_id, con_handle, status);
-                    return;
-                }
-                printf("VCS client %u: connected\n", server->server_id);
-            }
-            server->vcs_cid = leaudio_subevent_vcs_client_connected_get_vcs_cid(packet);
-            break;
-
-        case LEAUDIO_SUBEVENT_VCS_CLIENT_DISCONNECTED:
-            server = server_for_vcs_cid(leaudio_subevent_vcs_client_disconnected_get_vcs_cid(packet));
-            if (server != NULL){
-                printf("VCS client %u: disconnected\n", server->server_id);
-            }
-            break;
-
-        case LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE:
-            server = server_for_vcs_cid(leaudio_subevent_vcs_client_volume_state_get_vcs_cid(packet));
-            if (server != NULL){
-                volume = leaudio_subevent_vcs_client_volume_state_get_volume_setting(packet);
-                mute = leaudio_subevent_vcs_client_volume_state_get_mute(packet);
-                printf("VCS client %u: volume state %u, mute %u\n", server->server_id, volume, mute);
-            }
-            break;
-        default:
-            break;
-    }
-
-    app_run();
 }
 
 static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
