@@ -71,6 +71,7 @@
 #include "le-audio/gatt-service/coordinated_set_identification_service_client.h"
 #include "le-audio/gatt-service/media_control_service_server.h"
 #include "le-audio/gatt-service/published_audio_capabilities_service_client.h"
+#include "le-audio/gatt-service/volume_control_service_client.h"
 #include "mods/mod.h"
 #include "ble/att_db_util.h"
 #include "ble/att_server.h"
@@ -148,6 +149,8 @@ typedef enum {
     SERVER_W4_CSIS_CONNECTED,
     SERVER_CSIS_QUERY_COMPLETED,
     SERVER_W4_ALL_MEMBERS,
+    SERVER_VCS_W2_CONNECT,
+    SERVER_VCS_W4_CONNECTED,
     SERVER_PACS_W2_CONNECT,
     SERVER_PACS_W4_CONNECTED,
     SERVER_PACS_W4_SUPPORTED_CONTEXTS,
@@ -257,6 +260,7 @@ static void print_subevent( int event ) {
 #endif
 }
 
+#define VCS_CONNECTIONS_MAX_NUM 5
 
 typedef struct {
     uint8_t server_id;
@@ -308,6 +312,11 @@ typedef struct {
 
     uint8_t sink_channel_allocation;
 
+    //vcs 
+    uint16_t vcs_cid;
+    vcs_client_connection_t vcs_connection;
+    aics_client_connection_t vcs_aics_connections[VCS_CONNECTIONS_MAX_NUM];
+    vocs_client_connection_t vcs_vocs_connections[VCS_CONNECTIONS_MAX_NUM];
 } server_t;
 
 static server_t servers[MAX_NUM_SERVERS];
@@ -572,6 +581,7 @@ static const qos_config_t qos_configs[] = {
 static void show_usage(void);
 static void app_run(void);
 static void loopback_disconnect_handler(btstack_timer_source_t * ts);
+static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static void print_config(void) {
     static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", "Loopback (test)" };
@@ -639,6 +649,17 @@ static server_t * server_for_csis_cid(uint16_t csis_cid){
     return NULL;
 }
 
+static server_t * server_for_vcs_cid(uint16_t vcs_cid){
+    uint8_t i;
+    for (i=0; i < num_active_servers; i++){
+        server_t * server = &servers[i];
+        if (server->vcs_cid == vcs_cid){
+            return server;
+        }
+    }
+    return NULL;
+}
+
 static bool servers_in_state(server_state_t state){
     uint8_t i;
     for (i=0; i < num_active_servers; i++){
@@ -700,8 +721,12 @@ static void run_for_server(server_t * server){
             // connect to CSIS
             printf("CSIS Client %u: connect\n", server->server_id);
             server->server_state = SERVER_W4_CSIS_CONNECTED;
-            coordinated_set_identification_service_client_connect(&server->csis_connection,
-                                                        server->acl_con_handle, &server->csis_cid);
+            status = volume_control_service_client_connect(server->acl_con_handle, vcs_client_event_handler, &server->vcs_connection, server->vcs_aics_connections, VCS_CONNECTIONS_MAX_NUM, server->vcs_vocs_connections, VCS_CONNECTIONS_MAX_NUM, &server->vcs_cid);
+            printf("CSIS Client %u: vcs connect status 0x%02x, cid 0x%04x\n", server->server_id, status, server->vcs_cid);
+            // status = coordinated_set_identification_service_client_connect(&server->csis_connection,
+                                                        // server->acl_con_handle, &server->csis_cid);
+            // printf("CSIS Client %u: csis connect status 0x%02x, cid 0x%04x\n", server->server_id, status, server->csis_cid);
+                                                        
             break;
         case SERVER_PACS_W2_CONNECT:
             // connect to PACS
@@ -2219,6 +2244,56 @@ static void mcs_server_execute_track_operation(mcs_media_player_t * media_player
     log_info("mcs_server_execute_track_operation %u", (uint8_t) opcode);
 }
 
+static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(channel);
+    UNUSED(size);
+
+    if (packet_type != HCI_EVENT_PACKET) return;
+    if (hci_event_packet_get_type(packet) != HCI_EVENT_LEAUDIO_META) return;
+
+    hci_con_handle_t con_handle;
+    uint8_t status;
+    uint8_t volume;
+    uint8_t mute;
+    server_t * server = NULL;
+
+    switch (hci_event_leaudio_meta_get_subevent_code(packet)){
+        case LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED:
+            con_handle = leaudio_subevent_vcs_client_connected_get_con_handle(packet);
+            server = server_for_acl_con_handle(con_handle);
+            if (server != NULL){
+                status = leaudio_subevent_vcs_client_connected_get_att_status(packet);
+                if (status != ERROR_CODE_SUCCESS) {
+                    printf("VCS client %u: connection failed, con_handle 0x%04x, status 0x%02x\n", server->server_id, con_handle, status);
+                    return;
+                }
+                printf("VCS client %u: connected\n", server->server_id);
+            }
+            server->vcs_cid = leaudio_subevent_vcs_client_connected_get_vcs_cid(packet);
+            break;
+
+        case LEAUDIO_SUBEVENT_VCS_CLIENT_DISCONNECTED:
+            server = server_for_vcs_cid(leaudio_subevent_vcs_client_disconnected_get_vcs_cid(packet));
+            if (server != NULL){
+                printf("VCS client %u: disconnected\n", server->server_id);
+            }
+            break;
+
+        case LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE:
+            server = server_for_vcs_cid(leaudio_subevent_vcs_client_volume_state_get_vcs_cid(packet));
+            if (server != NULL){
+                volume = leaudio_subevent_vcs_client_volume_state_get_volume_setting(packet);
+                mute = leaudio_subevent_vcs_client_volume_state_get_mute(packet);
+                printf("VCS client %u: volume state %u, mute %u\n", server->server_id, volume, mute);
+            }
+            break;
+        default:
+            break;
+    }
+
+    app_run();
+}
+
 static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
@@ -2950,6 +3025,7 @@ int btstack_main(int argc, char * const *argv){
     audio_stream_control_service_client_init(&ascs_client_event_handler);
     coordinated_set_identification_service_client_init(&csis_client_event_handler);
     published_audio_capabilities_service_client_init(&pacs_client_event_handler);
+    volume_control_service_client_init();
 
     // setup audio processing
     le_audio_demo_util_source_init();
