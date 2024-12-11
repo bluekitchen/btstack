@@ -300,7 +300,7 @@ static void stdin_process(char c){
         case 'r':{
             printf("[+] Mark selected messages as read\n");
             static message_status_t message_status_opts1;
-            static uint8_t StatusIndicator = MAP_APP_PARAM_SUB_readStatus;
+            static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS;
             static uint8_t StatusValue     = 1;
             message_status_opts1.StatusIndicator = &StatusIndicator;
             message_status_opts1.StatusValue = &StatusValue;
@@ -311,7 +311,7 @@ static void stdin_process(char c){
         case 'u': {
             printf("[+] Mark selected message as unread\n");
             static message_status_t message_status_opts2;
-            static uint8_t StatusIndicator = MAP_APP_PARAM_SUB_readStatus;
+            static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS;
             static uint8_t StatusValue     = 1;
             message_status_opts2.StatusIndicator = &StatusIndicator;
             message_status_opts2.StatusValue = &StatusValue;

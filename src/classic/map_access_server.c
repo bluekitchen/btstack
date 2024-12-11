@@ -154,28 +154,6 @@ static inline void store_arr(uint8_t* buffer, uint16_t position, uint8_t* arr, s
 #define app_param_write_mas_uint128hex_t    BT_APP_PARAM_WRITE_ARR
 
 typedef struct {
-// the following X-Macro (https://en.wikipedia.org/wiki/X_macro)
-// below generates app_params_compile_time_check struct members to compile-time check all PARAMs
-#define PARAM_REQUST(name, tag, type, opts, descr) type PARAM_REQUST ## name;
-#define PARAM_RESPON(name, tag, type, opts, descr) type PARAM_RESPON ## name;
-#define PARAM_REQRSP(name, tag, type, opts, descr) type PARAM_REQRSP ## name;
-#define PARAM_UNUSED(name, tag, type, opts, descr) type PARAM_UNUSED ## name;
-#define ENUM(...)
-#define DSCR(...)
-
-
-    APP_PARAMS
-
-#undef PARAM_REQUST
-#undef PARAM_RESPON
-#undef PARAM_REQRSP
-#undef PARAM_UNUSED
-#undef ENUM
-#undef DSCR
-
-} app_params_compile_time_check;
-
-typedef struct {
     uint8_t entry;
     uint16_t goep_cid;
     bd_addr_t bd_addr;
@@ -202,24 +180,24 @@ typedef struct {
         obex_app_param_parser_t app_param_parser;
         uint8_t app_param_buffer[MAP_SERVER_MAX_APP_PARAM_BUFFER];
         struct {
-// the following X-Macro (https://en.wikipedia.org/wiki/X_macro)
-// below generates request.app_param struct members
-#define PARAM_REQUST(name, tag, type, opts, descr) type name;
-#define PARAM_REQRSP PARAM_REQUST
-#define PARAM_RESPON(...)
-#define PARAM_UNUSED(...)
-#define ENUM(...)
-#define DSCR(...)
-
-            APP_PARAMS
-
-#undef PARAM_REQUST
-#undef PARAM_RESPON
-#undef PARAM_REQRSP
-#undef PARAM_UNUSED
-#undef ENUM
-#undef DSCR
-
+            uint16_t max_list_count;
+            uint16_t list_start_offset;
+            mas_UTCstmpoffstr_t filter_period_begin;
+            mas_UTCstmpoffstr_t filter_period_end;
+            mas_string_t filter_recipient;
+            uint8_t attachment;
+            uint8_t notification_status;
+            uint8_t mas_instance_id;
+            uint8_t charset;
+            uint8_t status_indicator;
+            uint8_t status_value;
+            mas_UTCstmpoffstr_t last_activity;
+            uint8_t chat_state;
+            mas_uint128hex_t conversation_id;
+            uint32_t notification_filter_mask;
+            uint32_t map_supported_features;
+            mas_uint64hex_t message_handle;
+            uint8_t modify_text;
         } app_params;
     } request;
     // response
@@ -508,7 +486,7 @@ static void map_server_add_type_header(map_server_t* mas) {
 
 static void map_server_default_headers(map_server_t* mas) {
     (void)memset(&mas->request, 0, sizeof(mas->request));
-    mas->request.app_params.MaxListCount = 1024;
+    mas->request.app_params.max_list_count = 1024;
     log_debug("set default headers for request");
 }
 static void map_server_reset_response(map_server_t* mas) {
@@ -701,7 +679,7 @@ static void map_server_packet_handler_hci(uint8_t* packet, uint16_t size) {
 }
 static void map_server_app_param_callback_connect(void* user_data, uint8_t tag_id, uint8_t total_len, uint8_t data_offset, const uint8_t* data_buffer, uint8_t data_len) {
     map_server_t* mas = (map_server_t*)user_data;
-    if (tag_id == MAP_APP_PARAM_MapSupportedFeatures) {
+    if ((map_app_params_t)tag_id == MAP_APP_PARAM_MAP_SUPPORTED_FEATURES) {
         obex_app_param_parser_tag_state_t state = obex_app_param_parser_tag_store(mas->request.app_param_buffer, sizeof(mas->request.app_param_buffer), total_len, data_offset, data_buffer, data_len);
         if (state == OBEX_APP_PARAM_PARSER_TAG_COMPLETE) {
             mas->map_supported_features = big_endian_read_32(mas->request.app_param_buffer, 0);
@@ -744,36 +722,64 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
         if (state == OBEX_APP_PARAM_PARSER_TAG_COMPLETE) {
             switch (tag_id) {
 
-// the following X-Macro (https://en.wikipedia.org/wiki/X_macro)
-// automagically generates GETers for all APP Params in the form of:
-//case MAP_APPLICATION_PARAMETER_MAX_LIST_COUNT:
-//    mas->request.app_params.MaxListCount = big_endian_read_16(
-//        mas->request.app_param_buffer, 0);
-//    break;
 
-#define PARAM_REQUST(name, tag, type, opts, descr) \
-            case MAP_APP_PARAM_ ## name: \
-                    app_param_read_ ## type (mas->request.app_param_buffer, &pos, &mas->request.app_params. name, sizeof(type)); \
-                break;
-
-#define PARAM_REQRSP PARAM_REQUST
-#define PARAM_RESPON(...)
-#define PARAM_UNUSED(...)
-#define ENUM(...)
-#define DSCR(...)
-
-                APP_PARAMS
-
-#undef PARAM_REQUST
-#undef PARAM_RESPON
-#undef PARAM_REQRSP
-#undef PARAM_UNUSED
-#undef ENUM
-#undef DSCR
-
-            default:
-                break;
+                case MAP_APP_PARAM_MAX_LIST_COUNT:
+                    app_param_read_uint16_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.max_list_count, sizeof(uint16_t));
+                    break;
+                case MAP_APP_PARAM_LIST_START_OFFSET:
+                    app_param_read_uint16_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.list_start_offset, sizeof(uint16_t));
+                    break;
+                case MAP_APP_PARAM_FILTER_PERIOD_BEGIN:
+                    app_param_read_map_UTCstmpoffstr_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_period_begin, sizeof(mas_UTCstmpoffstr_t));
+                    break;
+                case MAP_APP_PARAM_FILTER_PERIOD_END:
+                    app_param_read_map_UTCstmpoffstr_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_period_end, sizeof(mas_UTCstmpoffstr_t));
+                    break;
+                case MAP_APP_PARAM_FILTER_RECIPIENT:
+                    app_param_read_mas_string_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_recipient, sizeof(mas_string_t));
+                    break;
+                case MAP_APP_PARAM_ATTACHMENT:
+                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.attachment, sizeof(uint8_t));
+                    break;
+                case MAP_APP_PARAM_NOTIFICATION_STATUS:
+                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.notification_status, sizeof(uint8_t));
+                    break;
+                case MAP_APP_PARAM_MAS_INSTANCE_ID:
+                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.mas_instance_id, sizeof(uint8_t));
+                    break;
+                case MAP_APP_PARAM_CHARSET:
+                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.charset, sizeof(uint8_t));
+                    break;
+                case MAP_APP_PARAM_STATUS_INDICATOR:
+                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.status_indicator, sizeof(uint8_t));
+                    break;
+                case MAP_APP_PARAM_STATUS_VALUE:
+                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.status_value, sizeof(uint8_t));
+                    break;
+                case MAP_APP_PARAM_LAST_ACTIVITY:
+                    app_param_read_map_UTCstmpoffstr_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.last_activity, sizeof(mas_UTCstmpoffstr_t));
+                    break;
+                case MAP_APP_PARAM_CHAT_STATE:
+                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.chat_state, sizeof(uint8_t));
+                    break;
+                case MAP_APP_PARAM_CONVERSATION_ID:
+                    app_param_read_mas_uint128hex_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.conversation_id, sizeof(mas_uint128hex_t));
+                    break;
+                case MAP_APP_PARAM_NOTIFICATION_FILTER_MASK:
+                    app_param_read_uint32_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.notification_filter_mask, sizeof(uint32_t));
+                    break;
+                case MAP_APP_PARAM_MAP_SUPPORTED_FEATURES:
+                    app_param_read_uint32_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.map_supported_features, sizeof(uint32_t)); break;
+                case MAP_APP_PARAM_MESSAGE_HANDLE:
+                    app_param_read_mas_uint64hex_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.message_handle, sizeof(mas_uint64hex_t));
+                    break;
+                case MAP_APP_PARAM_MODIFY_TEXT:
+                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.modify_text, sizeof(uint8_t));
+                    break;
+                default:
+                    break;
             }
+
         }
         break;
     }
@@ -929,16 +935,16 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_FOLDER_LISTING_ITEM);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
-            hci_event_builder_add_16(&context, mas->request.app_params.MaxListCount);
-            hci_event_builder_add_16(&context, mas->request.app_params.ListStartOffset);
+            hci_event_builder_add_16(&context, mas->request.app_params.max_list_count);
+            hci_event_builder_add_16(&context, mas->request.app_params.list_start_offset);
             break;
 
         case MAP_OBJECT_TYPE_GET_MSG_LISTING:
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_MESSAGE_LISTING);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
-            hci_event_builder_add_16(&context, mas->request.app_params.MaxListCount);
-            hci_event_builder_add_16(&context, mas->request.app_params.ListStartOffset);
+            hci_event_builder_add_16(&context, mas->request.app_params.max_list_count);
+            hci_event_builder_add_16(&context, mas->request.app_params.list_start_offset);
             hci_event_builder_add_string(&context, mas->request.name);
             break;
 
@@ -946,17 +952,17 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_CONVERSATION_LISTING);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
-            hci_event_builder_add_16(&context, mas->request.app_params.MaxListCount);
-            hci_event_builder_add_string(&context, (char*)mas->request.app_params.ConversationID);
-            hci_event_builder_add_string(&context, (char*)mas->request.app_params.FilterRecipient);
-            hci_event_builder_add_string(&context, (char*)mas->request.app_params.FilterPeriodBegin);
-            hci_event_builder_add_string(&context, (char*)mas->request.app_params.EndFilterPeriodEnd);
+            hci_event_builder_add_16(&context, mas->request.app_params.max_list_count);
+            hci_event_builder_add_string(&context, (char*)mas->request.app_params.conversation_id);
+            hci_event_builder_add_string(&context, (char*)mas->request.app_params.filter_recipient);
+            hci_event_builder_add_string(&context, (char*)mas->request.app_params.filter_period_begin);
+            hci_event_builder_add_string(&context, (char*)mas->request.app_params.filter_period_end);
             break;
 
         case MAP_OBJECT_TYPE_GET_MAS_INSTANCE_INFORMATION:
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_MAS_INSTANCE_INFORMATION);
             hci_event_builder_add_16(&context, mas->goep_cid);
-            hci_event_builder_add_08(&context, mas->request.app_params.MASInstanceID);
+            hci_event_builder_add_08(&context, mas->request.app_params.mas_instance_id);
             break;
 
         case MAP_OBJECT_TYPE_GET_MESSAGE:
@@ -969,8 +975,8 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
         case MAP_OBJECT_TYPE_PUT_MESSAGE_STATUS:
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_SET_MESSAGE_STATUS);
             hci_event_builder_add_16(&context, mas->goep_cid);
-            hci_event_builder_add_08(&context, mas->request.app_params.StatusIndicator);
-            hci_event_builder_add_08(&context, mas->request.app_params.StatusValue);
+            hci_event_builder_add_08(&context, mas->request.app_params.status_indicator);
+            hci_event_builder_add_08(&context, mas->request.app_params.status_value);
             hci_event_builder_add_string(&context, (char*)mas->request.name);
             break;
 
@@ -980,10 +986,10 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
             hci_event_builder_add_08(&context, op_info.opcode);
-            hci_event_builder_add_08(&context, mas->request.app_params.Charset);
-            hci_event_builder_add_08(&context, mas->request.app_params.Attachment);
-            hci_event_builder_add_08(&context, mas->request.app_params.ModifyText);
-            hci_event_builder_add_string(&context, (char*)mas->request.app_params.MessageHandle);
+            hci_event_builder_add_08(&context, mas->request.app_params.charset);
+            hci_event_builder_add_08(&context, mas->request.app_params.attachment);
+            hci_event_builder_add_08(&context, mas->request.app_params.modify_text);
+            hci_event_builder_add_string(&context, (char*)mas->request.app_params.message_handle);
             hci_event_builder_add_string(&context, (char*)mas->request.name);
             break;
 
@@ -996,21 +1002,21 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_SET_NOTIFICATION_REGISTRATION);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.hdr.ConnectionID);
-            hci_event_builder_add_08(&context, mas->request.app_params.NotificationStatus);
+            hci_event_builder_add_08(&context, mas->request.app_params.notification_status);
             break;
 
         case MAP_OBJECT_TYPE_PUT_SET_NOTIFICATION_FILTER:
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_SET_NOTIFICATION_REGISTRATION);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.hdr.ConnectionID);
-            hci_event_builder_add_08(&context, mas->request.app_params.NotificationFilterMask);
+            hci_event_builder_add_08(&context, mas->request.app_params.notification_filter_mask);
             break;
 
         case MAP_OBJECT_TYPE_PUT_OWNER_STATUS:
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_SET_OWNER_STATUS);
             hci_event_builder_add_16(&context, mas->goep_cid);
-            hci_event_builder_add_08(&context, mas->request.app_params.ChatState);
-            hci_event_builder_add_string(&context, (char*)mas->request.app_params.LastActivity);
+            hci_event_builder_add_08(&context, mas->request.app_params.chat_state);
+            hci_event_builder_add_string(&context, (char*)mas->request.app_params.last_activity);
             break;
 
     default:
@@ -1239,7 +1245,7 @@ static bool map_server_valid_header_for_request(map_server_t* mas) {
 }
 
 
-int map_access_server_set_response_app_param(uint16_t map_cid, enum MAP_APP_PARAMS app_param, void* param) {
+int map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void* param) {
     map_server_t* mas = map_server_for_goep_cid(map_cid);
     size_t len;
 
@@ -1248,41 +1254,68 @@ int map_access_server_set_response_app_param(uint16_t map_cid, enum MAP_APP_PARA
 
     if (!map_server_valid_header_for_request(mas))
         return ERROR_CODE_COMMAND_DISALLOWED;
-    
+
     switch (app_param) {
+        case MAP_APP_PARAM_NEW_MESSAGE:
+            len = (MAP_APP_PARAMS_OPTIONS_NEW_MESSAGE & 0x01) ? strlen(param):sizeof(uint8_t);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_NEW_MESSAGE, 1);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
+            app_param_write_uint8_t(mas->response.header_data, &mas->response.header_pos, *((uint8_t*)param), (uint16_t) len);
+            return ERROR_CODE_SUCCESS;
 
+        case MAP_APP_PARAM_LISTING_SIZE:
+            len = (MAP_APP_PARAMS_OPTIONS_LISTING_SIZE & 0x01) ? strlen(param):sizeof(uint16_t);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_LISTING_SIZE, 1);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
+            app_param_write_uint16_t(mas->response.header_data, &mas->response.header_pos, *((uint16_t*)param), (uint16_t) len);
+            return ERROR_CODE_SUCCESS;
 
-// the following X-Macro (https://en.wikipedia.org/wiki/X_macro)
-// automagically generates SETers for all APP Params
-#define PARAM_RESPON(name, tag, type, opts, descr) \
-    case MAP_APP_PARAM_ ## name: \
-        len = (MAP_APP_PARAMS_OPTIONS_ ## name & OPT_STR0) ? strlen(param):sizeof(type); \
-        /* Type: 1 Byte  */BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_ ## name, 1); \
-        /* Size: 1 Byte  */BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1); \
-        /* Data: N Bytes */app_param_write_ ## type (mas->response.header_data, &mas->response.header_pos, *((type*)param), (uint16_t) len); \
-        return ERROR_CODE_SUCCESS;
+        case MAP_APP_PARAM_MSE_TIME:
+            len = (MAP_APP_PARAMS_OPTIONS_MSE_TIME & 0x01) ? strlen(param):sizeof(mas_UTCstmpoffstr_t);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_MSE_TIME, 1);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
+            app_param_write_mas_UTCstmpoffstr_t(mas->response.header_data, &mas->response.header_pos, *((mas_UTCstmpoffstr_t*)param), (uint16_t) len);
+            return ERROR_CODE_SUCCESS;
 
-#define PARAM_REQRSP PARAM_RESPON
-#define PARAM_REQUST(...)
-#define PARAM_UNUSED(...)
-#define ENUM(...)
-#define DSCR(...)
+        case MAP_APP_PARAM_DATABASE_IDENTIFIER:
+            len = (MAP_APP_PARAMS_OPTIONS_DATABASE_IDENTIFIER & 0x01) ? strlen(param):sizeof(mas_uint128hex_t);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_DATABASE_IDENTIFIER, 1);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
+            app_param_write_mas_uint128hex_t(mas->response.header_data, &mas->response.header_pos, *((mas_uint128hex_t*)param), (uint16_t) len);
+            return ERROR_CODE_SUCCESS;
 
-        APP_PARAMS
+        case MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER:
+            len = (MAP_APP_PARAMS_OPTIONS_CONVERSATION_LISTING_VERSION_COUNTER & 0x01) ? strlen(param):sizeof(mas_uint128hex_t);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER, 1);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
+            app_param_write_mas_uint128hex_t(mas->response.header_data, &mas->response.header_pos, *((mas_uint128hex_t*)param), (uint16_t) len);
+            return ERROR_CODE_SUCCESS;
 
-#undef PARAM_REQUST
-#undef PARAM_RESPON
-#undef PARAM_REQRSP
-#undef PARAM_UNUSED
-#undef ENUM
-#undef DSCR
+        case MAP_APP_PARAM_CONVERSATION_ID:
+            len = (MAP_APP_PARAMS_OPTIONS_CONVERSATION_ID & 0x01) ? strlen(param):sizeof(mas_uint128hex_t);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_CONVERSATION_ID, 1);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
+            app_param_write_mas_uint128hex_t(mas->response.header_data, &mas->response.header_pos, *((mas_uint128hex_t*)param), (uint16_t) len);
+            return ERROR_CODE_SUCCESS;
 
+        case MAP_APP_PARAM_FOLDER_VERSION_COUNTER:
+            len = (MAP_APP_PARAMS_OPTIONS_FOLDER_VERSION_COUNTER & 0x01) ? strlen(param):sizeof(mas_uint128hex_t);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_FOLDER_VERSION_COUNTER, 1);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
+            app_param_write_mas_uint128hex_t(mas->response.header_data, &mas->response.header_pos, *((mas_uint128hex_t*)param), (uint16_t) len);
+            return ERROR_CODE_SUCCESS;
 
-    default:
-        btstack_unreachable();
-        return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
-        break;
-    } // end of switch
+        case MAP_APP_PARAM_OWNER_UCI:
+            len = (MAP_APP_PARAMS_OPTIONS_OWNER_UCI & 0x01) ? strlen(param):sizeof(mas_utf8_t);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_OWNER_UCI, 1);
+            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
+            app_param_write_mas_utf8_t(mas->response.header_data, &mas->response.header_pos, *((mas_utf8_t*)param), (uint16_t) len);
+            return ERROR_CODE_SUCCESS;
+
+        default:
+            btstack_unreachable();
+            return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
+    }
 }
 
 static void map_server_build_response(map_server_t* mas) {

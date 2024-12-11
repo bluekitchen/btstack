@@ -454,7 +454,7 @@ uint8_t map_notification_client_send_event(uint16_t mnc_cid, uint8_t MASInstance
 
     uint16_t pos = 0;
 
-    mnc->app_params[pos++] = MAP_APP_PARAM_MASInstanceID;
+    mnc->app_params[pos++] = (uint8_t)MAP_APP_PARAM_MAS_INSTANCE_ID;
     mnc->app_params[pos++] = 1;
     mnc->app_params[pos++] = MASInstanceID; 
     mnc->app_params_len = pos;
