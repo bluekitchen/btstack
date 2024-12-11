@@ -312,14 +312,14 @@ uint8_t map_access_client_set_path(uint16_t map_cid, const char * path);
 uint8_t map_access_client_get_message_listing(uint16_t map_cid, get_messages_listing_t* opts);
 
 /**
- * @brief iterate to next packet in SRMP based flow controll schemes
+ * @brief iterate to next packet in SRMP based flow control schemes
  * @param map_cid
  * @return status
  */
 uint8_t map_access_client_next_packet(uint16_t map_cid);
 
 /**
- * @brief enable/disable SRMP based flow controll schemes
+ * @brief enable/disable SRMP based flow control schemes
  * @param map_cid
  * @param enable
  * @return status
@@ -344,11 +344,11 @@ uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, get_convers
 uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_message_handle_t map_message_handle, uint8_t with_attachment);
 
 /**
- * @brief Push message to server. Adds mandantory and optional APP params in opts
+ * @brief Push message to server. Adds mandatory and optional APP params in opts
  * @param map_cid
  * @param msg_body
  * @param msg_body_size
- * @param opts struct pointing to pointers to mandantory and optional APP params.
+ * @param opts struct pointing to pointers to mandatory and optional APP params.
  * @return status
  */
 uint8_t map_access_client_push_message(uint16_t map_cid, const uint8_t* msg_body, const uint16_t msg_body_size, push_message_t* opts);
