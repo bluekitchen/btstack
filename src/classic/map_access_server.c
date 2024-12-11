@@ -57,8 +57,9 @@
 #include "classic/sdp_util.h"
 #include "classic/map.h"
 #include "classic/map_access_server.h"
+#include "btstack_tlv_builder.h"
 
- // TODO: copied from PBAP_server, to be adapted to MAS server
+// TODO: copied from PBAP_server, to be adapted to MAS server
  // max app params for vcard listing and folder response:
  // - NewMissedCalls
  // - DatabaseIdentifier
@@ -66,6 +67,8 @@
  // - SecondaryFolderVersion
 #define MAP_SERVER_MAX_APP_PARAMS_LEN 200
 //#define MAP_SERVER_MAX_APP_PARAMS_LEN ((4*2) + 2 + BT_UINT128_LEN_BYTES + (2*BT_UINT128_LEN_BYTES))
+
+
 
 typedef enum {
     MAS_STATE_W4_OPEN,
@@ -115,43 +118,15 @@ static  btstack_packet_handler_t map_server_user_packet_handler;
 #endif
 
 static inline void read_arr(uint8_t* buffer, int position, uint8_t* arr, size_t size) { memcpy(arr, &buffer[position], size); }
-static inline void store_arr(uint8_t* buffer, uint16_t position, uint8_t* arr, size_t size) { memcpy(&buffer[position], arr, size); }
-
 
 /**
  * @brief Bluetooth SIG Central<>Peripheral APP-PARAMETER messaging (Big Endian)1
  */
-#define BT_APP_PARAM_WRITE_08( buffer, ppos, value,  size)	{ big_endian_store_08(buffer, (uint16_t)*ppos, value); log_app_messaging("BT_APP_PARAM_STORE_08: pos:%u %s:%u (0x%04X)"         ,*ppos, #value, (unsigned int)value, (unsigned int)value);      *ppos += 1; }
-#define BT_APP_PARAM_WRITE_16( buffer, ppos, value,  size)	{ big_endian_store_16(buffer, (uint16_t)*ppos, value); log_app_messaging("BT_APP_PARAM_STORE_16: pos:%u %s:%u (0x%04X)"         ,*ppos, #value, (unsigned int)value, (unsigned int)value);      *ppos += 2; }
-#define BT_APP_PARAM_WRITE_24( buffer, ppos, value,  size)	{ big_endian_store_24(buffer, (uint16_t)*ppos, value); log_app_messaging("BT_APP_PARAM_STORE_24: pos:%u %s:%u (0x%04X)"         ,*ppos, #value, (unsigned int)value, (unsigned int)value);      *ppos += 3; }
-#define BT_APP_PARAM_WRITE_32( buffer, ppos, value,  size)	{ big_endian_store_32(buffer, (uint16_t)*ppos, value); log_app_messaging("BT_APP_PARAM_STORE_32: pos:%u %s:%u (0x%04X)"         ,*ppos, #value, (unsigned int)value, (unsigned int)value);      *ppos += 4; }
-#define BT_APP_PARAM_WRITE_ARR(buffer, ppos, pvalue, size)  { store_arr(buffer, *ppos, pvalue, size);              log_app_messaging("BT_APP_PARAM_STORE_ARR: pos:%u size:%u %s:<%s>"        , *ppos, size, #pvalue, pvalue, pvalue);                                *ppos += size; }
 
 #define BT_APP_PARAM_READ_08( buffer, ppos, pvalue, size)	{ uint16_t tpos = *ppos; *pvalue = big_endian_read_08(buffer, tpos);              log_app_messaging("BT_APP_PARAM_READ_08: pos:%u %s:%u (0x%04X)"          ,tpos, #pvalue, (unsigned int)*pvalue, (unsigned int)*pvalue); *ppos += 1; }
 #define BT_APP_PARAM_READ_16( buffer, ppos, pvalue, size)	{ uint16_t tpos = *ppos; *pvalue = big_endian_read_16(buffer, tpos);              log_app_messaging("BT_APP_PARAM_READ_16: pos:%u %s:%u (0x%04X)"          ,tpos, #pvalue, (unsigned int)*pvalue, (unsigned int)*pvalue); *ppos += 2; }
-#define BT_APP_PARAM_READ_24( buffer, ppos, pvalue, size)	{ uint16_t tpos = *ppos; *pvalue = big_endian_read_24(buffer, tpos);              log_app_messaging("BT_APP_PARAM_READ_24: pos:%u %s:%u (0x%04X)"          ,tpos, #pvalue, (unsigned int)*pvalue, (unsigned int)*pvalue); *ppos += 3; }
 #define BT_APP_PARAM_READ_32( buffer, ppos, pvalue, size)	{ uint16_t tpos = *ppos; *pvalue = big_endian_read_32(buffer, tpos);              log_app_messaging("BT_APP_PARAM_READ_32: pos:%u %s:%u (0x%04X)"          ,tpos, #pvalue, (unsigned int)*pvalue, (unsigned int)*pvalue); *ppos += 4; }
 #define BT_APP_PARAM_READ_ARR(buffer, ppos, pvalue, size)   { uint16_t tpos = *ppos;          read_arr(buffer, tpos, (uint8_t*)pvalue, size); log_app_messaging("BT_APP_PARAM_READ_ARR: pos:%u %s:<%s>"                ,tpos, #pvalue, pvalue);                                       *ppos += size; }
-
-#define app_param_read_uint8_t              BT_APP_PARAM_READ_08
-#define app_param_read_uint16_t             BT_APP_PARAM_READ_16
-#define app_param_read_uint32_t             BT_APP_PARAM_READ_32
-#define app_param_read_mas_string_t         BT_APP_PARAM_READ_ARR
-#define app_param_read_mas_string_t         BT_APP_PARAM_READ_ARR
-#define app_param_read_mas_UTCstmpoffstr_t  BT_APP_PARAM_READ_ARR
-#define app_param_read_mas_uint64_t         BT_APP_PARAM_READ_ARR
-#define app_param_read_mas_uint64hex_t      BT_APP_PARAM_READ_ARR
-#define app_param_read_mas_uint128hex_t     BT_APP_PARAM_READ_ARR
-
-#define app_param_write_uint8_t             BT_APP_PARAM_WRITE_08
-#define app_param_write_uint16_t            BT_APP_PARAM_WRITE_16
-#define app_param_write_uint32_t            BT_APP_PARAM_WRITE_32
-#define app_param_write_mas_string_t        BT_APP_PARAM_WRITE_ARR
-#define app_param_write_mas_UTCstmpoffstr_t BT_APP_PARAM_WRITE_ARR
-#define app_param_write_mas_utf8_t          BT_APP_PARAM_WRITE_ARR
-#define app_param_write_mas_uint64_t        BT_APP_PARAM_WRITE_ARR
-#define app_param_write_mas_uint64hex_t     BT_APP_PARAM_WRITE_ARR
-#define app_param_write_mas_uint128hex_t    BT_APP_PARAM_WRITE_ARR
 
 typedef struct {
     uint8_t entry;
@@ -212,6 +187,8 @@ typedef struct {
         uint16_t body_len;
         const uint8_t* body_data;
         bool folder_version_set;
+
+        btstack_tlv_builder_context_t response_builder;
     } response;
 } map_server_t;
 
@@ -724,57 +701,57 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
 
 
                 case MAP_APP_PARAM_MAX_LIST_COUNT:
-                    app_param_read_uint16_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.max_list_count, sizeof(uint16_t));
+                    BT_APP_PARAM_READ_16(mas->request.app_param_buffer, &pos, &mas->request.app_params.max_list_count, sizeof(uint16_t));
                     break;
                 case MAP_APP_PARAM_LIST_START_OFFSET:
-                    app_param_read_uint16_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.list_start_offset, sizeof(uint16_t));
+                    BT_APP_PARAM_READ_16(mas->request.app_param_buffer, &pos, &mas->request.app_params.list_start_offset, sizeof(uint16_t));
                     break;
                 case MAP_APP_PARAM_FILTER_PERIOD_BEGIN:
-                    app_param_read_map_UTCstmpoffstr_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_period_begin, sizeof(mas_UTCstmpoffstr_t));
+                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_period_begin, sizeof(mas_UTCstmpoffstr_t));
                     break;
                 case MAP_APP_PARAM_FILTER_PERIOD_END:
-                    app_param_read_map_UTCstmpoffstr_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_period_end, sizeof(mas_UTCstmpoffstr_t));
+                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_period_end, sizeof(mas_UTCstmpoffstr_t));
                     break;
                 case MAP_APP_PARAM_FILTER_RECIPIENT:
-                    app_param_read_mas_string_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_recipient, sizeof(mas_string_t));
+                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_recipient, sizeof(mas_string_t));
                     break;
                 case MAP_APP_PARAM_ATTACHMENT:
-                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.attachment, sizeof(uint8_t));
+                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.attachment, sizeof(uint8_t));
                     break;
                 case MAP_APP_PARAM_NOTIFICATION_STATUS:
-                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.notification_status, sizeof(uint8_t));
+                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.notification_status, sizeof(uint8_t));
                     break;
                 case MAP_APP_PARAM_MAS_INSTANCE_ID:
-                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.mas_instance_id, sizeof(uint8_t));
+                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.mas_instance_id, sizeof(uint8_t));
                     break;
                 case MAP_APP_PARAM_CHARSET:
-                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.charset, sizeof(uint8_t));
+                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.charset, sizeof(uint8_t));
                     break;
                 case MAP_APP_PARAM_STATUS_INDICATOR:
-                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.status_indicator, sizeof(uint8_t));
+                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.status_indicator, sizeof(uint8_t));
                     break;
                 case MAP_APP_PARAM_STATUS_VALUE:
-                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.status_value, sizeof(uint8_t));
+                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.status_value, sizeof(uint8_t));
                     break;
                 case MAP_APP_PARAM_LAST_ACTIVITY:
-                    app_param_read_map_UTCstmpoffstr_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.last_activity, sizeof(mas_UTCstmpoffstr_t));
+                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.last_activity, sizeof(mas_UTCstmpoffstr_t));
                     break;
                 case MAP_APP_PARAM_CHAT_STATE:
-                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.chat_state, sizeof(uint8_t));
+                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.chat_state, sizeof(uint8_t));
                     break;
                 case MAP_APP_PARAM_CONVERSATION_ID:
-                    app_param_read_mas_uint128hex_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.conversation_id, sizeof(mas_uint128hex_t));
+                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.conversation_id, sizeof(mas_uint128hex_t));
                     break;
                 case MAP_APP_PARAM_NOTIFICATION_FILTER_MASK:
-                    app_param_read_uint32_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.notification_filter_mask, sizeof(uint32_t));
+                    BT_APP_PARAM_READ_32(mas->request.app_param_buffer, &pos, &mas->request.app_params.notification_filter_mask, sizeof(uint32_t));
                     break;
                 case MAP_APP_PARAM_MAP_SUPPORTED_FEATURES:
-                    app_param_read_uint32_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.map_supported_features, sizeof(uint32_t)); break;
+                    BT_APP_PARAM_READ_32(mas->request.app_param_buffer, &pos, &mas->request.app_params.map_supported_features, sizeof(uint32_t)); break;
                 case MAP_APP_PARAM_MESSAGE_HANDLE:
-                    app_param_read_mas_uint64hex_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.message_handle, sizeof(mas_uint64hex_t));
+                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.message_handle, sizeof(mas_uint64hex_t));
                     break;
                 case MAP_APP_PARAM_MODIFY_TEXT:
-                    app_param_read_uint8_t(mas->request.app_param_buffer, &pos, &mas->request.app_params.modify_text, sizeof(uint8_t));
+                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.modify_text, sizeof(uint8_t));
                     break;
                 default:
                     break;
@@ -1023,6 +1000,8 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
         btstack_unreachable();
         break;
     }
+
+    btstack_tlv_builder_init(&mas->response.response_builder, mas->response.header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
     (*map_server_user_packet_handler)(HCI_EVENT_PACKET, 0, event, hci_event_builder_get_length(&context));
 }
 
@@ -1245,71 +1224,56 @@ static bool map_server_valid_header_for_request(map_server_t* mas) {
 }
 
 
-int map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void* param) {
+int map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void * param) {
     map_server_t* mas = map_server_for_goep_cid(map_cid);
-    size_t len;
 
-    if (mas == NULL)
+    if (mas == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
 
-    if (!map_server_valid_header_for_request(mas))
+    if (!map_server_valid_header_for_request(mas)){
         return ERROR_CODE_COMMAND_DISALLOWED;
+    }
 
     switch (app_param) {
         case MAP_APP_PARAM_NEW_MESSAGE:
-            len = (MAP_APP_PARAMS_OPTIONS_NEW_MESSAGE & 0x01) ? strlen(param):sizeof(uint8_t);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_NEW_MESSAGE, 1);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
-            app_param_write_uint8_t(mas->response.header_data, &mas->response.header_pos, *((uint8_t*)param), (uint16_t) len);
+            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_NEW_MESSAGE);
+            btstack_tlv_builder_add_08(&mas->response.response_builder, *((uint8_t *)param));
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_LISTING_SIZE:
-            len = (MAP_APP_PARAMS_OPTIONS_LISTING_SIZE & 0x01) ? strlen(param):sizeof(uint16_t);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_LISTING_SIZE, 1);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
-            app_param_write_uint16_t(mas->response.header_data, &mas->response.header_pos, *((uint16_t*)param), (uint16_t) len);
+            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_LISTING_SIZE);
+            btstack_tlv_builder_add_big_endian_16(&mas->response.response_builder, *((uint8_t *)param));
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_MSE_TIME:
-            len = (MAP_APP_PARAMS_OPTIONS_MSE_TIME & 0x01) ? strlen(param):sizeof(mas_UTCstmpoffstr_t);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_MSE_TIME, 1);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
-            app_param_write_mas_UTCstmpoffstr_t(mas->response.header_data, &mas->response.header_pos, *((mas_UTCstmpoffstr_t*)param), (uint16_t) len);
+            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_MSE_TIME);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, strlen(param));
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_DATABASE_IDENTIFIER:
-            len = (MAP_APP_PARAMS_OPTIONS_DATABASE_IDENTIFIER & 0x01) ? strlen(param):sizeof(mas_uint128hex_t);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_DATABASE_IDENTIFIER, 1);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
-            app_param_write_mas_uint128hex_t(mas->response.header_data, &mas->response.header_pos, *((mas_uint128hex_t*)param), (uint16_t) len);
+            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_DATABASE_IDENTIFIER);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128_HEX_LEN_BYTES);
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER:
-            len = (MAP_APP_PARAMS_OPTIONS_CONVERSATION_LISTING_VERSION_COUNTER & 0x01) ? strlen(param):sizeof(mas_uint128hex_t);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER, 1);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
-            app_param_write_mas_uint128hex_t(mas->response.header_data, &mas->response.header_pos, *((mas_uint128hex_t*)param), (uint16_t) len);
+            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128_HEX_LEN_BYTES);
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_CONVERSATION_ID:
-            len = (MAP_APP_PARAMS_OPTIONS_CONVERSATION_ID & 0x01) ? strlen(param):sizeof(mas_uint128hex_t);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_CONVERSATION_ID, 1);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
-            app_param_write_mas_uint128hex_t(mas->response.header_data, &mas->response.header_pos, *((mas_uint128hex_t*)param), (uint16_t) len);
+            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_ID);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128_HEX_LEN_BYTES);
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_FOLDER_VERSION_COUNTER:
-            len = (MAP_APP_PARAMS_OPTIONS_FOLDER_VERSION_COUNTER & 0x01) ? strlen(param):sizeof(mas_uint128hex_t);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_FOLDER_VERSION_COUNTER, 1);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
-            app_param_write_mas_uint128hex_t(mas->response.header_data, &mas->response.header_pos, *((mas_uint128hex_t*)param), (uint16_t) len);
+            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_FOLDER_VERSION_COUNTER);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128_HEX_LEN_BYTES);
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_OWNER_UCI:
-            len = (MAP_APP_PARAMS_OPTIONS_OWNER_UCI & 0x01) ? strlen(param):sizeof(mas_utf8_t);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, MAP_APP_PARAM_OWNER_UCI, 1);
-            BT_APP_PARAM_WRITE_08(mas->response.header_data, &mas->response.header_pos, (uint8_t)len, 1);
-            app_param_write_mas_utf8_t(mas->response.header_data, &mas->response.header_pos, *((mas_utf8_t*)param), (uint16_t) len);
+            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_OWNER_UCI);
+            btstack_tlv_builder_add_08(&mas->response.response_builder, *((uint8_t *)param));
             return ERROR_CODE_SUCCESS;
 
         default:
