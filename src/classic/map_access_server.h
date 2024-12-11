@@ -144,7 +144,7 @@ void map_access_server_init(btstack_packet_handler_t packet_handler, uint8_t rfc
  * @param param
  * @return
  */
-int map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void* param);
+uint8_t map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void* param);
 
 /**
  * @brief Set Name, Type and SRMP Wait flag for response
