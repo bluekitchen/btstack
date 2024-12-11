@@ -81,9 +81,6 @@
 #include "le_audio_unicast_gateway.h"
 #include "le_audio_demo_util_sink.h"
 
-// enable PACS Query (not used for audio streaming yet)
-#define ENABLE_PACS_QUERY
-
 // max config
 #define MAX_NUM_CIS 5
 #define MAX_NUM_SERVERS 5
@@ -908,25 +905,9 @@ static void all_members_connected(void){
             printf("Already sorted, nothing to do\n");
         }
     }
-#ifdef ENABLE_PACS_QUERY
+
     // next: connect to PACS
     servers_set_state(SERVER_PACS_W2_CONNECT);
-#else
-    // distribute audio channels
-    if (num_servers == 1){
-        servers[0].sink_channel_allocation = 3;
-    } else {
-        servers[0].sink_channel_allocation = 1;
-        servers[1].sink_channel_allocation = 2;
-    }
-    uint8_t i;
-    for (i=0;i<num_active_servers;i++){
-        printf("ASCS client %u - channel allocation %u\n", servers[i].server_id, servers[i].sink_channel_allocation);
-    }
-
-    // next: connect to ASCS
-    servers_set_state(SERVER_ASCS_W2_CONNECT);
-#endif
 }
 
 static void set_discovery_complete(void) {
