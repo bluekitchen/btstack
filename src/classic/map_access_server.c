@@ -188,10 +188,10 @@ static struct {
     mas_folder_t dir;
     char* path;
 } map_server_folders[] = {
-    {"msg",    "incomming"    , "no",  MAS_FOLDER_TELECOM_MSG,        "telecom/msg.vcf"},
-    {"inbox",  "incomming"    , "no",  MAS_FOLDER_TELECOM_MSG_INBOX,  "telecom/msg/inbox.vcf"},
+    {"msg",    "incoming"    , "no",  MAS_FOLDER_TELECOM_MSG,        "telecom/msg.vcf"},
+    {"inbox",  "incoming"    , "no",  MAS_FOLDER_TELECOM_MSG_INBOX,  "telecom/msg/inbox.vcf"},
     {"outbox", "outgoing"     , "no",  MAS_FOLDER_TELECOM_MSG_OUTBOX, "telecom/msg/outbox.vcf"},
-    {"draft",  "outgoingdraft", "no",  MAS_FOLDER_TELECOM_MSG_DRAFT,  "telecom/msg/draft.vcf"},
+    {"draft",  "outgoing_draft", "no",  MAS_FOLDER_TELECOM_MSG_DRAFT,  "telecom/msg/draft.vcf"},
     {"sent",   "outgoing"     , "yes", MAS_FOLDER_TELECOM_MSG_SENT,   "telecom/msg/sent.vcf"},
 };
 
@@ -382,7 +382,7 @@ static void map_server_obex_srm_init(obex_srm_t* obex_srm) {
     obex_srm->srmp_value = OBEX_SRMP_NEXT;
 }
 
-// handles incomming OBEX SRM headers and sets the corresponding respond header
+// handles incoming OBEX SRM headers and sets the corresponding response header
 static void map_server_handle_srm_headers(map_server_t* mas) {
     const obex_srm_t* obex_srm = &mas->obex_srm;
     // Update SRM state based on SRM headers
@@ -672,77 +672,73 @@ static void map_server_parser_callback_connect(void* user_data, uint8_t header_i
 
 static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, uint8_t total_len, uint8_t data_offset, const uint8_t* data_buffer, uint8_t data_len) {
     map_server_t* mas = (map_server_t*)user_data;
-    obex_app_param_parser_tag_state_t state;
     uint16_t pos = data_offset;
-    switch (tag_id) {
-
-    default:
-        state = obex_app_param_parser_tag_store(mas->request.app_param_buffer,
+    
+    obex_app_param_parser_tag_state_t state = obex_app_param_parser_tag_store(mas->request.app_param_buffer,
             sizeof(mas->request.app_param_buffer), total_len,
             data_offset, data_buffer, data_len);
-        if (state == OBEX_APP_PARAM_PARSER_TAG_COMPLETE) {
-            switch (tag_id) {
+    
+    if (state != OBEX_APP_PARAM_PARSER_TAG_COMPLETE){
+        return;
+    }
 
-                case MAP_APP_PARAM_MAX_LIST_COUNT:
-                    mas->request.app_params.max_list_count = big_endian_read_16(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_LIST_START_OFFSET:
-                    mas->request.app_params.list_start_offset = big_endian_read_16(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_FILTER_PERIOD_BEGIN:
-                    memcpy(mas->request.app_params.filter_period_begin, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
-                    break;
-                case MAP_APP_PARAM_FILTER_PERIOD_END:
-                    memcpy(mas->request.app_params.filter_period_end, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
-                    break;
-                case MAP_APP_PARAM_FILTER_RECIPIENT:
-                    memcpy(mas->request.app_params.filter_recipient, &mas->request.app_param_buffer[pos], sizeof(mas_string_t));
-                    break;
-                case MAP_APP_PARAM_ATTACHMENT:
-                    mas->request.app_params.attachment = big_endian_read_08(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_NOTIFICATION_STATUS:
-                    mas->request.app_params.notification_status = big_endian_read_08(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_MAS_INSTANCE_ID:
-                    mas->request.app_params.mas_instance_id = big_endian_read_08(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_CHARSET:
-                    mas->request.app_params.charset = big_endian_read_08(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_STATUS_INDICATOR:
-                    mas->request.app_params.status_indicator = big_endian_read_08(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_STATUS_VALUE:
-                    mas->request.app_params.status_value = big_endian_read_08(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_LAST_ACTIVITY:
-                    memcpy(mas->request.app_params.last_activity, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
-                    break;
-                case MAP_APP_PARAM_CHAT_STATE:
-                    mas->request.app_params.chat_state = big_endian_read_08(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_CONVERSATION_ID:
-                    memcpy(mas->request.app_params.conversation_id, &mas->request.app_param_buffer[pos], sizeof(mas_uint128hex_t));
-                    break;
-                case MAP_APP_PARAM_NOTIFICATION_FILTER_MASK:
-                    mas->request.app_params.notification_filter_mask = big_endian_read_32(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_MAP_SUPPORTED_FEATURES:
-                    mas->request.app_params.map_supported_features= big_endian_read_32(mas->request.app_param_buffer, pos);
-                    break;
-                case MAP_APP_PARAM_MESSAGE_HANDLE:
-                    memcpy(mas->request.app_params.message_handle, &mas->request.app_param_buffer[pos], sizeof(mas_uint128hex_t));
-                    break;
-                case MAP_APP_PARAM_MODIFY_TEXT:
-                    mas->request.app_params.modify_text = big_endian_read_08(mas->request.app_param_buffer, pos);
-                    break;
-                default:
-                    break;
-            }
-
-        }
-        break;
+    switch (tag_id) {
+        case MAP_APP_PARAM_MAX_LIST_COUNT:
+            mas->request.app_params.max_list_count = big_endian_read_16(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_LIST_START_OFFSET:
+            mas->request.app_params.list_start_offset = big_endian_read_16(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_FILTER_PERIOD_BEGIN:
+            memcpy(mas->request.app_params.filter_period_begin, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
+            break;
+        case MAP_APP_PARAM_FILTER_PERIOD_END:
+            memcpy(mas->request.app_params.filter_period_end, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
+            break;
+        case MAP_APP_PARAM_FILTER_RECIPIENT:
+            memcpy(mas->request.app_params.filter_recipient, &mas->request.app_param_buffer[pos], sizeof(mas_string_t));
+            break;
+        case MAP_APP_PARAM_ATTACHMENT:
+            mas->request.app_params.attachment = big_endian_read_08(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_NOTIFICATION_STATUS:
+            mas->request.app_params.notification_status = big_endian_read_08(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_MAS_INSTANCE_ID:
+            mas->request.app_params.mas_instance_id = big_endian_read_08(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_CHARSET:
+            mas->request.app_params.charset = big_endian_read_08(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_STATUS_INDICATOR:
+            mas->request.app_params.status_indicator = big_endian_read_08(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_STATUS_VALUE:
+            mas->request.app_params.status_value = big_endian_read_08(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_LAST_ACTIVITY:
+            memcpy(mas->request.app_params.last_activity, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
+            break;
+        case MAP_APP_PARAM_CHAT_STATE:
+            mas->request.app_params.chat_state = big_endian_read_08(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_CONVERSATION_ID:
+            memcpy(mas->request.app_params.conversation_id, &mas->request.app_param_buffer[pos], sizeof(mas_uint128hex_t));
+            break;
+        case MAP_APP_PARAM_NOTIFICATION_FILTER_MASK:
+            mas->request.app_params.notification_filter_mask = big_endian_read_32(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_MAP_SUPPORTED_FEATURES:
+            mas->request.app_params.map_supported_features= big_endian_read_32(mas->request.app_param_buffer, pos);
+            break;
+        case MAP_APP_PARAM_MESSAGE_HANDLE:
+            memcpy(mas->request.app_params.message_handle, &mas->request.app_param_buffer[pos], sizeof(mas_uint128hex_t));
+            break;
+        case MAP_APP_PARAM_MODIFY_TEXT:
+            mas->request.app_params.modify_text = big_endian_read_08(mas->request.app_param_buffer, pos);
+            break;
+        default:
+            break;
     }
 }
 
@@ -769,7 +765,7 @@ static void map_server_parser_callback(void* user_data, uint8_t header_id, uint1
             uint16_t i;
             for (i = 0; i < data_len; i++) {
                 if (((data_offset + i) & 1) == 1) {
-                    mas->request.name[(data_offset + i) >> 1] = data_buffer[i];
+                    mas->request.name[(data_offset + i) >> 1] = (char)data_buffer[i];
                 }
             }
             mas->request.name[total_len / 2] = 0;
@@ -1031,35 +1027,22 @@ static void map_server_packet_handler_goep(map_server_t* mas, uint8_t* packet, u
         opcode = packet[0];
 
         // default headers
+        log_debug("MAS_STATE_W4_REQUEST: opcode:0x%02X", opcode);
+        mas->state = MAS_STATE_W4_REQUEST;
+
         switch (opcode) {
-        case OBEX_OPCODE_GET:
-        case (OBEX_OPCODE_GET | OBEX_OPCODE_FINAL_BIT_MASK):
-            log_debug("MAS_STATE_W4_REQUEST: OBEX_OPCODE_GET opcode:0x%02X", opcode);
-            mas->state = MAS_STATE_W4_REQUEST;
-            obex_parser_init_for_request(&mas->obex_parser, &map_server_parser_callback, (void*)mas);
-            break;
-        case OBEX_OPCODE_PUT:
-        case (OBEX_OPCODE_PUT | OBEX_OPCODE_FINAL_BIT_MASK):
-            log_debug("MAS_STATE_W4_REQUEST: OBEX_OPCODE_PUT opcode:0x%02X", opcode);
-            mas->state = MAS_STATE_W4_REQUEST;
-            obex_parser_init_for_request(&mas->obex_parser, &map_server_parser_callback, (void*)mas);
-            break;
-        case OBEX_OPCODE_SETPATH:
-            log_debug("MAS_STATE_W4_REQUEST: OBEX_OPCODE_SETPATH opcode:0x%02X", opcode);
-            mas->state = MAS_STATE_W4_REQUEST;
-            obex_parser_init_for_request(&mas->obex_parser, &map_server_parser_callback, (void*)mas);
-            break;
-        case OBEX_OPCODE_DISCONNECT:
-            log_debug("MAS_STATE_W4_REQUEST: OBEX_OPCODE_DISCONNECT opcode:0x%02X", opcode);
-            mas->state = MAS_STATE_W4_REQUEST;
-            obex_parser_init_for_request(&mas->obex_parser, NULL, NULL);
-            break;
-        case OBEX_OPCODE_ACTION:
-        default:
-            log_debug("MAS_STATE_W4_REQUEST: OBEX_OPCODE_ACTION/default opcode:0x%02X", opcode);
-            mas->state = MAS_STATE_W4_REQUEST;
-            obex_parser_init_for_request(&mas->obex_parser, NULL, NULL);
-            break;
+            case OBEX_OPCODE_GET:
+            case (OBEX_OPCODE_GET | OBEX_OPCODE_FINAL_BIT_MASK):
+            case OBEX_OPCODE_PUT:
+            case (OBEX_OPCODE_PUT | OBEX_OPCODE_FINAL_BIT_MASK):
+            case OBEX_OPCODE_SETPATH:
+                obex_parser_init_for_request(&mas->obex_parser, &map_server_parser_callback, (void*)mas);
+                break;
+            case OBEX_OPCODE_DISCONNECT:
+            case OBEX_OPCODE_ACTION:
+            default:
+                obex_parser_init_for_request(&mas->obex_parser, NULL, NULL);
+                break;
         }
 
         /* fall through */
@@ -1188,7 +1171,7 @@ void map_access_server_init(btstack_packet_handler_t packet_handler, uint8_t rfc
     map_server_user_packet_handler = packet_handler;
 }
 
-void map_server_deinit(void) {
+void map_server_deinit(void){
 }
 
 // note: common code for next four setters
@@ -1204,11 +1187,9 @@ static bool map_server_valid_header_for_request(map_server_t* mas) {
     default:
         return false;
     }
-
 }
 
-
-int map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void * param) {
+uint8_t map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void * param) {
     map_server_t* mas = map_server_for_goep_cid(map_cid);
 
     if (mas == NULL){
@@ -1279,7 +1260,7 @@ static void map_server_build_response(map_server_t* mas) {
 
 #define OBEX_SIZE_HDR 3
 #define OBEX_SIZE_SRM 2
-#define OBEX_SIZE_SRM 2
+#define OBEX_SIZE_BODY 3
 
 // TODO: currently a lot of heuristics/hard coded to determine the available body space - should reflect the real packet created later
 uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
@@ -1301,7 +1282,7 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
     uint16_t goep_max_message_size = goep_server_response_get_max_message_size(mas->goep_cid);
     log_debug("goep_max_message_size:%u response.header_pos:%u hdr_name:%u, hdr_type:%u", goep_max_message_size, mas->response.header_pos, hdr_name_len, hdr_type_len);
     // calc max body size without reserving outgoing buffer: packet size - OBEX Header (3) - SRM Header (2) - Body Header (3) - Unknown additional 3 bytes???
-    return goep_max_message_size - 3 - 2 - 3 - 3 - mas->response.header_pos - hdr_name_len - hdr_type_len;
+    return goep_max_message_size - OBEX_SIZE_HDR - OBEX_SIZE_SRM - OBEX_SIZE_BODY - 3 - mas->response.header_pos - hdr_name_len - hdr_type_len;
 }
 
 void map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr_name, char* type_name, bool SRMP_wait) {
