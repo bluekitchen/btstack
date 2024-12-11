@@ -1721,6 +1721,16 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                         iso_interval_1250us = gap_subevent_cis_created_get_iso_interval_1250us(packet);
                         flush_timeout       = gap_subevent_cis_created_get_flush_timeout_c_to_p(packet);
 
+                        printf("CIS #%u info:\n", i);
+                        printf("  - CIG ID: %u\n", gap_subevent_cis_created_get_cig_id(packet));
+                        printf("  - CIS ID: %u\n", gap_subevent_cis_created_get_cis_id(packet));
+                        printf("  - Connection Handle: 0x%04x\n", cis_con_handle);
+                        printf("  - ISO Interval: %u * 1.25ms\n", iso_interval_1250us);
+                        printf("  - Number of subevents: %u\n", gap_subevent_cis_created_get_number_of_subevents(packet));
+                        printf("  - Flush Timeout c to p: %u\n", gap_subevent_cis_created_get_flush_timeout_c_to_p(packet));
+                        printf("  - Flush Timeout p to c: %u\n", gap_subevent_cis_created_get_flush_timeout_p_to_c(packet));
+                        printf("  - Burst Number c to p: %u\n", gap_subevent_cis_created_get_burst_number_c_to_p(packet));
+                        printf("  - Burst Number p to c: %u\n", gap_subevent_cis_created_get_burst_number_p_to_c(packet));
                         // all CIS established? then send Receiver Ready for all local source ases
                         if (all_cis_established()){
                             printf("All CIS Established, send Receiver Start Ready\n");
