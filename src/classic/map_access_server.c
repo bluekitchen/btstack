@@ -40,22 +40,16 @@
 #include "btstack_config.h"
 
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
-#include "bluetooth_sdp.h"
 #include "btstack_event.h"
-#include "btstack_run_loop.h"
 #include "btstack_debug.h"
 #include "hci_event_builder.h"
-#include "l2cap.h"
 
 #include "classic/obex.h"
 #include "classic/obex_parser.h"
 #include "classic/obex_message_builder.h"
 #include "classic/goep_server.h"
-#include "classic/sdp_util.h"
-#include "classic/map.h"
 #include "classic/map_access_server.h"
 #include "btstack_tlv_builder.h"
 
@@ -103,9 +97,6 @@ typedef enum {
     SRM_ENABLED_WAIT,
 } srm_state_t;
 
-struct {
-    bool PUT_continue_as_put;
-} tweaks;
 
 static  btstack_packet_handler_t map_server_user_packet_handler;
 
@@ -117,16 +108,9 @@ static  btstack_packet_handler_t map_server_user_packet_handler;
 #define LOG_APP_CODE(...)
 #endif
 
-static inline void read_arr(uint8_t* buffer, int position, uint8_t* arr, size_t size) { memcpy(arr, &buffer[position], size); }
-
 /**
  * @brief Bluetooth SIG Central<>Peripheral APP-PARAMETER messaging (Big Endian)1
  */
-
-#define BT_APP_PARAM_READ_08( buffer, ppos, pvalue, size)	{ uint16_t tpos = *ppos; *pvalue = big_endian_read_08(buffer, tpos);              log_app_messaging("BT_APP_PARAM_READ_08: pos:%u %s:%u (0x%04X)"          ,tpos, #pvalue, (unsigned int)*pvalue, (unsigned int)*pvalue); *ppos += 1; }
-#define BT_APP_PARAM_READ_16( buffer, ppos, pvalue, size)	{ uint16_t tpos = *ppos; *pvalue = big_endian_read_16(buffer, tpos);              log_app_messaging("BT_APP_PARAM_READ_16: pos:%u %s:%u (0x%04X)"          ,tpos, #pvalue, (unsigned int)*pvalue, (unsigned int)*pvalue); *ppos += 2; }
-#define BT_APP_PARAM_READ_32( buffer, ppos, pvalue, size)	{ uint16_t tpos = *ppos; *pvalue = big_endian_read_32(buffer, tpos);              log_app_messaging("BT_APP_PARAM_READ_32: pos:%u %s:%u (0x%04X)"          ,tpos, #pvalue, (unsigned int)*pvalue, (unsigned int)*pvalue); *ppos += 4; }
-#define BT_APP_PARAM_READ_ARR(buffer, ppos, pvalue, size)   { uint16_t tpos = *ppos;          read_arr(buffer, tpos, (uint8_t*)pvalue, size); log_app_messaging("BT_APP_PARAM_READ_ARR: pos:%u %s:<%s>"                ,tpos, #pvalue, pvalue);                                       *ppos += size; }
 
 typedef struct {
     uint8_t entry;
@@ -622,7 +606,7 @@ static void map_server_packet_handler_hci(uint8_t* packet, uint16_t size) {
             btstack_assert(mas != NULL);
             status = goep_subevent_connection_opened_get_status(packet);
             if (status != ERROR_CODE_SUCCESS) {
-                // TODO: report failed incomming connection
+                // TODO: report failed incoming connection
                 log_error("TODO: report failed outgoing connection");
             }
             else {
@@ -699,59 +683,59 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
         if (state == OBEX_APP_PARAM_PARSER_TAG_COMPLETE) {
             switch (tag_id) {
 
-
                 case MAP_APP_PARAM_MAX_LIST_COUNT:
-                    BT_APP_PARAM_READ_16(mas->request.app_param_buffer, &pos, &mas->request.app_params.max_list_count, sizeof(uint16_t));
+                    mas->request.app_params.max_list_count = big_endian_read_16(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_LIST_START_OFFSET:
-                    BT_APP_PARAM_READ_16(mas->request.app_param_buffer, &pos, &mas->request.app_params.list_start_offset, sizeof(uint16_t));
+                    mas->request.app_params.list_start_offset = big_endian_read_16(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_FILTER_PERIOD_BEGIN:
-                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_period_begin, sizeof(mas_UTCstmpoffstr_t));
+                    memcpy(mas->request.app_params.filter_period_begin, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
                     break;
                 case MAP_APP_PARAM_FILTER_PERIOD_END:
-                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_period_end, sizeof(mas_UTCstmpoffstr_t));
+                    memcpy(mas->request.app_params.filter_period_end, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
                     break;
                 case MAP_APP_PARAM_FILTER_RECIPIENT:
-                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.filter_recipient, sizeof(mas_string_t));
+                    memcpy(mas->request.app_params.filter_recipient, &mas->request.app_param_buffer[pos], sizeof(mas_string_t));
                     break;
                 case MAP_APP_PARAM_ATTACHMENT:
-                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.attachment, sizeof(uint8_t));
+                    mas->request.app_params.attachment = big_endian_read_08(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_NOTIFICATION_STATUS:
-                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.notification_status, sizeof(uint8_t));
+                    mas->request.app_params.notification_status = big_endian_read_08(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_MAS_INSTANCE_ID:
-                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.mas_instance_id, sizeof(uint8_t));
+                    mas->request.app_params.mas_instance_id = big_endian_read_08(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_CHARSET:
-                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.charset, sizeof(uint8_t));
+                    mas->request.app_params.charset = big_endian_read_08(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_STATUS_INDICATOR:
-                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.status_indicator, sizeof(uint8_t));
+                    mas->request.app_params.status_indicator = big_endian_read_08(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_STATUS_VALUE:
-                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.status_value, sizeof(uint8_t));
+                    mas->request.app_params.status_value = big_endian_read_08(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_LAST_ACTIVITY:
-                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.last_activity, sizeof(mas_UTCstmpoffstr_t));
+                    memcpy(mas->request.app_params.last_activity, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
                     break;
                 case MAP_APP_PARAM_CHAT_STATE:
-                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.chat_state, sizeof(uint8_t));
+                    mas->request.app_params.chat_state = big_endian_read_08(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_CONVERSATION_ID:
-                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.conversation_id, sizeof(mas_uint128hex_t));
+                    memcpy(mas->request.app_params.conversation_id, &mas->request.app_param_buffer[pos], sizeof(mas_uint128hex_t));
                     break;
                 case MAP_APP_PARAM_NOTIFICATION_FILTER_MASK:
-                    BT_APP_PARAM_READ_32(mas->request.app_param_buffer, &pos, &mas->request.app_params.notification_filter_mask, sizeof(uint32_t));
+                    mas->request.app_params.notification_filter_mask = big_endian_read_32(mas->request.app_param_buffer, pos);
                     break;
                 case MAP_APP_PARAM_MAP_SUPPORTED_FEATURES:
-                    BT_APP_PARAM_READ_32(mas->request.app_param_buffer, &pos, &mas->request.app_params.map_supported_features, sizeof(uint32_t)); break;
+                    mas->request.app_params.map_supported_features= big_endian_read_32(mas->request.app_param_buffer, pos);
+                    break;
                 case MAP_APP_PARAM_MESSAGE_HANDLE:
-                    BT_APP_PARAM_READ_ARR(mas->request.app_param_buffer, &pos, &mas->request.app_params.message_handle, sizeof(mas_uint64hex_t));
+                    memcpy(mas->request.app_params.message_handle, &mas->request.app_param_buffer[pos], sizeof(mas_uint128hex_t));
                     break;
                 case MAP_APP_PARAM_MODIFY_TEXT:
-                    BT_APP_PARAM_READ_08(mas->request.app_param_buffer, &pos, &mas->request.app_params.modify_text, sizeof(uint8_t));
+                    mas->request.app_params.modify_text = big_endian_read_08(mas->request.app_param_buffer, pos);
                     break;
                 default:
                     break;
