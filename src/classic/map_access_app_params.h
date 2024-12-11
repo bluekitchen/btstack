@@ -45,6 +45,46 @@
 #define BT_UINT128_LEN_BYTES 16
 #define BT_UINT128hex_LEN_BYTES 32
 
+
+// MAP Supported Features
+#define MAP_SUPPORTED_FEATURES_NOTIFICATION_REGISTRATION                    (1 <<  0) // Notification Registration                 
+#define MAP_SUPPORTED_FEATURES_NOTIFICATION                                 (1 <<  1) // Notification                              
+#define MAP_SUPPORTED_FEATURES_BROWSING                                     (1 <<  2) // Browsing                                  
+#define MAP_SUPPORTED_FEATURES_UPLOADING                                    (1 <<  3) // Uploading                                 
+#define MAP_SUPPORTED_FEATURES_DELETE                                       (1 <<  4) // Delete                                    
+#define MAP_SUPPORTED_FEATURES_INSTANCE_INFORMATION                         (1 <<  5) // Instance Information                      
+#define MAP_SUPPORTED_FEATURES_EXTENDED_EVENT_REPORT_1_1                    (1 <<  6) // Extended Event Report 1.1                 
+#define MAP_SUPPORTED_FEATURES_EVENT_REPORT_VERSION_1_2                     (1 <<  7) // Event Report Version 1.2                  
+#define MAP_SUPPORTED_FEATURES_MESSAGE_FORMAT_VERSION_1_1                   (1 <<  8) // Message Format Version 1.1                
+#define MAP_SUPPORTED_FEATURES_MESSAGES_LISTING_FORMAT_VERSION_1_1          (1 <<  9) // Messages-Listing Format Version 1.1       
+#define MAP_SUPPORTED_FEATURES_PERSISTENT_MESSAGE_HANDLES                   (1 << 10) // Persistent Message Handles                
+#define MAP_SUPPORTED_FEATURES_DATABASE_IDENTIFIER                          (1 << 11) // Database Identifier                       
+#define MAP_SUPPORTED_FEATURES_FOLDER_VERSION_COUNTER                       (1 << 12) // Folder Version Counter                    
+#define MAP_SUPPORTED_FEATURES_CONVERSATION_VERSION_COUNTERS                (1 << 13) // Conversation Version Counters             
+#define MAP_SUPPORTED_FEATURES_PARTICIPANT_PRESENCE_CHANGE_NOTIFICATION     (1 << 14) // Participant Presence Change Notification  
+#define MAP_SUPPORTED_FEATURES_PARTICIPANT_CHAT_STATE_CHANGE_NOTIFICATION   (1 << 15) // Participant Chat State Change Notification
+#define MAP_SUPPORTED_FEATURES_PBAP_CONTACT_CROSS_REFERENCE                 (1 << 16) // PBAP Contact Cross Reference              
+#define MAP_SUPPORTED_FEATURES_NOTIFICATION_FILTERING                       (1 << 17) // Notification Filtering                    
+#define MAP_SUPPORTED_FEATURES_UTC_OFFSET_TIMESTAMP_FORMAT                  (1 << 18) // UTC Offset Timestamp Format               
+#define MAP_SUPPORTED_FEATURES_MAPSUPPORTEDFEATURES_IN_CONNECT_REQUEST      (1 << 19) // Reserved                                  
+#define MAP_SUPPORTED_FEATURES_CONVERSATION_LISTING                         (1 << 20) // Conversation listing                      
+#define MAP_SUPPORTED_FEATURES_OWNER_STATUS                                 (1 << 21) // Owner status
+#define MAP_SUPPORTED_FEATURES_MESSAGE_FORWARDING                           (1 << 22) // Message Forwarding
+#define MAP_SUPPORTED_FEATURES_UNACKNOWLEDGED_MESSAGE_INDICATION            (1 << 23) // PTS: UnacknowledgedMessageIndication???
+#define MAP_SUPPORTED_FEATURES_EVENTREPORT_1_3                              (1 << 24) // PTS: EventReport_1_3 ???
+#define MAP_SUPPORTED_FEATURES_ALL                                          0x1FFFFFF  // we support all features
+
+// SupportedMessageTypes                                                    
+#define MAP_SUPPORTED_MESSAGE_TYPE_EMAIL                                    (1 << 0) //  EMAIL   
+#define MAP_SUPPORTED_MESSAGE_TYPE_SMS_GSM                                  (1 << 1) //  SMS_GSM 
+#define MAP_SUPPORTED_MESSAGE_TYPE_SMS_CDMA                                 (1 << 2) //  SMS_CDMA
+#define MAP_SUPPORTED_MESSAGE_TYPE_MMS                                      (1 << 3) //  MMS     
+#define MAP_SUPPORTED_MESSAGE_TYPE_IM                                       (1 << 4) //  IM
+
+// MAP vCardSelectorOperator
+#define MAP_MSG_SELECTOR_OPERATOR_OR          0
+#define MAP_MSG_SELECTOR_OPERATOR_AND         1
+
 typedef uint8_t map_string_t[MAP_ACCESS_MAX_TYPE_LEN];
 typedef uint8_t map_utf8_t[MAP_ACCESS_MAX_TYPE_LEN];
 typedef uint8_t map_uint128_t[BT_UINT128_LEN_BYTES];
@@ -77,193 +117,335 @@ typedef uint8_t map_UTCstmpoffstr_t[20];
 #define app_param_write_map_uint128hex_t    BT_APP_PARAM_WRITE_ARR 
 
 
-// APP_PARAM options
-#define NO_OPTS  0x00 // no option set
-#define OPT_STR0 0x01 // \0 terminated sring with max size
+// Data extracted from "Message Access Profile"
+// Bluetooth  Profile Specification
+// *  Revision : v1.4.2
+// *  Revision Date : 2019 - 08 - 13
+// *  Group Prepared By : Audio, Telephony, and Automotive Working Group
 
-    // Data extracted from "Message Access Profile"
-    // Bluetooth  Profile Specification
-    // *  Revision : v1.4.2
-    // *  Revision Date : 2019 - 08 - 13
-    // *  Group Prepared By : Audio, Telephony, and Automotive Working Group
+typedef enum {
+    MAP_APP_PARAM_MAX_LIST_COUNT = 0x01, 
+    MAP_APP_PARAM_LIST_START_OFFSET = 0x02, 
+    MAP_APP_PARAM_FILTER_MESSAGE_TYPE = 0x03, 
+    MAP_APP_PARAM_FILTER_PERIOD_BEGIN = 0x04, 
+    MAP_APP_PARAM_FILTER_PERIOD_END = 0x05, 
+    MAP_APP_PARAM_FILTER_READ_STATUS = 0x06, 
+    MAP_APP_PARAM_FILTER_RECIPIENT = 0x07, 
+    MAP_APP_PARAM_FILTER_ORIGINATOR = 0x08, 
+    MAP_APP_PARAM_FILTER_PRIORITY = 0x09, 
+    MAP_APP_PARAM_ATTACHMENT = 0x0A, 
+    MAP_APP_PARAM_TRANSPARENT = 0x0B, 
+    MAP_APP_PARAM_RETRY = 0x0C, 
+    MAP_APP_PARAM_NEW_MESSAGE = 0x0D, 
+    MAP_APP_PARAM_NOTIFICATION_STATUS = 0x0E, 
+    MAP_APP_PARAM_MAS_INSTANCE_ID = 0x0F, 
+    MAP_APP_PARAM_PARAMETER_MASK = 0x10, 
+    MAP_APP_PARAM_FOLDER_LISTING_SIZE = 0x11, 
+    MAP_APP_PARAM_LISTING_SIZE = 0x12, 
+    MAP_APP_PARAM_SUBJECT_LENGTH = 0x13, 
+    MAP_APP_PARAM_CHARSET = 0x14, 
+    MAP_APP_PARAM_FRACTION_REQUEST = 0x15, 
+    MAP_APP_PARAM_FRACTION_DELIVER = 0x16, 
+    MAP_APP_PARAM_STATUS_INDICATOR = 0x17, 
+    MAP_APP_PARAM_STATUS_VALUE = 0x18, 
+    MAP_APP_PARAM_MSE_TIME = 0x19, 
+    MAP_APP_PARAM_DATABASE_IDENTIFIER = 0x1A, 
+    MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER = 0x1B, 
+    MAP_APP_PARAM_PRESENCE_AVAILABILITY = 0x1C, 
+    MAP_APP_PARAM_PRESENCE_TEXT = 0x1D, 
+    MAP_APP_PARAM_LAST_ACTIVITY = 0x1E, 
+    MAP_APP_PARAM_FILTER_LAST_ACTIVITY_BEGIN = 0x1F, 
+    MAP_APP_PARAM_FILTER_LAST_ACTIVITY_END = 0x20, 
+    MAP_APP_PARAM_CHAT_STATE = 0x21, 
+    MAP_APP_PARAM_CONVERSATION_ID = 0x22, 
+    MAP_APP_PARAM_FOLDER_VERSION_COUNTER = 0x23, 
+    MAP_APP_PARAM_FILTER_MESSAGE_HANDLE = 0x24, 
+    MAP_APP_PARAM_NOTIFICATION_FILTER_MASK = 0x25, 
+    MAP_APP_PARAM_CONVPARAMETER_MASK = 0x26, 
+    MAP_APP_PARAM_OWNER_UCI = 0x27, 
+    MAP_APP_PARAM_EXTENDED_DATA = 0x28, 
+    MAP_APP_PARAM_MAP_SUPPORTED_FEATURES = 0x29, 
+    MAP_APP_PARAM_MESSAGE_HANDLE = 0x2A, 
+    MAP_APP_PARAM_MODIFY_TEXT = 0x2B,
+} map_app_params_t;
 
-    // the following X-Macro (https://en.wikipedia.org/wiki/X_macro)
-    // below is a compact storage of all BT SIG MAS supported ApplicationParameters
-    // for both Requests and Responses. Unused parameters dont use any run-time ressources
-    // but are declared and compile-time checked as well but
-    // 
-    //  PARAM_xyz( Parameter_Name                , Tag , Type               , OPTS(STR0), DSCR( free text description ... no coma ... multiple _backslash_no_space lines ... )
-#define APP_PARAMS \
- PARAM_REQUST( MaxListCount                      , 0x01, uint16_t           , NO_OPTS   , DSCR( 0000 to 0xFFFF                                                                  ))\
- PARAM_REQUST( ListStartOffset                   , 0x02, uint16_t           , NO_OPTS   , DSCR( 0x0000 to 0xFFFF                                                                ))\
- PARAM_REQUST( FilterMessageType                 , 0x03, uint8_t            , NO_OPTS   , ENUM( 1 << 0 , NO_SMS_GSM)         DSCR( 0b000XXXX1 = "SMS_GSM"  )                      \
-                                                                                          ENUM( 1 << 1 , NO_SMS_CDMA)        DSCR( 0b000XXX1X = "SMS_CDMA" )                      \
-                                                                                          ENUM( 1 << 2 , NO_EMAIL)           DSCR( 0b000XX1XX = "EMAIL"    )                      \
-                                                                                          ENUM( 1 << 3 , NO_MMS)             DSCR( 0b000XX1XX = "MMS"      )                      \
-                                                                                          ENUM( 1 << 4 , NO_IM)              DSCR( 0b000XX1XX = "IM"       )                      \
-                                                                                                                             DSCR( All other values : Reserved for Future Use    )\
-                                                                                                                             DSCR( Where                                         )\
-                                                                                                                             DSCR( 0 = "no filtering; get this type"             )\
-                                                                                                                             DSCR( 1 = "filter out this type"                   ))\
- PARAM_REQUST( FilterPeriodBegin                 , 0x04, map_UTCstmpoffstr_t, NO_OPTS   , DSCR( with Begin of filter period.See Section 5.5.4                                   ))\
- PARAM_REQUST( FilterPeriodEnd                   , 0x05, map_UTCstmpoffstr_t, NO_OPTS   , DSCR( with End of filter period.See Section 5.5.4                                     ))\
- PARAM_REQUST( FilterReadStatus                  , 0x06, uint8_t            , NO_OPTS   , ENUM(  0x00, GET_ALL               )                                                    \
-                                                                                          ENUM(  0x01, GET_UNREAD_ONLY       )                                                    \
-                                                                                          ENUM(  0x02, GET_READ_ONLY         )                                                    \
-                                                                                          DSCR( all other values : undefined )                                                   )\
- PARAM_REQUST( FilterRecipient 	                 , 0x07, map_string_t       , NO_OPTS   , DSCR( variable Text(UTF - 8) wildcards "*" may 	be used if required                 ))\
- PARAM_UNUSED( FilterOriginator                  , 0x08, map_string_t       , NO_OPTS   , DSCR( variable Text(UTF - 8) wildcards "*" may be used if required                    ))\
- PARAM_UNUSED( FilterPriority                    , 0x09, uint8_t            , NO_OPTS   , ENUM(  0x00, GET_ALL_PRIOS              )                                               \
-                                                                                          ENUM(  0x01, GET_HIGH_PRIOS             )                                               \
-                                                                                          ENUM(  0x02, GET_NON_HIGH_PRIOS         )                                               \
-                                                                                          DSCR(        all other values undefined )                                              )\
- PARAM_REQUST( Attachment                        , 0x0A, uint8_t            , NO_OPTS   , ENUM( 1 , ON )                                                                          \
-                                                                                          ENUM( 0 , OFF)                                                                         )\
- PARAM_UNUSED( Transparent                       , 0x0B, uint8_t            , NO_OPTS   , DSCR( 0b1 = "ON"                                                                        \
-                                                                                                0b0 = "OFF"                                                                     ))\
- PARAM_UNUSED( Retry                             , 0x0C, uint8_t            , NO_OPTS   , DSCR( 0b1 = "ON"                                                                        \
-                                                                                                0b0 = "OFF"                                                                     ))\
- PARAM_RESPON( NewMessage                        , 0x0D, uint8_t            , NO_OPTS   , DSCR( 0b1 = "ON"                                                                        \
-                                                                                                0b0 = "OFF"                                                                     ))\
- PARAM_REQUST( NotificationStatus                , 0x0E, uint8_t            , NO_OPTS   , DSCR( 0b1 = "ON"                                                                        \
-                                                                                                0b0 = "OFF"                                                                     ))\
- PARAM_REQUST( MASInstanceID                     , 0x0F, uint8_t            , NO_OPTS   , DSCR( 0 to 255                                                                        ))\
- PARAM_UNUSED( ParameterMask                     , 0x10, uint32_t           , NO_OPTS   , DSCR( Bit mask; settings see Section 5.5.4                                            ))\
- PARAM_UNUSED( FolderListingSize                 , 0x11, uint16_t           , NO_OPTS   , DSCR( 0x0000 to 0xFFFF                                                                ))\
- PARAM_RESPON( ListingSize                       , 0x12, uint16_t           , NO_OPTS   , DSCR( 0x0000 to 0xFFFF                                                                ))\
- PARAM_UNUSED( SubjectLength                     , 0x13, uint8_t            , NO_OPTS   , DSCR( 1 to 255                                                                        ))\
- PARAM_REQUST( Charset                           , 0x14, uint8_t            , NO_OPTS   , ENUM( 0 , native )                                                                    \
-                                                                                          ENUM( 1 , UTF_8  )                                                                    )\
- PARAM_UNUSED( FractionRequest                   , 0x15, uint8_t            , NO_OPTS   , DSCR( 0 = "first" 1 = "next"                                                          ))\
- PARAM_UNUSED( FractionDeliver                   , 0x16, uint8_t            , NO_OPTS   , DSCR( 0 = "more"                                                                        \
-                                                                                                1 = "last"                                                                      ))\
- PARAM_REQUST( StatusIndicator                   , 0x17, uint8_t            , NO_OPTS   , ENUM( 0 , readStatus      )                                                             \
-                                                                                          ENUM( 1 , deletedStatus   )                                                             \
-                                                                                          ENUM( 2 , setExtendedData )                                                            )\
- PARAM_REQUST( StatusValue                       , 0x18, uint8_t            , NO_OPTS   , DSCR( 1 = "yes"                                                                         \
-                                                                                                0 = "no"                                                                        ))\
- PARAM_RESPON( MSETime                           , 0x19, map_UTCstmpoffstr_t, NO_OPTS   , DSCR( with current time basis and UTC - offset of the MSE.See Section 5.5.4           ))\
- PARAM_RESPON( DatabaseIdentifier                , 0x1A, map_uint128_t      , NO_OPTS   , DSCR( (max 3uint16_t)    ;   128 - bit value in hex string format                     ))\
- PARAM_RESPON( ConversationListingVersionCounter , 0x1B, map_uint128_t      , NO_OPTS   , DSCR( (max 3uint16_t)    ;   128 - bit value in hex string format                     ))\
- PARAM_UNUSED( PresenceAvailability              , 0x1C, uint8_t            , NO_OPTS   , DSCR( 0 to 255                                                                        ))\
- PARAM_UNUSED( PresenceText                      , 0x1D, map_utf8_t         , NO_OPTS   , DSCR( Text UTF - 8                                                                    ))\
- PARAM_REQUST( LastActivity                      , 0x1E, map_UTCstmpoffstr_t, NO_OPTS   , DSCR( Text UTF - 8                                                                    ))\
- PARAM_UNUSED( FilterLastActivityBegin           , 0x1F, map_utf8_t         , NO_OPTS   , DSCR( Text UTF - 8                                                                    ))\
- PARAM_UNUSED( FilterLastActivityEnd             , 0x20, map_utf8_t         , NO_OPTS   , DSCR( Text UTF - 8                                                                    ))\
- PARAM_REQUST( ChatState                         , 0x21, uint8_t            , NO_OPTS   , DSCR( 0 to 255                                                                        ))\
- PARAM_REQRSP( ConversationID                    , 0x22, map_uint128_t      , NO_OPTS   , DSCR( (max 3uint16_t)    ;   128 - bit value in hex string format                     ))\
- PARAM_RESPON( FolderVersionCounter              , 0x23, map_uint128_t      , NO_OPTS   , DSCR( (max 3uint16_t);   128 - bit value in hex string format                         ))\
- PARAM_UNUSED( FilterMessageHandle               , 0x24, map_uint64_t       , NO_OPTS   , DSCR( 64 - bit value in hex string format                                             ))\
- PARAM_REQUST( NotificationFilterMask            , 0x25, uint32_t           , NO_OPTS   , DSCR( Bit mask settings; see Section 5.14.3.1 )                                         \
-                                                                                          ENUM(      1 << 0  , NewMessage                   )                                     \
-                                                                                          ENUM(      1 << 1  , MessageDeleted               )                                     \
-                                                                                          ENUM(      1 << 2  , MessageShift                 )                                     \
-                                                                                          ENUM(      1 << 3  , SendingSuccess               )                                     \
-                                                                                          ENUM(      1 << 4  , SendingFailure               )                                     \
-                                                                                          ENUM(      1 << 5  , DeliverySuccess              )                                     \
-                                                                                          ENUM(      1 << 6  , DeliveryFailure              )                                     \
-                                                                                          ENUM(      1 << 7  , MemoryFull                   )                                     \
-                                                                                          ENUM(      1 << 8  , MemoryAvailable              )                                     \
-                                                                                          ENUM(      1 << 9  , ReadStatusChanged            )                                     \
-                                                                                          ENUM(      1 << 10 , ConversationChanged          )                                     \
-                                                                                          ENUM(      1 << 11 , ParticipantPresenceChanged   )                                     \
-                                                                                          ENUM(      1 << 12 , ParticipantChatStateChanged  )                                     \
-                                                                                          ENUM(      1 << 13 , MessageExtendedDataChanged   )                                     \
-                                                                                          ENUM(      1 << 14 , MessageRemoved               )                                     \
-                                                                                          ENUM(   N_BITS(15) , AllNotifications             )                                     \
-                                                                                          ENUM(0x1FFFF << 15 , Reserved_Mask                )                                    )\
- PARAM_UNUSED( ConvParameterMask                 , 0x26, uint32_t           , NO_OPTS   , DSCR( Bit mask settings; see Section 5.13.3.10                                        ))\
- PARAM_RESPON( OwnerUCI                          , 0x27, map_utf8_t         , OPT_STR0  , DSCR( Text UTF - 8                                                                    ))\
- PARAM_UNUSED( ExtendedData                      , 0x28, map_utf8_t         , NO_OPTS   , DSCR( Text UTF - 8                                                                    ))\
- PARAM_REQUST( MapSupportedFeatures              , 0x29, uint32_t           , NO_OPTS   , DSCR( Bit 0 = Notification Registration Feature                                         \
-                                                                                                Bit 1 = Notification Feature                                                      \
-                                                                                                Bit 2 = Browsing Feature                                                          \
-                                                                                                Bit 3 = Uploading Feature                                                         \
-                                                                                                Bit 4 = Delete Feature                                                            \
-                                                                                                Bit 5 = Instance Information Feature                                              \
-                                                                                                Bit 6 = Extended Event Report 1.1                                                 \
-                                                                                                Bit 7 = Event Report Version 1.2                                                  \
-                                                                                                Bit 8 = Message Format Version 1.1                                                \
-                                                                                                Bit 9 = Messages - Listing Format Version 1.1                                     \
-                                                                                                Bit 10 = Persistent Message Handles                                               \
-                                                                                                Bit 11 = Database Identifier                                                      \
-                                                                                                Bit 12 = Folder Version Counter                                                   \
-                                                                                                Bit 13 = Conversation Version Counters                                            \
-                                                                                                Bit 14 = Participant Presence Change Notification                                 \
-                                                                                                Bit 15 = Participant Chat State Change Notification                               \
-                                                                                                Bit 16 = PBAP Contact Cross Reference                                             \
-                                                                                                Bit 17 = Notification Filtering                                                   \
-                                                                                                Bit 18 = UTC Offset Timestamp Format                                              \
-                                                                                                Bit 19 = Reserved                                                                 \
-                                                                                                Bit 20 = Conversation listing                                                     \
-                                                                                                Bit 21 = Owner status                                                             \
-                                                                                                Bit 22 = Message Forwarding                                                       \
-                                                                                                Bit 23 = Unacknowledged Message Indication                                        \
-                                                                                                Bit 24 = Eventreport 1.3                                                          \
-                                                                                                Bits 22 to 31 = Reserved for Future Use                                         ))\
- PARAM_REQUST( MessageHandle                     , 0x2A, map_uint64hex_t    , NO_OPTS   , DSCR( 64 - bit value in hex string format                                             ))\
- PARAM_REQUST( ModifyText                        , 0x2B, uint8_t            , NO_OPTS   , ENUM( 0 , REPLACE)                                                                      \
-                                                                                          ENUM( 1 , PREPEND)                                                                      )
+typedef enum {
+    MAP_APP_PARAMS_OPTIONS_MAX_LIST_COUNT = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_LIST_START_OFFSET = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_MESSAGE_TYPE = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_PERIOD_BEGIN = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_PERIOD_END = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_READ_STATUS = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_RECIPIENT = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_ORIGINATOR = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_PRIORITY = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_ATTACHMENT = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_TRANSPARENT = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_RETRY = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_NEW_MESSAGE = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_NOTIFICATION_STATUS = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_MAS_INSTANCE_ID = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_PARAMETER_MASK = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FOLDER_LISTING_SIZE = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_LISTING_SIZE = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_SUBJECT_LENGTH = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_CHARSET = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FRACTION_REQUEST = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FRACTION_DELIVER = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_STATUS_INDICATOR = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_STATUS_VALUE = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_MSE_TIME = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_DATABASE_IDENTIFIER = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_CONVERSATION_LISTING_VERSION_COUNTER = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_PRESENCE_AVAILABILITY = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_PRESENCE_TEXT = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_LAST_ACTIVITY = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_LAST_ACTIVITY_BEGIN = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_LAST_ACTIVITY_END = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_CHAT_STATE = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_CONVERSATION_ID = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FOLDER_VERSION_COUNTER = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_FILTER_MESSAGE_HANDLE = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_NOTIFICATION_FILTER_MASK = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_CONV_PARAMETER_MASK = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_OWNER_UCI = 0x01, 
+    MAP_APP_PARAMS_OPTIONS_EXTENDED_DATA = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_MAP_SUPPORTED_FEATURES = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_MESSAGE_HANDLE = 0x00, 
+    MAP_APP_PARAMS_OPTIONS_MODIFY_TEXT = 0x00,
+} map_app_params_options_t;
+
+typedef enum {
+    MAP_APP_PARAM_SUB_FILTER_MESSAGE_TYPE_NO_FILTER = 0, 
+    MAP_APP_PARAM_SUB_FILTER_MESSAGE_TYPE_NO_SMS_GSM = 1 << 0, 
+    MAP_APP_PARAM_SUB_FILTER_MESSAGE_TYPE_NO_SMS_CDMA = 1 << 1, 
+    MAP_APP_PARAM_SUB_FILTER_MESSAGE_TYPE_NO_EMAIL = 1 << 2, 
+    MAP_APP_PARAM_SUB_FILTER_MESSAGE_TYPE_NO_MMS = 1 << 3, 
+    MAP_APP_PARAM_SUB_FILTER_MESSAGE_TYPE_NO_IM = 1 << 4
+} map_app_param_sub_filter_message_type_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_FILTER_READSTATUS_ALL         = 0x00,
+    MAP_APP_PARAM_SUB_FILTER_READSTATUS_UNREAD_ONLY = 0x01,
+    MAP_APP_PARAM_SUB_FILTER_READSTATUS_READ_ONLY   = 0x02
+} map_app_param_sub_filter_read_status_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_FILTER_PRIORITY_ALL            = 0x00,
+    MAP_APP_PARAM_SUB_FILTER_PRIORITY_HIGH_PRIOS     = 0x01,
+    MAP_APP_PARAM_SUB_FILTER_PRIORITY_NON_HIGH_PRIOS = 0x02
+} map_app_param_sub_filter_priority_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_ATTACHMENT_OFF = 0,
+    MAP_APP_PARAM_SUB_ATTACHMENT_ON = 1
+} map_app_param_sub_attachment_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_TRANSPARENT_OFF = 0,
+    MAP_APP_PARAM_SUB_TRANSPARENT_ON  = 1
+} map_app_param_sub_transparent_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_RETRY_OFF = 0,
+    MAP_APP_PARAM_SUB_RETRY_ON  = 1
+} map_app_param_sub_retry_t;
+
+typedef enum {
+    MAP_APP_PARAM_SUB_NEW_MESSAGE_OFF = 0,
+    MAP_APP_PARAM_SUB_NEW_MESSAGE_ON  = 1
+} map_app_param_sub_new_message_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_NOTIFICATION_STATUS_OFF = 0,
+    MAP_APP_PARAM_SUB_NOTIFICATION_STATUS_ON  = 1
+} map_app_param_sub_notification_status_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_SUBJECT                        = 1 << 0,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_DATETIME                       = 1 << 1,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_SENDER_NAME                    = 1 << 2,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_SENDER_ADDRESSING              = 1 << 3,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_RECIPIENT_NAME                 = 1 << 4,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_RECIPIENT_ADDRESSING           = 1 << 5,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_TYPE                           = 1 << 6,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_SIZE                           = 1 << 7,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_RECEPTION_STATUS               = 1 << 8,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_TEXT                           = 1 << 9,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_ATTACHMENT_SIZE                = 1 << 10,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_PRIORITY                       = 1 << 11,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_READ                           = 1 << 12,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_SENT                           = 1 << 13,
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_ALL                            = N_BITS(14), 
+    MAP_APP_PARAM_SUB_PARAMETER_MASK_RFU                            = 0x3FFFF << 1
+} map_app_param_sub_parameter_mask_t;
+
+typedef enum {
+    MAP_APP_PARAM_SUB_CHARSET_NATIVE = 0, 
+    MAP_APP_PARAM_SUB_CHARSET_UTF_8 = 1
+} map_app_param_sub_charset_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_FRACTION_REQUEST_FIRST = 0,
+    MAP_APP_PARAM_SUB_FRACTION_REQUEST_NEXT = 1
+} map_app_param_sub_fraction_request_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_FRACTION_DELIVER_MORE = 0,
+    MAP_APP_PARAM_SUB_FRACTION_DELIVER_LAST = 1
+} map_app_param_sub_fraction_deliver_t;
+
+typedef enum {
+    MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS = 0, 
+    MAP_APP_PARAM_SUB_STATUS_INDICATOR_DELETED_STATUS = 1, 
+    MAP_APP_PARAM_SUB_STATUS_INDICATOR_SET_EXTENDED_DATA = 2
+} map_app_param_sub_status_indicator_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_STATUS_VALUE_YES = 0,
+    MAP_APP_PARAM_SUB_STATUS_VALUE_NO = 1
+} map_app_param_sub_status_value_t; 
+
+typedef enum {
+    // Bit mask settings; see Section 5.14.3.1
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_NEW_MESSAGE                    = 1 << 0, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_MESSAGE_DELETED                = 1 << 1, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_MESSAGE_SHIFT                  = 1 << 2, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_SENDING_SUCCESS                = 1 << 3, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_SENDING_FAILURE                = 1 << 4, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_DELIVERY_SUCCESS               = 1 << 5, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_DELIVERY_FAILURE               = 1 << 6, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_MEMORY_FULL                    = 1 << 7, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_MEMORY_AVAILABLE               = 1 << 8, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_READ_STATUS_CHANGED            = 1 << 9, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_CONVERSATION_CHANGED           = 1 << 10, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_PARTICIPANT_PRESENCE_CHANGED   = 1 << 11, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_PARTICIPANT_CHAT_STATE_CHANGED = 1 << 12, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_MESSAGE_EXTENDED_DATA_CHANGED  = 1 << 13, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_MESSAGE_REMOVED                = 1 << 14, 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_ALL                            = N_BITS(15), 
+    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_RFU                            = 0x1FFFF << 15
+} map_app_param_sub_notification_filter_mask_t; 
+
+typedef enum {
+    MAP_APP_PARAM_SUB_MODIFY_TEXT_REPLACE = 0, 
+    MAP_APP_PARAM_SUB_MODIFY_TEXT_PREPEND = 1
+} map_app_param_sub_modify_text_t;
+
+typedef enum {
+    // Bit mask settings; see Section 5.13.3.10
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_CONVERSATION_NAME                   = 1 << 0,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_CONVERSATION_LAST_ACTIVITY          = 1 << 1,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_CONVERSATION_READ_STATUS            = 1 << 2,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_CONVERSATION_VERSION_COUNTER        = 1 << 3,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_CONVERSATION_SUMMARY                = 1 << 4,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANTS                        = 1 << 5,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_UCI                     = 1 << 6,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_DISPLAY_NAME            = 1 << 7,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_CHAT_STATE              = 1 << 8,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_LAST_ACTIVITY           = 1 << 9,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_X_BT_UID                = 1 << 10,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_NAME                    = 1 << 11,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_PRESENCE_AVAILABILITY   = 1 << 12,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_PRESENCE_TEXT           = 1 << 13,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_PRIORITY                = 1 << 14,
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_ALL                                 = N_BITS(15), 
+    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_RFU                                 = 0x1FFFF << 15
+} map_app_param_sub_conv_parameter_mask_t;
 
 
-enum MAP_APP_PARAMS
-{
-    // the following X-Macro (https://en.wikipedia.org/wiki/X_macro)
-    // below defines enum MAP_APP_PARAMS members MAP_APP_PARAM_xyz = tag with BT SPECs tag values
-#define PARAM_REQUST(name, tag, type, opts, descr) MAP_APP_PARAM_ ## name = tag,
-#define PARAM_RESPON PARAM_REQUST
-#define PARAM_REQRSP PARAM_REQUST
-#define PARAM_UNUSED PARAM_REQUST
-#define ENUM(...)
-#define DSCR(...)
-
-    APP_PARAMS
-#undef PARAM_REQUST
-#undef PARAM_RESPON
-#undef PARAM_REQRSP
-#undef PARAM_UNUSED
-#undef ENUM
-#undef DSCR
-
+/*
+enum MAP_APP_PARAM_SUB_MAX_LIST_COUNT {
+    MAP_APP_PARAM_SUB_MAX_LIST_COUNT_MIN = 0,
+    MAP_APP_PARAM_SUB_MAX_LIST_COUNT_MAX = 0xFFFF
+};
+enum MAP_APP_PARAM_SUB_LIST_START_OFFSET {
+    MAP_APP_PARAM_SUB_LIST_START_OFFSET_MIN = 0,
+    MAP_APP_PARAM_SUB_LIST_START_OFFSET_MAX = 0xFFFF
+};
+ enum MAP_APP_PARAM_SUB_MAS_INSTANCE_ID {
+    MAP_APP_PARAM_SUB_MAS_INSTANCE_ID_min = 0,
+    MAP_APP_PARAM_SUB_MAS_INSTANCE_ID_max = 255
+};
+enum MAP_APP_PARAM_SUB_FOLDER_LISTING_SIZE {
+    MAP_APP_PARAM_SUB_FOLDER_LISTING_SIZE_min = 0,
+    MAP_APP_PARAM_SUB_FOLDER_LISTING_SIZE_max = 0xFFFF
+};
+enum MAP_APP_PARAM_SUB_LISTING_SIZE {
+    MAP_APP_PARAM_SUB_LISTING_SIZE_min = 0,
+    MAP_APP_PARAM_SUB_LISTING_SIZE_max = 0xFFFF
+};
+enum MAP_APP_PARAM_SUB_SUBJECT_LENGTH {
+    MAP_APP_PARAM_SUB_SUBJECT_LENGTH_MIN = 1,
+    MAP_APP_PARAM_SUB_SUBJECT_LENGTH_MIN = 255
 };
 
-enum MAP_APP_PARAMS_OPTIONS
-{
-    // the following X-Macro (https://en.wikipedia.org/wiki/X_macro)
-    // below defines enum MAP_APP_PARAMS members MAP_APP_PARAM_xyz = tag with BT SPECs tag values
-#define ENUM(...)
-#define DSCR(...)
-#define PARAM_REQUST(name, tag, type, opts, descr) MAP_APP_PARAMS_OPTIONS_ ## name = opts,
-#define PARAM_RESPON PARAM_REQUST
-#define PARAM_REQRSP PARAM_REQUST
-#define PARAM_UNUSED PARAM_REQUST
-    APP_PARAMS
-
-#undef PARAM_REQUST
-#undef PARAM_RESPON
-#undef PARAM_REQRSP
-#undef PARAM_UNUSED
-#undef ENUM
-#undef DSCR
+enum MAP_APP_PARAM_SUB_FILTER_PERIOD_BEGIN {
+    MAP_APP_PARAM_SUB_FILTER_PERIOD_BEGIN_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_FILTER_PERIOD_END {
+    MAP_APP_PARAM_SUB_FILTER_PERIOD_END_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_FILTER_RECIPIENT {
+    MAP_APP_PARAM_SUB_FILTER_RECIPIENT_MIN = 0   // wildcards "*" may be used if required
+};
+enum MAP_APP_PARAM_SUB_FILTER_ORIGINATOR {
+    MAP_APP_PARAM_SUB_FILTER_ORIGINATOR_MIN = 0  // wildcards "*" may be used if required
 };
 
+enum MAP_APP_PARAM_SUB_MSE_TIME {
+    MAP_APP_PARAM_SUB_MSE_TIME_min = 0
+};
+enum MAP_APP_PARAM_SUB_DATABASE_IDENTIFIER {
+    MAP_APP_PARAM_SUB_DATABASE_IDENTIFIER_min = 0
+};
+enum MAP_APP_PARAM_SUB_CONVERSATION_LISTING_VERSION_COUNTER {
+    MAP_APP_PARAM_SUB_CONVERSATION_LISTING_VERSION_COUNTER_min = 0
+};
+enum MAP_APP_PARAM_SUB_PRESENCE_AVAILABILITY {
+    MAP_APP_PARAM_SUB_PRESENCE_AVAILABILITY_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_PRESENCE_TEXT {
+    MAP_APP_PARAM_SUB_PRESENCE_TEXT_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_LAST_ACTIVITY {
+    MAP_APP_PARAM_SUB_LAST_ACTIVITY_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_FILTER_LAST_ACTIVITY_BEGIN {
+    MAP_APP_PARAM_SUB_FILTER_LAST_ACTIVITY_BEGIN_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_FILTER_LAST_ACTIVITY_END {
+    MAP_APP_PARAM_SUB_FILTER_LAST_ACTIVITY_END_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_CHAT_STATE {
+    MAP_APP_PARAM_SUB_CHAT_STATE_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_CONVERSATION_ID {
+    MAP_APP_PARAM_SUB_CONVERSATION_ID_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_FOLDER_VERSION_COUNTER {
+    MAP_APP_PARAM_SUB_FOLDER_VERSION_COUNTER_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_FILTER_MESSAGE_HANDLE {
+    MAP_APP_PARAM_SUB_FILTER_MESSAGE_HANDLE_MIN = 0
+};
 
-// the following X-Macro (https://en.wikipedia.org/wiki/X_macro)
-// below defines enum MAP_APP_PARAMS members MAP_APP_PARAM_xyz = tag with BT SPECs tag values
-#define ENUM(value, enumname) MAP_APP_PARAM_SUB_ ## enumname = value,
-#define DSCR(...)
+enum MAP_APP_PARAM_SUB_OWNER_UCI {
+    // Text UTF - 8
+    MAP_APP_PARAM_SUB_OWNER_UCI_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_EXTENDED_DATA {
+    // Text UTF - 8
+    MAP_APP_PARAM_SUB_EXTENDED_DATA_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_MAP_SUPPORTED_FEATURES {
+    MAP_APP_PARAM_SUB_MAP_SUPPORTED_FEATURES_MIN = 0
+};
+enum MAP_APP_PARAM_SUB_MESSAGE_HANDLE {
+    // 64 - bit value in hex string format
+    MAP_APP_PARAM_SUB_MESSAGE_HANDLE_MIN = 0
+};
+*/
 
-#define PARAM_REQUST(name, tag, type, opts, descr) enum MAP_APP_PARAM_SUB_ ## name { MAP_APP_PARAM_SUB_ ## name ## _min = 0, descr };
-#define PARAM_RESPON PARAM_REQUST
-#define PARAM_REQRSP PARAM_REQUST
-#define PARAM_UNUSED PARAM_REQUST
-APP_PARAMS
-
-#undef PARAM_REQUST
-#undef PARAM_RESPON
-#undef PARAM_REQRSP
-#undef PARAM_UNUSED
-#undef ENUM
-#undef DSCR
 
 #endif //#ifndef MAP_ACCESS_APP_PARAMS
