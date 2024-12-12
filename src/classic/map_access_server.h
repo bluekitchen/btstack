@@ -47,7 +47,7 @@ extern "C" {
 #endif
 #include "btstack_config.h"
 #include "btstack_defines.h"
-#include "classic/map_access_app_params.h"
+#include "classic/map.h"
 
 // BT SIG Mapp Access Server Spec tests up to 2 open connections
 #define MAS_MAX_CONNECTIONS 2
@@ -63,25 +63,9 @@ extern "C" {
 // max APP_PARAM_BUFFER len
 #define MAP_SERVER_MAX_APP_PARAM_BUFFER 200
 
-
-
-// max search value len
-#define MAP_SERVER_MAX_SEARCH_VALUE_LEN 32
-
-// we asume our own MAS ConnectionIDs are in the range of 1..31 max
-#define HIGHEST_MAS_CONNECTION_ID_VALUE 31
-
-    /* API_START */
-
-    // lengths
-#define BT_UINT128_LEN_BYTES 16
-// should be 32 - but - BT SIG PTS Test tool expects the version as a 16-bytes binary representation like BT SIG PBAP
-// but doesnt accept the BT SIG MAP Spec's up to 32 bytes human-readable hex string
-#define BT_UINT128_HEX_LEN_BYTES 16
-
-typedef uint8_t mas_string_t[MAP_SERVER_MAX_TYPE_LEN];
+typedef uint8_t mas_string_t[MAP_ACCESS_MAX_TYPE_LEN];
 typedef uint8_t mas_utf8_t[MAP_SERVER_MAX_TYPE_LEN];
-typedef uint8_t mas_uint128hex_t[BT_UINT128_HEX_LEN_BYTES];
+typedef uint8_t mas_uint128hex_t[BT_UINT128hex_LEN_BYTES];
 typedef uint8_t mas_uint64_t[8];
 typedef uint8_t mas_uint64hex_t[16+1]; // \0 terminated?
 typedef uint8_t mas_UTCstmpoffstr_t[20];
