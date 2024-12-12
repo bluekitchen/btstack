@@ -882,26 +882,21 @@ uint8_t map_access_client_set_owner_status(uint16_t map_cid, owner_status_t* opt
 static void can_send_now_handler_get_owner_status(map_access_client_t* map_access_client) {
     uint8_t application_parameters[100];
     uint16_t pos = 0;
-    char handle_or_id_to_str_buffer[MAP_CONVERSATION_ID_SIZE * 2 + 1];
     union mac_opts_u* mac_opts = map_access_client->mac_opts;
 
-    if (map_access_client->request_number == 0) {
-        obex_srm_client_init(&map_access_client->obex_srm);
-        map_access_client_prepare_srm_header(map_access_client);
-        goep_client_request_create_get(map_access_client->goep_client.cid);
-        goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/ownerStatus");
+    obex_srm_client_init(&map_access_client->obex_srm);
+    map_access_client_prepare_srm_header(map_access_client);
+    goep_client_request_create_get(map_access_client->goep_client.cid);
+    goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/ownerStatus");
 
-        map_conversation_id_to_str(handle_or_id_to_str_buffer, map_access_client->message_handle);
+    owner_status_t* owner_status_opts = &mac_opts->owner_status;
+    char conversation_id_hex[MAP_CONVERSATION_ID_SIZE * 2 + 1];
+    map_conversation_id_to_str(conversation_id_hex, *owner_status_opts->ConversationID);
+    app_param_str((uint8_t)MAP_APP_PARAM_CONVERSATION_ID, conversation_id_hex, MAP_CONVERSATION_ID_SIZE*2, application_parameters, &pos);
+    goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
 
-        if (mac_opts) {
-            owner_status_t* opts = &mac_opts->owner_status;
-            app_param_str((uint8_t)MAP_APP_PARAM_CONVERSATION_ID, mac_opts->owner_status.ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
-            goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
-        }
-    }
     SET_STATE(map_access_client, MAP_W4_GET_OWNER_STATUS);
     prepare_obex_operation(map_access_client, OBEX_OPCODE_PUT);
-    map_access_client->request_number++;
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
@@ -909,6 +904,7 @@ static void can_send_now_handler_get_owner_status(map_access_client_t* map_acces
 uint8_t map_access_client_get_owner_status(uint16_t map_cid, owner_status_t* opts) {
     uint8_t status;
     map_access_client_t* map_access_client = api_init(map_cid, &status);
+    btstack_assert(opts != NULL);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_get_owner_status, MAP_W2_SEND_GET_OWNER_STATUS);
         map_access_client->mac_opts = (union mac_opts_u*)opts;
