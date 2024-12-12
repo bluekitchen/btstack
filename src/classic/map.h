@@ -43,6 +43,7 @@ extern "C" {
 #endif
  
 #include "btstack_config.h"
+#include "btstack_tlv_builder.h"
 #include <stdint.h>
 
 /* API_START */
@@ -368,6 +369,65 @@ typedef enum {
     MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_RFU                                 = 0x1FFFF << 15
 } map_app_param_sub_conv_parameter_mask_t;
 
+
+// MAP Format
+typedef enum {
+    MAP_FORMAT_MSG_10 = 0,
+    MAP_FORMAT_MSG_11
+} map_format_msg_t;
+
+// MAP Object Types
+typedef enum {
+    MAP_OBJECT_TYPE_INVALID = 0,
+    MAP_OBJECT_TYPE_UNKNOWN,
+    MAP_OBJECT_TYPE_GET_FOLDER_LISTING,
+    MAP_OBJECT_TYPE_GET_MSG_LISTING,
+    MAP_OBJECT_TYPE_GET_CONVO_LISTING,
+    MAP_OBJECT_TYPE_GET_MAS_INSTANCE_INFORMATION,
+    MAP_OBJECT_TYPE_GET_MESSAGE,
+    MAP_OBJECT_TYPE_PUT_MESSAGE_STATUS,
+    MAP_OBJECT_TYPE_PUT_MESSAGE_UPDATE,
+    MAP_OBJECT_TYPE_PUT_MESSAGE,
+    MAP_OBJECT_TYPE_PUT_MESSAGE_CONTINUE,
+#ifdef MAP_PTS_BUG_TC_MAP_OLD_MAP_MSE_GOEP_SRM_BV_04
+    MAP_OBJECT_TYPE_PUT_EMPTY,
+#endif
+    MAP_OBJECT_TYPE_PUT_NOTIFICATION_REGISTRATION,
+    MAP_OBJECT_TYPE_PUT_SET_NOTIFICATION_FILTER,
+    MAP_OBJECT_TYPE_PUT_OWNER_STATUS
+} map_object_type_t;
+
+// MAP Folders
+typedef enum {
+    MAS_FOLDER_MIN, MAS_FOLDER_INVALID = 0,
+    MAS_FOLDER_ROOT,
+    MAS_FOLDER_TELECOM,
+    MAS_FOLDER_TELECOM_MSG,
+    MAS_FOLDER_TELECOM_MSG_INBOX,
+    MAS_FOLDER_TELECOM_MSG_OUTBOX,
+    MAS_FOLDER_TELECOM_MSG_DRAFT,
+    MAS_FOLDER_TELECOM_MSG_SENT,
+    MAS_FOLDER_MAX,
+} mas_folder_t;
+
+// TODO: copied from PBAP_server, to be adapted to MAS server
+// max app params for vcard listing and folder response:
+// - NewMissedCalls
+// - DatabaseIdentifier
+// - PrimaryFolderVersion,
+// - SecondaryFolderVersion
+#define MAP_SERVER_MAX_APP_PARAMS_LEN 200
+
+typedef struct{
+    char *hdr_name; // pointer to a name string for the response header provided by the application or NULL
+    char *hdr_type; // pointer to a type string for the response header provided by the application or NULL
+    uint8_t  header_data[MAP_SERVER_MAX_APP_PARAMS_LEN];
+    uint16_t header_pos;
+    bool SRMP_wait;
+    bool hdr_finalized; // all header data set?
+
+    btstack_tlv_builder_context_t response_builder;
+} map_access_response_t;
 /* API_END */
 
 #if defined __cplusplus
