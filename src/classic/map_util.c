@@ -533,3 +533,75 @@ map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
             break;
     }
 }
+
+void map_util_init_response(map_access_response_t * response){
+    btstack_assert(response != NULL);
+    btstack_assert(response->header_data != NULL);
+
+    memset(response, 0, sizeof(map_access_response_t));
+    response->header_pos = 0;
+    btstack_tlv_builder_init(&response->response_builder, response->header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
+}
+
+uint8_t map_util_set_response_app_param(map_access_response_t * response, map_app_params_t app_param, void * param){
+//    MAP_SUBEVENT_GET_FOLDER_LISTING_ITEM
+//    MAP_SUBEVENT_GET_MESSAGE_LISTING
+//    MAP_SUBEVENT_GET_CONVERSATION_LISTING
+//    MAP_SUBEVENT_GET_MAS_INSTANCE_INFORMATION
+
+    btstack_assert(response != NULL);
+    switch (app_param) {
+        case MAP_APP_PARAM_NEW_MESSAGE:
+            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_NEW_MESSAGE);
+            btstack_tlv_builder_add_08(&response->response_builder, *((uint8_t *) param));
+            return ERROR_CODE_SUCCESS;
+
+        case MAP_APP_PARAM_LISTING_SIZE:
+            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_LISTING_SIZE);
+            btstack_tlv_builder_add_big_endian_16(&response->response_builder, *((uint8_t *) param));
+            return ERROR_CODE_SUCCESS;
+
+        case MAP_APP_PARAM_MSE_TIME:
+            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_MSE_TIME);
+            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, strlen(param));
+            return ERROR_CODE_SUCCESS;
+
+        case MAP_APP_PARAM_DATABASE_IDENTIFIER:
+            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_DATABASE_IDENTIFIER);
+            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, BT_UINT128hex_LEN_BYTES);
+            return ERROR_CODE_SUCCESS;
+
+        case MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER:
+            btstack_tlv_builder_add_tag(&response->response_builder,
+                                        (uint8_t) MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER);
+            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, BT_UINT128hex_LEN_BYTES);
+            return ERROR_CODE_SUCCESS;
+
+        case MAP_APP_PARAM_CONVERSATION_ID:
+            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_ID);
+            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, BT_UINT128hex_LEN_BYTES);
+            return ERROR_CODE_SUCCESS;
+
+        case MAP_APP_PARAM_FOLDER_VERSION_COUNTER:
+            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_FOLDER_VERSION_COUNTER);
+            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, BT_UINT128hex_LEN_BYTES);
+            return ERROR_CODE_SUCCESS;
+
+        case MAP_APP_PARAM_OWNER_UCI:
+            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_OWNER_UCI);
+            btstack_tlv_builder_add_08(&response->response_builder, *((uint8_t *) param));
+            return ERROR_CODE_SUCCESS;
+
+        default:
+            return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
+    }
+}
+
+void map_util_set_response_type_and_name(map_access_response_t * response, char* hdr_name, char* type_name, bool SRMP_wait) {
+    btstack_assert(response != NULL);
+
+    response->SRMP_wait = SRMP_wait;
+    response->hdr_name = hdr_name;
+    response->hdr_type = type_name;
+    response->hdr_finalized = true;
+}

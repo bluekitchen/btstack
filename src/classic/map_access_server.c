@@ -51,18 +51,6 @@
 #include "classic/obex_message_builder.h"
 #include "classic/goep_server.h"
 #include "classic/map_access_server.h"
-#include "btstack_tlv_builder.h"
-
-// TODO: copied from PBAP_server, to be adapted to MAS server
- // max app params for vcard listing and folder response:
- // - NewMissedCalls
- // - DatabaseIdentifier
- // - PrimaryFolderVersion,
- // - SecondaryFolderVersion
-#define MAP_SERVER_MAX_APP_PARAMS_LEN 200
-//#define MAP_SERVER_MAX_APP_PARAMS_LEN ((4*2) + 2 + BT_UINT128_LEN_BYTES + (2*BT_UINT128_LEN_BYTES))
-
-
 
 typedef enum {
     MAS_STATE_W4_OPEN,
@@ -159,21 +147,24 @@ typedef struct {
             uint8_t modify_text;
         } app_params;
     } request;
+
     // response
     struct {
         uint8_t code;
-        char *hdr_name; // pointer to a name string for the response header provided by the application or NULL
-        char *hdr_type; // pointer to a type string for the response header provided by the application or NULL
-        uint8_t header_data[MAP_SERVER_MAX_APP_PARAMS_LEN];
-        uint16_t header_pos;
-        bool SRMP_wait;
-        bool hdr_finalized; // all header data set?
+//        char *hdr_name; // pointer to a name string for the response header provided by the application or NULL
+//        char *hdr_type; // pointer to a type string for the response header provided by the application or NULL
+//        uint8_t header_data[MAP_SERVER_MAX_APP_PARAMS_LEN];
+//        uint16_t header_pos;
+//        bool SRMP_wait;
+//        bool hdr_finalized; // all header data set?
         uint16_t body_len;
         const uint8_t* body_data;
         bool folder_version_set;
-
-        btstack_tlv_builder_context_t response_builder;
+        map_access_response_t * user_response;
+//        btstack_tlv_builder_context_t response_builder;
     } response;
+
+
 } map_server_t;
 
 static map_server_t map_server_connections[MAS_MAX_CONNECTIONS] = {
@@ -410,7 +401,7 @@ static void map_server_handle_srm_headers(map_server_t* mas) {
 // sets outgoing OBEX SRM headers
 static void map_server_add_srm_headers(map_server_t* mas) {
     // has app requested a SRMP_wait?
-    if (mas->response.SRMP_wait) {
+    if (mas->response.user_response->SRMP_wait) {
         mas->srm_state = SRM_SEND_CONFIRM_WAIT;
     }
     
@@ -430,18 +421,14 @@ static void map_server_add_srm_headers(map_server_t* mas) {
 }
 
 static void map_server_add_name_header(map_server_t* mas) {
-
-    if (mas->response.hdr_name != NULL) {
-
-        goep_server_header_add_name(mas->goep_cid, mas->response.hdr_name);
+    if (mas->response.user_response->hdr_name != NULL) {
+        goep_server_header_add_name(mas->goep_cid, mas->response.user_response->hdr_name);
     }
 }
 
 static void map_server_add_type_header(map_server_t* mas) {
-
-    if (mas->response.hdr_type != NULL) {
-
-        goep_server_header_add_type(mas->goep_cid, mas->response.hdr_type);
+    if (mas->response.user_response->hdr_type != NULL) {
+        goep_server_header_add_type(mas->goep_cid, mas->response.user_response->hdr_type);
     }
 }
 
@@ -980,8 +967,6 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
         btstack_unreachable();
         break;
     }
-
-    btstack_tlv_builder_init(&mas->response.response_builder, mas->response.header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
     (*map_server_user_packet_handler)(HCI_EVENT_PACKET, 0, event, hci_event_builder_get_length(&context));
 }
 
@@ -1174,79 +1159,6 @@ void map_access_server_init(btstack_packet_handler_t packet_handler, uint8_t rfc
 void map_server_deinit(void){
 }
 
-// note: common code for next four setters
-static bool map_server_valid_header_for_request(map_server_t* mas) {
-    if (mas->state != MAS_STATE_W4_USER_DATA) {
-        return false;
-    }
-    switch (mas->request.object_type) {
-    case MAP_OBJECT_TYPE_GET_MSG_LISTING:
-    case MAP_OBJECT_TYPE_GET_CONVO_LISTING:
-    case MAP_OBJECT_TYPE_GET_MAS_INSTANCE_INFORMATION:
-        return true;
-    default:
-        return false;
-    }
-}
-
-uint8_t map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void * param) {
-    map_server_t* mas = map_server_for_goep_cid(map_cid);
-
-    if (mas == NULL){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-
-    if (!map_server_valid_header_for_request(mas)){
-        return ERROR_CODE_COMMAND_DISALLOWED;
-    }
-
-    switch (app_param) {
-        case MAP_APP_PARAM_NEW_MESSAGE:
-            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_NEW_MESSAGE);
-            btstack_tlv_builder_add_08(&mas->response.response_builder, *((uint8_t *)param));
-            return ERROR_CODE_SUCCESS;
-
-        case MAP_APP_PARAM_LISTING_SIZE:
-            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_LISTING_SIZE);
-            btstack_tlv_builder_add_big_endian_16(&mas->response.response_builder, *((uint8_t *)param));
-            return ERROR_CODE_SUCCESS;
-
-        case MAP_APP_PARAM_MSE_TIME:
-            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_MSE_TIME);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, strlen(param));
-            return ERROR_CODE_SUCCESS;
-
-        case MAP_APP_PARAM_DATABASE_IDENTIFIER:
-            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_DATABASE_IDENTIFIER);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128hex_LEN_BYTES);
-            return ERROR_CODE_SUCCESS;
-
-        case MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER:
-            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128hex_LEN_BYTES);
-            return ERROR_CODE_SUCCESS;
-
-        case MAP_APP_PARAM_CONVERSATION_ID:
-            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_ID);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128hex_LEN_BYTES);
-            return ERROR_CODE_SUCCESS;
-
-        case MAP_APP_PARAM_FOLDER_VERSION_COUNTER:
-            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_FOLDER_VERSION_COUNTER);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128hex_LEN_BYTES);
-            return ERROR_CODE_SUCCESS;
-
-        case MAP_APP_PARAM_OWNER_UCI:
-            btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_OWNER_UCI);
-            btstack_tlv_builder_add_08(&mas->response.response_builder, *((uint8_t *)param));
-            return ERROR_CODE_SUCCESS;
-
-        default:
-            btstack_unreachable();
-            return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
-    }
-}
-
 static void map_server_build_response(map_server_t* mas) {
     goep_server_response_create_general(mas->goep_cid);
     map_server_add_srm_headers(mas);
@@ -1254,8 +1166,10 @@ static void map_server_build_response(map_server_t* mas) {
     map_server_add_type_header(mas);
 
     // Application Params already in mas->response.header_data
-    if (mas->response.header_pos > 0)
-        goep_server_header_add_application_parameters(mas->goep_cid, mas->response.header_data, mas->response.header_pos);
+    if (mas->response.user_response->header_pos > 0) {
+        goep_server_header_add_application_parameters(mas->goep_cid, mas->response.user_response->header_data,
+                                                      mas->response.user_response->header_pos);
+    }
 }
 
 #define OBEX_SIZE_HDR 3
@@ -1267,7 +1181,7 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
     map_server_t* mas = map_server_for_goep_cid(map_cid);
 
     //btstack_assert(mas->request.object_type != MAP_OBJECT_TYPE_INVALID);
-    btstack_assert(mas->response.hdr_finalized);
+    btstack_assert(mas->response.user_response->hdr_finalized);
 
     if (mas == NULL) {
         return 0;
@@ -1276,34 +1190,27 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
         return 0;
     }
 
-    uint16_t hdr_name_len = obex_message_builder_get_header_name_len_from_strlen(mas->response.hdr_name ? (uint16_t)strlen(mas->response.hdr_name) : 0);
-    uint16_t hdr_type_len = obex_message_builder_get_header_type_len(mas->response.hdr_type);
+    uint16_t hdr_name_len = obex_message_builder_get_header_name_len_from_strlen(mas->response.user_response->hdr_name ? (uint16_t)strlen(mas->response.user_response->hdr_name) : 0);
+    uint16_t hdr_type_len = obex_message_builder_get_header_type_len(mas->response.user_response->hdr_type);
     
     uint16_t goep_max_message_size = goep_server_response_get_max_message_size(mas->goep_cid);
     log_debug("goep_max_message_size:%u response.header_pos:%u hdr_name:%u, hdr_type:%u", goep_max_message_size, mas->response.header_pos, hdr_name_len, hdr_type_len);
     // calc max body size without reserving outgoing buffer: packet size - OBEX Header (3) - SRM Header (2) - Body Header (3) - Unknown additional 3 bytes???
-    return goep_max_message_size - OBEX_SIZE_HDR - OBEX_SIZE_SRM - OBEX_SIZE_BODY - 3 - mas->response.header_pos - hdr_name_len - hdr_type_len;
+    return goep_max_message_size - OBEX_SIZE_HDR - OBEX_SIZE_SRM - OBEX_SIZE_BODY - 3 - mas->response.user_response->header_pos - hdr_name_len - hdr_type_len;
 }
 
-void map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr_name, char* type_name, bool SRMP_wait) {
-    map_server_t* mas = map_server_for_goep_cid(map_cid);
-    if (mas == NULL) {
-        return;
-    }
+uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_response_t * response, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body) {
+    btstack_assert(response != NULL);
 
-    mas->response.SRMP_wait = SRMP_wait;
-    mas->response.hdr_name = hdr_name;
-    mas->response.hdr_type = type_name;
-    mas->response.hdr_finalized = true;
-}
-
-uint16_t map_access_server_send_response_with_body(uint16_t map_cid, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body) {
     map_server_t* mas = map_server_for_goep_cid(map_cid);
 
     if (mas == NULL) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-
+    if (mas->state != MAS_STATE_W4_USER_DATA) {
+        return ERROR_CODE_CONTROLLER_BUSY;
+    }
+    mas->response.user_response = response;
     log_debug("map_cid:%u, response_code:0x%02x, hdr_name:%s, continuation:%u, body_len:%u, body [%s]",
         map_cid, response_code, mas->response.hdr_name, continuation, (int) body_len, body);
 
@@ -1329,6 +1236,6 @@ uint16_t map_access_server_send_response_with_body(uint16_t map_cid, uint8_t res
     return goep_server_request_can_send_now(mas->goep_cid);
 }
 
-uint16_t map_access_server_send_response(uint16_t map_cid, uint8_t response_code) {
-    return map_access_server_send_response_with_body(map_cid, response_code, 0, 0, NULL);
+uint16_t map_access_server_send_response(uint16_t map_cid, map_access_response_t * response, uint8_t response_code) {
+    return map_access_server_send_response_with_body(map_cid, response, response_code, 0, 0, NULL);
 }
