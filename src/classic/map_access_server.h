@@ -49,7 +49,7 @@ extern "C" {
 #include "btstack_defines.h"
 #include "classic/map.h"
 
-// BT SIG Mapp Access Server Spec tests up to 2 open connections
+// BT SIG Map Access Server Spec tests up to 2 open connections
 #define MAS_MAX_CONNECTIONS 2
 
 // max name header len
@@ -59,6 +59,12 @@ extern "C" {
 #define MAP_SERVER_MAX_TYPE_LEN 42
 
 #define MAP_SERVER_MAX_OBEX_HEADER_BUF 20
+
+// max search value len
+#define MAP_SERVER_MAX_SEARCH_VALUE_LEN 32
+
+// we assume our own MAS ConnectionIDs are in the range of 1..31 max
+#define HIGHEST_MAS_CONNECTION_ID_VALUE 31
 
 // max APP_PARAM_BUFFER len
 #define MAP_SERVER_MAX_APP_PARAM_BUFFER 200
