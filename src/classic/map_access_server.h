@@ -76,46 +76,6 @@ typedef uint8_t mas_uint64_t[8];
 typedef uint8_t mas_uint64hex_t[16+1]; // \0 terminated?
 typedef uint8_t mas_UTCstmpoffstr_t[20];
 
-// MAP Format
-typedef enum {
-    MAP_FORMAT_MSG_10 = 0,
-    MAP_FORMAT_MSG_11
-} map_format_msg_t;
-
-// MAP Object Types
-typedef enum {
-    MAP_OBJECT_TYPE_INVALID = 0,
-    MAP_OBJECT_TYPE_UNKNOWN,
-    MAP_OBJECT_TYPE_GET_FOLDER_LISTING,
-    MAP_OBJECT_TYPE_GET_MSG_LISTING,
-    MAP_OBJECT_TYPE_GET_CONVO_LISTING,
-    MAP_OBJECT_TYPE_GET_MAS_INSTANCE_INFORMATION,
-    MAP_OBJECT_TYPE_GET_MESSAGE,
-    MAP_OBJECT_TYPE_PUT_MESSAGE_STATUS,
-    MAP_OBJECT_TYPE_PUT_MESSAGE_UPDATE,
-    MAP_OBJECT_TYPE_PUT_MESSAGE,
-    MAP_OBJECT_TYPE_PUT_MESSAGE_CONTINUE,
-#ifdef MAP_PTS_BUG_TC_MAP_OLD_MAP_MSE_GOEP_SRM_BV_04
-    MAP_OBJECT_TYPE_PUT_EMPTY,
-#endif
-    MAP_OBJECT_TYPE_PUT_NOTIFICATION_REGISTRATION,
-    MAP_OBJECT_TYPE_PUT_SET_NOTIFICATION_FILTER,
-    MAP_OBJECT_TYPE_PUT_OWNER_STATUS
-} map_object_type_t;
-
-// MAP Folders
-typedef enum {
-    MAS_FOLDER_MIN, MAS_FOLDER_INVALID = 0,
-    MAS_FOLDER_ROOT,
-    MAS_FOLDER_TELECOM,
-    MAS_FOLDER_TELECOM_MSG, 
-    MAS_FOLDER_TELECOM_MSG_INBOX,
-    MAS_FOLDER_TELECOM_MSG_OUTBOX,
-    MAS_FOLDER_TELECOM_MSG_DRAFT,
-    MAS_FOLDER_TELECOM_MSG_SENT,
-    MAS_FOLDER_MAX,
-} mas_folder_t;
-
 enum msg_status_read { no, yes };
 
 /**
@@ -125,25 +85,6 @@ enum msg_status_read { no, yes };
  * @param l2cap_psm
  */
 void map_access_server_init(btstack_packet_handler_t packet_handler, uint8_t rfcomm_channel_nr, uint16_t l2cap_psm);
-
-/**
- * @brief Set app param for response
- * @note Only one response can be prepared in parallel
- * @param map_cid
- * @param app_param
- * @param param
- * @return
- */
-uint8_t map_access_server_set_response_app_param(uint16_t map_cid, map_app_params_t app_param, void* param);
-
-/**
- * @brief Set Name, Type and SRMP Wait flag for response
- * @param map_cid
- * @param hdr_name
- * @param type_name
- * @param SRMP_wait
- */
-void map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr_name, char* type_name, bool SRMP_wait);
 
 /**
  * @brief Get max size for body
@@ -156,21 +97,23 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid);
 /**
  * @brief Send response without body
  * @param map_cid
+ * @param response
  * @param response_code
  * @return
  */
-uint16_t map_access_server_send_response(uint16_t map_cid, uint8_t response_code);
+uint16_t map_access_server_send_response(uint16_t map_cid, map_access_response_t * response, uint8_t response_code);
 
 /**
  * @brief Send response with provided body. Body will be sent in multiple OBEX messages if needed
  * @param map_cid
+ * @param response
  * @param response_code
  * @param continuation provided in next event for next get request
  * @param body_len
  * @param body
  * @return
  */
-uint16_t map_access_server_send_response_with_body(uint16_t map_cid, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body);
+uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_response_t * response, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body);
 
 /**
  * @brief Get description for message direction for a given folder path

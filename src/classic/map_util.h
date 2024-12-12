@@ -47,6 +47,7 @@ extern "C" {
 #include "classic/map.h"
 
 #include "yxml.h"
+#include "btstack_tlv_builder.h"
 
 /* API_START */
 
@@ -129,6 +130,32 @@ void map_util_xml_parser_init (map_util_xml_parser      *mu_parser,
 void map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
                                 const uint8_t       *data,
                                 uint16_t             data_len);
+
+
+/**
+ * @brief Init response
+ * @note Only one response can be prepared in parallel
+ * @param response
+ */
+void map_util_init_response(map_access_response_t * response);
+
+/**
+ * @brief Set app param for response
+ * @param response
+ * @param app_param
+ * @param param
+ * @return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE if wrong app_param, otherwise ERROR_CODE_SUCCESS
+ */
+uint8_t map_util_set_response_app_param(map_access_response_t * response, map_app_params_t app_param, void * param);
+
+/**
+ * @brief Set Name, Type and SRMP Wait flag for response
+ * @param response
+ * @param hdr_name
+ * @param type_name
+ * @param SRMP_wait
+ */
+void map_util_set_response_type_and_name(map_access_response_t * response, char* hdr_name, char* type_name, bool SRMP_wait);
 
 /* API_END */
 
