@@ -180,9 +180,9 @@ static mas_uint128hex_t ConversationID = { 0 };
 
 static void increase_version_counter_by_1(char* name, mas_uint128hex_t counter) {
     UNUSED(name);
-    counter[BT_UINT128_HEX_LEN_BYTES - 1]++;
+    counter[BT_UINT128hex_LEN_BYTES - 1]++;
     log_debug("%s:", name);
-    log_debug_hexdump(counter, BT_UINT128_HEX_LEN_BYTES);
+    log_debug_hexdump(counter, BT_UINT128hex_LEN_BYTES);
 }
 
 // temp min3

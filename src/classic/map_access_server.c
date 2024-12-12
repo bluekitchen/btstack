@@ -1218,22 +1218,22 @@ uint8_t map_access_server_set_response_app_param(uint16_t map_cid, map_app_param
 
         case MAP_APP_PARAM_DATABASE_IDENTIFIER:
             btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_DATABASE_IDENTIFIER);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128_HEX_LEN_BYTES);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128hex_LEN_BYTES);
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER:
             btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128_HEX_LEN_BYTES);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128hex_LEN_BYTES);
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_CONVERSATION_ID:
             btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_ID);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128_HEX_LEN_BYTES);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128hex_LEN_BYTES);
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_FOLDER_VERSION_COUNTER:
             btstack_tlv_builder_add_tag(&mas->response.response_builder, (uint8_t) MAP_APP_PARAM_FOLDER_VERSION_COUNTER);
-            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128_HEX_LEN_BYTES);
+            btstack_tlv_builder_add_bytes(&mas->response.response_builder, (uint8_t *)param, BT_UINT128hex_LEN_BYTES);
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_OWNER_UCI:
