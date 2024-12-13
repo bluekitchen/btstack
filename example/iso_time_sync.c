@@ -35,7 +35,7 @@
  *
  */
 
-#define BTSTACK_FILE__ "gatt_counter.c"
+#define BTSTACK_FILE__ "iso_time_sync.c"
 
 // *****************************************************************************
 /* EXAMPLE_START(gatt_counter): GATT Server - Heartbeat Counter over GATT
@@ -49,12 +49,8 @@
 
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
-#include "gatt_counter.h"
 #include "btstack.h"
-#include "ble/gatt-service/battery_service_server.h"
 
 #define HEARTBEAT_PERIOD_MS 100
 
