@@ -1,6 +1,6 @@
 # Bluetooth MAP MSE
 
-tool: map_server_test
+tool: example/map_server_demo.c (from libusb)
 note: L2CAP MTU needs to be > 255
 
 ## MAP/MSE/SGSIT

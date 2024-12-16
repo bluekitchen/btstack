@@ -89,7 +89,10 @@ ptr = &arr[0];                      \
 }
 
 // forward declarations
-static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void map_notification_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void map_access_client_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+
 static void stdin_process(char c);
 
 // map access clients
@@ -364,10 +367,10 @@ static union mac_opts_u MMU_BV_04_steps[] =
 */
 static struct test_case_options MFMH_BV_xx_options = {
     .Message_Handle = "12345678",
-    .Attachment_OFF = MAP_APP_PARAM_SUB_OFF,
-    .Attachment_ON = MAP_APP_PARAM_SUB_ON,
-    .ModifyText_REPLACE = MAP_APP_PARAM_SUB_REPLACE,
-    .ModifyText_PREPEND = MAP_APP_PARAM_SUB_PREPEND,
+    .Attachment_OFF = MAP_APP_PARAM_SUB_ATTACHMENT_OFF,
+    .Attachment_ON = MAP_APP_PARAM_SUB_ATTACHMENT_ON,
+    .ModifyText_REPLACE = MAP_APP_PARAM_SUB_MODIFY_TEXT_REPLACE,
+    .ModifyText_PREPEND = MAP_APP_PARAM_SUB_MODIFY_TEXT_PREPEND,
     .name_header = ""
 };
 
@@ -406,12 +409,12 @@ static struct test_case_options MMB_BV_19_options = {
     .FilterMessageType = 0x1F,
     .FilterPeriodBegin = "20100101T000000",                       // set PTS IXIT "TSPX_filter_period_begin" to "20100101T000000"
     .FilterPeriodEnd = "20991231T125959",                       // set PTS IXIT "TSPX_filter_period_end" to "20991231T125959"
-    .FilterReadStatus_read = MAP_APP_PARAM_SUB_GET_READ_ONLY,
-    .FilterReadStatus_unread = MAP_APP_PARAM_SUB_GET_UNREAD_ONLY,
+    .FilterReadStatus_read   = MAP_APP_PARAM_SUB_FILTER_READSTATUS_READ_ONLY,
+    .FilterReadStatus_unread = MAP_APP_PARAM_SUB_FILTER_READSTATUS_UNREAD_ONLY,
     .FilterRecipient = "IUT",                                   // set PTS IXIT "TSPX_filter_recipient" to "IUT"
     .FilterOriginator = "PTS",                                   // set PTS IXIT "TSPX_filter_originator" to "PTS"
-    .FilterPriorityHigh = MAP_APP_PARAM_SUB_GET_HIGH_PRIOS,
-    .FilterPriorityNonHigh = MAP_APP_PARAM_SUB_GET_NON_HIGH_PRIOS,
+    .FilterPriorityHigh    = MAP_APP_PARAM_SUB_FILTER_PRIORITY_HIGH_PRIOS,
+    .FilterPriorityNonHigh = MAP_APP_PARAM_SUB_FILTER_PRIORITY_NON_HIGH_PRIOS,
 };
 
 static union mac_opts_u MMB_BV_19_steps[] =
@@ -481,7 +484,7 @@ static union mac_opts_u MMB_BV_30_steps[] =
 * PTC test case MAP/MCE/MMB/BV-31-C requires individual settings
 */
 static struct test_case_options MMB_BV_31_options = {
-    .FilterReadStatus = MAP_APP_PARAM_SUB_GET_UNREAD_ONLY,
+    .FilterReadStatus = MAP_APP_PARAM_SUB_FILTER_READSTATUS_UNREAD_ONLY,
 };
 
 static union mac_opts_u MMB_BV_31_steps[] =
@@ -656,9 +659,9 @@ void client_connect(int mas_id)
 #ifdef ENABLE_GOEP_L2CAP
         map_access_client_connect(pmap_access_client_mas_x, &map_access_client_ertm_config,
             sizeof(map_access_client_ertm_buffer_mas_0),
-            pmap_access_client_ertm_buffer_mas_x, &packet_handler, remote_addr, mas_id, pmap_mas_x_cid);
+            pmap_access_client_ertm_buffer_mas_x, &map_access_client_packet_handler, remote_addr, mas_id, pmap_mas_x_cid);
 #else
-        map_access_client_connect(pmap_access_client_mas_x, NULL, 0, NULL, &packet_handler, remote_addr, mas_id, pmap_mas_x_cid);
+        map_access_client_connect(pmap_access_client_mas_x, NULL, 0, NULL, &map_access_client_packet_handler, remote_addr, mas_id, pmap_mas_x_cid);
 #endif
     }
     else {
@@ -736,7 +739,10 @@ static void mce_demo_select_mas_instance(uint8_t instance){
 }
 
 static void stdin_process(char c){
-    uint8_t status = ERROR_CODE_SUCCESS, StatusIndicator = readStatus, StatusValue = yes;
+    uint8_t status = ERROR_CODE_SUCCESS;
+    map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS;
+    uint8_t StatusValue = yes;
+
     switch (c){
     case 'x':
         next_test_case();
@@ -844,22 +850,26 @@ static void stdin_process(char c){
         btprintf("[+] Switched to next push bmsg (%s)\n", push_bmsg->type);
         break;
     case 'r':
-        StatusIndicator = readStatus; StatusValue = yes;
+        StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS; 
+        StatusValue = yes;
         btprintf("[+] Mark selected messages as read\n");
         map_access_client_set_message_status(map_cid, message_handle, &(message_status_t) {.StatusIndicator = &StatusIndicator, .StatusValue = &StatusValue});
         break;
     case 'R':
-        StatusIndicator = readStatus; StatusValue = no;
+        StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS; 
+        StatusValue = no;
         btprintf("[+] Mark selected messages as unread\n");
         map_access_client_set_message_status(map_cid, message_handle, &(message_status_t) {.StatusIndicator = &StatusIndicator, .StatusValue = &StatusValue});
         break;
     case 'd':
-        StatusIndicator = deletedStatus; StatusValue = yes;
+        StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_DELETED_STATUS; 
+        StatusValue = yes;
+        
         btprintf("[+] Mark selected message as deleted\n");
         map_access_client_set_message_status(map_cid, message_handle, &(message_status_t) {.StatusIndicator = &StatusIndicator, .StatusValue = &StatusValue});
         break;
     case 'e':
-        StatusIndicator = setExtendedData;
+        StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_SET_EXTENDED_DATA;
         btprintf("[+] Set extended data of selected message to '+1'\n");
         map_access_client_set_message_status(map_cid, message_handle, &(message_status_t) {.StatusIndicator = &StatusIndicator, .StatusValue = NULL, .ExtendedData = (map_string_t *)"+1"});
         break;
@@ -910,7 +920,7 @@ static void stdin_process(char c){
 }
 
 // packet handler for interactive console
-static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
     uint8_t status;
@@ -940,18 +950,45 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                     gap_pin_code_response(event_addr, "0000");
                     break;
 
+                default:
+                    break;
+            }
+            break;
+            
+        default:
+            break;
+    }
+}
+
+static void map_access_client_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(channel);
+    UNUSED(size);
+    uint8_t status;
+    map_message_type_t msg_type;
+    map_message_status_t msg_status;
+    uint16_t cid;
+
+    int value_len;
+    char value[MAP_MAX_VALUE_LEN];
+    memset(value, 0, MAP_MAX_VALUE_LEN);
+    bd_addr_t event_addr;
+
+    switch (packet_type){
+        case HCI_EVENT_PACKET:
+            switch (hci_event_packet_get_type(packet)) {
+                
                 case HCI_EVENT_MAP_META:
                     switch (hci_event_map_meta_get_subevent_code(packet)){
-                        case MAP_SUBEVENT_CONNECTION_OPENED:
-                            status = map_subevent_connection_opened_get_status(packet);
+                        case MAP_ACCESS_CLIENT_SUBEVENT_CONNECTION_OPENED:
+                            status = map_access_client_subevent_connection_opened_get_status(packet);
                             if (status){
                                 btprintf("[!] Connection failed, status 0x%02x\n", status);
                             } else {
-                                btprintf("[+] Connected map_cid %u\n", map_subevent_connection_opened_get_map_cid(packet));
+                                btprintf("[+] Connected map_cid %u\n", map_access_client_subevent_connection_opened_get_map_cid(packet));
                             }
                             break;
-                        case MAP_SUBEVENT_CONNECTION_CLOSED:
-                            cid = map_subevent_connection_closed_get_map_cid(packet);
+                        case MAP_ACCESS_CLIENT_SUBEVENT_CONNECTION_CLOSED:
+                            cid = map_access_client_subevent_connection_closed_get_map_cid(packet);
                             if (cid == map_mas_0_cid){
                                 btprintf("[+] Connection MAS #0 closed\n");
                                 map_mas_0_cid = 0;
@@ -961,9 +998,9 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                 map_mas_1_cid = 0;
                             }
                             break;
-                        case MAP_SUBEVENT_OPERATION_COMPLETED:
+                        case MAP_ACCESS_CLIENT_SUBEVENT_OPERATION_COMPLETED:
                             btprintf("\n");
-                            btprintf("[+] Operation complete, mas_cid %u\n", map_subevent_operation_completed_get_map_cid(packet));
+                            btprintf("[+] Operation complete, mas_cid %u\n", map_access_client_subevent_operation_completed_get_map_cid(packet));
                             // enable/disable notification for all/both MAS
                             switch (map_mas_instance_id){
                                 case 0:
@@ -990,19 +1027,19 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                     break;
                             }
                             break;
-                        case MAP_SUBEVENT_FOLDER_LISTING_ITEM:
-                            value_len = btstack_min(map_subevent_folder_listing_item_get_name_len(packet), MAP_MAX_VALUE_LEN);
-                            memcpy(value, map_subevent_folder_listing_item_get_name(packet), value_len);
+                        case MAP_ACCESS_CLIENT_SUBEVENT_FOLDER_LISTING_ITEM:
+                            value_len = btstack_min(map_access_client_subevent_folder_listing_item_get_name_len(packet), MAP_MAX_VALUE_LEN);
+                            memcpy(value, map_access_client_subevent_folder_listing_item_get_name(packet), value_len);
                             btprintf("Folder \'%s\'\n", value);
                             break;
-                        case MAP_SUBEVENT_MESSAGE_LISTING_ITEM:
-                            msg_type = map_subevent_message_listing_item_get_type (packet);
-                            msg_status = map_subevent_message_listing_item_get_read (packet);
-                            memcpy((uint8_t *) message_handle, map_subevent_message_listing_item_get_handle(packet), MAP_MESSAGE_HANDLE_SIZE);
+                        case MAP_ACCESS_CLIENT_SUBEVENT_MESSAGE_LISTING_ITEM:
+                            msg_type = map_access_client_subevent_message_listing_item_get_type (packet);
+                            msg_status = map_access_client_subevent_message_listing_item_get_read (packet);
+                            memcpy((uint8_t *) message_handle, map_access_client_subevent_message_listing_item_get_handle(packet), MAP_MESSAGE_HANDLE_SIZE);
                             memcpy((uint8_t *) message_handles[msg_type], message_handle, MAP_MESSAGE_HANDLE_SIZE);
-                            map_subevent_message_listing_item_get_conversation_id(packet, conv_id);
+                            map_access_client_subevent_message_listing_item_get_conversation_id(packet, conv_id);
                             memcpy((uint8_t*)conv_ids[msg_type], conv_id, MAP_CONVERSATION_ID_SIZE);
-                            memcpy(datetime, map_subevent_message_listing_item_get_datetime(packet), sizeof(map_UTCstmpoffstr_t));
+                            memcpy(datetime, map_access_client_subevent_message_listing_item_get_datetime(packet), sizeof(map_UTCstmpoffstr_t));
                             btprintf("%s, %s, %s msghdl: ",
                                    msg_type == MAP_MESSAGE_TYPE_EMAIL    ? "email   " :
                                    msg_type == MAP_MESSAGE_TYPE_SMS_GSM  ? "sms_gsm " :
@@ -1018,12 +1055,12 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                             btprintf("convid: ");
                             printf_hexdump((uint8_t*)conv_id, MAP_CONVERSATION_ID_SIZE);
                             break;
-                        case MAP_SUBEVENT_CONVERSATION_LISTING_ITEM:
-                            memcpy((uint8_t *) conv_id, map_subevent_conversation_listing_item_get_id(packet), MAP_CONVERSATION_ID_SIZE);
+                        case MAP_ACCESS_CLIENT_SUBEVENT_CONVERSATION_LISTING_ITEM:
+                            memcpy((uint8_t *) conv_id, map_access_client_subevent_conversation_listing_item_get_id(packet), MAP_CONVERSATION_ID_SIZE);
                             btprintf ("Conversation: ");
                             printf_hexdump((uint8_t *) conv_id, MAP_CONVERSATION_ID_SIZE);
                             break;
-                        case MAP_SUBEVENT_PARSING_DONE:
+                        case MAP_ACCESS_CLIENT_SUBEVENT_PARSING_DONE:
                             break;
                         default:
                             break;
@@ -1046,22 +1083,21 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 }
 #endif
 
-static void mns_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
-
+static void map_notification_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     switch (packet_type){
         case HCI_EVENT_PACKET:
             switch (hci_event_packet_get_type(packet)) {
                 case HCI_EVENT_MAP_META:
                     switch (hci_event_map_meta_get_subevent_code(packet)){
-                        case MAP_SUBEVENT_CONNECTION_OPENED:
-                            mns_cid = map_subevent_connection_opened_get_map_cid(packet);
+                        case MAP_NOTIFICATION_SERVER_SUBEVENT_CONNECTION_OPENED:
+                            mns_cid = map_notification_server_subevent_connection_opened_get_map_cid(packet);
                             btprintf("MNS Client connected, mns_cid 0x04%x\n", mns_cid);
                             break;
-                        case MAP_SUBEVENT_CONNECTION_CLOSED:
+                        case MAP_NOTIFICATION_SERVER_SUBEVENT_CONNECTION_CLOSED:
                             btprintf("MNS Client disconnected, mns_cid 0x04%x\n", mns_cid);
                             mns_cid = 0;
                             break;
-                        case MAP_SUBEVENT_NOTIFICATION_EVENT:
+                        case MAP_NOTIFICATION_SERVER_SUBEVENT_NOTIFICATION_EVENT:
                             btprintf("Notification!\n");
                             break;
                         default:
@@ -1107,7 +1143,7 @@ int btstack_main(int argc, const char * argv[]){
     goep_server_init();
 
     // register for HCI events
-    hci_event_callback_registration.callback = &packet_handler;
+    hci_event_callback_registration.callback = &hci_packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
 
     sscanf_bd_addr(remote_addr_string, remote_addr);
@@ -1128,7 +1164,7 @@ int btstack_main(int argc, const char * argv[]){
                                                     supported_features,
                                                     name);
     sdp_register_service(map_message_notification_service_buffer);
-    map_notification_server_init(mns_packet_handler, MNS_SERVER_RFCOMM_CHANNEL_NR,  MNS_SERVER_GOEP_PSM, 0xffff);
+    map_notification_server_init(map_notification_server_packet_handler, MNS_SERVER_RFCOMM_CHANNEL_NR,  MNS_SERVER_GOEP_PSM, 0xffff);
 
 #ifdef HAVE_BTSTACK_STDIN
     btstack_stdin_setup(stdin_process);
