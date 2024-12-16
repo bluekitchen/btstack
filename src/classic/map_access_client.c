@@ -97,7 +97,7 @@ static btstack_linked_list_t map_access_clients;
 static void map_access_client_emit_connected_event(map_access_client_t* context, uint8_t status) {
     uint8_t packet[15];
     hci_event_builder_context_t evb;
-    event_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_SUBEVENT_CONNECTION_OPENED);
+    event_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_ACCESS_CLIENT_SUBEVENT_CONNECTION_OPENED);
     event_add_16(&evb, context->goep_client.cid);
     event_add_08(&evb, status);
     event_add_bd_addr(&evb, context->bd_addr);
@@ -110,7 +110,7 @@ static void map_access_client_emit_connected_event(map_access_client_t* context,
 static void map_access_client_emit_connection_closed_event(map_access_client_t* context) {
     uint8_t packet[5];
     hci_event_builder_context_t evb;
-    event_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_SUBEVENT_CONNECTION_CLOSED);
+    event_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_ACCESS_CLIENT_SUBEVENT_CONNECTION_CLOSED);
     event_add_16(&evb, context->goep_client.cid);
     hci_dump_btstack_event(packet, hci_event_builder_get_length(&evb));
     (*context->client_handler)(HCI_EVENT_PACKET, 0, packet,hci_event_builder_get_length(&evb));
@@ -119,7 +119,7 @@ static void map_access_client_emit_connection_closed_event(map_access_client_t* 
 static void map_access_client_emit_operation_complete_event(map_access_client_t* context, uint8_t status) {
     uint8_t packet[6];
     hci_event_builder_context_t evb;
-    event_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_SUBEVENT_OPERATION_COMPLETED);
+    event_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_ACCESS_CLIENT_SUBEVENT_OPERATION_COMPLETED);
     event_add_16(&evb, context->goep_client.cid);
     event_add_08(&evb, status);
     hci_dump_btstack_event(packet, hci_event_builder_get_length(&evb));
@@ -129,7 +129,7 @@ static void map_access_client_emit_operation_complete_event(map_access_client_t*
 static void map_access_client_emit_push_object_data_event(map_access_client_t* context, uint32_t cur_position, uint16_t buf_size) {
     uint8_t packet[11];
     hci_event_builder_context_t evb;
-    event_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_CLIENT_SUBEVENT_PUSH_OBJECT_DATA);
+    event_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_ACCESS_CLIENT_SUBEVENT_PUSH_OBJECT_DATA);
     event_add_16(&evb, context->cid);
     event_add_32(&evb, cur_position);
     event_add_16(&evb, buf_size);

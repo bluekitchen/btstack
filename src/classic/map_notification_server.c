@@ -114,7 +114,7 @@ static void map_notification_server_emit_connected_event(map_notification_server
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_MAP_META;
     pos++;  // skip len
-    event[pos++] = MAP_SUBEVENT_CONNECTION_OPENED;
+    event[pos++] = MAP_NOTIFICATION_SERVER_SUBEVENT_CONNECTION_OPENED;
     little_endian_store_16(event,pos,context->goep_cid);
     pos+=2;
     event[pos++] = status;
@@ -133,7 +133,7 @@ static void map_access_client_emit_connection_closed_event(map_notification_serv
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_MAP_META;
     pos++;  // skip len
-    event[pos++] = MAP_SUBEVENT_CONNECTION_CLOSED;
+    event[pos++] = MAP_NOTIFICATION_SERVER_SUBEVENT_CONNECTION_CLOSED;
     little_endian_store_16(event,pos,context->goep_cid);
     pos+=2;
     event[1] = pos - 2;
@@ -239,7 +239,7 @@ static void map_notification_server_handle_put_request (map_notification_server_
 
         event[pos++] = HCI_EVENT_MAP_META;
         event[pos++] = 0;
-        event[pos++] = MAP_SUBEVENT_NOTIFICATION_EVENT;
+        event[pos++] = MAP_NOTIFICATION_SERVER_SUBEVENT_NOTIFICATION_EVENT;
         little_endian_store_16 (event, pos, mns->goep_cid);
         pos += 2;
         event[pos++] = 0;  /* MASInstanceID */
