@@ -541,7 +541,7 @@ static void map_server_handle_can_send_now(map_server_t* mas) {
         goep_server_execute(mas->goep_cid, OBEX_RESP_SUCCESS);
 
         // emit event
-        hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_CONNECTION_OPENED);
+        hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_CONNECTION_OPENED);
         hci_event_builder_add_16(&context, mas->goep_cid);
         hci_event_builder_add_08(&context, ERROR_CODE_SUCCESS);
         hci_event_builder_add_bd_addr(&context, mas->bd_addr);
@@ -565,7 +565,7 @@ static void map_server_handle_can_send_now(map_server_t* mas) {
         goep_server_execute(goep_cid, OBEX_RESP_SUCCESS);
 
         // emit event
-        hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_CONNECTION_CLOSED);
+        hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_CONNECTION_CLOSED);
         hci_event_builder_add_con_handle(&context, mas->con_handle);
         (*map_server_user_packet_handler)(HCI_EVENT_PACKET, 0, event, hci_event_builder_get_length(&context));
         break;
@@ -876,7 +876,7 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
     switch (mas->request.object_type) {
 
         case MAP_OBJECT_TYPE_GET_FOLDER_LISTING:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_FOLDER_LISTING_ITEM);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_GET_FOLDER_LISTING_ITEM);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
             hci_event_builder_add_16(&context, mas->request.app_params.max_list_count);
@@ -884,7 +884,7 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             break;
 
         case MAP_OBJECT_TYPE_GET_MSG_LISTING:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_MESSAGE_LISTING);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_GET_MESSAGE_LISTING);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
             hci_event_builder_add_16(&context, mas->request.app_params.max_list_count);
@@ -893,7 +893,7 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             break;
 
         case MAP_OBJECT_TYPE_GET_CONVO_LISTING:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_CONVERSATION_LISTING);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_GET_CONVERSATION_LISTING);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
             hci_event_builder_add_16(&context, mas->request.app_params.max_list_count);
@@ -904,20 +904,20 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             break;
 
         case MAP_OBJECT_TYPE_GET_MAS_INSTANCE_INFORMATION:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_MAS_INSTANCE_INFORMATION);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_GET_MAS_INSTANCE_INFORMATION);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_08(&context, mas->request.app_params.mas_instance_id);
             break;
 
         case MAP_OBJECT_TYPE_GET_MESSAGE:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_GET_MESSAGE);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_GET_MESSAGE);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
             hci_event_builder_add_string(&context, (char*)mas->request.name);
             break;
 
         case MAP_OBJECT_TYPE_PUT_MESSAGE_STATUS:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_SET_MESSAGE_STATUS);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_SET_MESSAGE_STATUS);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_08(&context, mas->request.app_params.status_indicator);
             hci_event_builder_add_08(&context, mas->request.app_params.status_value);
@@ -926,7 +926,7 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
 
         case MAP_OBJECT_TYPE_PUT_MESSAGE_CONTINUE:
         case MAP_OBJECT_TYPE_PUT_MESSAGE:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_PUSH_MESSAGE);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_PUSH_MESSAGE);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
             hci_event_builder_add_08(&context, op_info.opcode);
@@ -938,26 +938,26 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             break;
 
         case MAP_OBJECT_TYPE_PUT_MESSAGE_UPDATE:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_UPDATE_INBOX);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_UPDATE_INBOX);
             hci_event_builder_add_16(&context, mas->goep_cid);
             break;
 
         case MAP_OBJECT_TYPE_PUT_NOTIFICATION_REGISTRATION:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_SET_NOTIFICATION_REGISTRATION);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_SET_NOTIFICATION_REGISTRATION);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.hdr.ConnectionID);
             hci_event_builder_add_08(&context, mas->request.app_params.notification_status);
             break;
 
         case MAP_OBJECT_TYPE_PUT_SET_NOTIFICATION_FILTER:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_SET_NOTIFICATION_REGISTRATION);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_SET_NOTIFICATION_REGISTRATION);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.hdr.ConnectionID);
             hci_event_builder_add_08(&context, mas->request.app_params.notification_filter_mask);
             break;
 
         case MAP_OBJECT_TYPE_PUT_OWNER_STATUS:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_SUBEVENT_SET_OWNER_STATUS);
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_SET_OWNER_STATUS);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_08(&context, mas->request.app_params.chat_state);
             hci_event_builder_add_string(&context, (char*)mas->request.app_params.last_activity);
