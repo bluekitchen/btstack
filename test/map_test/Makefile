@@ -27,6 +27,7 @@ COMMON = \
     yxml.c \
     btstack_util.c \
     hci_event_builder.c \
+    btstack_tlv_builder.c \
     hci_dump.c \
     map_util.c  \
     sdp_util.c  \
