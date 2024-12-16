@@ -88,14 +88,14 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
     memset(value, 0, MAP_MAX_VALUE_LEN);
     
     switch (hci_event_goep_meta_get_subevent_code(packet)){
-        case MAP_SUBEVENT_FOLDER_LISTING_ITEM:
-            value_len = btstack_min(map_subevent_folder_listing_item_get_name_len(packet), MAP_MAX_VALUE_LEN);
-            memcpy(value, map_subevent_folder_listing_item_get_name(packet), value_len);
+        case MAP_ACCESS_CLIENT_SUBEVENT_FOLDER_LISTING_ITEM:
+            value_len = btstack_min(map_access_client_subevent_folder_listing_item_get_name_len(packet), MAP_MAX_VALUE_LEN);
+            memcpy(value, map_access_client_subevent_folder_listing_item_get_name(packet), value_len);
             STRCMP_EQUAL(value, expected_folders[num_found_items]);
             num_found_items++;
             break;
-        case MAP_SUBEVENT_MESSAGE_LISTING_ITEM:
-            memcpy(value, map_subevent_message_listing_item_get_handle(packet), MAP_MESSAGE_HANDLE_SIZE);
+        case MAP_ACCESS_CLIENT_SUBEVENT_MESSAGE_LISTING_ITEM:
+            memcpy(value, map_access_client_subevent_message_listing_item_get_handle(packet), MAP_MESSAGE_HANDLE_SIZE);
             CHECK_EQUAL_ARRAY((uint8_t *) value, (uint8_t *) expected_message_handles[num_found_items], MAP_MESSAGE_HANDLE_SIZE);
             num_found_items++;
             break;
