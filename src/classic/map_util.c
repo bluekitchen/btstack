@@ -564,7 +564,7 @@ uint8_t map_util_set_response_app_param(map_access_response_t * response, map_ap
 
         case MAP_APP_PARAM_MSE_TIME:
             btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_MSE_TIME);
-            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, strlen(param));
+            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, strlen((const char *)param));
             return ERROR_CODE_SUCCESS;
 
         case MAP_APP_PARAM_DATABASE_IDENTIFIER:
