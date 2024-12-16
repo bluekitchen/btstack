@@ -44,12 +44,13 @@
 #include "btstack_debug.h"
 #include "btstack_defines.h"
 #include "btstack_event.h"
+#include "btstack_tlv_builder.h"
 #include "btstack_util.h"
 #include "classic/sdp_util.h"
-#include "map.h"
-#include "yxml.h"
-#include "map_util.h"
 #include "hci_event_builder.h"
+#include "map.h"
+#include "map_util.h"
+#include "yxml.h"
 
 #include <stdint.h>
 #include <stdio.h>
