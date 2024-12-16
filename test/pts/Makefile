@@ -24,6 +24,8 @@ COMMON += \
 	hci_cmd.c		            \
 	hci_dump.c		            \
 	hci_dump_posix_fs.c         \
+	hci_event.c                 \
+	hci_event_builder.c         \
 	l2cap.c			            \
 	l2cap_signaling.c	        \
 	rfcomm.c                    \
@@ -72,6 +74,7 @@ AVDTP += \
 	avdtp_sink.c  		\
 	a2dp_source.c 		\
 	a2dp_sink.c  		\
+	a2dp.c              \
 	btstack_ring_buffer.c \
 	btstack_resample.c \
 
@@ -106,6 +109,10 @@ CFLAGS += -g -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wunused-va
 CFLAGS += -D ENABLE_TESTING_SUPPORT
 CFLAGS += -D ENABLE_LE_SIGNED_WRITE
 CFLAGS += -fsanitize=address -fno-omit-frame-pointer
+
+
+# local dir for btstack_config.h after build dir to avoid using .h from Makefile
+CFLAGS += -I.
 
 CFLAGS += -I${BTSTACK_ROOT}/src
 CFLAGS += -I${BTSTACK_ROOT}/example

@@ -1038,7 +1038,9 @@ int btstack_main(int argc, const char * argv[]){
 
     // setup ATT server
     att_server_init(profile_data, att_read_callback, att_write_callback);
+#ifdef ENABLE_GATT_OVER_EATT
     att_server_eatt_init(5, eatt_buffer, sizeof(eatt_buffer));
+#endif
     att_write_queue_init();
     att_attributes_init();
     att_server_register_packet_handler(app_packet_handler);
