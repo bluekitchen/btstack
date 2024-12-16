@@ -6616,14 +6616,14 @@ typedef SSIZE_T ssize_t;
  * @param con_handle
  * @param incoming
  */
-#define MAP_SUBEVENT_CONNECTION_OPENED                                    0x01u
+#define MAP_ACCESS_CLIENT_SUBEVENT_CONNECTION_OPENED                                    0x01u
 
 /**
  * @format 12
  * @param subevent_code
  * @param map_cid
 */
-#define MAP_SUBEVENT_CONNECTION_CLOSED                                    0x02u
+#define MAP_ACCESS_CLIENT_SUBEVENT_CONNECTION_CLOSED                                    0x02u
 
 /**
  * @format 121
@@ -6631,8 +6631,7 @@ typedef SSIZE_T ssize_t;
  * @param map_cid
  * @param status
  */
-#define MAP_SUBEVENT_OPERATION_COMPLETED                                  0x03u
-
+#define MAP_ACCESS_CLIENT_SUBEVENT_OPERATION_COMPLETED                                  0x03u
 
 /**
  * @format 12LV
@@ -6641,7 +6640,7 @@ typedef SSIZE_T ssize_t;
  * @param name_len
  * @param name
  */
-#define MAP_SUBEVENT_FOLDER_LISTING_ITEM                                  0x04u
+#define MAP_ACCESS_CLIENT_SUBEVENT_FOLDER_LISTING_ITEM                                  0x04u
 
 /**
  * @format 12P
@@ -6649,25 +6648,63 @@ typedef SSIZE_T ssize_t;
  * @param map_cid
  * @param id
  */
-#define MAP_SUBEVENT_CONVERSATION_LISTING_ITEM                            0x06u
+#define MAP_ACCESS_CLIENT_SUBEVENT_CONVERSATION_LISTING_ITEM                            0x05u
 
 /**
  * @format 12
  * @param subevent_code
  * @param map_cid
  */
-#define MAP_SUBEVENT_PARSING_DONE                                         0x07u
+#define MAP_ACCESS_CLIENT_SUBEVENT_PARSING_DONE                                         0x06u
+
 
 /**
- * @format 1214
+ * @format 12DK11JV
  * @param subevent_code
  * @param map_cid
- * @param mas_instance_id
- * @param length
+ * @param handle
+ * @param conversation_id
+ * @param type
+ * @param read
+ * @param datetime_len
+ * @param datetime
  */
-#define MAP_SUBEVENT_NOTIFICATION_EVENT                                   0x08u
+#define MAP_ACCESS_CLIENT_SUBEVENT_MESSAGE_LISTING_ITEM                                 0x07u
 
-// subevent for "x-bt/message"
+/**
+ * @format 1242
+ * @param subevent_code
+ * @param opp_cid
+ * @param position
+ * @param buffer_size
+ */
+#define MAP_ACCESS_CLIENT_SUBEVENT_PUSH_OBJECT_DATA                                     0x08u
+
+
+/**
+ * @format 121BH1
+ * @param subevent_code
+ * @param map_cid
+ * @param status
+ * @param bd_addr
+ * @param con_handle
+ * @param incoming
+ */
+#define MAP_ACCESS_SERVER_SUBEVENT_CONNECTION_OPENED                                    0x20u
+
+/**
+ * @format 12
+ * @param subevent_code
+ * @param map_cid
+*/
+#define MAP_ACCESS_SERVER_SUBEVENT_CONNECTION_CLOSED                                    0x21u
+/**
+ * @format 121
+ * @param subevent_code
+ * @param map_cid
+ * @param status
+ */
+#define MAP_ACCESS_SERVER_SUBEVENT_OPERATION_COMPLETED                                  0x22u
 
  /**
   * @format 124JV
@@ -6677,7 +6714,7 @@ typedef SSIZE_T ssize_t;
   * @param name_len
   * @param name
   */
-#define MAP_SUBEVENT_GET_MESSAGE                                           0x09u
+#define MAP_ACCESS_SERVER_SUBEVENT_GET_MESSAGE                                           0x23u
 
 /**
  * @format 1211JV
@@ -6688,14 +6725,14 @@ typedef SSIZE_T ssize_t;
  * @param name_len
  * @param name
  */
-#define MAP_SUBEVENT_SET_MESSAGE_STATUS                     0x0Au
+#define MAP_ACCESS_SERVER_SUBEVENT_SET_MESSAGE_STATUS                                    0x24u
 
 /**
  * @format 12
  * @param subevent_code
  * @param map_cid
  */
-#define MAP_SUBEVENT_UPDATE_INBOX                     0x0Bu
+#define MAP_ACCESS_SERVER_SUBEVENT_UPDATE_INBOX                                          0x25u
 
 /**
  * @format 1241111JVJV
@@ -6711,7 +6748,7 @@ typedef SSIZE_T ssize_t;
  * @param name_len
  * @param name
  */
-#define MAP_SUBEVENT_PUSH_MESSAGE                            0x0Cu
+#define MAP_ACCESS_SERVER_SUBEVENT_PUSH_MESSAGE                                         0x26u
 
 /**
  * @format 1241
@@ -6720,7 +6757,7 @@ typedef SSIZE_T ssize_t;
  * @param connection_id
  * @param notification_status
  */
-#define MAP_SUBEVENT_SET_NOTIFICATION_REGISTRATION          0x0Du
+#define MAP_ACCESS_SERVER_SUBEVENT_SET_NOTIFICATION_REGISTRATION                        0x27u
 
 /**
  * @format 1244
@@ -6729,7 +6766,7 @@ typedef SSIZE_T ssize_t;
  * @param connection_id
  * @param notification_filter_mask
  */
-#define MAP_SUBEVENT_SET_NOTIFICATION_FILTER            0x0Eu
+#define MAP_ACCESS_SERVER_SUBEVENT_SET_NOTIFICATION_FILTER                              0x28u
 
 /**
  * @format 121JV
@@ -6739,7 +6776,7 @@ typedef SSIZE_T ssize_t;
  * @param last_activity_len
  * @param last_activity
  */
-#define MAP_SUBEVENT_SET_OWNER_STATUS                       0x0Fu
+#define MAP_ACCESS_SERVER_SUBEVENT_SET_OWNER_STATUS                                     0x29u
 
 /**
  * @format 121
@@ -6747,7 +6784,7 @@ typedef SSIZE_T ssize_t;
  * @param map_cid
  * @param mas_instance_id
  */
-#define MAP_SUBEVENT_GET_MAS_INSTANCE_INFORMATION           0x10u
+#define MAP_ACCESS_SERVER_SUBEVENT_GET_MAS_INSTANCE_INFORMATION                          0x2Au
 
 /**
  * @format 12422
@@ -6757,7 +6794,7 @@ typedef SSIZE_T ssize_t;
  * @param max_list_count
  * @param start_index
  */
-#define MAP_SUBEVENT_GET_FOLDER_LISTING_ITEM                0x11u
+#define MAP_ACCESS_SERVER_SUBEVENT_GET_FOLDER_LISTING_ITEM                               0x2Bu
 
 /**
  * @format 12422JV
@@ -6769,7 +6806,7 @@ typedef SSIZE_T ssize_t;
  * @param name_len
  * @param name
  */
-#define MAP_SUBEVENT_GET_MESSAGE_LISTING                    0x12u
+#define MAP_ACCESS_SERVER_SUBEVENT_GET_MESSAGE_LISTING                                  0x2Cu
 
 /**
  * @format 1242JVJVJVJV
@@ -6786,30 +6823,69 @@ typedef SSIZE_T ssize_t;
  * @param filter_period_end_len
  * @param filter_period_end
  */
-#define MAP_SUBEVENT_GET_CONVERSATION_LISTING                      0x13u
+#define MAP_ACCESS_SERVER_SUBEVENT_GET_CONVERSATION_LISTING                                 0x2Du
+
 
 /**
- * @format 12DK11JV
+ * @format 121BH1
  * @param subevent_code
  * @param map_cid
- * @param handle
- * @param conversation_id
- * @param type
- * @param read
- * @param datetime_len
- * @param datetime
+ * @param status
+ * @param bd_addr
+ * @param con_handle
+ * @param incoming
  */
-#define MAP_SUBEVENT_MESSAGE_LISTING_ITEM                       0x14u
+#define MAP_NOTIFICATION_CLIENT_SUBEVENT_CONNECTION_OPENED                                    0x40u
 
 /**
- * @format 1242
+ * @format 12
  * @param subevent_code
- * @param opp_cid
- * @param position
- * @param buffer_size
- */
-#define MAP_CLIENT_SUBEVENT_PUSH_OBJECT_DATA                    0x15u
+ * @param map_cid
+*/
+#define MAP_NOTIFICATION_CLIENT_SUBEVENT_CONNECTION_CLOSED                                    0x41u
 
+/**
+ * @format 121
+ * @param subevent_code
+ * @param map_cid
+ * @param status
+ */
+#define MAP_NOTIFICATION_CLIENT_SUBEVENT_OPERATION_COMPLETED                                  0x42u
+
+/**
+ * @format 121BH1
+ * @param subevent_code
+ * @param map_cid
+ * @param status
+ * @param bd_addr
+ * @param con_handle
+ * @param incoming
+ */
+#define MAP_NOTIFICATION_SERVER_SUBEVENT_CONNECTION_OPENED                                          0x60u
+
+/**
+ * @format 12
+ * @param subevent_code
+ * @param map_cid
+*/
+#define MAP_NOTIFICATION_SERVER_SUBEVENT_CONNECTION_CLOSED                                          0x61u
+
+/**
+ * @format 121
+ * @param subevent_code
+ * @param map_cid
+ * @param status
+ */
+#define MAP_NOTIFICATION_SERVER_SUBEVENT_OPERATION_COMPLETED                                        0x62u
+
+/**
+ * @format 1214
+ * @param subevent_code
+ * @param map_cid
+ * @param mas_instance_id
+ * @param length
+ */
+#define MAP_NOTIFICATION_SERVER_SUBEVENT_NOTIFICATION_EVENT                                         0x63u
 
 // MESH Meta Event Group
 
