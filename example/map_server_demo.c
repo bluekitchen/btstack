@@ -89,7 +89,7 @@ struct test_set_config {
 };
 
 static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
-static void mns_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void map_notification_client_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static char* create_next_mnc_event_report_body_object(void);
 
@@ -783,8 +783,8 @@ static uint8_t connect_map_notification_client(int connection_id) {
     
     if (mnc.active_notifications == 0) {
         status = map_notification_client_connect(&mnc.mnc, p_mnc_ertm_cfg,
-            sizeof(mnc_ertm_buffer), mnc_ertm_buffer,
-            mns_packet_handler, remote_addr, 0, &mnc.cid);
+                                                 sizeof(mnc_ertm_buffer), mnc_ertm_buffer,
+                                                 map_notification_client_packet_handler, remote_addr, 0, &mnc.cid);
     } else {
         log_info("we have already 0x%02x open client notifications, mnc.cid:0x%x connection_id:%u", mnc.active_notifications, mnc.cid, connection_id);
     }
@@ -991,7 +991,7 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
 }
 #endif
 
-static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+static void map_access_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
     uint8_t status, NotificationStatus;
@@ -1013,18 +1013,14 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 case HCI_EVENT_MAP_META:
                     // set app message read to the first app parameter;
                     switch (hci_event_map_meta_get_subevent_code(packet)){
-                        case MAP_SUBEVENT_NOTIFICATION_EVENT:
-                            log_info("Notification!");
-                            break;
-
-                        case MAP_SUBEVENT_CONNECTION_OPENED:
-                            current_map_cid = map_subevent_connection_opened_get_map_cid(packet);
-                            map_subevent_connection_opened_get_bd_addr(packet, remote_addr);
+                        case MAP_ACCESS_SERVER_SUBEVENT_CONNECTION_OPENED:
+                            current_map_cid = map_access_server_subevent_connection_opened_get_map_cid(packet);
+                            map_access_server_subevent_connection_opened_get_bd_addr(packet, remote_addr);
                             MAP_PRINTF("[+] Connected %s current_map_cid 0x%04x\n", bd_addr_to_str(remote_addr), current_map_cid);
                             break;
 
-                        case MAP_SUBEVENT_CONNECTION_CLOSED:
-                            current_map_cid = map_subevent_connection_opened_get_map_cid(packet);
+                        case MAP_ACCESS_SERVER_SUBEVENT_CONNECTION_CLOSED:
+                            current_map_cid = map_access_server_subevent_connection_opened_get_map_cid(packet);
                             status = disconnect_map_notification_client(current_map_cid);
                             MAP_PRINTF("[+] Connection closed current_map_cid:0x%04x client disconnect status %u, %s\n", current_map_cid, status, mas_cfg->fdiscon?"disconnect handler":"re-init test case states");
                             if (mas_cfg->fdiscon != NULL)
@@ -1033,16 +1029,12 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                                 test_set->fp_init_test_cases(test_set);
                             break;
 
-                        case MAP_SUBEVENT_OPERATION_COMPLETED:
-                            MAP_PRINTF("[+] Operation complete, status 0x%02x\n",
-                                   map_subevent_operation_completed_get_status(packet));
-                            break;
 							
-                        case MAP_SUBEVENT_GET_FOLDER_LISTING_ITEM:
-                            current_map_cid = map_subevent_get_folder_listing_item_get_continuation(packet);
-                            continuation = map_subevent_get_folder_listing_item_get_continuation(packet);
-                            max_list_count = map_subevent_get_folder_listing_item_get_max_list_count(packet);
-                            start_index = map_subevent_get_folder_listing_item_get_start_index(packet);
+                        case MAP_ACCESS_SERVER_SUBEVENT_GET_FOLDER_LISTING_ITEM:
+                            current_map_cid = map_access_server_subevent_get_folder_listing_item_get_continuation(packet);
+                            continuation = map_access_server_subevent_get_folder_listing_item_get_continuation(packet);
+                            max_list_count = map_access_server_subevent_get_folder_listing_item_get_max_list_count(packet);
+                            start_index = map_access_server_subevent_get_folder_listing_item_get_start_index(packet);
                             ListingSize = mas_cfg->obj_count + one_object_more_or_less;
 
                             map_util_init_response(&map_access_server_response);
@@ -1054,12 +1046,12 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                             MAP_PRINTF("[+] Get Folder listing\n");                            send_obex_object(o_msg, current_map_cid, 0, mas_cfg->obj_count - 1 + one_object_more_or_less, continuation);
                             break;
 							
-                        case MAP_SUBEVENT_GET_MESSAGE_LISTING:
-                            current_map_cid = map_subevent_get_folder_listing_item_get_continuation(packet);
-                            continuation = map_subevent_get_folder_listing_item_get_continuation(packet);
-                            max_list_count = map_subevent_get_folder_listing_item_get_max_list_count(packet);
-                            start_index = map_subevent_get_folder_listing_item_get_start_index(packet);
-                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_subevent_get_message_listing_get_name(packet));
+                        case MAP_ACCESS_SERVER_SUBEVENT_GET_MESSAGE_LISTING:
+                            current_map_cid = map_access_server_subevent_get_folder_listing_item_get_continuation(packet);
+                            continuation = map_access_server_subevent_get_folder_listing_item_get_continuation(packet);
+                            max_list_count = map_access_server_subevent_get_folder_listing_item_get_max_list_count(packet);
+                            start_index = map_access_server_subevent_get_folder_listing_item_get_start_index(packet);
+                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_access_server_subevent_get_message_listing_get_name(packet));
                             request_path = request_name;
                             folder_msg_deleted = (0 == strcmp(request_name, "deleted"))?true:false;
                             uint8_t tmp_NewMessage = 0;
@@ -1099,10 +1091,10 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
 
                             break;
 
-                        case MAP_SUBEVENT_GET_MESSAGE:
-                            current_map_cid = map_subevent_get_message_get_map_cid(packet);
-                            continuation = map_subevent_get_message_get_continuation(packet);
-                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_subevent_get_message_get_name(packet));
+                        case MAP_ACCESS_SERVER_SUBEVENT_GET_MESSAGE:
+                            current_map_cid = map_access_server_subevent_get_message_get_map_cid(packet);
+                            continuation = map_access_server_subevent_get_message_get_continuation(packet);
+                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_access_server_subevent_get_message_get_name(packet));
                             MAP_PRINTF("[+] Get Message <%s>\n", request_name);
                             if (request_name[0] != 'A' || request_name[1] < '0' || request_name[1] > '9') {
                                 map_access_server_send_response(current_map_cid, &map_access_server_response, OBEX_RESP_NOT_FOUND);
@@ -1116,11 +1108,11 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                             }
                             break;
 
-                        case MAP_SUBEVENT_SET_MESSAGE_STATUS: {
-                            current_map_cid = map_subevent_set_message_status_get_map_cid(packet);
-                            map_app_param_sub_status_indicator_t StatusIndicator = (map_app_param_sub_status_indicator_t)map_subevent_set_message_status_get_status_indicator(packet);
-                            uint8_t StatusValue = map_subevent_set_message_status_get_status_value(packet);
-                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_subevent_set_message_status_get_name(packet));
+                        case MAP_ACCESS_SERVER_SUBEVENT_SET_MESSAGE_STATUS: {
+                            current_map_cid = map_access_server_subevent_set_message_status_get_map_cid(packet);
+                            map_app_param_sub_status_indicator_t StatusIndicator = (map_app_param_sub_status_indicator_t)map_access_server_subevent_set_message_status_get_status_indicator(packet);
+                            uint8_t StatusValue = map_access_server_subevent_set_message_status_get_status_value(packet);
+                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_access_server_subevent_set_message_status_get_name(packet));
 
                             MAP_PRINTF("[+] Put MessageStatus ObjectName:%s StatusIndicator:0x%02X StatusValue:0x%02X\n", request_name, (unsigned int)StatusIndicator, (unsigned int)StatusValue);
                             map_util_init_response(&map_access_server_response);
@@ -1134,8 +1126,8 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                             break;
                         }
 
-                        case MAP_SUBEVENT_UPDATE_INBOX:
-                            current_map_cid = map_subevent_update_inbox_get_map_cid(packet);
+                        case MAP_ACCESS_SERVER_SUBEVENT_UPDATE_INBOX:
+                            current_map_cid = map_access_server_subevent_update_inbox_get_map_cid(packet);
                             MAP_PRINTF("[+] Update Inbox\n");
 
                             map_util_init_response(&map_access_server_response);
@@ -1149,14 +1141,14 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                                 mas_cfg->fPutMsg();
                             break;
 
-                        case MAP_SUBEVENT_PUSH_MESSAGE: {
-                            current_map_cid = map_subevent_push_message_get_map_cid(packet);
-                            uint8_t OBEX_opcode = map_subevent_push_message_get_opcode(packet);
-                            uint8_t Attachment = map_subevent_push_message_get_attachment(packet);
-                            uint8_t Charset = map_subevent_push_message_get_charset(packet);
+                        case MAP_ACCESS_SERVER_SUBEVENT_PUSH_MESSAGE: {
+                            current_map_cid = map_access_server_subevent_push_message_get_map_cid(packet);
+                            uint8_t OBEX_opcode = map_access_server_subevent_push_message_get_opcode(packet);
+                            uint8_t Attachment = map_access_server_subevent_push_message_get_attachment(packet);
+                            uint8_t Charset = map_access_server_subevent_push_message_get_charset(packet);
                             mas_uint64hex_t MessageHandle;
-                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_subevent_push_message_get_name(packet));
-                            btstack_strcpy((char *) MessageHandle, sizeof(MessageHandle), (const char *) map_subevent_push_message_get_message_handle(packet));
+                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_access_server_subevent_push_message_get_name(packet));
+                            btstack_strcpy((char *) MessageHandle, sizeof(MessageHandle), (const char *) map_access_server_subevent_push_message_get_message_handle(packet));
 
                             MAP_PRINTF("[+] Put Message Charset:%u Attachment:%u MessageHandle:%s\n", Charset, Attachment, MessageHandle);
                             char new_handle[3]; // A0\0
@@ -1174,10 +1166,10 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                             break;
                         }
 
-                        case MAP_SUBEVENT_SET_NOTIFICATION_REGISTRATION:
-                            current_map_cid = map_subevent_set_notification_registration_get_map_cid(packet);
-                            ConnectionID = map_subevent_set_notification_registration_get_connection_id(packet);
-                            NotificationStatus = map_subevent_set_notification_registration_get_notification_status(packet);
+                        case MAP_ACCESS_SERVER_SUBEVENT_SET_NOTIFICATION_REGISTRATION:
+                            current_map_cid = map_access_server_subevent_set_notification_registration_get_map_cid(packet);
+                            ConnectionID = map_access_server_subevent_set_notification_registration_get_connection_id(packet);
+                            NotificationStatus = map_access_server_subevent_set_notification_registration_get_notification_status(packet);
                             MAP_PRINTF("[+] Put NotificationRegistration \n");
 
                             map_util_init_response(&map_access_server_response);
@@ -1198,9 +1190,9 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                                 mas_cfg->fPutMsg();
                             break;
 
-                        case MAP_SUBEVENT_SET_NOTIFICATION_FILTER:
-                            current_map_cid = map_subevent_set_notification_filter_get_map_cid(packet);
-                            newNotificationFilterMask = (map_app_param_sub_notification_filter_mask_t) map_subevent_set_notification_filter_get_notification_filter_mask(packet);
+                        case MAP_ACCESS_SERVER_SUBEVENT_SET_NOTIFICATION_FILTER:
+                            current_map_cid = map_access_server_subevent_set_notification_filter_get_map_cid(packet);
+                            newNotificationFilterMask = (map_app_param_sub_notification_filter_mask_t) map_access_server_subevent_set_notification_filter_get_notification_filter_mask(packet);
                             MAP_PRINTF("[+] Put SetNotificationFilter NotificationFilterMask old:0x%08x new:0x%08x changed:0x%08x ReadStatusChanged:%s\n",
                                 NotificationFilterMask, newNotificationFilterMask, NotificationFilterMask ^ newNotificationFilterMask, NotificationFilterMask & MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_READ_STATUS_CHANGED ? "ON":"OFF");
 
@@ -1212,10 +1204,10 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                                 mas_cfg->fPutMsg();
                             break;
 
-                        case MAP_SUBEVENT_SET_OWNER_STATUS: {
+                        case MAP_ACCESS_SERVER_SUBEVENT_SET_OWNER_STATUS: {
                             mas_UTCstmpoffstr_t LastActivity;
-                            current_map_cid = map_subevent_set_owner_status_get_map_cid(packet);
-                            btstack_strcpy((char *) LastActivity, sizeof(LastActivity), (const char *) map_subevent_set_owner_status_get_last_activity(packet));
+                            current_map_cid = map_access_server_subevent_set_owner_status_get_map_cid(packet);
+                            btstack_strcpy((char *) LastActivity, sizeof(LastActivity), (const char *) map_access_server_subevent_set_owner_status_get_last_activity(packet));
                             MAP_PRINTF("[+] Put OwnerStatus\n");
 
                             map_util_init_response(&map_access_server_response);
@@ -1230,17 +1222,17 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                             break;
                         }
 
-                        case MAP_SUBEVENT_GET_CONVERSATION_LISTING: {
+                        case MAP_ACCESS_SERVER_SUBEVENT_GET_CONVERSATION_LISTING: {
                             mas_UTCstmpoffstr_t FilterPeriodBegin;
                             mas_UTCstmpoffstr_t EndFilterPeriodEnd;
                             mas_string_t FilterRecipient;
-                            current_map_cid = map_subevent_get_conversation_listing_get_map_cid(packet);
-                            continuation = map_subevent_get_conversation_listing_get_continuation(packet);
-                            max_list_count = map_subevent_get_conversation_listing_get_max_list_count(packet);
-                            btstack_strcpy((char *) ConversationID , sizeof(ConversationID), (const char*) map_subevent_get_conversation_listing_get_conversation_id(packet));
-                            btstack_strcpy((char *) FilterRecipient , sizeof(FilterRecipient), (const char*) map_subevent_get_conversation_listing_get_conversation_id(packet));
-                            btstack_strcpy((char *) FilterPeriodBegin , sizeof(FilterPeriodBegin), (const char*) map_subevent_get_conversation_listing_get_conversation_id(packet));
-                            btstack_strcpy((char *) EndFilterPeriodEnd , sizeof(EndFilterPeriodEnd), (const char*) map_subevent_get_conversation_listing_get_conversation_id(packet));
+                            current_map_cid = map_access_server_subevent_get_conversation_listing_get_map_cid(packet);
+                            continuation = map_access_server_subevent_get_conversation_listing_get_continuation(packet);
+                            max_list_count = map_access_server_subevent_get_conversation_listing_get_max_list_count(packet);
+                            btstack_strcpy((char *) ConversationID , sizeof(ConversationID), (const char*) map_access_server_subevent_get_conversation_listing_get_conversation_id(packet));
+                            btstack_strcpy((char *) FilterRecipient , sizeof(FilterRecipient), (const char*) map_access_server_subevent_get_conversation_listing_get_conversation_id(packet));
+                            btstack_strcpy((char *) FilterPeriodBegin , sizeof(FilterPeriodBegin), (const char*) map_access_server_subevent_get_conversation_listing_get_conversation_id(packet));
+                            btstack_strcpy((char *) EndFilterPeriodEnd , sizeof(EndFilterPeriodEnd), (const char*) map_access_server_subevent_get_conversation_listing_get_conversation_id(packet));
                             ListingSize = mas_cfg->obj_count + one_object_more_or_less;
 
                             map_util_init_response(&map_access_server_response);
@@ -1263,11 +1255,11 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
 
                             break;
                         }
-                        case MAP_SUBEVENT_GET_MAS_INSTANCE_INFORMATION: {                            // some PTS tests require strange behaviour so we need a handler to modify default behaviour for GetConvoListing
+                        case MAP_ACCESS_SERVER_SUBEVENT_GET_MAS_INSTANCE_INFORMATION: {                            // some PTS tests require strange behaviour so we need a handler to modify default behaviour for GetConvoListing
                             if (mas_cfg->fGetConvoListng != NULL)
                                 mas_cfg->fGetConvoListng();
                             const char MAS_INSTANCE_INFORMATION[] = "BTstack MAS INSTANCE";
-                            current_map_cid = map_subevent_get_mas_instance_information_get_map_cid(packet);
+                            current_map_cid = map_access_server_subevent_get_mas_instance_information_get_map_cid(packet);
 
                             map_util_init_response(&map_access_server_response);
                             map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_OWNER_UCI, "BTstack OwnerUCI");
@@ -1323,7 +1315,7 @@ static void mas_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
     }
 }
 
-static void mns_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+static void map_notification_client_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
     uint8_t status;
@@ -1333,12 +1325,13 @@ static void mns_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
             switch (hci_event_packet_get_type(packet)) {
                 case HCI_EVENT_MAP_META:
                     switch (hci_event_map_meta_get_subevent_code(packet)) {
-                        case MAP_SUBEVENT_CONNECTION_OPENED:
-                            status = map_subevent_connection_opened_get_status(packet);
+                        
+                        case MAP_NOTIFICATION_CLIENT_SUBEVENT_CONNECTION_OPENED:
+                            status = map_notification_client_subevent_connection_opened_get_status(packet);
                             if (status) {
                                 MAP_PRINTF("[!] Notification Connection failed, status 0x%02x\n", status);
                             } else {
-                                mnc.cid = map_subevent_connection_opened_get_map_cid(packet);
+                                mnc.cid = map_notification_client_subevent_connection_opened_get_map_cid(packet);
                                 MAP_PRINTF("[+] Connected mnc.cid 0x%04x\n",
                                            mnc.cid);
                                 // call test setup sepcific client connect handler
@@ -1348,10 +1341,10 @@ static void mns_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                                 }
                             }
                             break;
-                        case MAP_SUBEVENT_CONNECTION_CLOSED:
+                        case MAP_NOTIFICATION_CLIENT_SUBEVENT_CONNECTION_CLOSED:
                             MAP_PRINTF("[+] Notification Connection closed\n");
                             break;
-                        case MAP_SUBEVENT_OPERATION_COMPLETED:
+                        case MAP_NOTIFICATION_CLIENT_SUBEVENT_OPERATION_COMPLETED:
                             MAP_PRINTF("[+] Notification Operation Completed\n");
                             // call test setup sepcific client connect handler
                             if (mas_cfg->fClOpCompl != NULL) {
@@ -1430,9 +1423,9 @@ int btstack_main(int argc, const char * argv[]){
     register_map_access_server(0); // First MASInstanceID should be 0 (BT SIG MAS SPEC, hard coded expactation in PTS MAP/MSE/MMN/BV-02-C)
     register_map_access_server(1);
 
-    map_access_server_init(mas_packet_handler, MAS_SERVER_RFCOMM_CHANNEL_NR, MAS_SERVER_GOEP_PSM);
+    map_access_server_init(map_access_server_packet_handler, MAS_SERVER_RFCOMM_CHANNEL_NR, MAS_SERVER_GOEP_PSM);
 
-    // setup MAP Notfication Client
+    // setup MAP Notification Client
     map_notification_client_init();
 
     // init test setups    

@@ -222,7 +222,7 @@ static void map_client_emit_folder_listing_item_event(btstack_packet_handler_t c
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_MAP_META;
     pos++;  // skip len
-    event[pos++] = MAP_SUBEVENT_FOLDER_LISTING_ITEM;
+    event[pos++] = MAP_ACCESS_CLIENT_SUBEVENT_FOLDER_LISTING_ITEM;
     little_endian_store_16(event,pos,cid);
     pos+=2;
     uint16_t value_len = btstack_min(folder_name_len, sizeof(event) - pos);
@@ -235,14 +235,14 @@ static void map_client_emit_folder_listing_item_event(btstack_packet_handler_t c
     (*callback)(HCI_EVENT_PACKET, cid, &event[0], pos);
 }  
 
-static void map_client_emit_message_listing_item_event(btstack_packet_handler_t callback, uint16_t cid,
-    map_message_handle_t message_handle, map_conversation_id_t conversation_id, map_message_type_t msg_type, map_message_status_t msg_status, const char * datetime){
+static void map_util_access_client_emit_message_listing_item_event(btstack_packet_handler_t callback, uint16_t cid,
+                                                                   map_message_handle_t message_handle, map_conversation_id_t conversation_id, map_message_type_t msg_type, map_message_status_t msg_status, const char * datetime){
     uint8_t* p = &conversation_id[sizeof(map_conversation_id_t)-1];
     log_debug("conversation_id:%02x %02x %02x %02x %02x %02x %02x %02x %02x %02x", *p--, *p--, *p--, *p--, *p--, *p--, *p--, *p--, *p--, *p--);
     UNUSED(p);
     uint8_t packet[7 + MAP_MESSAGE_HANDLE_SIZE + MAP_CONVERSATION_ID_SIZE + 2 + ISO_8601_LENGTH + 1];
     hci_event_builder_context_t evb;
-    hci_event_builder_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_SUBEVENT_MESSAGE_LISTING_ITEM);
+    hci_event_builder_init(&evb, packet, sizeof(packet), HCI_EVENT_MAP_META, MAP_ACCESS_CLIENT_SUBEVENT_MESSAGE_LISTING_ITEM);
     hci_event_builder_add_16(&evb,cid);
     hci_event_builder_add_bytes(&evb, message_handle, MAP_MESSAGE_HANDLE_SIZE);
     hci_event_builder_add_bytes(&evb, conversation_id, MAP_CONVERSATION_ID_SIZE);
@@ -259,7 +259,7 @@ static void map_client_emit_conversation_listing_item_event(btstack_packet_handl
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_MAP_META;
     pos++;  // skip len
-    event[pos++] = MAP_SUBEVENT_CONVERSATION_LISTING_ITEM;
+    event[pos++] = MAP_ACCESS_CLIENT_SUBEVENT_CONVERSATION_LISTING_ITEM;
     little_endian_store_16(event,pos,cid);
     pos+=2;
 
@@ -276,7 +276,7 @@ static void map_client_emit_parsing_done_event(btstack_packet_handler_t callback
     int pos = 0;
     event[pos++] = HCI_EVENT_MAP_META;
     pos++;  // skip len
-    event[pos++] = MAP_SUBEVENT_PARSING_DONE;
+    event[pos++] = MAP_ACCESS_CLIENT_SUBEVENT_PARSING_DONE;
     little_endian_store_16(event,pos,cid);
     pos += 2;
     event[1] = pos - 2;
@@ -284,7 +284,7 @@ static void map_client_emit_parsing_done_event(btstack_packet_handler_t callback
     (*callback)(HCI_EVENT_PACKET, cid, &event[0], pos);
 }
 
-static void map_client_parse_folder_listing(map_util_xml_parser *mu_parser, const uint8_t * data, uint16_t data_len){
+static void map_util_access_client_parse_folder_listing(map_util_xml_parser *mu_parser, const uint8_t * data, uint16_t data_len){
     while (data_len > 0){
         data_len -= 1;
         yxml_ret_t r = yxml_parse(&mu_parser->xml_parser, *data++);
@@ -333,7 +333,7 @@ enum {
     MAP_CONV_ATTR_ID,
 };
 
-void map_client_parse_message_listing(map_util_xml_parser *mu_parser, const uint8_t * data, uint16_t data_len){
+void map_util_access_client_parse_message_listing(map_util_xml_parser *mu_parser, const uint8_t * data, uint16_t data_len){
     while (data_len > 0){
         data_len -= 1;
         yxml_ret_t r = yxml_parse(&mu_parser->xml_parser, *data++);
@@ -346,8 +346,12 @@ void map_client_parse_message_listing(map_util_xml_parser *mu_parser, const uint
             case YXML_ELEMEND:
                 if (mu_parser->msg_listing.message_found == 0) break;
                 mu_parser->msg_listing.message_found = 0;
-                map_client_emit_message_listing_item_event(mu_parser->callback, mu_parser->cid, mu_parser->msg_listing.msg_handle, mu_parser->msg_listing.conv_id,
-                                                           mu_parser->msg_listing.msg_type, mu_parser->msg_listing.msg_status, mu_parser->msg_listing.datetime);
+                map_util_access_client_emit_message_listing_item_event(mu_parser->callback, mu_parser->cid,
+                                                                       mu_parser->msg_listing.msg_handle,
+                                                                       mu_parser->msg_listing.conv_id,
+                                                                       mu_parser->msg_listing.msg_type,
+                                                                       mu_parser->msg_listing.msg_status,
+                                                                       mu_parser->msg_listing.datetime);
                 break;
             case YXML_ATTRSTART:
                 mu_parser->cur_attr = MAP_ATTR_INVALID;
@@ -436,7 +440,7 @@ void map_client_parse_message_listing(map_util_xml_parser *mu_parser, const uint
     }
 }
 
-void map_client_parse_conversation_listing(map_util_xml_parser *mu_parser, const uint8_t * data, uint16_t data_len){
+void map_util_access_client_parse_conversation_listing(map_util_xml_parser *mu_parser, const uint8_t * data, uint16_t data_len){
     while (data_len > 0){
         data_len -= 1;
         yxml_ret_t r = yxml_parse(&mu_parser->xml_parser, *data++);
@@ -502,10 +506,7 @@ map_util_xml_parser_init (map_util_xml_parser      *mu_parser,
     mu_parser->payload_type = payload_type;
 }
 
-void
-map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
-                           const uint8_t       *data,
-                           uint16_t             data_len){
+void map_util_xml_parser_parse(map_util_xml_parser *mu_parser, const uint8_t *data, uint16_t data_len){
     btstack_assert(data_len < 65535);
 
     if (!data){
@@ -517,15 +518,15 @@ map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
 
     switch (mu_parser->payload_type) {
         case MAP_UTIL_PARSER_TYPE_FOLDER_LISTING:
-            map_client_parse_folder_listing (mu_parser, data, data_len);
+            map_util_access_client_parse_folder_listing(mu_parser, data, data_len);
             break;
 
         case MAP_UTIL_PARSER_TYPE_MESSAGE_LISTING:
-            map_client_parse_message_listing (mu_parser, data, data_len);
+            map_util_access_client_parse_message_listing(mu_parser, data, data_len);
             break;
 
         case MAP_UTIL_PARSER_TYPE_CONVERSATION_LISTING:
-            map_client_parse_conversation_listing (mu_parser, data, data_len);
+            map_util_access_client_parse_conversation_listing(mu_parser, data, data_len);
             break;
 
         default:
