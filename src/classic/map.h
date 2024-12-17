@@ -419,12 +419,8 @@ typedef enum {
 #define MAP_SERVER_MAX_APP_PARAMS_LEN 200
 
 typedef struct{
-    char *hdr_name; // pointer to a name string for the response header provided by the application or NULL
-    char *hdr_type; // pointer to a type string for the response header provided by the application or NULL
     uint8_t  header_data[MAP_SERVER_MAX_APP_PARAMS_LEN];
     uint16_t header_pos;
-    bool SRMP_wait;
-    bool hdr_finalized; // all header data set?
 
     btstack_tlv_builder_context_t response_builder;
 } map_access_response_t;
