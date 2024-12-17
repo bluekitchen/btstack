@@ -3006,10 +3006,12 @@ int btstack_main(int argc, char * const *argv){
     sm_add_event_handler(&sm_event_callback_registration);
 
     // LE Audio Service Clients
+    audio_input_control_service_client_init(); // required by vcs client
     audio_stream_control_service_client_init(&ascs_client_event_handler);
     coordinated_set_identification_service_client_init(&csis_client_event_handler);
     published_audio_capabilities_service_client_init(&pacs_client_event_handler);
     volume_control_service_client_init();
+    volume_offset_control_service_client_init(); // required by vcs client
 
     // setup audio processing
     le_audio_demo_util_source_init();
