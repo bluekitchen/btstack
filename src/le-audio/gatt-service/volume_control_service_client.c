@@ -102,6 +102,34 @@ static vcs_client_connection_t * vcs_client_get_connection_for_cid(uint16_t conn
     return NULL;
 }
 
+static vcs_client_connection_t * vcs_client_get_connection_for_aics_cid(uint16_t connection_cid){
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it,  &vcs_connections);
+    while (btstack_linked_list_iterator_has_next(&it)){
+        vcs_client_connection_t * connection = (vcs_client_connection_t *)btstack_linked_list_iterator_next(&it);
+        for (uint8_t i=0;i<connection->aics_connections_max_num;i++) {
+            if (gatt_service_client_get_connection_id(&connection->aics_connections_storage[i].basic_connection) == connection_cid) {
+                return connection;
+            }
+        }
+    }
+    return NULL;
+}
+
+static vcs_client_connection_t * vcs_client_get_connection_for_vocs_cid(uint16_t connection_cid){
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it,  &vcs_connections);
+    while (btstack_linked_list_iterator_has_next(&it)){
+        vcs_client_connection_t * connection = (vcs_client_connection_t *)btstack_linked_list_iterator_next(&it);
+        for (uint8_t i=0;i<connection->vocs_connections_max_num;i++) {
+            if (gatt_service_client_get_connection_id(&connection->vocs_connections_storage[i].basic_connection) == connection_cid) {
+                return connection;
+            }
+        }
+    }
+    return NULL;
+}
+
 static void vcs_client_add_connection(vcs_client_connection_t * connection){
     btstack_linked_list_add(&vcs_connections, (btstack_linked_item_t*) connection);
 }
@@ -405,7 +433,7 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_CONNECTED:
                     cid = leaudio_subevent_aics_client_connected_get_aics_cid(packet);
-                    connection = vcs_client_get_connection_for_cid(cid);
+                    connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
 
                     if (leaudio_subevent_aics_client_connected_get_att_status(packet) == ERROR_CODE_SUCCESS) {
@@ -430,17 +458,17 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                     }
 
                     if (connection->vocs_connections_num != 0) {
-                        volume_offset_control_service_client_init();
                         connection->vocs_connections_index = 0;
                         connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W4_VOCS_SERVICES_CONNECTED;
 
-                        (void) volume_offset_control_service_client_connect(
+                        status = volume_offset_control_service_client_connect(
                                 connection->basic_connection.con_handle,
                                 &vcs_client_packet_handler_internal,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.start_handle,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.end_handle,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.service_index,
                                 &connection->vocs_connections_storage[connection->vocs_connections_index]);
+                        btstack_assert(status==ERROR_CODE_SUCCESS);
                         break;
                     }
 
@@ -449,7 +477,7 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
 
                 case LEAUDIO_SUBEVENT_VOCS_CLIENT_CONNECTED:
                     cid = leaudio_subevent_vocs_client_connected_get_vocs_cid(packet);
-                    connection = vcs_client_get_connection_for_cid(cid);
+                    connection = vcs_client_get_connection_for_vocs_cid(cid);
                     btstack_assert(connection != NULL);
 
                     if (leaudio_subevent_vocs_client_connected_get_att_status(packet) == ERROR_CODE_SUCCESS) {
@@ -463,13 +491,14 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
 
                     if (connection->vocs_connections_index < (connection->vocs_connections_num-1)) {
                         connection->vocs_connections_index++;
-                        (void) volume_offset_control_service_client_connect(
+                        status = volume_offset_control_service_client_connect(
                                 connection->basic_connection.con_handle,
                                 &vcs_client_packet_handler_internal,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.start_handle,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.end_handle,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.service_index,
                                 &connection->vocs_connections_storage[connection->vocs_connections_index]);
+                        btstack_assert(status == ERROR_CODE_SUCCESS);
                         return;
                     }
 
@@ -619,29 +648,29 @@ static void vcs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
 
                         connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W4_AICS_SERVICES_CONNECTED;
 
-                        (void) audio_input_control_service_client_connect(
+                        status = audio_input_control_service_client_connect(
                                 connection->basic_connection.con_handle,
                                 &vcs_client_packet_handler_internal,
                                 connection->aics_connections_storage[connection->aics_connections_index].basic_connection.start_handle,
                                 connection->aics_connections_storage[connection->aics_connections_index].basic_connection.end_handle,
                                 connection->aics_connections_storage[connection->aics_connections_index].basic_connection.service_index,
                                 &connection->aics_connections_storage[connection->aics_connections_index]);
+                        btstack_assert(status == ERROR_CODE_SUCCESS);
                         break;
                     }
 
                     if (connection->vocs_connections_num != 0) {
-                        volume_offset_control_service_client_init();
                         connection->vocs_connections_index = 0;
                         connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W4_VOCS_SERVICES_CONNECTED;
 
-                        (void) volume_offset_control_service_client_connect(
+                        status = volume_offset_control_service_client_connect(
                                 connection->basic_connection.con_handle,
                                 &vcs_client_packet_handler_internal,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.start_handle,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.end_handle,
                                 connection->vocs_connections_storage[connection->vocs_connections_index].basic_connection.service_index,
                                 &connection->vocs_connections_storage[connection->vocs_connections_index]);
-
+                        btstack_assert(status == ERROR_CODE_SUCCESS);
                         break;
                     }
                     vcs_client_connected(connection, ERROR_CODE_SUCCESS);
