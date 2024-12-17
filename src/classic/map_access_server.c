@@ -160,7 +160,7 @@ typedef struct {
         const uint8_t* body_data;
         bool folder_version_set;
 
-        map_access_response_t * user_response;
+        map_access_response_header_t * header;
     } response;
 
 
@@ -1165,9 +1165,9 @@ static void map_server_build_response(map_server_t* mas) {
     map_server_add_type_header(mas);
 
     // Application Params already in mas->response.header_data
-    if (mas->response.user_response->header_pos > 0) {
-        goep_server_header_add_application_parameters(mas->goep_cid, mas->response.user_response->header_data,
-                                                      mas->response.user_response->header_pos);
+    if (mas->response.header->header_pos > 0) {
+        goep_server_header_add_application_parameters(mas->goep_cid, mas->response.header->header_data,
+                                                      mas->response.header->header_pos);
     }
 }
 
@@ -1195,7 +1195,7 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
     uint16_t goep_max_message_size = goep_server_response_get_max_message_size(mas->goep_cid);
     log_debug("goep_max_message_size:%u response.header_pos:%u hdr_name:%u, hdr_type:%u", goep_max_message_size, mas->response.header_pos, hdr_name_len, hdr_type_len);
     // calc max body size without reserving outgoing buffer: packet size - OBEX Header (3) - SRM Header (2) - Body Header (3) - Unknown additional 3 bytes???
-    return goep_max_message_size - OBEX_SIZE_HDR - OBEX_SIZE_SRM - OBEX_SIZE_BODY - 3 - mas->response.user_response->header_pos - hdr_name_len - hdr_type_len;
+    return goep_max_message_size - OBEX_SIZE_HDR - OBEX_SIZE_SRM - OBEX_SIZE_BODY - 3 - mas->response.header->header_pos - hdr_name_len - hdr_type_len;
 }
 
 uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr_name, char* type_name, bool SRMP_wait) {
@@ -1218,7 +1218,7 @@ uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr
     return ERROR_CODE_SUCCESS;
 }
 
-uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_response_t * response, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body) {
+uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_response_header_t * response, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body) {
     btstack_assert(response != NULL);
 
     map_server_t* mas = map_server_for_goep_cid(map_cid);
@@ -1229,7 +1229,7 @@ uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_
     if (mas->state != MAS_STATE_W4_USER_DATA) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    mas->response.user_response = response;
+    mas->response.header = response;
     log_debug("map_cid:%u, response_code:0x%02x, hdr_name:%s, continuation:%u, body_len:%u, body [%s]",
         map_cid, response_code, mas->response.hdr_name, continuation, (int) body_len, body);
 
@@ -1255,6 +1255,6 @@ uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_
     return goep_server_request_can_send_now(mas->goep_cid);
 }
 
-uint16_t map_access_server_send_response(uint16_t map_cid, map_access_response_t * response, uint8_t response_code) {
+uint16_t map_access_server_send_response(uint16_t map_cid, map_access_response_header_t * response, uint8_t response_code) {
     return map_access_server_send_response_with_body(map_cid, response, response_code, 0, 0, NULL);
 }
