@@ -598,12 +598,3 @@ uint8_t map_util_set_response_app_param(map_access_response_t * response, map_ap
             return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
 }
-
-void map_util_set_response_type_and_name(map_access_response_t * response, char* hdr_name, char* type_name, bool SRMP_wait) {
-    btstack_assert(response != NULL);
-
-    response->SRMP_wait = SRMP_wait;
-    response->hdr_name = hdr_name;
-    response->hdr_type = type_name;
-    response->hdr_finalized = true;
-}
