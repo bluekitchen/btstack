@@ -186,8 +186,6 @@ static void vcs_client_emit_uint8_array(vcs_client_connection_t * connection, ui
     event[pos++] = 3 + data_size;
     event[pos++] = subevent;
     little_endian_store_16(event, pos, connection->basic_connection.cid);
-    pos+= 2;
-    event[pos++] = connection->basic_connection.service_index;
     memcpy(&event[pos], data, data_size);
     pos += data_size;
     event[pos++] = att_status;
@@ -575,7 +573,7 @@ static void vcs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
                         gatt_event_included_service_query_result_get_service(packet, &service);
                         vocs_client_connection_t * vocs_connection = &connection->vocs_connections_storage[connection->vocs_connections_num];
 
-                        vocs_connection->basic_connection.service_index = connection->aics_connections_num;
+                        vocs_connection->basic_connection.service_index = connection->vocs_connections_num;
                         vocs_connection->basic_connection.service_uuid16 = service.uuid16;
                         vocs_connection->basic_connection.start_handle = service.start_group_handle;
                         vocs_connection->basic_connection.end_handle = service.end_group_handle;
