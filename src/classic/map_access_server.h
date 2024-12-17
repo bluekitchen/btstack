@@ -95,6 +95,16 @@ void map_access_server_init(btstack_packet_handler_t packet_handler, uint8_t rfc
 uint16_t map_access_server_get_max_body_size(uint16_t map_cid);
 
 /**
+ * @brief Set Name, Type and SRMP Wait flag for response
+ * @param map_cid
+ * @param hdr_name
+ * @param type_name
+ * @param SRMP_wait
+ * @return
+ */
+uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr_name, char* type_name, bool SRMP_wait);
+
+/**
  * @brief Send response without body
  * @param map_cid
  * @param response
