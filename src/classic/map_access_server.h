@@ -111,7 +111,7 @@ uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr
  * @param response_code
  * @return
  */
-uint16_t map_access_server_send_response(uint16_t map_cid, map_access_response_t * response, uint8_t response_code);
+uint16_t map_access_server_send_response(uint16_t map_cid, map_access_response_header_t * response, uint8_t response_code);
 
 /**
  * @brief Send response with provided body. Body will be sent in multiple OBEX messages if needed
@@ -123,7 +123,7 @@ uint16_t map_access_server_send_response(uint16_t map_cid, map_access_response_t
  * @param body
  * @return
  */
-uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_response_t * response, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body);
+uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_response_header_t * response, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body);
 
 /**
  * @brief Get description for message direction for a given folder path

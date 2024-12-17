@@ -536,21 +536,16 @@ void map_util_xml_parser_parse(map_util_xml_parser *mu_parser, const uint8_t *da
     }
 }
 
-void map_util_init_response(map_access_response_t * response){
+void map_util_init_response(map_access_response_header_t * response){
     btstack_assert(response != NULL);
     btstack_assert(response->header_data != NULL);
 
-    memset(response, 0, sizeof(map_access_response_t));
+    memset(response, 0, sizeof(map_access_response_header_t));
     response->header_pos = 0;
     btstack_tlv_builder_init(&response->response_builder, response->header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
 }
 
-uint8_t map_util_set_response_app_param(map_access_response_t * response, map_app_params_t app_param, void * param){
-//    MAP_SUBEVENT_GET_FOLDER_LISTING_ITEM
-//    MAP_SUBEVENT_GET_MESSAGE_LISTING
-//    MAP_SUBEVENT_GET_CONVERSATION_LISTING
-//    MAP_SUBEVENT_GET_MAS_INSTANCE_INFORMATION
-
+uint8_t map_util_set_response_app_param(map_access_response_header_t * response, map_app_params_t app_param, void * param){
     btstack_assert(response != NULL);
     switch (app_param) {
         case MAP_APP_PARAM_NEW_MESSAGE:
