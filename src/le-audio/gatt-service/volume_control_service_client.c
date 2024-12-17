@@ -389,42 +389,42 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_STATE:
                     cid = leaudio_subevent_aics_client_audio_input_state_get_aics_cid(packet);
-                    connection = vcs_client_get_connection_for_cid(cid);
+                    connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
                     vcs_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_INPUT_STATE);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_GAIN_SETTINGS_PROPERTIES:
                     cid = leaudio_subevent_aics_client_gain_settings_properties_get_aics_cid(packet);
-                    connection = vcs_client_get_connection_for_cid(cid);
+                    connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
                     vcs_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_VCS_CLIENT_GAIN_SETTINGS_PROPERTIES);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_TYPE:
                     cid = leaudio_subevent_aics_client_audio_input_type_get_aics_cid(packet);
-                    connection = vcs_client_get_connection_for_cid(cid);
+                    connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
                     vcs_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_INPUT_TYPE);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_STATUS:
                     cid = leaudio_subevent_aics_client_audio_input_status_get_aics_cid(packet);
-                    connection = vcs_client_get_connection_for_cid(cid);
+                    connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
                     vcs_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_INPUT_STATUS);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION:
                     cid = leaudio_subevent_aics_client_audio_description_get_aics_cid(packet);
-                    connection = vcs_client_get_connection_for_cid(cid);
+                    connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
                     vcs_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_DESCRIPTION);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_WRITE_DONE:
                     cid = leaudio_subevent_aics_client_write_done_get_aics_cid(packet);
-                    connection = vcs_client_get_connection_for_cid(cid);
+                    connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
                     vcs_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE);
                     break;
