@@ -178,7 +178,7 @@ static mas_uint128hex_t FolderVersionCounter = { 0 };
 static mas_uint128hex_t ConversationListingVersionCounter = { 0 };
 static mas_uint128hex_t ConversationID = { 0 };
 
-static map_access_response_t map_access_server_response;
+static map_access_response_header_t map_access_server_response;
 
 static void increase_version_counter_by_1(char* name, mas_uint128hex_t counter) {
     UNUSED(name);

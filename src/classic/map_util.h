@@ -137,7 +137,7 @@ void map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
  * @note Only one response can be prepared in parallel
  * @param response
  */
-void map_util_init_response(map_access_response_t * response);
+void map_util_init_response(map_access_response_header_t * response);
 
 /**
  * @brief Set app param for response
@@ -146,16 +146,7 @@ void map_util_init_response(map_access_response_t * response);
  * @param param
  * @return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE if wrong app_param, otherwise ERROR_CODE_SUCCESS
  */
-uint8_t map_util_set_response_app_param(map_access_response_t * response, map_app_params_t app_param, void * param);
-
-/**
- * @brief Set Name, Type and SRMP Wait flag for response
- * @param response
- * @param hdr_name
- * @param type_name
- * @param SRMP_wait
- */
-void map_util_set_response_type_and_name(map_access_response_t * response, char* hdr_name, char* type_name, bool SRMP_wait);
+uint8_t map_util_set_response_app_param(map_access_response_header_t * response, map_app_params_t app_param, void * param);
 
 /* API_END */
 
