@@ -141,8 +141,11 @@ static void vcs_client_finalize_connection(vcs_client_connection_t * connection)
 
 static void vcs_client_replace_subevent_id_and_emit(vcs_client_connection_t* vcs_connection, uint8_t * packet, uint16_t size, uint8_t subevent_id){
     btstack_assert(vcs_connection->packet_handler != NULL);
-    // execute callback
+    // replace subevent id
     packet[2] = subevent_id;
+    // replace aics or vocs cid with vcs cid
+    little_endian_store_16(packet, 3, vcs_connection->basic_connection.cid);
+    // execute callback
     (*vcs_connection->packet_handler)(HCI_EVENT_PACKET, 0, packet, size);
 }
 
