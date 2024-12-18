@@ -254,17 +254,7 @@ static void app_param_08(uint8_t type, uint8_t* param_08, uint8_t* application_p
         application_parameters[(*pos)++] = *param_08;
     }
 }
-/*
-* @brief internal helper function for serialisation of Map Access Client APP-Parameters
-*/
-static void app_param_16(uint8_t type, uint16_t* param_16, uint8_t* application_parameters, uint16_t* pos) {
-    if (param_16) {
-        application_parameters[(*pos)++] = type;
-        application_parameters[(*pos)++] = 2;
-        big_endian_store_16(application_parameters, *pos, *param_16);
-        *pos += 2;
-    }
-}
+
 /*
 * @brief internal helper function for serialisation of Map Access Client APP-Parameters
 */
@@ -285,18 +275,6 @@ static void app_param_str(uint8_t type, void* param_str, size_t param_str_size, 
         application_parameters[(*pos)++] = type;
         application_parameters[(*pos)++] = len;
         memcpy(&application_parameters[*pos], param_str, len);
-        *pos += len;
-    }
-}
-/*
-* @brief internal helper function for serialisation of Map Access Client APP-Parameters
-*/
-static void app_param_bytes(uint8_t type, void* param, size_t param_size, uint8_t* application_parameters, uint16_t* pos) {
-    if (param) {
-        uint8_t len = (uint8_t)param_size;
-        application_parameters[(*pos)++] = type;
-        application_parameters[(*pos)++] = len;
-        memcpy(&application_parameters[*pos], param, len);
         *pos += len;
     }
 }
@@ -420,76 +398,30 @@ uint8_t map_access_client_get_folder_listing(uint16_t map_cid) {
 * MAP get_message_listing
 */
 static void can_send_now_handler_get_message_listing(map_access_client_t* map_access_client) {
-    union mac_opts_u* mac_opts = map_access_client->mac_opts;
-    uint8_t application_parameters[100];
-    uint16_t pos = 0;
-
     goep_client_request_create_get(map_access_client->goep_client.cid);
     if (map_access_client->request_number == 0) {
         obex_srm_client_init(&map_access_client->obex_srm);
         map_access_client_prepare_srm_header(map_access_client);
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/MAP-msg-listing");
+        goep_client_header_add_name(map_access_client->goep_client.cid, map_access_client->folder_name);
 
-        if (mac_opts) {
-            get_messages_listing_t* opts = &mac_opts->get_messages_listing;
-
-            /* folder_name */
-            if (opts->folder_name) {
-                goep_client_header_add_name(map_access_client->goep_client.cid, opts->folder_name);
-            }
-
-            /* ConversationID */
-            app_param_str((uint8_t)MAP_APP_PARAM_CONVERSATION_ID, opts->ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
-
-            /* MaxListCount */
-            app_param_16(MAP_APP_PARAM_MAX_LIST_COUNT, opts->MaxListCount, application_parameters, &pos);
-
-            /* ListStartOffset */
-            app_param_bytes(MAP_APP_PARAM_LIST_START_OFFSET, opts->ListStartOffset, sizeof(*opts->ListStartOffset), application_parameters, &pos);
-
-            /* SubjectLength */
-            app_param_08((uint8_t)MAP_APP_PARAM_SUBJECT_LENGTH, opts->SubjectLength, application_parameters, &pos);
-
-            /* ParameterMask */
-            app_param_32((uint8_t)MAP_APP_PARAM_PARAMETER_MASK, opts->ParameterMask, application_parameters, &pos);
-
-            /* FilterMessageType */
-            app_param_08((uint8_t)MAP_APP_PARAM_FILTER_MESSAGE_TYPE, opts->FilterMessageType, application_parameters, &pos);
-
-            /* FilterPeriodBegin */
-            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_PERIOD_BEGIN, opts->FilterPeriodBegin, sizeof(*opts->FilterPeriodBegin), application_parameters, &pos);
-
-            /* FilterPeriodEnd */
-            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_PERIOD_END, opts->FilterPeriodEnd, sizeof(*opts->FilterPeriodEnd), application_parameters, &pos);
-
-            /* FilterReadStatus */
-            app_param_08((uint8_t)MAP_APP_PARAM_FILTER_READ_STATUS, opts->FilterReadStatus, application_parameters, &pos);
-
-            /* FilterRecipient */
-            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_RECIPIENT, opts->FilterRecipient, sizeof(*opts->FilterRecipient), application_parameters, &pos);
-
-            /* FilterOriginator */
-            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_ORIGINATOR, opts->FilterOriginator, sizeof(*opts->FilterOriginator), application_parameters, &pos);
-
-            /* FilterPriority */
-            app_param_08((uint8_t)MAP_APP_PARAM_FILTER_PRIORITY, opts->FilterPriority, application_parameters, &pos);
-
-            /* FilterMessageHandle */
-            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_MESSAGE_HANDLE, opts->FilterMessageHandle, sizeof(*opts->FilterMessageHandle), application_parameters, &pos);
-        }
-
-        if (pos > 0) {
-            goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
+        if (map_access_client->app_params->pos > 0) {
+            goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                          map_access_client->app_params->data, map_access_client->app_params->pos);
         }
     }
     prepare_W4_response(map_access_client, MAP_W4_MESSAGES_IN_FOLDER, OBEX_OPCODE_GET);
 }
 
-uint8_t map_access_client_get_message_listing(uint16_t map_cid, get_messages_listing_t* opts) {
-    uint8_t status; map_access_client_t* map_access_client = api_init(map_cid, &status);
+uint8_t map_access_client_get_message_listing(uint16_t map_cid, const char * folder_name, map_application_parameters_t * app_params) {
+    btstack_assert(folder_name != NULL);
+
+    uint8_t status;
+    map_access_client_t * map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_get_message_listing, MAP_W2_SEND_GET_MESSAGE_LISTING);
-        map_access_client->mac_opts = (union mac_opts_u*)opts;
+        map_access_client->folder_name = folder_name;
+        map_access_client->app_params  = app_params;
         map_util_xml_parser_init(&map_access_client->mu_parser,
             MAP_UTIL_PARSER_TYPE_MESSAGE_LISTING,
             map_access_client->client_handler,
