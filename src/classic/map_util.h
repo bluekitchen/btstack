@@ -209,6 +209,20 @@ void map_util_app_param_set_folder_version_counter_hex(map_application_parameter
  */
 void map_util_app_param_set_owner_uci(map_application_parameters_t * app_params, const char * owner_uci);
 
+/**
+ * Set StatusIndicator application parameter
+ * @param app_params
+ * @param status_indicator
+ */
+void map_util_app_param_set_status_indicator(map_application_parameters_t * app_params, map_app_param_sub_status_indicator_t status_indicator);
+
+/**
+ * Set StatusValue application parameter
+ * @param app_params
+ * @param status_value
+ */
+void map_util_app_param_set_status_value(map_application_parameters_t * app_params, map_app_param_sub_status_value_t status_value);
+
 /* API_END */
 
 // only for testing

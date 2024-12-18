@@ -180,16 +180,9 @@ typedef struct owner_status_s {
     map_UTCstmpoffstr_t* LastActivity;
 } owner_status_t;
 
-typedef struct message_status_s {
-    map_app_param_sub_status_indicator_t *StatusIndicator;
-    uint8_t *StatusValue;
-    map_string_t* ExtendedData;
-} message_status_t;
-
 union mac_opts_u {
     push_message_t push_message;
     owner_status_t owner_status;
-    message_status_t message_status;
 };
 
 /**
@@ -236,13 +229,19 @@ uint8_t map_access_client_update_inbox(uint16_t map_cid);
 uint8_t map_access_client_get_folder_listing(uint16_t map_cid);
 
 /** 
- * @brief Set message status
+ * @brief Set message status.
+ * Mandatory application parameters:
+ * - StatusIndicator
+ * - StatusValue
+ * Optional application parameters:
+ * - ExtendedData
+ *
  * @param map_cid
  * @param map_message_handle
- * @param read_status
+ * @param app_params
  * @return status
  */
-uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message_handle_t map_message_handle, message_status_t* opts);
+uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message_handle_t map_message_handle, map_application_parameters_t * app_params);
 
 /** 
  * @brief Set message status
