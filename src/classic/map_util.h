@@ -144,7 +144,7 @@ void map_util_app_param_init_header(map_application_parameters_t * app_params);
  * @param app_params
  * @param max_list_count 0x0000 to 0xFFFF
  */
-void map_util_app_param_max_list_count(map_application_parameters_t * app_params, uint16_t max_list_count);
+void map_util_app_param_set_max_list_count(map_application_parameters_t * app_params, uint16_t max_list_count);
 
 /**
  * Set ListStartOffset application parameter
