@@ -137,16 +137,23 @@ void map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
  * @note Only one response can be prepared in parallel
  * @param response
  */
-void map_util_init_response(map_access_response_header_t * response);
+void map_util_app_param_init_header(map_access_response_header_t * header);
 
-/**
- * @brief Set app param for response
- * @param response
- * @param app_param
- * @param param
- * @return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE if wrong app_param, otherwise ERROR_CODE_SUCCESS
- */
-uint8_t map_util_set_response_app_param(map_access_response_header_t * response, map_app_params_t app_param, void * param);
+void map_util_app_param_set_new_message(map_access_response_header_t * header, uint8_t param);
+
+void map_util_app_param_set_listing_size(map_access_response_header_t * header, uint8_t param);
+
+void map_util_app_param_set_mse_time(map_access_response_header_t * header, const char * param);
+
+void map_util_app_param_set_database_identifier(map_access_response_header_t * header, const uint8_t * param);
+
+void map_util_app_param_set_conversation_listing_version_counter(map_access_response_header_t * header, const uint8_t * param);
+
+void map_util_app_param_set_conversation_id(map_access_response_header_t * header, const uint8_t * param);
+
+void map_util_app_param_set_folder_version_counter(map_access_response_header_t * header, const uint8_t * param);
+
+void map_util_app_param_set_owner_uci(map_access_response_header_t * header, const char * param);
 
 /* API_END */
 
