@@ -82,6 +82,8 @@ static void map_access_client_packet_handler(uint8_t packet_type, uint16_t chann
 static map_access_client_t map_access_client_mas_0;
 static map_access_client_t map_access_client_mas_1;
 
+static map_application_parameters_t map_access_client_app_params;
+
 #ifdef ENABLE_GOEP_L2CAP
 // singleton instance
 static uint8_t map_access_client_ertm_buffer_mas_0[4000];
@@ -259,12 +261,15 @@ static void stdin_process(char c){
         }
         case 'C': {
             printf("[+] Get conversation listing\n");
-            static get_conversation_listing_t conversation_listing_opts;
+            // static get_conversation_listing_t conversation_listing_opts;
             static uint16_t MaxListCount = 10;
             static uint16_t ListStartOffset = 0;
-            conversation_listing_opts.MaxListCount    = &MaxListCount;
-            conversation_listing_opts.ListStartOffset = &ListStartOffset;
-            map_access_client_get_conversation_listing(map_cid, &conversation_listing_opts);
+
+            map_util_app_param_init_header(&map_access_client_app_params);
+            map_util_app_param_set_max_list_count(&map_access_client_app_params, MaxListCount);
+            map_util_app_param_set_list_start_offset(&map_access_client_app_params, ListStartOffset);
+
+            map_access_client_get_conversation_listing(map_cid, &map_access_client_app_params);
             break;
         }
         case 'i':
