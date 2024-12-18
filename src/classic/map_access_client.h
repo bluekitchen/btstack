@@ -163,29 +163,6 @@ struct map_access_client_t {
     const map_application_parameters_t * app_params;
 };
 
-typedef struct get_messages_listing_t {
-    char* folder_name;
-    map_conversation_id_t* conv_id;
-    uint16_t* MaxListCount;
-    uint16_t* ListStartOffset;
-
-    uint8_t* SubjectLength;
-    uint32_t* ParameterMask;
-    uint8_t* FilterMessageType;
-
-    map_UTCstmpoffstr_t* FilterPeriodBegin;
-    map_UTCstmpoffstr_t* FilterPeriodEnd;
-
-    uint8_t* FilterReadStatus;
-    map_string_t* FilterRecipient;
-
-    map_string_t* FilterOriginator;
-    uint8_t* FilterPriority;
-
-    map_uint128_t* ConversationID;
-    map_string_t* FilterMessageHandle;
-} get_messages_listing_t;
-
 typedef struct push_message_s {
     map_string_t* name_header;
     uint8_t *Attachment;
@@ -210,7 +187,6 @@ typedef struct message_status_s {
 } message_status_t;
 
 union mac_opts_u {
-    get_messages_listing_t get_messages_listing;
     push_message_t push_message;
     owner_status_t owner_status;
     message_status_t message_status;
@@ -295,12 +271,27 @@ uint8_t map_access_client_get_owner_status(uint16_t map_cid, owner_status_t* opt
 uint8_t map_access_client_set_path(uint16_t map_cid, const char * path);
 
 /** 
- * @brief Get list of messages for particular folder.
+ * @brief Get list of messages for particular folder. Optional application parameters:
+ * - MaxListCount
+ * - ListStartOffset
+ * - SubjectLength
+ * - ParameterMask
+ * - FilterMessageType
+ * - FilterPeriodBegin
+ * - FilterPeriodEnd
+ * - FilterReadStatus
+ * - FilterRecipient
+ * - FilterOriginator
+ * - FilterPriority
+ * - ConversationID
+ * - FilterMessageHandle
+ *
  * @param map_cid
  * @param folder_name
+ * @param app_params
  * @return status
  */
-uint8_t map_access_client_get_message_listing(uint16_t map_cid, get_messages_listing_t* opts);
+uint8_t map_access_client_get_message_listing(uint16_t map_cid,const char * folder_name, map_application_parameters_t * app_params);
 
 /**
  * @brief iterate to next packet in SRMP based flow control schemes
