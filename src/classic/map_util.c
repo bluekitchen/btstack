@@ -538,13 +538,24 @@ void map_util_xml_parser_parse(map_util_xml_parser *mu_parser, const uint8_t *da
 
 void map_util_app_param_init_header(map_application_parameters_t * app_params){
     btstack_assert(app_params != NULL);
-    btstack_assert(app_params->header_data != NULL);
+    btstack_assert(app_params->data != NULL);
 
     memset(app_params, 0, sizeof(map_application_parameters_t));
-    app_params->header_pos = 0;
-    btstack_tlv_builder_init(&app_params->response_builder, app_params->header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
+    app_params->pos = 0;
+    btstack_tlv_builder_init(&app_params->response_builder, app_params->data, MAP_SERVER_MAX_APP_PARAMS_LEN);
 }
 
+void map_util_app_param_max_list_count(map_application_parameters_t * app_params, uint16_t max_list_count){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_MAX_LIST_COUNT);
+    btstack_tlv_builder_add_big_endian_16(&app_params->response_builder, max_list_count);
+}
+
+void map_util_app_param_set_list_start_offset(map_application_parameters_t * app_params, uint16_t list_start_offset){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_LIST_START_OFFSET);
+    btstack_tlv_builder_add_big_endian_16(&app_params->response_builder, list_start_offset);
+}
 
 void map_util_app_param_set_new_message(map_application_parameters_t * app_params, bool new_message){
     btstack_assert(app_params != NULL);
@@ -556,7 +567,6 @@ void map_util_app_param_set_listing_size(map_application_parameters_t * app_para
     btstack_assert(app_params != NULL);
     btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_LISTING_SIZE);
     btstack_tlv_builder_add_big_endian_16(&app_params->response_builder, listing_size);
-
 }
 
 void map_util_app_param_set_mse_time(map_application_parameters_t * app_params, const char * mse_time){
