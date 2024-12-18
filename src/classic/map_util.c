@@ -536,60 +536,61 @@ void map_util_xml_parser_parse(map_util_xml_parser *mu_parser, const uint8_t *da
     }
 }
 
-void map_util_init_response(map_access_response_header_t * response){
-    btstack_assert(response != NULL);
-    btstack_assert(response->header_data != NULL);
+void map_util_app_param_init_header(map_access_response_header_t * header){
+    btstack_assert(header != NULL);
+    btstack_assert(header->header_data != NULL);
 
-    memset(response, 0, sizeof(map_access_response_header_t));
-    response->header_pos = 0;
-    btstack_tlv_builder_init(&response->response_builder, response->header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
+    memset(header, 0, sizeof(map_access_response_header_t));
+    header->header_pos = 0;
+    btstack_tlv_builder_init(&header->response_builder, header->header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
 }
 
-uint8_t map_util_set_response_app_param(map_access_response_header_t * response, map_app_params_t app_param, void * param){
-    btstack_assert(response != NULL);
-    switch (app_param) {
-        case MAP_APP_PARAM_NEW_MESSAGE:
-            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_NEW_MESSAGE);
-            btstack_tlv_builder_add_08(&response->response_builder, *((uint8_t *) param));
-            return ERROR_CODE_SUCCESS;
 
-        case MAP_APP_PARAM_LISTING_SIZE:
-            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_LISTING_SIZE);
-            btstack_tlv_builder_add_big_endian_16(&response->response_builder, *((uint8_t *) param));
-            return ERROR_CODE_SUCCESS;
+void map_util_app_param_set_new_message(map_access_response_header_t * header, uint8_t param){
+    btstack_assert(header != NULL);
+    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_NEW_MESSAGE);
+    btstack_tlv_builder_add_08(&header->response_builder, param);
+}
 
-        case MAP_APP_PARAM_MSE_TIME:
-            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_MSE_TIME);
-            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, strlen((const char *)param));
-            return ERROR_CODE_SUCCESS;
+void map_util_app_param_set_listing_size(map_access_response_header_t * header, uint8_t param){
+    btstack_assert(header != NULL);
+    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_LISTING_SIZE);
+    btstack_tlv_builder_add_big_endian_16(&header->response_builder, param);
 
-        case MAP_APP_PARAM_DATABASE_IDENTIFIER:
-            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_DATABASE_IDENTIFIER);
-            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, BT_UINT128hex_LEN_BYTES);
-            return ERROR_CODE_SUCCESS;
+}
 
-        case MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER:
-            btstack_tlv_builder_add_tag(&response->response_builder,
-                                        (uint8_t) MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER);
-            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, BT_UINT128hex_LEN_BYTES);
-            return ERROR_CODE_SUCCESS;
+void map_util_app_param_set_mse_time(map_access_response_header_t * header, const char * param){
+    btstack_assert(header != NULL);
+    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_MSE_TIME);
+    btstack_tlv_builder_add_bytes(&header->response_builder, (uint8_t *) param, strlen(param));
+}
 
-        case MAP_APP_PARAM_CONVERSATION_ID:
-            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_ID);
-            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, BT_UINT128hex_LEN_BYTES);
-            return ERROR_CODE_SUCCESS;
+void map_util_app_param_set_database_identifier(map_access_response_header_t * header, const uint8_t * param){
+    btstack_assert(header != NULL);
+    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_DATABASE_IDENTIFIER);
+    btstack_tlv_builder_add_bytes(&header->response_builder, param, BT_UINT128hex_LEN_BYTES);
+}
 
-        case MAP_APP_PARAM_FOLDER_VERSION_COUNTER:
-            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_FOLDER_VERSION_COUNTER);
-            btstack_tlv_builder_add_bytes(&response->response_builder, (uint8_t *) param, BT_UINT128hex_LEN_BYTES);
-            return ERROR_CODE_SUCCESS;
+void map_util_app_param_set_conversation_listing_version_counter(map_access_response_header_t * header, const uint8_t * param){
+    btstack_assert(header != NULL);
+    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER);
+    btstack_tlv_builder_add_bytes(&header->response_builder, param, BT_UINT128hex_LEN_BYTES);     
+}
 
-        case MAP_APP_PARAM_OWNER_UCI:
-            btstack_tlv_builder_add_tag(&response->response_builder, (uint8_t) MAP_APP_PARAM_OWNER_UCI);
-            btstack_tlv_builder_add_08(&response->response_builder, *((uint8_t *) param));
-            return ERROR_CODE_SUCCESS;
+void map_util_app_param_set_conversation_id(map_access_response_header_t * header, const uint8_t * param){
+    btstack_assert(header != NULL);
+    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_ID);
+    btstack_tlv_builder_add_bytes(&header->response_builder, param, BT_UINT128hex_LEN_BYTES);
+}
 
-        default:
-            return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
-    }
+void map_util_app_param_set_folder_version_counter(map_access_response_header_t * header, const uint8_t * param){
+    btstack_assert(header != NULL);
+    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_FOLDER_VERSION_COUNTER);
+    btstack_tlv_builder_add_bytes(&header->response_builder, param, BT_UINT128hex_LEN_BYTES);
+}
+
+void map_util_app_param_set_owner_uci(map_access_response_header_t * header, const char * param){
+    btstack_assert(header != NULL);
+    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_OWNER_UCI);
+    btstack_tlv_builder_add_bytes(&header->response_builder, (uint8_t *) param, strlen(param));
 }
