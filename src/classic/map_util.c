@@ -536,61 +536,73 @@ void map_util_xml_parser_parse(map_util_xml_parser *mu_parser, const uint8_t *da
     }
 }
 
-void map_util_app_param_init_header(map_access_response_header_t * header){
-    btstack_assert(header != NULL);
-    btstack_assert(header->header_data != NULL);
+void map_util_app_param_init_header(map_application_parameters_t * app_params){
+    btstack_assert(app_params != NULL);
+    btstack_assert(app_params->header_data != NULL);
 
-    memset(header, 0, sizeof(map_access_response_header_t));
-    header->header_pos = 0;
-    btstack_tlv_builder_init(&header->response_builder, header->header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
+    memset(app_params, 0, sizeof(map_application_parameters_t));
+    app_params->header_pos = 0;
+    btstack_tlv_builder_init(&app_params->response_builder, app_params->header_data, MAP_SERVER_MAX_APP_PARAMS_LEN);
 }
 
 
-void map_util_app_param_set_new_message(map_access_response_header_t * header, uint8_t param){
-    btstack_assert(header != NULL);
-    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_NEW_MESSAGE);
-    btstack_tlv_builder_add_08(&header->response_builder, param);
+void map_util_app_param_set_new_message(map_application_parameters_t * app_params, bool new_message){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_NEW_MESSAGE);
+    btstack_tlv_builder_add_08(&app_params->response_builder, new_message?1u:0u);
 }
 
-void map_util_app_param_set_listing_size(map_access_response_header_t * header, uint8_t param){
-    btstack_assert(header != NULL);
-    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_LISTING_SIZE);
-    btstack_tlv_builder_add_big_endian_16(&header->response_builder, param);
+void map_util_app_param_set_listing_size(map_application_parameters_t * app_params, uint16_t listing_size){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_LISTING_SIZE);
+    btstack_tlv_builder_add_big_endian_16(&app_params->response_builder, listing_size);
 
 }
 
-void map_util_app_param_set_mse_time(map_access_response_header_t * header, const char * param){
-    btstack_assert(header != NULL);
-    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_MSE_TIME);
-    btstack_tlv_builder_add_bytes(&header->response_builder, (uint8_t *) param, strlen(param));
+void map_util_app_param_set_mse_time(map_application_parameters_t * app_params, const char * mse_time){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_MSE_TIME);
+    btstack_tlv_builder_add_bytes(&app_params->response_builder, (uint8_t *) mse_time, strlen(mse_time));
 }
 
-void map_util_app_param_set_database_identifier(map_access_response_header_t * header, const uint8_t * param){
-    btstack_assert(header != NULL);
-    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_DATABASE_IDENTIFIER);
-    btstack_tlv_builder_add_bytes(&header->response_builder, param, BT_UINT128hex_LEN_BYTES);
+void map_util_app_param_set_database_identifier_hex(map_application_parameters_t * app_params, const char * database_id_hex){
+    btstack_assert(app_params != NULL);
+    uint16_t app_param_len = strlen(database_id_hex);
+    btstack_assert(app_param_len <= 32);
+
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_DATABASE_IDENTIFIER);
+    btstack_tlv_builder_add_bytes(&app_params->response_builder, (const uint8_t *)database_id_hex, app_param_len);
 }
 
-void map_util_app_param_set_conversation_listing_version_counter(map_access_response_header_t * header, const uint8_t * param){
-    btstack_assert(header != NULL);
-    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER);
-    btstack_tlv_builder_add_bytes(&header->response_builder, param, BT_UINT128hex_LEN_BYTES);     
+void map_util_app_param_set_conversation_listing_version_counter_hex(map_application_parameters_t * app_params, const char * listing_version_counter_hex){
+    btstack_assert(app_params != NULL);
+    uint16_t app_param_len = strlen(listing_version_counter_hex);
+    btstack_assert(app_param_len <= 32);
+
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER);
+    btstack_tlv_builder_add_bytes(&app_params->response_builder, (const uint8_t *)listing_version_counter_hex, app_param_len);
 }
 
-void map_util_app_param_set_conversation_id(map_access_response_header_t * header, const uint8_t * param){
-    btstack_assert(header != NULL);
-    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_ID);
-    btstack_tlv_builder_add_bytes(&header->response_builder, param, BT_UINT128hex_LEN_BYTES);
+void map_util_app_param_set_conversation_id_hex(map_application_parameters_t * app_params, const char * conversation_id_hex){
+    btstack_assert(app_params != NULL);
+    uint16_t app_param_len = strlen(conversation_id_hex);
+    btstack_assert(app_param_len <= 32);
+
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_CONVERSATION_ID);
+    btstack_tlv_builder_add_bytes(&app_params->response_builder, (const uint8_t *)conversation_id_hex, app_param_len);
 }
 
-void map_util_app_param_set_folder_version_counter(map_access_response_header_t * header, const uint8_t * param){
-    btstack_assert(header != NULL);
-    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_FOLDER_VERSION_COUNTER);
-    btstack_tlv_builder_add_bytes(&header->response_builder, param, BT_UINT128hex_LEN_BYTES);
+void map_util_app_param_set_folder_version_counter_hex(map_application_parameters_t * app_params, const char * folder_version_counter_hex){
+    btstack_assert(app_params != NULL);
+    uint16_t app_param_len = strlen(folder_version_counter_hex);
+    btstack_assert(app_param_len <= 32);
+
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_FOLDER_VERSION_COUNTER);
+    btstack_tlv_builder_add_bytes(&app_params->response_builder, (const uint8_t *)folder_version_counter_hex, app_param_len);
 }
 
-void map_util_app_param_set_owner_uci(map_access_response_header_t * header, const char * param){
-    btstack_assert(header != NULL);
-    btstack_tlv_builder_add_tag(&header->response_builder, (uint8_t) MAP_APP_PARAM_OWNER_UCI);
-    btstack_tlv_builder_add_bytes(&header->response_builder, (uint8_t *) param, strlen(param));
+void map_util_app_param_set_owner_uci(map_application_parameters_t * app_params, const char * owner_uci){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_OWNER_UCI);
+    btstack_tlv_builder_add_bytes(&app_params->response_builder, (uint8_t *) owner_uci, strlen(owner_uci));
 }
