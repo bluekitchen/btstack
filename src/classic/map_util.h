@@ -137,23 +137,63 @@ void map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
  * @note Only one response can be prepared in parallel
  * @param response
  */
-void map_util_app_param_init_header(map_access_response_header_t * header);
+void map_util_app_param_init_header(map_application_parameters_t * app_params);
 
-void map_util_app_param_set_new_message(map_access_response_header_t * header, uint8_t param);
+/**
+ * Set NewMessage application parameter
+ * @param app_params
+ * @param new_message OFF: false, ON: true
+ */
+void map_util_app_param_set_new_message(map_application_parameters_t * app_params, bool new_message);
 
-void map_util_app_param_set_listing_size(map_access_response_header_t * header, uint8_t param);
+/**
+ * Set ListingSize application parameter
+ * @param app_params
+ * @param listing_size 0x0000 to 0xFFFF
+ */
+void map_util_app_param_set_listing_size(map_application_parameters_t * app_params, uint16_t listing_size);
 
-void map_util_app_param_set_mse_time(map_access_response_header_t * header, const char * param);
+/**
+ * Set MSETime application parameter
+ * @param app_params
+ * @param mse_time format "YYYYMMDDTHHMMSS±HHMM"
+ */
+void map_util_app_param_set_mse_time(map_application_parameters_t * app_params, const char * mse_time);
 
-void map_util_app_param_set_database_identifier(map_access_response_header_t * header, const uint8_t * param);
+/**
+ * Set DatabaseIdentifier application parameter
+ * @param app_params
+ * @param database_id_hex max 32 bytes
+ */
+void map_util_app_param_set_database_identifier_hex(map_application_parameters_t * app_params, const char * database_id_hex);
 
-void map_util_app_param_set_conversation_listing_version_counter(map_access_response_header_t * header, const uint8_t * param);
+/**
+ * Set ConversationListingVersionCounter application parameter
+ * @param app_params
+ * @param listing_version_counter_hex max 32 bytes
+ */
+void map_util_app_param_set_conversation_listing_version_counter_hex(map_application_parameters_t * app_params, const char * listing_version_counter_hex);
 
-void map_util_app_param_set_conversation_id(map_access_response_header_t * header, const uint8_t * param);
+/**
+ * Set ConversationID application parameter
+ * @param app_params
+ * @param conversation_id_hex max 32 bytes
+ */
+void map_util_app_param_set_conversation_id_hex(map_application_parameters_t * app_params, const char * conversation_id_hex);
 
-void map_util_app_param_set_folder_version_counter(map_access_response_header_t * header, const uint8_t * param);
+/**
+ * Set FolderVersionCounter application parameter
+ * @param app_params
+ * @param folder_version_counter_hex max 32 bytes
+ */
+void map_util_app_param_set_folder_version_counter_hex(map_application_parameters_t * app_params, const char * folder_version_counter_hex);
 
-void map_util_app_param_set_owner_uci(map_access_response_header_t * header, const char * param);
+/**
+ * Set OwnerUCI application parameter
+ * @param app_params
+ * @param owner_uci
+ */
+void map_util_app_param_set_owner_uci(map_application_parameters_t * app_params, const char * owner_uci);
 
 /* API_END */
 
