@@ -716,9 +716,6 @@ uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, const map_a
 * Handle set message status
 */
 static void can_send_now_handler_set_message_status(map_access_client_t* map_access_client) {
-    uint8_t application_parameters[100];
-    uint16_t pos = 0;
-    union mac_opts_u* mac_opts = map_access_client->mac_opts;
     char handle_or_id_to_str_buffer[MAP_CONVERSATION_ID_SIZE * 2 + 1];
 
     goep_client_request_create_put(map_access_client->goep_client.cid);
@@ -726,14 +723,9 @@ static void can_send_now_handler_set_message_status(map_access_client_t* map_acc
 
     map_message_handle_to_str(handle_or_id_to_str_buffer, map_access_client->message_handle);
     goep_client_header_add_name(map_access_client->goep_client.cid, handle_or_id_to_str_buffer);
-    if (mac_opts) {
-        message_status_t* opts = &mac_opts->message_status;
-        app_param_08((uint8_t)MAP_APP_PARAM_STATUS_INDICATOR, (uint8_t *)opts->StatusIndicator, application_parameters, &pos);
-        app_param_08((uint8_t)MAP_APP_PARAM_STATUS_VALUE, opts->StatusValue, application_parameters, &pos);
-        app_param_str((uint8_t)MAP_APP_PARAM_EXTENDED_DATA, opts->ExtendedData, sizeof(*opts->ExtendedData), application_parameters, &pos);
-    }
 
-    goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
+    goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                  map_access_client->app_params->data, map_access_client->app_params->pos);
 
     goep_client_body_add_static(map_access_client->goep_client.cid, (uint8_t*)"0", 1);
     SET_STATE(map_access_client, MAP_W4_SET_MESSAGE_STATUS);
@@ -742,12 +734,12 @@ static void can_send_now_handler_set_message_status(map_access_client_t* map_acc
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
-uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message_handle_t map_message_handle, message_status_t* opts) {
+uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message_handle_t map_message_handle, map_application_parameters_t * app_params) {
     uint8_t status;
     map_access_client_t* map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_set_message_status, MAP_W2_SEND_SET_MESSAGE_STATUS);
-        map_access_client->mac_opts = (union mac_opts_u*)opts;
+        map_access_client->app_params = app_params;
         memcpy(map_access_client->message_handle, map_message_handle, MAP_MESSAGE_HANDLE_SIZE);
         goep_client_request_can_send_now(map_access_client->goep_client.cid);
     }

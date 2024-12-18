@@ -616,3 +616,20 @@ void map_util_app_param_set_owner_uci(map_application_parameters_t * app_params,
     btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_OWNER_UCI);
     btstack_tlv_builder_add_bytes(&app_params->response_builder, (uint8_t *) owner_uci, strlen(owner_uci));
 }
+
+void map_util_app_param_set_status_indicator(map_application_parameters_t * app_params, map_app_param_sub_status_indicator_t status_indicator){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_STATUS_INDICATOR);
+    btstack_tlv_builder_add_08(&app_params->response_builder, (uint8_t) status_indicator);
+}
+
+/**
+ * Set StatusValue application parameter
+ * @param app_params
+ * @param status_value
+ */
+void map_util_app_param_set_status_value(map_application_parameters_t * app_params, map_app_param_sub_status_value_t status_value){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_STATUS_VALUE);
+    btstack_tlv_builder_add_08(&app_params->response_builder, (uint8_t) status_value);
+}
