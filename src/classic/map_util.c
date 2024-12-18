@@ -545,7 +545,7 @@ void map_util_app_param_init_header(map_application_parameters_t * app_params){
     btstack_tlv_builder_init(&app_params->response_builder, app_params->data, MAP_SERVER_MAX_APP_PARAMS_LEN);
 }
 
-void map_util_app_param_max_list_count(map_application_parameters_t * app_params, uint16_t max_list_count){
+void map_util_app_param_set_max_list_count(map_application_parameters_t * app_params, uint16_t max_list_count){
     btstack_assert(app_params != NULL);
     btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_MAX_LIST_COUNT);
     btstack_tlv_builder_add_big_endian_16(&app_params->response_builder, max_list_count);

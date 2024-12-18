@@ -157,8 +157,10 @@ struct map_access_client_t {
     uint8_t PresenceAvailability;
     uint8_t ChatState;
     map_UTCstmpoffstr_t LastActivity;
-    union mac_opts_u* mac_opts;
     map_util_xml_parser mu_parser;
+
+    union mac_opts_u* mac_opts;
+    const map_application_parameters_t * app_params;
 };
 
 typedef struct get_messages_listing_t {
@@ -193,16 +195,6 @@ typedef struct push_message_s {
     uint16_t max_chunk_size;
 } push_message_t;
 
-typedef struct get_conversation_listing_s {
-    map_conversation_id_t* ConversationID;
-    uint16_t* MaxListCount;
-    uint16_t* ListStartOffset;
-    map_UTCstmpoffstr_t* FilterLastActivityBegin;
-    map_UTCstmpoffstr_t* FilterLastActivityEnd;
-    uint8_t* FilterReadStatus;
-    map_string_t* FilterRecipient;
-} get_conversation_listing_t;
-
 typedef struct owner_status_s {
     map_message_handle_t* MapMessageHandle;
     map_conversation_id_t* ConversationID;
@@ -220,7 +212,6 @@ typedef struct message_status_s {
 union mac_opts_u {
     get_messages_listing_t get_messages_listing;
     push_message_t push_message;
-    get_conversation_listing_t get_conversation_listing;
     owner_status_t owner_status;
     message_status_t message_status;
 };
@@ -327,12 +318,20 @@ uint8_t map_access_client_next_packet(uint16_t map_cid);
 uint8_t map_access_client_set_flow_control_mode(uint16_t map_cid, int enable);
 
 /** 
- * @brief Get list of conversations with optional pointer to optional APP params in opts
+ * @brief Get list of conversations with optional pointer to optional APP params:
+ *   - ConversationID
+ *   - MaxListCount
+ *   - ListStartOffset
+ *   - FilterLastActivityBegin
+ *   - FilterLastActivityEnd
+ *   - FilterReadStatus
+ *   - FilterRecipient
+ *
  * @param map_cid
- * @param opts
+ * @param app_params
  * @return status
  */
-uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, get_conversation_listing_t* opts);
+uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, const map_application_parameters_t *app_params);
 
 /** 
  * @brief Get message with particular handle.

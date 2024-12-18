@@ -749,25 +749,13 @@ uint8_t map_access_client_push_message(uint16_t map_cid, const uint8_t* msg_body
 * MAP_W2_SEND_GET_CONVERSATION_LISTING
 */
 static void can_send_now_handler_get_conversation_listing(map_access_client_t* map_access_client) {
-    uint8_t application_parameters[100];
-    uint16_t pos = 0;
-    union mac_opts_u* mac_opts = map_access_client->mac_opts;
-
     goep_client_request_create_get(map_access_client->goep_client.cid);
     if (map_access_client->request_number == 0) {
         obex_srm_client_init(&map_access_client->obex_srm);
         map_access_client_prepare_srm_header(map_access_client);
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/MAP-convo-listing");
-
-        if (mac_opts) {
-            get_conversation_listing_t* opts = &mac_opts->get_conversation_listing;
-            app_param_16(MAP_APP_PARAM_MAX_LIST_COUNT, opts->MaxListCount, application_parameters, &pos);
-            app_param_16(MAP_APP_PARAM_LIST_START_OFFSET, opts->ListStartOffset, application_parameters, &pos);
-            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_LAST_ACTIVITY_BEGIN, opts->FilterLastActivityBegin, sizeof(*opts->FilterLastActivityBegin), application_parameters, &pos);
-            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_LAST_ACTIVITY_END, opts->FilterLastActivityEnd, sizeof(*opts->FilterLastActivityEnd), application_parameters, &pos);
-            app_param_08((uint8_t)MAP_APP_PARAM_FILTER_READ_STATUS, opts->FilterReadStatus, application_parameters, &pos);
-            app_param_str((uint8_t)MAP_APP_PARAM_FILTER_RECIPIENT, opts->FilterRecipient, sizeof(*opts->FilterRecipient), application_parameters, &pos);
-            goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
+        if (map_access_client->app_params->pos != 0){
+            goep_client_header_add_application_parameters(map_access_client->goep_client.cid, map_access_client->app_params->data, map_access_client->app_params->pos);
         }
     }
 
@@ -777,12 +765,12 @@ static void can_send_now_handler_get_conversation_listing(map_access_client_t* m
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
-uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, get_conversation_listing_t* opts) {
+uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, const map_application_parameters_t *app_params) {
     uint8_t status;
     map_access_client_t* map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_get_conversation_listing, MAP_W2_SEND_GET_CONVERSATION_LISTING);
-        map_access_client->mac_opts = (union mac_opts_u*) opts;
+        map_access_client->app_params = app_params;
         map_util_xml_parser_init(&map_access_client->mu_parser,
             MAP_UTIL_PARSER_TYPE_CONVERSATION_LISTING,
             map_access_client->client_handler,
