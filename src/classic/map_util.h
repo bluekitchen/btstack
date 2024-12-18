@@ -140,6 +140,20 @@ void map_util_xml_parser_parse (map_util_xml_parser *mu_parser,
 void map_util_app_param_init_header(map_application_parameters_t * app_params);
 
 /**
+ * Set MaxListCount application parameter
+ * @param app_params
+ * @param max_list_count 0x0000 to 0xFFFF
+ */
+void map_util_app_param_max_list_count(map_application_parameters_t * app_params, uint16_t max_list_count);
+
+/**
+ * Set ListStartOffset application parameter
+ * @param app_params
+ * @param list_start_offset 0x0000 to 0xFFFF
+ */
+void map_util_app_param_set_list_start_offset(map_application_parameters_t * app_params, uint16_t list_start_offset);
+
+/**
  * Set NewMessage application parameter
  * @param app_params
  * @param new_message OFF: false, ON: true
