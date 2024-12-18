@@ -419,8 +419,8 @@ typedef enum {
 #define MAP_SERVER_MAX_APP_PARAMS_LEN 200
 
 typedef struct{
-    uint8_t  header_data[MAP_SERVER_MAX_APP_PARAMS_LEN];
-    uint16_t header_pos;
+    uint8_t  data[MAP_SERVER_MAX_APP_PARAMS_LEN];
+    uint16_t pos;
 
     btstack_tlv_builder_context_t response_builder;
 } map_application_parameters_t;
