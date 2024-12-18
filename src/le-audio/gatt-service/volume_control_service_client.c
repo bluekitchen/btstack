@@ -188,6 +188,7 @@ static void vcs_client_emit_uint8_array(vcs_client_connection_t * connection, ui
     event[pos++] = 3 + data_size;
     event[pos++] = subevent;
     little_endian_store_16(event, pos, connection->basic_connection.cid);
+    pos += 2;
     memcpy(&event[pos], data, data_size);
     pos += data_size;
     event[pos++] = att_status;
