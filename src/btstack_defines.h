@@ -5842,7 +5842,7 @@ typedef SSIZE_T ssize_t;
  * @param con_handle
  * @param volume_setting
  * @param volume_change_step
- * @param mute 
+ * @param mute
 */
 #define LEAUDIO_SUBEVENT_VCS_SERVER_VOLUME_STATE                                      0x57u
 
@@ -5878,8 +5878,8 @@ typedef SSIZE_T ssize_t;
  * @param subevent_code
  * @param vcs_cid
  * @param volume_setting
- * @param volume_change_step
- * @param mute 
+ * @param mute
+ * @param change_counter
  * @param att_status
 */
 #define LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE                                      0x5Bu
