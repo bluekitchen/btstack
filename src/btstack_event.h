@@ -18960,21 +18960,21 @@ static inline uint8_t leaudio_subevent_vcs_client_volume_state_get_volume_settin
     return event[5];
 }
 /**
- * @brief Get field volume_change_step from event LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE
- * @param event packet
- * @return volume_change_step
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_vcs_client_volume_state_get_volume_change_step(const uint8_t * event){
-    return event[6];
-}
-/**
  * @brief Get field mute from event LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE
  * @param event packet
  * @return mute
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_vcs_client_volume_state_get_mute(const uint8_t * event){
+    return event[6];
+}
+/**
+ * @brief Get field change_counter from event LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE
+ * @param event packet
+ * @return change_counter
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_vcs_client_volume_state_get_change_counter(const uint8_t * event){
     return event[7];
 }
 /**
