@@ -423,7 +423,7 @@ typedef struct{
     uint16_t header_pos;
 
     btstack_tlv_builder_context_t response_builder;
-} map_access_response_header_t;
+} map_application_parameters_t;
 /* API_END */
 
 #if defined __cplusplus
