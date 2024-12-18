@@ -71,7 +71,7 @@ extern "C" {
 
 typedef uint8_t mas_string_t[MAP_ACCESS_MAX_TYPE_LEN];
 typedef uint8_t mas_utf8_t[MAP_SERVER_MAX_TYPE_LEN];
-typedef uint8_t mas_uint128hex_t[BT_UINT128hex_LEN_BYTES];
+typedef char mas_uint128hex_t[BT_UINT128hex_LEN_BYTES];
 typedef uint8_t mas_uint64_t[8];
 typedef uint8_t mas_uint64hex_t[16+1]; // \0 terminated?
 typedef uint8_t mas_UTCstmpoffstr_t[20];
@@ -105,25 +105,25 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid);
 uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr_name, char* type_name, bool SRMP_wait);
 
 /**
- * @brief Send response without body
+ * @brief Send app_params without body
  * @param map_cid
- * @param response
+ * @param app_params
  * @param response_code
  * @return
  */
-uint16_t map_access_server_send_response(uint16_t map_cid, map_access_response_header_t * response, uint8_t response_code);
+uint16_t map_access_server_send_response(uint16_t map_cid, map_application_parameters_t * app_params, uint8_t response_code);
 
 /**
- * @brief Send response with provided body. Body will be sent in multiple OBEX messages if needed
+ * @brief Send app_params with provided body. Body will be sent in multiple OBEX messages if needed
  * @param map_cid
- * @param response
+ * @param app_params
  * @param response_code
  * @param continuation provided in next event for next get request
  * @param body_len
  * @param body
  * @return
  */
-uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_access_response_header_t * response, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body);
+uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_application_parameters_t * app_params, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body);
 
 /**
  * @brief Get description for message direction for a given folder path
