@@ -303,24 +303,26 @@ static void stdin_process(char c){
             break;
         case 'r':{
             printf("[+] Mark selected messages as read\n");
-            static message_status_t message_status_opts1;
             static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS;
-            static uint8_t StatusValue     = 1;
-            message_status_opts1.StatusIndicator = &StatusIndicator;
-            message_status_opts1.StatusValue = &StatusValue;
+            static map_app_param_sub_status_value_t     StatusValue     = MAP_APP_PARAM_SUB_STATUS_VALUE_YES;
 
-            map_access_client_set_message_status(map_cid, message_handle, &message_status_opts1);
+            map_util_app_param_init_header(&map_access_client_app_params);
+            map_util_app_param_set_status_indicator(&map_access_client_app_params, StatusIndicator);
+            map_util_app_param_set_status_value(&map_access_client_app_params, StatusValue);
+
+            map_access_client_set_message_status(map_cid, message_handle, &map_access_client_app_params);
             break;
         }
         case 'u': {
             printf("[+] Mark selected message as unread\n");
-            static message_status_t message_status_opts2;
             static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS;
-            static uint8_t StatusValue     = 1;
-            message_status_opts2.StatusIndicator = &StatusIndicator;
-            message_status_opts2.StatusValue = &StatusValue;
+            static map_app_param_sub_status_value_t     StatusValue     = MAP_APP_PARAM_SUB_STATUS_VALUE_NO;
 
-            map_access_client_set_message_status(map_cid, message_handle, &message_status_opts2);
+            map_util_app_param_init_header(&map_access_client_app_params);
+            map_util_app_param_set_status_indicator(&map_access_client_app_params, StatusIndicator);
+            map_util_app_param_set_status_value(&map_access_client_app_params, StatusValue);
+
+            map_access_client_set_message_status(map_cid, message_handle, &map_access_client_app_params);
             break;
         }
         case 'n':
