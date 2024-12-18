@@ -1037,8 +1037,8 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             start_index = map_access_server_subevent_get_folder_listing_item_get_start_index(packet);
                             ListingSize = mas_cfg->obj_count + one_object_more_or_less;
 
-                            map_util_init_response(&map_access_server_response);
-                            map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_LISTING_SIZE, &ListingSize);
+                            map_util_app_param_init_header(&map_access_server_response);
+                            map_util_app_param_set_listing_size(&map_access_server_response, ListingSize);
                             map_access_server_set_response_type_and_name(current_map_cid, "", "x-obex/folder-listing", false);
 
                             // TODO remove: map_access_server_set_response_app_param(current_map_cid, &map_access_server_response);
@@ -1057,15 +1057,15 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             uint8_t tmp_NewMessage = 0;
                             char MSETime[] = "20140612T105430+0100";
 
-                            map_util_init_response(&map_access_server_response);
                             if (continuation == 0) {
                                 ListingSize = mas_cfg->obj_count + one_object_more_or_less;
-                                map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_NEW_MESSAGE, &tmp_NewMessage);
+                                map_util_app_param_init_header(&map_access_server_response);
+                                map_util_app_param_set_new_message(&map_access_server_response, tmp_NewMessage);
                                 // needs ro be present for MAP/MSE/MMB/BV-35
-                                map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_MSE_TIME, &MSETime[0]);
-                                map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_LISTING_SIZE, &ListingSize);
-                                map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_DATABASE_IDENTIFIER, DatabaseIdentifier);
-                                map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_FOLDER_VERSION_COUNTER, FolderVersionCounter);
+                                map_util_app_param_set_mse_time(&map_access_server_response, &MSETime[0]);
+                                map_util_app_param_set_listing_size(&map_access_server_response, ListingSize);
+                                map_util_app_param_set_database_identifier(&map_access_server_response, DatabaseIdentifier);
+                                map_util_app_param_set_folder_version_counter(&map_access_server_response, FolderVersionCounter);
                             }
                             map_access_server_set_response_type_and_name(current_map_cid, "", "x-bt/MAP-msg-listing", false);
                             
@@ -1102,7 +1102,6 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             }
                             else {
                                 uint16_t index = request_name[1] - '0';
-                                map_util_init_response(&map_access_server_response);
                                 map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
                                 send_obex_object(o_bmsg, current_map_cid, index, index + 1, continuation);
                             }
@@ -1115,9 +1114,7 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             btstack_strcpy(request_name, sizeof(request_name), (const char *) map_access_server_subevent_set_message_status_get_name(packet));
 
                             MAP_PRINTF("[+] Put MessageStatus ObjectName:%s StatusIndicator:0x%02X StatusValue:0x%02X\n", request_name, (unsigned int)StatusIndicator, (unsigned int)StatusValue);
-                            map_util_init_response(&map_access_server_response);
-                            map_access_server_set_response_type_and_name(current_map_cid, "", "x-bt/messageStatus",
-                                                                         false);
+                            map_access_server_set_response_type_and_name(current_map_cid, "", "x-bt/messageStatus", false);
                             map_access_server_send_response(current_map_cid, &map_access_server_response, OBEX_RESP_SUCCESS);
                             handle_set_message_status(request_name, StatusIndicator, StatusValue);
 
@@ -1130,7 +1127,6 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             current_map_cid = map_access_server_subevent_update_inbox_get_map_cid(packet);
                             MAP_PRINTF("[+] Update Inbox\n");
 
-                            map_util_init_response(&map_access_server_response);
                             map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
                             map_access_server_send_response(current_map_cid, &map_access_server_response, OBEX_RESP_SUCCESS);
                             // BT SIG Test case MAP/MSE/MMB/BV-23 asks for one more message after
@@ -1154,7 +1150,6 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             char new_handle[3]; // A0\0
                             btstack_snprintf_assert_complete(new_handle, sizeof(new_handle), "A%u", mas_cfg->obj_count + one_object_more_or_less - cfg_start_index);
 
-                            map_util_init_response(&map_access_server_response);
                             map_access_server_set_response_type_and_name(current_map_cid, new_handle, NULL,
                                                                          mas_cfg->SRMP_wait);
                             map_access_server_send_response(current_map_cid, &map_access_server_response,
@@ -1172,7 +1167,6 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             NotificationStatus = map_access_server_subevent_set_notification_registration_get_notification_status(packet);
                             MAP_PRINTF("[+] Put NotificationRegistration \n");
 
-                            map_util_init_response(&map_access_server_response);
                             map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
                             map_access_server_send_response(current_map_cid, &map_access_server_response, OBEX_RESP_SUCCESS);
                             if (NotificationStatus == 1) {
@@ -1196,7 +1190,6 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             MAP_PRINTF("[+] Put SetNotificationFilter NotificationFilterMask old:0x%08x new:0x%08x changed:0x%08x ReadStatusChanged:%s\n",
                                 NotificationFilterMask, newNotificationFilterMask, NotificationFilterMask ^ newNotificationFilterMask, NotificationFilterMask & MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_READ_STATUS_CHANGED ? "ON":"OFF");
 
-                            map_util_init_response(&map_access_server_response);
                             map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
                             map_access_server_send_response(current_map_cid, &map_access_server_response, OBEX_RESP_SUCCESS);
 
@@ -1210,7 +1203,6 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             btstack_strcpy((char *) LastActivity, sizeof(LastActivity), (const char *) map_access_server_subevent_set_owner_status_get_last_activity(packet));
                             MAP_PRINTF("[+] Put OwnerStatus\n");
 
-                            map_util_init_response(&map_access_server_response);
                             map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
                             map_access_server_send_response(current_map_cid, &map_access_server_response, OBEX_RESP_SUCCESS);
                             // BT SIG Test case MAP/MSE/MMB/BV-23 asks for one more message after
@@ -1235,11 +1227,11 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             btstack_strcpy((char *) EndFilterPeriodEnd , sizeof(EndFilterPeriodEnd), (const char*) map_access_server_subevent_get_conversation_listing_get_conversation_id(packet));
                             ListingSize = mas_cfg->obj_count + one_object_more_or_less;
 
-                            map_util_init_response(&map_access_server_response);
-                            map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_DATABASE_IDENTIFIER, DatabaseIdentifier);
-                            map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_LISTING_SIZE, &ListingSize);
+                            map_util_app_param_init_header(&map_access_server_response);
+                            map_util_app_param_set_database_identifier(&map_access_server_response, DatabaseIdentifier);
+                            map_util_app_param_set_listing_size(&map_access_server_response, ListingSize);
                             if (max_list_count == 0) {
-                                map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_CONVERSATION_LISTING_VERSION_COUNTER, ConversationListingVersionCounter);
+                                map_util_app_param_set_conversation_listing_version_counter(&map_access_server_response, ConversationListingVersionCounter);
                             }
                             map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
 
@@ -1261,8 +1253,8 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             const char MAS_INSTANCE_INFORMATION[] = "BTstack MAS INSTANCE";
                             current_map_cid = map_access_server_subevent_get_mas_instance_information_get_map_cid(packet);
 
-                            map_util_init_response(&map_access_server_response);
-                            map_util_set_response_app_param(&map_access_server_response, MAP_APP_PARAM_OWNER_UCI, "BTstack OwnerUCI");
+                            map_util_app_param_init_header(&map_access_server_response);
+                            map_util_app_param_set_owner_uci(&map_access_server_response, "BTstack OwnerUCI");
                             map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
                             map_access_server_send_response_with_body(current_map_cid, &map_access_server_response, OBEX_RESP_SUCCESS, 0,
                                                                       (uint16_t) sizeof(MAS_INSTANCE_INFORMATION),
