@@ -266,35 +266,23 @@ static void app_param_32(uint8_t type, uint32_t* param_32, uint8_t* application_
         *pos += 4;
     }
 }
-/*
-* @brief internal helper function for serialisation of Map Access Client APP-Parameters
-*/
-static void app_param_str(uint8_t type, void* param_str, size_t param_str_size, uint8_t* application_parameters, uint16_t* pos) {
-    if (param_str) {
-        uint8_t len = btstack_min((uint32_t)param_str_size, (uint32_t)strlen((char*)param_str));
-        application_parameters[(*pos)++] = type;
-        application_parameters[(*pos)++] = len;
-        memcpy(&application_parameters[*pos], param_str, len);
-        *pos += len;
-    }
-}
 
 /*
-* @brief API: internal boilder plate guard rails for API calls from APP
+* @brief API: internal boiler plate guard rails for API calls from APP
 */
 static map_access_client_t* api_init(uint16_t map_cid, uint8_t* status) {
     map_access_client_t* map_access_client = map_access_client_for_map_cid(map_cid);
     if (map_access_client == NULL) {
         *status = ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-            return NULL;
+        return NULL;
     } else if (map_access_client->state != MAP_CONNECTED) {
         *status = BTSTACK_BUSY;
-            return NULL;
+        return NULL;
     }
     else {
         map_access_client->request_number = 0;
         *status = ERROR_CODE_SUCCESS;
-            return map_access_client;
+        return map_access_client;
     }
 }
 
@@ -356,7 +344,9 @@ static void can_send_now_handler_update_inbox(map_access_client_t* map_access_cl
 }
 
 uint8_t map_access_client_update_inbox(uint16_t map_cid) {
-    uint8_t status; map_access_client_t* map_access_client = api_init(map_cid, &status);
+    uint8_t status;
+    map_access_client_t* map_access_client = api_init(map_cid, &status);
+
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_update_inbox, MAP_W2_SEND_UPDATE_INBOX);
         goep_client_request_can_send_now(map_access_client->goep_client.cid);
@@ -374,16 +364,24 @@ static void can_send_now_handler_get_folder_listing(map_access_client_t* map_acc
         map_access_client_prepare_srm_header(map_access_client);
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-obex/folder-listing");
     }
+
+    if ((map_access_client->app_params != NULL) && (map_access_client->app_params->pos != 0)) {
+        goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                      map_access_client->app_params->data, map_access_client->app_params->pos);
+    }
+
     SET_STATE(map_access_client, MAP_W4_FOLDERS);
     prepare_obex_operation(map_access_client, OBEX_OPCODE_GET);
     map_access_client->request_number++;
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
-uint8_t map_access_client_get_folder_listing(uint16_t map_cid) {
-    uint8_t status; map_access_client_t* map_access_client = api_init(map_cid, &status);
+uint8_t map_access_client_get_folder_listing(uint16_t map_cid, map_application_parameters_t * app_params) {
+    uint8_t status;
+    map_access_client_t* map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_get_folder_listing, MAP_W2_SEND_GET_FOLDERS);
+        map_access_client->app_params = app_params;
         map_util_xml_parser_init(&map_access_client->mu_parser,
             MAP_UTIL_PARSER_TYPE_FOLDER_LISTING,
             map_access_client->client_handler,
@@ -405,7 +403,7 @@ static void can_send_now_handler_get_message_listing(map_access_client_t* map_ac
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/MAP-msg-listing");
         goep_client_header_add_name(map_access_client->goep_client.cid, map_access_client->folder_name);
 
-        if (map_access_client->app_params->pos > 0) {
+        if ((map_access_client->app_params != NULL) && (map_access_client->app_params->pos != 0)) {
             goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
                                                           map_access_client->app_params->data, map_access_client->app_params->pos);
         }
@@ -548,9 +546,6 @@ uint8_t map_access_client_set_path(uint16_t map_cid, const char* path) {
 * MAP_W2_SEND_GET_MESSAGE_WITH_HANDLE
 */
 static void can_send_now_handler_get_message_with_handle(map_access_client_t* map_access_client) {
-    uint8_t application_parameters[100];
-    uint8_t charset = (uint8_t)MAP_APP_PARAM_SUB_CHARSET_UTF_8;
-    uint16_t pos = 0;
     char handle_or_id_to_str_buffer[MAP_CONVERSATION_ID_SIZE * 2 + 1];
 
     goep_client_request_create_get(map_access_client->goep_client.cid);
@@ -562,12 +557,11 @@ static void can_send_now_handler_get_message_with_handle(map_access_client_t* ma
         goep_client_header_add_name(map_access_client->goep_client.cid, handle_or_id_to_str_buffer);
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/message");
 
-        app_param_08((uint8_t)MAP_APP_PARAM_ATTACHMENT, &map_access_client->message_attachment, application_parameters, &pos);
-        app_param_08((uint8_t)MAP_APP_PARAM_CHARSET, &charset, application_parameters, &pos);
-
-        goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
-    }
-    else {
+        if ((map_access_client->app_params != NULL) && (map_access_client->app_params->pos != 0)) {
+            goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                          map_access_client->app_params->data, map_access_client->app_params->pos);
+        }
+    } else {
         map_access_client_prepare_srm_header(map_access_client);
     }
 
@@ -579,13 +573,13 @@ static void can_send_now_handler_get_message_with_handle(map_access_client_t* ma
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
-uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_message_handle_t map_message_handle, uint8_t with_attachment) {
+uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_message_handle_t map_message_handle, map_application_parameters_t * app_params) {
     uint8_t status;
     map_access_client_t* map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_get_message_with_handle, MAP_W2_SEND_GET_MESSAGE_WITH_HANDLE);
         memcpy(map_access_client->message_handle, map_message_handle, MAP_MESSAGE_HANDLE_SIZE);
-        map_access_client->message_attachment = with_attachment;
+        map_access_client->app_params = app_params;
         goep_client_request_can_send_now(map_access_client->goep_client.cid);
     }
     return status;
@@ -594,29 +588,21 @@ uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_me
 /*
 * MAP_W2_SEND_PUSH_MESSAGE
 */
-static void can_send_now_handler_push_message(map_access_client_t* map_access_client) {
-    uint8_t application_parameters[100];
-    uint8_t charset = (uint8_t) MAP_APP_PARAM_SUB_CHARSET_UTF_8;
-    uint16_t pos = 0;
-    union mac_opts_u* mac_opts = map_access_client->mac_opts;
-
+static void can_send_now_handler_push_message(map_access_client_t * map_access_client) {
     goep_client_request_create_put(map_access_client->goep_client.cid);
     if (map_access_client->request_number == 0) {
         obex_srm_client_init(&map_access_client->obex_srm);
         map_access_client_prepare_srm_header(map_access_client);
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/message");
         goep_client_header_add_length(map_access_client->goep_client.cid, map_access_client->msg_body_size);
+        goep_client_header_add_name(map_access_client->goep_client.cid, map_access_client->name_header);
 
-        if (mac_opts) {
-            push_message_t* opts = &mac_opts->push_message;
-            app_param_08((uint8_t)MAP_APP_PARAM_CHARSET, &charset, application_parameters, &pos);
-            goep_client_header_add_name(map_access_client->goep_client.cid, (const char*) opts->name_header);
-            app_param_str((uint8_t)MAP_APP_PARAM_MESSAGE_HANDLE, opts->Message_Handle, sizeof(*opts->Message_Handle), application_parameters, &pos);
-            app_param_08((uint8_t)MAP_APP_PARAM_ATTACHMENT, opts->Attachment, application_parameters, &pos);
-            app_param_08((uint8_t)MAP_APP_PARAM_MODIFY_TEXT, opts->ModifyText, application_parameters, &pos);
-            app_param_str((uint8_t)MAP_APP_PARAM_CONVERSATION_ID, opts->ConversationID, sizeof(*opts->ConversationID), application_parameters, &pos);
-            goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
-        }        
+        if (map_access_client->app_params->pos != 0) {
+            goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                          map_access_client->app_params->data, map_access_client->app_params->pos);
+        } else {
+            log_info("App param CHARSET not set");
+        }
     }
 
     uint32_t used_space = 0;
@@ -664,14 +650,17 @@ static void can_send_now_handler_push_message(map_access_client_t* map_access_cl
     }
 }
 
-uint8_t map_access_client_push_message(uint16_t map_cid, const uint8_t* msg_body, const uint16_t msg_body_size, push_message_t* opts) {
+uint8_t map_access_client_push_message(uint16_t map_cid, const char * folder_name, const uint8_t* msg_body, const uint16_t msg_body_size, map_application_parameters_t * app_params) {
+    btstack_assert(folder_name != NULL);
+
     uint8_t status;
     map_access_client_t* map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_push_message, MAP_W2_SEND_PUSH_MESSAGE);
+        map_access_client->name_header = folder_name;
         map_access_client->msg_body = msg_body;
         map_access_client->msg_body_size = msg_body_size;
-        map_access_client->mac_opts = (union mac_opts_u*)opts;
+        map_access_client->app_params = app_params;
         goep_client_request_can_send_now(map_access_client->goep_client.cid);
     }
     return status;
@@ -686,8 +675,9 @@ static void can_send_now_handler_get_conversation_listing(map_access_client_t* m
         obex_srm_client_init(&map_access_client->obex_srm);
         map_access_client_prepare_srm_header(map_access_client);
         goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/MAP-convo-listing");
-        if (map_access_client->app_params->pos != 0){
-            goep_client_header_add_application_parameters(map_access_client->goep_client.cid, map_access_client->app_params->data, map_access_client->app_params->pos);
+        if ((map_access_client->app_params != NULL) && (map_access_client->app_params->pos != 0)) {
+            goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                          map_access_client->app_params->data, map_access_client->app_params->pos);
         }
     }
 
@@ -697,7 +687,7 @@ static void can_send_now_handler_get_conversation_listing(map_access_client_t* m
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
-uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, const map_application_parameters_t *app_params) {
+uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, map_application_parameters_t *app_params) {
     uint8_t status;
     map_access_client_t* map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
@@ -724,9 +714,10 @@ static void can_send_now_handler_set_message_status(map_access_client_t* map_acc
     map_message_handle_to_str(handle_or_id_to_str_buffer, map_access_client->message_handle);
     goep_client_header_add_name(map_access_client->goep_client.cid, handle_or_id_to_str_buffer);
 
-    goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
-                                                  map_access_client->app_params->data, map_access_client->app_params->pos);
-
+    if ((map_access_client->app_params != NULL) && (map_access_client->app_params->pos != 0)) {
+        goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                      map_access_client->app_params->data, map_access_client->app_params->pos);
+    }
     goep_client_body_add_static(map_access_client->goep_client.cid, (uint8_t*)"0", 1);
     SET_STATE(map_access_client, MAP_W4_SET_MESSAGE_STATUS);
     prepare_obex_operation(map_access_client, OBEX_OPCODE_PUT);
@@ -750,26 +741,14 @@ uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message
 * Handle set owner status
 */
 static void can_send_now_handler_set_owner_status(map_access_client_t* map_access_client) {
-    uint8_t application_parameters[100];
-    uint16_t pos = 0;
-    char handle_or_id_to_str_buffer[MAP_CONVERSATION_ID_SIZE * 2 + 1];
-    union mac_opts_u* mac_opts = map_access_client->mac_opts;
-
     goep_client_request_create_put(map_access_client->goep_client.cid);
     goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/ownerStatus");
 
-    if (mac_opts) {
-        owner_status_t* opts = &mac_opts->owner_status;
-        if (opts->MapMessageHandle) {
-            map_message_handle_to_str(handle_or_id_to_str_buffer, *opts->MapMessageHandle);
-            goep_client_header_add_name(map_access_client->goep_client.cid, handle_or_id_to_str_buffer);
-        }
-
-        app_param_08((uint8_t)MAP_APP_PARAM_PRESENCE_AVAILABILITY, opts->PresenceAvailability, application_parameters, &pos);
-        app_param_08((uint8_t)MAP_APP_PARAM_CHAT_STATE, opts->ChatState, application_parameters, &pos);
-        app_param_str((uint8_t)MAP_APP_PARAM_LAST_ACTIVITY, opts->LastActivity, sizeof(*opts->LastActivity), application_parameters, &pos);
-        goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
+    if ((map_access_client->app_params != NULL) && (map_access_client->app_params->pos != 0)) {
+        goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                      map_access_client->app_params->data, map_access_client->app_params->pos);
     }
+
     goep_client_body_add_static(map_access_client->goep_client.cid, (uint8_t*)"0", 1);
     SET_STATE(map_access_client, MAP_W4_SET_OWNER_STATUS_OK);
     prepare_obex_operation(map_access_client, OBEX_OPCODE_PUT);
@@ -777,12 +756,12 @@ static void can_send_now_handler_set_owner_status(map_access_client_t* map_acces
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
-uint8_t map_access_client_set_owner_status(uint16_t map_cid, owner_status_t* opts) {
+uint8_t map_access_client_set_owner_status(uint16_t map_cid, map_application_parameters_t * app_params) {
     uint8_t status;
     map_access_client_t* map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_set_owner_status, MAP_W2_SEND_SET_OWNER_STATUS);
-        map_access_client->mac_opts = (union mac_opts_u*)opts;
+        map_access_client->app_params = app_params;
         goep_client_request_can_send_now(map_access_client->goep_client.cid);
     }
     return status;
@@ -792,34 +771,27 @@ uint8_t map_access_client_set_owner_status(uint16_t map_cid, owner_status_t* opt
 * Handle get owner status
 */
 static void can_send_now_handler_get_owner_status(map_access_client_t* map_access_client) {
-    uint8_t application_parameters[100];
-    uint16_t pos = 0;
-    union mac_opts_u* mac_opts = map_access_client->mac_opts;
-
     obex_srm_client_init(&map_access_client->obex_srm);
     map_access_client_prepare_srm_header(map_access_client);
     goep_client_request_create_get(map_access_client->goep_client.cid);
     goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/ownerStatus");
 
-    owner_status_t* owner_status_opts = &mac_opts->owner_status;
-    char conversation_id_hex[MAP_CONVERSATION_ID_SIZE * 2 + 1];
-    map_conversation_id_to_str(conversation_id_hex, *owner_status_opts->ConversationID);
-    app_param_str((uint8_t)MAP_APP_PARAM_CONVERSATION_ID, conversation_id_hex, MAP_CONVERSATION_ID_SIZE*2, application_parameters, &pos);
-    goep_client_header_add_application_parameters(map_access_client->goep_client.cid, &application_parameters[0], pos);
+    if ((map_access_client->app_params != NULL) && (map_access_client->app_params->pos != 0)){
+        goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
+                                                      map_access_client->app_params->data, map_access_client->app_params->pos);
+    }
 
     SET_STATE(map_access_client, MAP_W4_GET_OWNER_STATUS);
     prepare_obex_operation(map_access_client, OBEX_OPCODE_PUT);
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
-
-uint8_t map_access_client_get_owner_status(uint16_t map_cid, owner_status_t* opts) {
+uint8_t map_access_client_get_owner_status(uint16_t map_cid, map_application_parameters_t * app_params) {
     uint8_t status;
-    map_access_client_t* map_access_client = api_init(map_cid, &status);
-    btstack_assert(opts != NULL);
+    map_access_client_t * map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
         prepare_W2_send(map_access_client, can_send_now_handler_get_owner_status, MAP_W2_SEND_GET_OWNER_STATUS);
-        map_access_client->mac_opts = (union mac_opts_u*)opts;
+        map_access_client->app_params = app_params;
         goep_client_request_can_send_now(map_access_client->goep_client.cid);
     }
     return status;

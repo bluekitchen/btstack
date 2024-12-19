@@ -249,7 +249,7 @@ static void stdin_process(char c){
             break;
         case 'f':
             printf("[+] Get folder listing\n");
-            map_access_client_get_folder_listing(map_cid);
+            map_access_client_get_folder_listing(map_cid, NULL);
             break;
         case 'F':{
             printf("[+] Get message listing for folder \'%s\'\n", folder_name);
@@ -299,8 +299,11 @@ static void stdin_process(char c){
             break;
         case 'g':
             printf("[+] Get selected message\n");
-            map_access_client_get_message_with_handle(map_cid, message_handle, 1);
+            map_util_app_param_init_header(&map_access_client_app_params);
+            map_util_app_param_set_attachment(&map_access_client_app_params, MAP_APP_PARAM_SUB_ATTACHMENT_ON);
+            map_access_client_get_message_with_handle(map_cid, message_handle, &map_access_client_app_params);
             break;
+
         case 'r':{
             printf("[+] Mark selected messages as read\n");
             static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS;
