@@ -623,13 +623,34 @@ void map_util_app_param_set_status_indicator(map_application_parameters_t * app_
     btstack_tlv_builder_add_08(&app_params->response_builder, (uint8_t) status_indicator);
 }
 
-/**
- * Set StatusValue application parameter
- * @param app_params
- * @param status_value
- */
 void map_util_app_param_set_status_value(map_application_parameters_t * app_params, map_app_param_sub_status_value_t status_value){
     btstack_assert(app_params != NULL);
     btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_STATUS_VALUE);
     btstack_tlv_builder_add_08(&app_params->response_builder, (uint8_t) status_value);
+}
+
+void map_util_app_param_set_charset(map_application_parameters_t * app_params, map_app_param_sub_charset_t charset){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_CHARSET);
+    btstack_tlv_builder_add_08(&app_params->response_builder, (uint8_t) charset);
+}
+
+void map_util_app_param_set_message_handle_hex(map_application_parameters_t * app_params, const char * message_handle_hex){
+    btstack_assert(app_params != NULL);
+    btstack_assert(strlen(message_handle_hex) <= 16);
+
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_MESSAGE_HANDLE);
+    btstack_tlv_builder_add_bytes(&app_params->response_builder, (uint8_t *) message_handle_hex, strlen(message_handle_hex));
+}
+
+void map_util_app_param_set_attachment(map_application_parameters_t * app_params, map_app_param_sub_attachment_t attachment){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_ATTACHMENT);
+    btstack_tlv_builder_add_08(&app_params->response_builder, (uint8_t) attachment);
+}
+
+void map_util_app_param_set_modify_text(map_application_parameters_t * app_params, map_app_param_sub_modify_text_t modify_text){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_MODIFY_TEXT);
+    btstack_tlv_builder_add_08(&app_params->response_builder, (uint8_t) modify_text);
 }
