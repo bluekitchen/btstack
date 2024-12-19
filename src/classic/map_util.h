@@ -223,6 +223,34 @@ void map_util_app_param_set_status_indicator(map_application_parameters_t * app_
  */
 void map_util_app_param_set_status_value(map_application_parameters_t * app_params, map_app_param_sub_status_value_t status_value);
 
+/**
+ * Set Charset application parameter
+ * @param app_params
+ * @param charset
+ */
+void map_util_app_param_set_charset(map_application_parameters_t * app_params, map_app_param_sub_charset_t charset);
+
+/**
+ * Set MessageHandle application parameter
+ * @param app_params
+ * @param message_handle_hex
+ */
+void map_util_app_param_set_message_handle_hex(map_application_parameters_t * app_params, const char * message_handle_hex);
+
+/**
+ * Set Attachment application parameter
+ * @param app_params
+ * @param attachment
+ */
+void map_util_app_param_set_attachment(map_application_parameters_t * app_params, map_app_param_sub_attachment_t attachment);
+
+/**
+ * Set ModifyText application parameter
+ * @param app_params
+ * @param modify_text
+ */
+void map_util_app_param_set_modify_text(map_application_parameters_t * app_params, map_app_param_sub_modify_text_t modify_text);
+
 /* API_END */
 
 // only for testing
