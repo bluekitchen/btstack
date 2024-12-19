@@ -59,7 +59,6 @@ extern "C" {
 #define NO_MESSAGE_ID NULL
 #define NO_FOLDER_NAME ""
 
-
 typedef enum {
     MAP_INIT = 0,
     MAP_W2_SEND_VIA_CALLBACK,
@@ -105,8 +104,7 @@ typedef enum {
     MAP_W4_DISCONNECT_RESPONSE,
 } map_access_client_state_t;
 
-enum status_indicator { readStatus = 0, deletedStatus = 1, setExtendedData = 2 };
-enum status_value { no = 0, yes = 1 };
+
 typedef struct map_access_client_t map_access_client_t;
 struct map_access_client_t {
     // map access client linked list
@@ -148,7 +146,7 @@ struct map_access_client_t {
     uint8_t  mas_instance_id;
 
     map_message_handle_t message_handle;
-    uint8_t message_attachment;
+
     const char* name_header;
     const uint8_t *msg_body;
     uint16_t msg_body_size;
@@ -159,31 +157,9 @@ struct map_access_client_t {
     map_UTCstmpoffstr_t LastActivity;
     map_util_xml_parser mu_parser;
 
-    union mac_opts_u* mac_opts;
     const map_application_parameters_t * app_params;
 };
 
-typedef struct push_message_s {
-    map_string_t* name_header;
-    uint8_t *Attachment;
-    map_string_t* Message_Handle;
-    map_conversation_id_t* ConversationID;
-    uint8_t *ModifyText;
-    uint16_t max_chunk_size;
-} push_message_t;
-
-typedef struct owner_status_s {
-    map_message_handle_t* MapMessageHandle;
-    map_conversation_id_t* ConversationID;
-    uint8_t* PresenceAvailability;
-    uint8_t* ChatState;
-    map_UTCstmpoffstr_t* LastActivity;
-} owner_status_t;
-
-union mac_opts_u {
-    push_message_t push_message;
-    owner_status_t owner_status;
-};
 
 /**
  *
@@ -223,10 +199,15 @@ uint8_t map_access_client_update_inbox(uint16_t map_cid);
 
 /** 
  * @brief Get list of folders.
+ * Optional application parameters:
+ * - MaxListCount
+ * - ListStartOffset
+ *
  * @param map_cid
+ * @param app_params
  * @return status
  */
-uint8_t map_access_client_get_folder_listing(uint16_t map_cid);
+uint8_t map_access_client_get_folder_listing(uint16_t map_cid, map_application_parameters_t * app_params);
 
 /** 
  * @brief Set message status.
@@ -244,23 +225,30 @@ uint8_t map_access_client_get_folder_listing(uint16_t map_cid);
 uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message_handle_t map_message_handle, map_application_parameters_t * app_params);
 
 /** 
- * @brief Set message status
+ * @brief Set owner status.
+ * Optional application parameters:
+ * - PresenceAvailability
+ * - PresenceText
+ * - LastActivity
+ * - ChatState
+ * - ConversationID
+ *
  * @param map_cid
- * @param map_message_handle
- * @param PresenceAvailability
- * @param ChatState
+ * @param app_params
  * @return status
  */
-uint8_t map_access_client_set_owner_status(uint16_t map_cid, owner_status_t* opts);
+uint8_t map_access_client_set_owner_status(uint16_t map_cid, map_application_parameters_t * app_params);
 
 /** 
- * @brief Set message status
+ * @brief Get owner status.
+ * Optional application parameters:
+ * - ConversationID
+ *
  * @param map_cid
- * @param map_message_handle
+ * @param app_params
  * @return status
  */
-uint8_t map_access_client_get_owner_status(uint16_t map_cid, owner_status_t* opts);
-
+uint8_t map_access_client_get_owner_status(uint16_t map_cid, map_application_parameters_t * app_params);
 
 /** 
  * @brief Set current folder
@@ -270,7 +258,8 @@ uint8_t map_access_client_get_owner_status(uint16_t map_cid, owner_status_t* opt
 uint8_t map_access_client_set_path(uint16_t map_cid, const char * path);
 
 /** 
- * @brief Get list of messages for particular folder. Optional application parameters:
+ * @brief Get list of messages for particular folder.
+ * Optional application parameters:
  * - MaxListCount
  * - ListStartOffset
  * - SubjectLength
@@ -290,7 +279,7 @@ uint8_t map_access_client_set_path(uint16_t map_cid, const char * path);
  * @param app_params
  * @return status
  */
-uint8_t map_access_client_get_message_listing(uint16_t map_cid,const char * folder_name, map_application_parameters_t * app_params);
+uint8_t map_access_client_get_message_listing(uint16_t map_cid, const char * folder_name, map_application_parameters_t * app_params);
 
 /**
  * @brief iterate to next packet in SRMP based flow control schemes
@@ -308,43 +297,63 @@ uint8_t map_access_client_next_packet(uint16_t map_cid);
 uint8_t map_access_client_set_flow_control_mode(uint16_t map_cid, int enable);
 
 /** 
- * @brief Get list of conversations with optional pointer to optional APP params:
- *   - ConversationID
- *   - MaxListCount
- *   - ListStartOffset
- *   - FilterLastActivityBegin
- *   - FilterLastActivityEnd
- *   - FilterReadStatus
- *   - FilterRecipient
+ * @brief Get list of conversations.
+ * Optional application parameters:
+ * - ConversationID
+ * - MaxListCount
+ * - ListStartOffset
+ * - FilterLastActivityBegin
+ * - FilterLastActivityEnd
+ * - FilterReadStatus
+ * - FilterRecipient
+ * - ConvParameterMask
  *
  * @param map_cid
  * @param app_params
  * @return status
  */
-uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, const map_application_parameters_t *app_params);
+uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, map_application_parameters_t * app_params);
 
 /** 
  * @brief Get message with particular handle.
+ * Mandatory application parameters:
+ * - Attachment
+ * - Charset
+ * Optional application parameters:
+ * - FractionRequest
+ *
  * @param map_cid
  * @param map_message_handle
- * @param with_attachment
+ * @param app_params
  * @return status
  */
-uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_message_handle_t map_message_handle, uint8_t with_attachment);
+uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_message_handle_t map_message_handle, map_application_parameters_t * app_params);
 
 /**
  * @brief Push message to server. Adds mandatory and optional APP params in opts
+ * Mandatory application parameters:
+ * - Charset
+ * Optional application parameters:
+ * - Transparent
+ * - Retry
+ * - ConversationID
+ * - Message Handle
+ * - Attachment
+ * - ModifyText
+ *
  * @param map_cid
+ * @param folder_name
  * @param msg_body
  * @param msg_body_size
  * @param opts struct pointing to pointers to mandatory and optional APP params.
  * @return status
  */
-uint8_t map_access_client_push_message(uint16_t map_cid, const uint8_t* msg_body, const uint16_t msg_body_size, push_message_t* opts);
+uint8_t map_access_client_push_message(uint16_t map_cid, const char * folder_name, const uint8_t* msg_body, const uint16_t msg_body_size, map_application_parameters_t * app_params);
 
 /** 
- * @brief Disable notifications.
+ * @brief Set notifications.
  * @param map_cid
+ * @param enabled
  * @return status
  */
 uint8_t map_access_client_set_notifications(uint16_t map_cid, bool enabled);
