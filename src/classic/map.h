@@ -47,10 +47,12 @@ extern "C" {
 #include <stdint.h>
 
 /* API_START */
-#define MAP_MAX_VALUE_LEN    33   // conversation handle * 2 + 1 for zero-termination
-#define MAP_MESSAGE_HANDLE_SIZE 8
-#define MAP_CONVERSATION_ID_SIZE 16
-
+#define MAP_MAX_VALUE_LEN                33   // conversation handle * 2 + 1 for zero-termination
+#define MAP_MESSAGE_HANDLE_SIZE          8
+#define MAP_CONVERSATION_ID_SIZE         16
+#define MAP_DATABASE_ID_SIZE             16
+#define MAP_CONVERSATION_LISTING_VERSION_COUNTER_SIZE 16
+#define MAP_FOLDER_VERSION_COUNTER_SIZE  16
 /**
  * @brief MAP Message handle
  */
@@ -60,6 +62,22 @@ typedef uint8_t map_message_handle_t[MAP_MESSAGE_HANDLE_SIZE];
  * @brief MAP Conversation ID
  */
 typedef uint8_t map_conversation_id_t[MAP_CONVERSATION_ID_SIZE];
+
+/**
+ * @brief MAP Database Identifier
+ */
+typedef uint8_t map_database_id_t[MAP_DATABASE_ID_SIZE];
+
+/**
+ * @brief MAP Conversation Listing Version Counter
+ */
+typedef uint8_t map_conversation_listing_version_counter_t[MAP_CONVERSATION_LISTING_VERSION_COUNTER_SIZE];
+
+/**
+ * @brief MAP Folder Version Counter
+ */
+typedef uint8_t map_folder_version_counter_t[MAP_FOLDER_VERSION_COUNTER_SIZE];
+
 
 typedef enum {
     MAP_MESSAGE_TYPE_UNKNOWN = 0,
