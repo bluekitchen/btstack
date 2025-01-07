@@ -251,6 +251,28 @@ void map_util_app_param_set_attachment(map_application_parameters_t * app_params
  */
 void map_util_app_param_set_modify_text(map_application_parameters_t * app_params, map_app_param_sub_modify_text_t modify_text);
 
+/**
+ * Set ExtendedData application parameter
+ * @param app_params
+ * @param extended_data
+ */
+void map_util_app_param_set_extended_data(map_application_parameters_t * app_params, const char * extended_data);
+
+/**
+ * Set PresenceAvailability application parameter
+ * @param app_params
+ * @param presence_availability  0 to 255
+ */
+void map_util_app_param_set_presence_availability(map_application_parameters_t * app_params, uint8_t presence_availability);
+
+/**
+ * Set ChatState application parameter
+ * @param app_params
+ * @param chat_state  0 to 255
+ */
+void map_util_app_param_set_chat_state(map_application_parameters_t * app_params, uint8_t chat_state);
+
+
 /* API_END */
 
 // only for testing
