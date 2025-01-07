@@ -98,6 +98,7 @@ static void stdin_process(char c);
 // map access clients
 static map_access_client_t map_access_client_mas_0;
 static map_access_client_t map_access_client_mas_1;
+static map_application_parameters_t map_access_client_app_params;
 
 #ifdef ENABLE_GOEP_L2CAP
 // singleton instance
@@ -362,6 +363,70 @@ static union mac_opts_u MMU_BV_04_steps[] =
 };
 #endif
 
+typedef struct get_messages_listing_t {
+    char* folder_name;
+    map_conversation_id_t* conv_id;
+    uint16_t* MaxListCount;
+    uint16_t* ListStartOffset;
+
+    uint8_t* SubjectLength;
+    uint32_t* ParameterMask;
+    uint8_t* FilterMessageType;
+
+    map_UTCstmpoffstr_t* FilterPeriodBegin;
+    map_UTCstmpoffstr_t* FilterPeriodEnd;
+
+    uint8_t* FilterReadStatus;
+    map_string_t* FilterRecipient;
+
+    map_string_t* FilterOriginator;
+    uint8_t* FilterPriority;
+
+    map_uint128_t* ConversationID;
+    map_string_t* FilterMessageHandle;
+} get_messages_listing_t;
+
+typedef struct push_message_s {
+    map_string_t* name_header;
+    uint8_t *Attachment;
+    map_string_t* Message_Handle;
+    map_conversation_id_t* ConversationID;
+    uint8_t *ModifyText;
+    uint16_t max_chunk_size;
+} push_message_t;
+
+typedef struct get_conversation_listing_s {
+    map_conversation_id_t* ConversationID;
+    uint16_t* MaxListCount;
+    uint16_t* ListStartOffset;
+    map_UTCstmpoffstr_t* FilterLastActivityBegin;
+    map_UTCstmpoffstr_t* FilterLastActivityEnd;
+    uint8_t* FilterReadStatus;
+    map_string_t* FilterRecipient;
+} get_conversation_listing_t;
+
+typedef struct owner_status_s {
+    map_message_handle_t* MapMessageHandle;
+    map_conversation_id_t* ConversationID;
+    uint8_t* PresenceAvailability;
+    uint8_t* ChatState;
+    map_UTCstmpoffstr_t* LastActivity;
+} owner_status_t;
+
+typedef struct message_status_s {
+    map_app_param_sub_status_indicator_t *StatusIndicator;
+    uint8_t *StatusValue;
+    map_string_t* ExtendedData;
+} message_status_t;
+
+union mac_opts_u {
+    get_messages_listing_t get_messages_listing;
+    push_message_t push_message;
+    get_conversation_listing_t get_conversation_listing;
+    owner_status_t owner_status;
+    message_status_t message_status;
+};
+
 /*
 * PTC test case MAP/MCE/MFMH/BV/xx-C
 */
@@ -400,7 +465,8 @@ static union mac_opts_u MFMH_BV_05_steps[] =
     {.push_message = {.Message_Handle = &MFMH_BV_xx_options.Message_Handle, .Attachment = &MFMH_BV_xx_options.Attachment_ON , .ModifyText = &MFMH_BV_xx_options.ModifyText_PREPEND, .name_header = &MFMH_BV_xx_options.name_header}},
 };
 
-
+enum status_indicator { readStatus = 0, deletedStatus = 1, setExtendedData = 2 };
+enum status_value { no = 0, yes = 1 };
 
 /*
 * PTC test case MAP/MCE/MMB/BV-19-C has a long list of test steps with multiple settings
@@ -792,20 +858,32 @@ static void stdin_process(char c){
         break;
     case 'f':
         btprintf("[+] Get folder listing\n");
-        map_access_client_get_folder_listing(map_cid);
+        map_access_client_get_folder_listing(map_cid, NULL);
         break;
     case 'F':
         btprintf("[+] Get message listing for folder \'%s\'\n", "");
-        // "on-the-fly" lamda-like definition of an struct GetMessagesListing_options_s instance as part of the function parameter.
-        map_access_client_get_message_listing(map_cid, &(get_messages_listing_t) {.folder_name = NO_FOLDER_NAME});
+        map_access_client_get_message_listing(map_cid, NO_FOLDER_NAME, NULL);
         break;
-    case 'M':
-        btprintf("[+] Get message listing for folder \'%s\'\n", "");
-        map_access_client_get_message_listing(map_cid, ptc->steps ? (get_messages_listing_t*) & ptc->steps[step_number] : NULL);
+    case 'M':{
+        char * folder_name = ptc->steps == NULL ? NO_FOLDER_NAME : ptc->steps[step_number].get_messages_listing.folder_name;
+        btprintf("[+] Get message listing for folder \'%s\'\n", folder_name);
+        map_access_client_get_message_listing(map_cid, folder_name, NULL);
         break;
+    }
     case 'C':
         btprintf("[+] Get conversation listing\n");
-        map_access_client_get_conversation_listing(map_cid, ptc->steps ? (get_conversation_listing_t*)&ptc->steps[step_number] : no_options);
+        if (ptc->steps == NULL){
+            map_access_client_get_conversation_listing(map_cid, NULL);
+        } else {
+            get_conversation_listing_t get_conversation_listing = (get_conversation_listing_t)ptc->steps[step_number].get_conversation_listing;
+            uint16_t MaxListCount = *get_conversation_listing.MaxListCount;
+            uint16_t ListStartOffset = *get_conversation_listing.ListStartOffset;
+
+            map_util_app_param_init_header(&map_access_client_app_params);
+            map_util_app_param_set_max_list_count(&map_access_client_app_params, MaxListCount);
+            map_util_app_param_set_list_start_offset(&map_access_client_app_params, ListStartOffset);
+            map_access_client_get_conversation_listing(map_cid, &map_access_client_app_params);
+        }
         break;
     case 'i':
         btprintf("[+] Get MAS instance info for default instance\n");
@@ -839,49 +917,97 @@ static void stdin_process(char c){
         break;
     case 'g':
         btprintf("[+] Get selected message\n");
-        map_access_client_get_message_with_handle(map_cid, message_handle, 1);
+        map_util_app_param_init_header(&map_access_client_app_params);
+        map_util_app_param_set_attachment(&map_access_client_app_params, MAP_APP_PARAM_SUB_ATTACHMENT_ON);
+        map_access_client_get_message_with_handle(map_cid, message_handle, &map_access_client_app_params);
         break;
-    case 'u':
+    case 'u':{
         btprintf("[+] Upload (PUT/PUSH) bmsg (%s)\n", push_bmsg->type);
-        map_access_client_push_message(map_cid, (const uint8_t*) push_bmsg->bmsg, (uint16_t)strlen(push_bmsg->bmsg), ptc->steps ? (push_message_t*)&ptc->steps[step_number] : no_options);
+        push_message_t * push_message = (push_message_t*)&ptc->steps[step_number];
+        const char * folder_name = push_message->name_header;
+        const char * message_handle_hex = push_message->Message_Handle;  // ???
+        const map_app_param_sub_attachment_t attachment   = *push_message->Attachment == MFMH_BV_xx_options.Attachment_OFF ? MAP_APP_PARAM_SUB_ATTACHMENT_OFF : MAP_APP_PARAM_SUB_ATTACHMENT_ON;
+        const map_app_param_sub_modify_text_t modify_text = *push_message->ModifyText == MFMH_BV_xx_options.ModifyText_REPLACE ? MAP_APP_PARAM_SUB_MODIFY_TEXT_REPLACE : MAP_APP_PARAM_SUB_MODIFY_TEXT_PREPEND;
+
+        map_util_app_param_init_header(&map_access_client_app_params);
+        map_util_app_param_set_message_handle_hex(&map_access_client_app_params, message_handle_hex);
+        map_util_app_param_set_attachment(&map_access_client_app_params, attachment);
+        map_util_app_param_set_modify_text(&map_access_client_app_params, modify_text);
+
+        map_access_client_push_message(map_cid, folder_name, (const uint8_t*) push_bmsg->bmsg, (uint16_t)strlen(push_bmsg->bmsg), &map_access_client_app_params);
         break;
+    }
     case 'U':
         next_push_bmsg();
         btprintf("[+] Switched to next push bmsg (%s)\n", push_bmsg->type);
         break;
-    case 'r':
-        StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS; 
-        StatusValue = yes;
+    case 'r': {
         btprintf("[+] Mark selected messages as read\n");
-        map_access_client_set_message_status(map_cid, message_handle, &(message_status_t) {.StatusIndicator = &StatusIndicator, .StatusValue = &StatusValue});
+        static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS;
+        static map_app_param_sub_status_value_t StatusValue = MAP_APP_PARAM_SUB_STATUS_VALUE_YES;
+
+        map_util_app_param_init_header(&map_access_client_app_params);
+        map_util_app_param_set_status_indicator(&map_access_client_app_params, StatusIndicator);
+        map_util_app_param_set_status_value(&map_access_client_app_params, StatusValue);
+
+        map_access_client_set_message_status(map_cid, message_handle, &map_access_client_app_params);
         break;
-    case 'R':
-        StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS; 
-        StatusValue = no;
-        btprintf("[+] Mark selected messages as unread\n");
-        map_access_client_set_message_status(map_cid, message_handle, &(message_status_t) {.StatusIndicator = &StatusIndicator, .StatusValue = &StatusValue});
+    }
+    case 'R': {
+        printf("[+] Mark selected message as unread\n");
+        static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_READ_STATUS;
+        static map_app_param_sub_status_value_t StatusValue = MAP_APP_PARAM_SUB_STATUS_VALUE_NO;
+
+        map_util_app_param_init_header(&map_access_client_app_params);
+        map_util_app_param_set_status_indicator(&map_access_client_app_params, StatusIndicator);
+        map_util_app_param_set_status_value(&map_access_client_app_params, StatusValue);
+
+        map_access_client_set_message_status(map_cid, message_handle, &map_access_client_app_params);
         break;
-    case 'd':
-        StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_DELETED_STATUS; 
-        StatusValue = yes;
-        
-        btprintf("[+] Mark selected message as deleted\n");
-        map_access_client_set_message_status(map_cid, message_handle, &(message_status_t) {.StatusIndicator = &StatusIndicator, .StatusValue = &StatusValue});
+    }
+    case 'd':{
+        printf("[+] Mark selected message as deleted\n");
+        static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_DELETED_STATUS;
+        static map_app_param_sub_status_value_t StatusValue = MAP_APP_PARAM_SUB_STATUS_VALUE_YES;
+
+        map_util_app_param_init_header(&map_access_client_app_params);
+        map_util_app_param_set_status_indicator(&map_access_client_app_params, StatusIndicator);
+        map_util_app_param_set_status_value(&map_access_client_app_params, StatusValue);
+
+        map_access_client_set_message_status(map_cid, message_handle, &map_access_client_app_params);
         break;
-    case 'e':
-        StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_SET_EXTENDED_DATA;
+    }
+    case 'e':{
         btprintf("[+] Set extended data of selected message to '+1'\n");
-        map_access_client_set_message_status(map_cid, message_handle, &(message_status_t) {.StatusIndicator = &StatusIndicator, .StatusValue = NULL, .ExtendedData = (map_string_t *)"+1"});
+        static map_app_param_sub_status_indicator_t StatusIndicator = MAP_APP_PARAM_SUB_STATUS_INDICATOR_SET_EXTENDED_DATA;
+        static char * ExtendedData = "+1";
+
+        map_util_app_param_init_header(&map_access_client_app_params);
+        map_util_app_param_set_status_indicator(&map_access_client_app_params, StatusIndicator);
+        map_util_app_param_set_extended_data(&map_access_client_app_params, ExtendedData);
+
+        map_access_client_set_message_status(map_cid, message_handle, &map_access_client_app_params);
         break;
-    case 'c':
+    }
+    case 'c':{
         btprintf("[+] Change owner status of selected message\n");
-        map_access_client_set_owner_status(map_cid, (owner_status_t*)&ownerstatus[0]);
+        owner_status_t * owner_status = (owner_status_t*)&ownerstatus[0];
+
+        map_util_app_param_init_header(&map_access_client_app_params);
+        map_util_app_param_set_presence_availability(&map_access_client_app_params, *owner_status->PresenceAvailability);
+        map_util_app_param_set_chat_state(&map_access_client_app_params, *owner_status->ChatState);
+        map_access_client_set_owner_status(map_cid, &map_access_client_app_params);
         break;
+    }
     case 'o':
         btprintf("[+] Get owner status of selected message\n");
-        map_uint128_t conversation_id = {0}; // PTS 8.7.0 doesnt check the contents so its random
-        map_access_client_get_owner_status(map_cid, &(owner_status_t) {.ConversationID = &conversation_id});
+        char conversation_id[BT_UINT128_LEN_BYTES * 2 + 1] = {0}; // PTS 8.7.0 doesnt check the contents so its random
+
+        map_util_app_param_init_header(&map_access_client_app_params);
+        map_util_app_param_set_conversation_id_hex(&map_access_client_app_params, conversation_id);
+        map_access_client_get_owner_status(map_cid, &map_access_client_app_params);
         break;
+
     case 'n':
         // enable notifications for all/both mas instances
         mce_demo_select_mas_instance(0);
@@ -903,7 +1029,7 @@ static void stdin_process(char c){
         break;
     case 'S':
         srmp_flow_controll = !srmp_flow_controll;
-        btprintf("[+] Set SRMP flow controll %s)\n", srmp_flow_controll ? "on":"off");
+        btprintf("[+] Set SRMP flow control %s)\n", srmp_flow_controll ? "on":"off");
         map_access_client_set_flow_control_mode(map_cid, srmp_flow_controll);
         break;
     case 't':
