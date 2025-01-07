@@ -358,7 +358,7 @@ void map_util_access_client_parse_message_listing(map_util_xml_parser *mu_parser
                             mu_parser->msg_listing.message_found = 0;
                             break;
                         }
-                        map_conversation_str_to_id(mu_parser->attr_val, mu_parser->msg_listing.conv_id);
+                        btstack_convert_hexstr_to_bytes((uint8_t *) mu_parser->conv_listing.conv_id, MAP_CONVERSATION_ID_SIZE, mu_parser->attr_val);
                         break;
                     case MAP_MSG_ATTR_TYPE:
                         if (strcmp (mu_parser->attr_val, "EMAIL") == 0) {
@@ -445,7 +445,7 @@ void map_util_access_client_parse_conversation_listing(map_util_xml_parser *mu_p
                             mu_parser->conv_listing.conv_found = 0;
                             break;
                         }
-                        map_conversation_str_to_id(mu_parser->attr_val, mu_parser->conv_listing.conv_id);
+                        btstack_convert_hexstr_to_bytes((uint8_t *) mu_parser->conv_listing.conv_id, MAP_CONVERSATION_ID_SIZE, mu_parser->attr_val);
                         break;
                     default:
                         break;
