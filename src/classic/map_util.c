@@ -173,10 +173,6 @@ void map_message_str_to_handle(const char * value, map_message_handle_t msg_hand
     }
 }
 
-void map_message_handle_to_str(char * p, const map_message_handle_t msg_handle){
-    btstack_convert_bytes_to_hexstr(p, (const uint8_t *) msg_handle, MAP_MESSAGE_HANDLE_SIZE);
-}
-
 void map_conversation_id_to_str(char* p, const map_conversation_id_t conversation_id) {
     btstack_convert_bytes_to_hexstr(p, (const uint8_t *) conversation_id, MAP_CONVERSATION_ID_SIZE);
 }
