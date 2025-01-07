@@ -179,28 +179,59 @@ void map_util_app_param_set_mse_time(map_application_parameters_t * app_params, 
  * @param app_params
  * @param database_id_hex max 32 bytes
  */
-void map_util_app_param_set_database_identifier_hex(map_application_parameters_t * app_params, const char * database_id_hex);
+//void map_util_app_param_set_database_identifier_hex(map_application_parameters_t * app_params, const char * database_id_hex);
+
+/**
+ * Set DatabaseIdentifier application parameter
+ * @param app_params
+ * @param database_id max 16 bytes
+ */
+void map_util_app_param_set_database_identifier(map_application_parameters_t * app_params, const map_database_id_t database_id);
+
 
 /**
  * Set ConversationListingVersionCounter application parameter
  * @param app_params
  * @param listing_version_counter_hex max 32 bytes
  */
-void map_util_app_param_set_conversation_listing_version_counter_hex(map_application_parameters_t * app_params, const char * listing_version_counter_hex);
+//void map_util_app_param_set_conversation_listing_version_counter_hex(map_application_parameters_t * app_params, const char * listing_version_counter_hex);
+
+/**
+ * Set ConversationListingVersionCounter application parameter
+ * @param app_params
+ * @param listing_version_counter_hex max 16 bytes
+ */
+void map_util_app_param_set_conversation_listing_version_counter(map_application_parameters_t * app_params, const map_conversation_listing_version_counter_t listing_version_counter);
+
 
 /**
  * Set ConversationID application parameter
  * @param app_params
  * @param conversation_id_hex max 32 bytes
  */
-void map_util_app_param_set_conversation_id_hex(map_application_parameters_t * app_params, const char * conversation_id_hex);
+//void map_util_app_param_set_conversation_id_hex(map_application_parameters_t * app_params, const char * conversation_id_hex);
+
+/**
+ * Set ConversationID application parameter
+ * @param app_params
+ * @param conversation_id max 16 bytes
+ */
+void map_util_app_param_set_conversation_id(map_application_parameters_t * app_params, const map_conversation_id_t conversation_id);
 
 /**
  * Set FolderVersionCounter application parameter
  * @param app_params
  * @param folder_version_counter_hex max 32 bytes
  */
-void map_util_app_param_set_folder_version_counter_hex(map_application_parameters_t * app_params, const char * folder_version_counter_hex);
+//void map_util_app_param_set_folder_version_counter_hex(map_application_parameters_t * app_params, const char * folder_version_counter_hex);
+
+/**
+ * Set FolderVersionCounter application parameter
+ * @param app_params
+ * @param folder_version_counter max 16 bytes
+ */
+void map_util_app_param_set_folder_version_counter(map_application_parameters_t * app_params, map_folder_version_counter_t folder_version_counter);
+
 
 /**
  * Set OwnerUCI application parameter
@@ -235,7 +266,14 @@ void map_util_app_param_set_charset(map_application_parameters_t * app_params, m
  * @param app_params
  * @param message_handle_hex
  */
-void map_util_app_param_set_message_handle_hex(map_application_parameters_t * app_params, const char * message_handle_hex);
+//void map_util_app_param_set_message_handle_hex(map_application_parameters_t * app_params, const char * message_handle_hex);
+
+/**
+ * Set MessageHandle application parameter
+ * @param app_params
+ * @param message_handle
+ */
+void map_util_app_param_set_message_handle(map_application_parameters_t * app_params, const map_message_handle_t message_handle);
 
 /**
  * Set Attachment application parameter
@@ -277,7 +315,7 @@ void map_util_app_param_set_chat_state(map_application_parameters_t * app_params
 
 // only for testing
     
-void map_message_str_to_handle(const char * value, map_message_handle_t msg_handle);
+void map_message_str_to_handle(const char * value, map_message_handle_t * msg_handle);
 void map_conversation_id_to_str(char* p, const map_conversation_id_t conversation_id);
 
 #if defined __cplusplus
