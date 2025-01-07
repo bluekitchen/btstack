@@ -253,7 +253,7 @@ static void stdin_process(char c){
             break;
         case 'F':{
             printf("[+] Get message listing for folder \'%s\'\n", folder_name);
-            map_access_client_get_message_listing(map_cid, folder_name, &map_access_client_app_params);
+            map_access_client_get_message_listing(map_cid, folder_name, NULL);
             break;
         }
         case 'C': {
