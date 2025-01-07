@@ -164,58 +164,21 @@ void map_util_create_notification_service_sdp_record(uint8_t * service, uint32_t
 }
 
 void map_message_str_to_handle(const char * value, map_message_handle_t msg_handle){
+    btstack_convert_hexstr_to_bytes((uint8_t *) msg_handle, MAP_MESSAGE_HANDLE_SIZE, value);
     uint64_t handle = 0x00;
-    int nibble;
     int i;
-
-    while (*value) {
-        nibble = nibble_for_char(*value++);
-        if (nibble < 0)
-            return;
-        handle = (handle << 4) | nibble;
-    }
 
     for (i = 0; i < MAP_MESSAGE_HANDLE_SIZE; i++) {
         msg_handle[MAP_MESSAGE_HANDLE_SIZE-1-i] = (handle >> (i*8)) & 0xff;
     }
 }
 
-void map_conversation_str_to_id(const char * value, map_conversation_id_t conv_id){
-    uint16_t pos = (uint16_t) strlen (value);
-    int i = 0;
-    int nibble;
-
-    memset (conv_id, 0, MAP_CONVERSATION_ID_SIZE);
-    while (pos) {
-        pos--;
-        nibble = nibble_for_char(value[pos]);
-        if (i % 2)
-            conv_id[MAP_CONVERSATION_ID_SIZE-1-i/2] |= (nibble << 4);
-        else
-            conv_id[MAP_CONVERSATION_ID_SIZE-1-i/2] |= (nibble << 0);
-
-        i++;
-    }
-}
-
 void map_message_handle_to_str(char * p, const map_message_handle_t msg_handle){
-    int i;
-    for (i = 0; i < MAP_MESSAGE_HANDLE_SIZE ; i++) {
-        uint8_t byte = msg_handle[i];
-        *p++ = char_for_nibble(byte >> 4);
-        *p++ = char_for_nibble(byte & 0x0F);
-    }
-    *p = 0;
+    btstack_convert_bytes_to_hexstr(p, (const uint8_t *) msg_handle, MAP_MESSAGE_HANDLE_SIZE);
 }
 
 void map_conversation_id_to_str(char* p, const map_conversation_id_t conversation_id) {
-    int i;
-    for (i = 0; i < MAP_CONVERSATION_ID_SIZE; i++) {
-        uint8_t byte = conversation_id[i];
-        *p++ = char_for_nibble(byte >> 4);
-        *p++ = char_for_nibble(byte & 0x0F);
-    }
-    *p = 0;
+    btstack_convert_bytes_to_hexstr(p, (const uint8_t *) conversation_id, MAP_CONVERSATION_ID_SIZE);
 }
 
 static void map_client_emit_folder_listing_item_event(btstack_packet_handler_t callback, uint16_t cid, uint8_t * folder_name, uint16_t folder_name_len){
