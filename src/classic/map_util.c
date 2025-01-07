@@ -654,3 +654,21 @@ void map_util_app_param_set_modify_text(map_application_parameters_t * app_param
     btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_MODIFY_TEXT);
     btstack_tlv_builder_add_08(&app_params->response_builder, (uint8_t) modify_text);
 }
+
+void map_util_app_param_set_extended_data(map_application_parameters_t * app_params, const char * extended_data){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_EXTENDED_DATA);
+    btstack_tlv_builder_add_bytes(&app_params->response_builder, (uint8_t *) extended_data, strlen(extended_data));
+}
+
+void map_util_app_param_set_presence_availability(map_application_parameters_t * app_params, uint8_t presence_availability){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_PRESENCE_AVAILABILITY);
+    btstack_tlv_builder_add_08(&app_params->response_builder, presence_availability);
+}
+
+void map_util_app_param_set_chat_state(map_application_parameters_t * app_params, uint8_t chat_state){
+    btstack_assert(app_params != NULL);
+    btstack_tlv_builder_add_tag(&app_params->response_builder, (uint8_t) MAP_APP_PARAM_CHAT_STATE);
+    btstack_tlv_builder_add_08(&app_params->response_builder, chat_state);
+}
