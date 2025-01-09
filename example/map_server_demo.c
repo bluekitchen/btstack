@@ -180,11 +180,20 @@ static map_conversation_id_t ConversationID = { 0 };
 
 static map_application_parameters_t map_access_server_app_params;
 
-static void increase_version_counter_by_1(char* name, uint8_t * counter) {
+static void increase_version_counter_by_1(char * name, uint8_t * counter, uint8_t pos) {
     UNUSED(name);
-    counter[BT_UINT128hex_LEN_BYTES - 1]++;
+    counter[pos]++;
     log_debug("%s:", name);
-    log_debug_hexdump(counter, BT_UINT128hex_LEN_BYTES);
+}
+
+static void increase_folder_version_counter_by_1(map_folder_version_counter_t counter) {
+    increase_version_counter_by_1("FolderVersionCounter", counter, MAP_FOLDER_VERSION_COUNTER_SIZE);
+}
+static void increase_conversation_listing_version_counter_by_1(map_conversation_listing_version_counter_t counter) {
+    increase_version_counter_by_1("ConversationListingVersionCounter", counter, MAP_CONVERSATION_LISTING_VERSION_COUNTER_SIZE);
+}
+static void increase_conversation_id_counter_by_1(map_conversation_id_t counter) {
+    increase_version_counter_by_1("ConversationID", counter, MAP_CONVERSATION_ID_SIZE);
 }
 
 // temp min3
@@ -195,17 +204,17 @@ uint32_t btstack_min3(uint32_t a, uint32_t b, uint32_t c){
 * Call-backs which update/change the state or behaviour of a test case, e.g. add one more message after each GetMessageListing
 */
 static void MAP_MSE_MMB_BV_23_inc_VersCnt(void) {
-    increase_version_counter_by_1("FolderVersionCounter", FolderVersionCounter);
+    increase_folder_version_counter_by_1(FolderVersionCounter);
 }
 
 static void MAP_MSE_MMB_BV_24_inc_ConvCnt(void) {
-    increase_version_counter_by_1("ConversationListingVersionCounter",ConversationListingVersionCounter);
+    increase_conversation_listing_version_counter_by_1(ConversationListingVersionCounter);
     cfg_start_index++;
     one_object_more_or_less++;
 }
 
 static void MAP_MSE_MMB_BV_25_inc_ConvListCnt(void) {
-    increase_version_counter_by_1("FolderVersionCounter", ConversationListingVersionCounter);
+    increase_conversation_listing_version_counter_by_1(ConversationListingVersionCounter);
 }
 
 static void emit_report(void) {
@@ -242,7 +251,7 @@ static void MAP_MSE_MMD_BV_05_PutMsg(void) {
 
 static void MAP_MSE_MMB_BV_43_getConvoListng(void) {
     select_event_report_n(1);
-    increase_version_counter_by_1("ConversationListingVersionCounter", ConversationListingVersionCounter);
+    increase_conversation_listing_version_counter_by_1(ConversationListingVersionCounter);
     char* body = create_next_mnc_event_report_body_object();
     map_notification_client_send_event(mnc.cid, 0, (uint8_t *) body, strlen(body));
     MAP_PRINTF("map_notification_client_send_event mnc.cid:%04x [%s]\n", mnc.cid, body);
@@ -876,13 +885,13 @@ static void stdin_process(char c){
         case 'f':
             test_set->fp_print_test_config(test_set);
             MAP_PRINTF("FolderVersionCounter:");
-            increase_version_counter_by_1("FolderVersionCounter", FolderVersionCounter);
+            increase_folder_version_counter_by_1(FolderVersionCounter);
             break;
 
         case 'i':
             test_set->fp_print_test_config(test_set);
             MAP_PRINTF("ConversationID:");
-            increase_version_counter_by_1("ConversationID", ConversationID);
+            increase_conversation_id_counter_by_1(ConversationID);
             break;
 
         case 'h':
@@ -892,7 +901,7 @@ static void stdin_process(char c){
         case 'c':
             test_set->fp_print_test_config(test_set);
             MAP_PRINTF("ConversationListingVersionCounter:");
-            increase_version_counter_by_1("ConversationListingVersionCounter", ConversationListingVersionCounter);
+            increase_conversation_listing_version_counter_by_1(ConversationListingVersionCounter);
             break;
 
         case 'e': {
