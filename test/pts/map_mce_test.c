@@ -338,7 +338,7 @@ struct test_case_options {
     uint8_t FilterPriorityHigh;
     uint8_t FilterPriorityNonHigh;
 
-    map_uint128_t ConversationID;
+    map_conversation_id_t ConversationID;
     map_string_t FilterMessageHandle;
 
     map_message_handle_t MapMessageHandle;
@@ -382,7 +382,7 @@ typedef struct get_messages_listing_t {
     map_string_t* FilterOriginator;
     uint8_t* FilterPriority;
 
-    map_uint128_t* ConversationID;
+    map_conversation_id_t * ConversationID;
     map_string_t* FilterMessageHandle;
 } get_messages_listing_t;
 
