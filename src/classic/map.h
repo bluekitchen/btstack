@@ -190,7 +190,6 @@ typedef struct {
 
 typedef uint8_t map_string_t[MAP_ACCESS_MAX_TYPE_LEN];
 typedef uint8_t map_utf8_t[MAP_ACCESS_MAX_TYPE_LEN];
-typedef uint8_t map_uint128_t[BT_UINT128_LEN_BYTES];
 typedef uint8_t map_uint128hex_t[BT_UINT128hex_LEN_BYTES];
 typedef uint8_t map_uint64_t[8];
 typedef uint8_t map_uint64hex_t[16 + 1]; // \0 terminated?
