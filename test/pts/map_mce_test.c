@@ -389,8 +389,8 @@ typedef struct get_messages_listing_t {
 typedef struct push_message_s {
     map_string_t* name_header;
     uint8_t *Attachment;
-    map_string_t* Message_Handle;
-    map_conversation_id_t* ConversationID;
+    map_string_t * Message_Handle;
+    map_conversation_id_t * ConversationID;
     uint8_t *ModifyText;
     uint16_t max_chunk_size;
 } push_message_t;
@@ -897,7 +897,7 @@ static void stdin_process(char c){
         btprintf("[+] Select last listed \"email\" message\n");
         memcpy((uint8_t *) message_handle, message_handles[MAP_MESSAGE_TYPE_EMAIL], MAP_MESSAGE_HANDLE_SIZE);
         memcpy((uint8_t*)conv_id, conv_ids[MAP_MESSAGE_TYPE_EMAIL], MAP_CONVERSATION_ID_SIZE);
-        map_message_handle_to_str((char*)handle_or_id_to_str_buffer, message_handle);
+        btstack_convert_bytes_to_hexstr((char*)handle_or_id_to_str_buffer, (const uint8_t *) message_handle, MAP_MESSAGE_HANDLE_SIZE);
         break;
     case '2':
         btprintf("[+] Select last listed \"sms_gsm\" message\n");
@@ -924,13 +924,17 @@ static void stdin_process(char c){
     case 'u':{
         btprintf("[+] Upload (PUT/PUSH) bmsg (%s)\n", push_bmsg->type);
         push_message_t * push_message = (push_message_t*)&ptc->steps[step_number];
-        const char * folder_name = push_message->name_header;
-        const char * message_handle_hex = push_message->Message_Handle;  // ???
+        const char * folder_name = (const char *) push_message->name_header;
+        map_message_handle_t message_handle;
+        map_message_str_to_handle((const char *) push_message->Message_Handle, &message_handle);
+
         const map_app_param_sub_attachment_t attachment   = *push_message->Attachment == MFMH_BV_xx_options.Attachment_OFF ? MAP_APP_PARAM_SUB_ATTACHMENT_OFF : MAP_APP_PARAM_SUB_ATTACHMENT_ON;
         const map_app_param_sub_modify_text_t modify_text = *push_message->ModifyText == MFMH_BV_xx_options.ModifyText_REPLACE ? MAP_APP_PARAM_SUB_MODIFY_TEXT_REPLACE : MAP_APP_PARAM_SUB_MODIFY_TEXT_PREPEND;
 
         map_util_app_param_init_header(&map_access_client_app_params);
-        map_util_app_param_set_message_handle_hex(&map_access_client_app_params, message_handle_hex);
+
+
+        map_util_app_param_set_message_handle(&map_access_client_app_params, message_handle);
         map_util_app_param_set_attachment(&map_access_client_app_params, attachment);
         map_util_app_param_set_modify_text(&map_access_client_app_params, modify_text);
 
@@ -1001,10 +1005,10 @@ static void stdin_process(char c){
     }
     case 'o':
         btprintf("[+] Get owner status of selected message\n");
-        char conversation_id[BT_UINT128_LEN_BYTES * 2 + 1] = {0}; // PTS 8.7.0 doesnt check the contents so its random
+        const map_conversation_id_t conversation_id = {0}; // PTS 8.7.0 doesnt check the contents so its random
 
         map_util_app_param_init_header(&map_access_client_app_params);
-        map_util_app_param_set_conversation_id_hex(&map_access_client_app_params, conversation_id);
+        map_util_app_param_set_conversation_id(&map_access_client_app_params, conversation_id);
         map_access_client_get_owner_status(map_cid, &map_access_client_app_params);
         break;
 
