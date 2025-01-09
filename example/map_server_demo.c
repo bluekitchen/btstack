@@ -165,7 +165,7 @@ static uint16_t ListingSize = 0;
 static bool folder_msg_deleted = false;
 static char* request_path = "msg";
 
-static mas_uint128hex_t DatabaseIdentifier = { 0 };
+static map_database_id_t DatabaseIdentifier = { 0 };
 // BT SIG Test Suite PTS is not acepting what BT SIG MAP spec describes as valid counters:
 // "variable length (max. 32 bytes), 128 - bit value in hex string format":
 // "00112233445566778899AABBCCDDEEFF"
@@ -174,13 +174,13 @@ static mas_uint128hex_t DatabaseIdentifier = { 0 };
 // "00000000"
 // "00000001"
 // { 0 } works
-static mas_uint128hex_t FolderVersionCounter = { 0 };
-static mas_uint128hex_t ConversationListingVersionCounter = { 0 };
-static mas_uint128hex_t ConversationID = { 0 };
+static map_folder_version_counter_t FolderVersionCounter = { 0 };
+static map_conversation_listing_version_counter_t ConversationListingVersionCounter = { 0 };
+static map_conversation_id_t ConversationID = { 0 };
 
 static map_application_parameters_t map_access_server_app_params;
 
-static void increase_version_counter_by_1(char* name, mas_uint128hex_t counter) {
+static void increase_version_counter_by_1(char* name, uint8_t * counter) {
     UNUSED(name);
     counter[BT_UINT128hex_LEN_BYTES - 1]++;
     log_debug("%s:", name);
@@ -1064,10 +1064,8 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                                 // needs ro be present for MAP/MSE/MMB/BV-35
                                 map_util_app_param_set_mse_time(&map_access_server_app_params, &MSETime[0]);
                                 map_util_app_param_set_listing_size(&map_access_server_app_params, ListingSize);
-                                map_util_app_param_set_database_identifier_hex(&map_access_server_app_params,
-                                                                               DatabaseIdentifier);
-                                map_util_app_param_set_folder_version_counter_hex(&map_access_server_app_params,
-                                                                                  FolderVersionCounter);
+                                map_util_app_param_set_database_identifier(&map_access_server_app_params, DatabaseIdentifier);
+                                map_util_app_param_set_folder_version_counter(&map_access_server_app_params, FolderVersionCounter);
                             }
                             map_access_server_set_response_type_and_name(current_map_cid, "", "x-bt/MAP-msg-listing", false);
                             
@@ -1230,11 +1228,10 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             ListingSize = mas_cfg->obj_count + one_object_more_or_less;
 
                             map_util_app_param_init_header(&map_access_server_app_params);
-                            map_util_app_param_set_database_identifier_hex(&map_access_server_app_params,
-                                                                           DatabaseIdentifier);
+                            map_util_app_param_set_database_identifier(&map_access_server_app_params, DatabaseIdentifier);
                             map_util_app_param_set_listing_size(&map_access_server_app_params, ListingSize);
                             if (max_list_count == 0) {
-                                map_util_app_param_set_conversation_listing_version_counter_hex(
+                                map_util_app_param_set_conversation_listing_version_counter(
                                         &map_access_server_app_params, ConversationListingVersionCounter);
                             }
                             map_access_server_set_response_type_and_name(current_map_cid, NULL, NULL, false);
