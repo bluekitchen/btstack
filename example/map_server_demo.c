@@ -1151,11 +1151,13 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             uint8_t OBEX_opcode = map_access_server_subevent_push_message_get_opcode(packet);
                             uint8_t Attachment = map_access_server_subevent_push_message_get_attachment(packet);
                             uint8_t Charset = map_access_server_subevent_push_message_get_charset(packet);
-                            mas_uint64hex_t MessageHandle;
-                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_access_server_subevent_push_message_get_name(packet));
-                            btstack_strcpy((char *) MessageHandle, sizeof(MessageHandle), (const char *) map_access_server_subevent_push_message_get_message_handle(packet));
 
-                            MAP_PRINTF("[+] Put Message Charset:%u Attachment:%u MessageHandle:%s\n", Charset, Attachment, MessageHandle);
+                            char message_handle_hex[MAP_MESSAGE_HANDLE_SIZE * 2 + 1];
+
+                            btstack_strcpy(request_name, sizeof(request_name), (const char *) map_access_server_subevent_push_message_get_name(packet));
+                            btstack_strcpy((char *) message_handle_hex, sizeof(message_handle_hex), (const char *) map_access_server_subevent_push_message_get_message_handle(packet));
+
+                            MAP_PRINTF("[+] Put Message Charset:%u Attachment:%u MessageHandle:%s\n", Charset, Attachment, message_handle_hex);
                             char new_handle[3]; // A0\0
                             btstack_snprintf_assert_complete(new_handle, sizeof(new_handle), "A%u", mas_cfg->obj_count + one_object_more_or_less - cfg_start_index);
 

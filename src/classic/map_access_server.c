@@ -143,7 +143,7 @@ typedef struct {
             map_conversation_id_t conversation_id;
             uint32_t notification_filter_mask;
             uint32_t map_supported_features;
-            mas_uint64hex_t message_handle;
+            map_message_handle_t message_handle;
             uint8_t modify_text;
         } app_params;
     } request;
@@ -718,7 +718,7 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
             mas->request.app_params.map_supported_features= big_endian_read_32(mas->request.app_param_buffer, pos);
             break;
         case MAP_APP_PARAM_MESSAGE_HANDLE:
-            memcpy(mas->request.app_params.message_handle, &mas->request.app_param_buffer[pos], MAP_MESSAGE_HANDLE_SIZE * 2 + 1);
+            btstack_convert_hexstr_to_bytes(mas->request.app_params.message_handle, MAP_MESSAGE_HANDLE_SIZE, (const char *)&mas->request.app_param_buffer[pos]);
             break;
         case MAP_APP_PARAM_MODIFY_TEXT:
             mas->request.app_params.modify_text = big_endian_read_08(mas->request.app_param_buffer, pos);
@@ -929,18 +929,24 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             break;
 
         case MAP_OBJECT_TYPE_PUT_MESSAGE_CONTINUE:
-        case MAP_OBJECT_TYPE_PUT_MESSAGE:
-            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_PUSH_MESSAGE);
+        case MAP_OBJECT_TYPE_PUT_MESSAGE: {
+            char message_handle_hex[MAP_MESSAGE_HANDLE_SIZE * 2 + 1];
+            btstack_convert_bytes_to_hexstr(message_handle_hex,
+                                            (const uint8_t *) mas->request.app_params.message_handle,
+                                            MAP_MESSAGE_HANDLE_SIZE);
+
+            hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META,
+                                   MAP_ACCESS_SERVER_SUBEVENT_PUSH_MESSAGE);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
             hci_event_builder_add_08(&context, op_info.opcode);
             hci_event_builder_add_08(&context, mas->request.app_params.charset);
             hci_event_builder_add_08(&context, mas->request.app_params.attachment);
             hci_event_builder_add_08(&context, mas->request.app_params.modify_text);
-            hci_event_builder_add_string(&context, (char*)mas->request.app_params.message_handle);
-            hci_event_builder_add_string(&context, (char*)mas->request.name);
+            hci_event_builder_add_string(&context, message_handle_hex);
+            hci_event_builder_add_string(&context, (char *) mas->request.name);
             break;
-
+        }
         case MAP_OBJECT_TYPE_PUT_MESSAGE_UPDATE:
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_UPDATE_INBOX);
             hci_event_builder_add_16(&context, mas->goep_cid);
