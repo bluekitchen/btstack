@@ -64,7 +64,7 @@ extern "C" {
  * @param name
  */
 
-    void map_util_create_access_service_sdp_record(uint8_t* service, uint32_t service_record_handle, uint8_t instance_id,
+void map_util_create_access_service_sdp_record(uint8_t* service, uint32_t service_record_handle, uint8_t instance_id,
         uint8_t rfcomm_channel_nr, uint16_t goep_l2cap_psm, uint8_t supported_message_types, uint32_t supported_features, const char* name);
 
 
@@ -177,24 +177,9 @@ void map_util_app_param_set_mse_time(map_application_parameters_t * app_params, 
 /**
  * Set DatabaseIdentifier application parameter
  * @param app_params
- * @param database_id_hex max 32 bytes
- */
-//void map_util_app_param_set_database_identifier_hex(map_application_parameters_t * app_params, const char * database_id_hex);
-
-/**
- * Set DatabaseIdentifier application parameter
- * @param app_params
  * @param database_id max 16 bytes
  */
 void map_util_app_param_set_database_identifier(map_application_parameters_t * app_params, const map_database_id_t database_id);
-
-
-/**
- * Set ConversationListingVersionCounter application parameter
- * @param app_params
- * @param listing_version_counter_hex max 32 bytes
- */
-//void map_util_app_param_set_conversation_listing_version_counter_hex(map_application_parameters_t * app_params, const char * listing_version_counter_hex);
 
 /**
  * Set ConversationListingVersionCounter application parameter
@@ -203,27 +188,12 @@ void map_util_app_param_set_database_identifier(map_application_parameters_t * a
  */
 void map_util_app_param_set_conversation_listing_version_counter(map_application_parameters_t * app_params, const map_conversation_listing_version_counter_t listing_version_counter);
 
-
-/**
- * Set ConversationID application parameter
- * @param app_params
- * @param conversation_id_hex max 32 bytes
- */
-//void map_util_app_param_set_conversation_id_hex(map_application_parameters_t * app_params, const char * conversation_id_hex);
-
 /**
  * Set ConversationID application parameter
  * @param app_params
  * @param conversation_id max 16 bytes
  */
 void map_util_app_param_set_conversation_id(map_application_parameters_t * app_params, const map_conversation_id_t conversation_id);
-
-/**
- * Set FolderVersionCounter application parameter
- * @param app_params
- * @param folder_version_counter_hex max 32 bytes
- */
-//void map_util_app_param_set_folder_version_counter_hex(map_application_parameters_t * app_params, const char * folder_version_counter_hex);
 
 /**
  * Set FolderVersionCounter application parameter
@@ -260,13 +230,6 @@ void map_util_app_param_set_status_value(map_application_parameters_t * app_para
  * @param charset
  */
 void map_util_app_param_set_charset(map_application_parameters_t * app_params, map_app_param_sub_charset_t charset);
-
-/**
- * Set MessageHandle application parameter
- * @param app_params
- * @param message_handle_hex
- */
-//void map_util_app_param_set_message_handle_hex(map_application_parameters_t * app_params, const char * message_handle_hex);
 
 /**
  * Set MessageHandle application parameter
