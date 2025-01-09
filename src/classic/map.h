@@ -143,11 +143,6 @@ typedef struct {
 
 // max type header len
 #define MAP_ACCESS_MAX_TYPE_LEN 42
-#define BT_UINT128_LEN_BYTES 16
-// should be 32 - but - BT SIG PTS Test tool expects the version as a 16-bytes binary representation like BT SIG PBAP
-// but doesnt accept the BT SIG MAP Spec's up to 32 bytes human-readable hex string
-#define BT_UINT128_LEN_BYTES 16
-#define BT_UINT128hex_LEN_BYTES 32
 
 // MAP Supported Features
 #define MAP_SUPPORTED_FEATURES_NOTIFICATION_REGISTRATION                    (1 <<  0) // Notification Registration
@@ -190,7 +185,6 @@ typedef struct {
 
 typedef uint8_t map_string_t[MAP_ACCESS_MAX_TYPE_LEN];
 typedef uint8_t map_utf8_t[MAP_ACCESS_MAX_TYPE_LEN];
-typedef uint8_t map_uint128hex_t[BT_UINT128hex_LEN_BYTES];
 typedef uint8_t map_uint64_t[8];
 typedef uint8_t map_uint64hex_t[16 + 1]; // \0 terminated?
 typedef uint8_t map_UTCstmpoffstr_t[20];
