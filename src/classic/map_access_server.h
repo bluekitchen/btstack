@@ -71,7 +71,6 @@ extern "C" {
 
 typedef uint8_t mas_string_t[MAP_ACCESS_MAX_TYPE_LEN];
 typedef uint8_t mas_utf8_t[MAP_SERVER_MAX_TYPE_LEN];
-typedef char mas_uint128hex_t[BT_UINT128hex_LEN_BYTES];
 typedef uint8_t mas_uint64_t[8];
 typedef uint8_t mas_uint64hex_t[16+1]; // \0 terminated?
 typedef uint8_t mas_UTCstmpoffstr_t[20];

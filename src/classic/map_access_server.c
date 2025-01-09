@@ -140,7 +140,7 @@ typedef struct {
             uint8_t status_value;
             mas_UTCstmpoffstr_t last_activity;
             uint8_t chat_state;
-            mas_uint128hex_t conversation_id;
+            map_conversation_id_t conversation_id;
             uint32_t notification_filter_mask;
             uint32_t map_supported_features;
             mas_uint64hex_t message_handle;
@@ -709,7 +709,7 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
             mas->request.app_params.chat_state = big_endian_read_08(mas->request.app_param_buffer, pos);
             break;
         case MAP_APP_PARAM_CONVERSATION_ID:
-            memcpy(mas->request.app_params.conversation_id, &mas->request.app_param_buffer[pos], sizeof(mas_uint128hex_t));
+            btstack_convert_hexstr_to_bytes(mas->request.app_params.conversation_id, MAP_CONVERSATION_ID_SIZE, (const char *)&mas->request.app_param_buffer[pos]);
             break;
         case MAP_APP_PARAM_NOTIFICATION_FILTER_MASK:
             mas->request.app_params.notification_filter_mask = big_endian_read_32(mas->request.app_param_buffer, pos);
@@ -718,7 +718,7 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
             mas->request.app_params.map_supported_features= big_endian_read_32(mas->request.app_param_buffer, pos);
             break;
         case MAP_APP_PARAM_MESSAGE_HANDLE:
-            memcpy(mas->request.app_params.message_handle, &mas->request.app_param_buffer[pos], sizeof(mas_uint128hex_t));
+            memcpy(mas->request.app_params.message_handle, &mas->request.app_param_buffer[pos], MAP_MESSAGE_HANDLE_SIZE * 2 + 1);
             break;
         case MAP_APP_PARAM_MODIFY_TEXT:
             mas->request.app_params.modify_text = big_endian_read_08(mas->request.app_param_buffer, pos);
@@ -872,6 +872,7 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
     hci_event_builder_context_t context;
     uint8_t event[2 + 20 + MAP_SERVER_MAX_NAME_LEN + MAP_SERVER_MAX_SEARCH_VALUE_LEN];
     mas->state = MAS_STATE_W4_USER_DATA;
+
     switch (mas->request.object_type) {
 
         case MAP_OBJECT_TYPE_GET_FOLDER_LISTING:
@@ -891,16 +892,20 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
             hci_event_builder_add_string(&context, mas->request.name);
             break;
 
-        case MAP_OBJECT_TYPE_GET_CONVO_LISTING:
+        case MAP_OBJECT_TYPE_GET_CONVO_LISTING:{
+            char conversation_id_hex[MAP_CONVERSATION_ID_SIZE * 2 + 1];
+            btstack_convert_bytes_to_hexstr(conversation_id_hex, (const uint8_t *)mas->request.app_params.conversation_id, MAP_CONVERSATION_ID_SIZE);
+
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_GET_CONVERSATION_LISTING);
             hci_event_builder_add_16(&context, mas->goep_cid);
             hci_event_builder_add_32(&context, mas->request.continuation);
             hci_event_builder_add_16(&context, mas->request.app_params.max_list_count);
-            hci_event_builder_add_string(&context, (char*)mas->request.app_params.conversation_id);
+            hci_event_builder_add_string(&context, conversation_id_hex);
             hci_event_builder_add_string(&context, (char*)mas->request.app_params.filter_recipient);
             hci_event_builder_add_string(&context, (char*)mas->request.app_params.filter_period_begin);
             hci_event_builder_add_string(&context, (char*)mas->request.app_params.filter_period_end);
             break;
+        }
 
         case MAP_OBJECT_TYPE_GET_MAS_INSTANCE_INFORMATION:
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_GET_MAS_INSTANCE_INFORMATION);
