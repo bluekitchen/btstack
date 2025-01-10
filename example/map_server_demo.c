@@ -386,6 +386,8 @@ struct objconfig_s mr_v1_2_A0 = {
 #define TC_DISA(...) 
 
 #define MAX_TC_OBJECTS 10
+enum msg_status_read { no, yes };
+
 static struct test_config_s
 {
     int nr;
