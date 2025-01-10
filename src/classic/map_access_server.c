@@ -46,62 +46,8 @@
 #include "btstack_debug.h"
 #include "hci_event_builder.h"
 
-#include "classic/obex.h"
-#include "classic/obex_parser.h"
-#include "classic/obex_message_builder.h"
 #include "classic/goep_server.h"
 #include "classic/map_access_server.h"
-
-// BT SIG Map Access Server Spec tests up to 2 open connections
-#define MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS 2
-
-// max name header len
-#define MAP_ACCESS_SERVER_MAX_NAME_LEN 32
-
-// max type header len
-#define MAP_ACCESS_SERVER_MAX_TYPE_LEN 42
-
-#define MAP_ACCESS_SERVER_MAX_OBEX_HEADER_BUF 20
-
-// max search value len
-#define MAP_ACCESS_SERVER_MAX_SEARCH_VALUE_LEN 32
-
-// max APP_PARAM_BUFFER len
-#define MAP_ACCESS_SERVER_MAX_APP_PARAM_BUFFER 200
-
-typedef enum {
-    MAS_STATE_W4_OPEN,
-    MAS_STATE_W4_CONNECT_OPCODE,
-    MAS_STATE_W4_CONNECT_REQUEST,
-    MAS_STATE_SEND_CONNECT_RESPONSE_ERROR,
-    MAS_STATE_SEND_CONNECT_RESPONSE_SUCCESS,
-    MAS_STATE_CONNECTED,
-    MAS_STATE_W4_REQUEST,
-    MAS_STATE_W4_USER_DATA,
-    MAS_STATE_W4_GET_OPCODE,
-    MAS_STATE_W4_GET_REQUEST,
-    MAS_STATE_W4_PUT_OPCODE,
-    MAS_STATE_W4_PUT_REQUEST,
-    MAS_STATE_SEND_INTERNAL_RESPONSE,
-    MAS_STATE_SEND_RESPONSE_CONTINUE,
-    MAS_STATE_SEND_USER_RESPONSE,
-    MAS_STATE_SEND_DISCONNECT_RESPONSE,
-    MAS_STATE_ABOUT_TO_SEND,
-} map_server_state_t;
-
-typedef struct {
-    uint8_t srm_value;
-    uint8_t srmp_value;
-} obex_srm_t;
-
-typedef enum {
-    SRM_DISABLED,
-    SRM_SEND_CONFIRM,
-    SRM_SEND_CONFIRM_WAIT,
-    SRM_ENABLED,
-    SRM_ENABLED_WAIT,
-} srm_state_t;
-
 
 static  btstack_packet_handler_t map_server_user_packet_handler;
 
@@ -116,70 +62,6 @@ static  btstack_packet_handler_t map_server_user_packet_handler;
 /**
  * @brief Bluetooth SIG Central<>Peripheral APP-PARAMETER messaging (Big Endian)1
  */
-
-typedef struct {
-    uint8_t entry;
-    uint16_t goep_cid;
-    bd_addr_t bd_addr;
-    hci_con_handle_t con_handle;
-    bool     incoming;
-    map_server_state_t state;
-    obex_parser_t obex_parser;
-    uint8_t obex_header_buffer[MAP_ACCESS_SERVER_MAX_OBEX_HEADER_BUF];
-    uint16_t map_supported_features;
-    mas_folder_t map_server_dir;
-    mas_folder_t  map_folder;
-    // SRM
-    obex_srm_t  obex_srm;
-    srm_state_t srm_state;
-    // request
-    struct {
-        char name[MAP_ACCESS_SERVER_MAX_NAME_LEN];
-        char type[MAP_ACCESS_SERVER_MAX_TYPE_LEN];
-        map_object_type_t object_type; // parsed from type string
-        struct {
-            uint32_t ConnectionID;
-        } hdr;
-        uint32_t continuation;
-        obex_app_param_parser_t app_param_parser;
-        uint8_t app_param_buffer[MAP_ACCESS_SERVER_MAX_APP_PARAM_BUFFER];
-        struct {
-            uint16_t max_list_count;
-            uint16_t list_start_offset;
-            map_mse_time_t filter_period_begin;
-            map_mse_time_t filter_period_end;
-            map_string_t filter_recipient;
-            uint8_t attachment;
-            uint8_t notification_status;
-            uint8_t mas_instance_id;
-            uint8_t charset;
-            uint8_t status_indicator;
-            uint8_t status_value;
-            map_mse_time_t last_activity;
-            uint8_t chat_state;
-            map_conversation_id_t conversation_id;
-            uint32_t notification_filter_mask;
-            uint32_t map_supported_features;
-            map_message_handle_t message_handle;
-            uint8_t modify_text;
-        } app_params;
-    } request;
-
-    // response
-    struct {
-        uint8_t code;
-        char *hdr_name; // pointer to a name string for the response header provided by the application or NULL
-        char *hdr_type; // pointer to a type string for the response header provided by the application or NULL
-        bool SRMP_wait;
-        bool hdr_finalized; // all header data set?
-
-        uint16_t body_len;
-        const uint8_t* body_data;
-        bool folder_version_set;
-
-        map_application_parameters_t * app_params;
-    } response;
-} map_server_connection_t;
 
 static map_server_connection_t map_server_connections[MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS] = {
     [0] = { .entry = 0 },
