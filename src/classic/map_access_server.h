@@ -53,23 +53,16 @@ extern "C" {
 #include "classic/obex_parser.h"
 #include "classic/obex_message_builder.h"
 
-
-// BT SIG Map Access Server Spec tests up to 2 open connections
-#define MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS 2
-
 // max name header len
-#define MAP_ACCESS_SERVER_MAX_NAME_LEN 32
+#define MAP_ACCESS_SERVER_NAME_MAX_LEN 32
 
 // max type header len
-#define MAP_ACCESS_SERVER_MAX_TYPE_LEN 42
+#define MAP_ACCESS_SERVER_TYPE_MAX_LEN 42
 
-#define MAP_ACCESS_SERVER_MAX_OBEX_HEADER_BUF 20
-
-// max search value len
-#define MAP_ACCESS_SERVER_MAX_SEARCH_VALUE_LEN 32
+#define MAP_ACCESS_SERVER_OBEX_HEADER_BUFFER_MAX_SIZE 20
 
 // max APP_PARAM_BUFFER len
-#define MAP_ACCESS_SERVER_MAX_APP_PARAM_BUFFER 200
+#define MAP_ACCESS_SERVER_APP_PARAM_BUFFER_MAX_SIZE 200
 
 typedef struct {
     uint8_t srm_value;
@@ -113,7 +106,7 @@ typedef struct {
     bool     incoming;
     map_server_state_t state;
     obex_parser_t obex_parser;
-    uint8_t obex_header_buffer[MAP_ACCESS_SERVER_MAX_OBEX_HEADER_BUF];
+    uint8_t obex_header_buffer[MAP_ACCESS_SERVER_OBEX_HEADER_BUFFER_MAX_SIZE];
     uint16_t map_supported_features;
     mas_folder_t map_server_dir;
     mas_folder_t  map_folder;
@@ -122,15 +115,15 @@ typedef struct {
     srm_state_t srm_state;
     // request
     struct {
-        char name[MAP_ACCESS_SERVER_MAX_NAME_LEN];
-        char type[MAP_ACCESS_SERVER_MAX_TYPE_LEN];
+        char name[MAP_ACCESS_SERVER_NAME_MAX_LEN];
+        char type[MAP_ACCESS_SERVER_TYPE_MAX_LEN];
         map_object_type_t object_type; // parsed from type string
         struct {
             uint32_t ConnectionID;
         } hdr;
         uint32_t continuation;
         obex_app_param_parser_t app_param_parser;
-        uint8_t app_param_buffer[MAP_ACCESS_SERVER_MAX_APP_PARAM_BUFFER];
+        uint8_t app_param_buffer[MAP_ACCESS_SERVER_APP_PARAM_BUFFER_MAX_SIZE];
         struct {
             uint16_t max_list_count;
             uint16_t list_start_offset;
