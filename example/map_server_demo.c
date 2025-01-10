@@ -183,6 +183,9 @@ static map_conversation_id_t ConversationID = { 0 };
 
 static map_application_parameters_t map_access_server_app_params;
 
+#define MAP_SERVER_CONNECTIONS_MAX_NUM 2
+static map_server_connection_t map_server_connections[MAP_SERVER_CONNECTIONS_MAX_NUM];
+
 static void increase_version_counter_by_1(char * name, uint8_t * counter, uint8_t pos) {
     UNUSED(name);
     counter[pos]++;
@@ -1432,7 +1435,7 @@ int btstack_main(int argc, const char * argv[]){
     register_map_access_server(0); // First MASInstanceID should be 0 (BT SIG MAS SPEC, hard coded expactation in PTS MAP/MSE/MMN/BV-02-C)
     register_map_access_server(1);
 
-    map_access_server_init(map_access_server_packet_handler, MAS_SERVER_RFCOMM_CHANNEL_NR, MAS_SERVER_GOEP_PSM);
+    map_access_server_init(MAP_SERVER_CONNECTIONS_MAX_NUM, map_server_connections, map_access_server_packet_handler, MAS_SERVER_RFCOMM_CHANNEL_NR, MAS_SERVER_GOEP_PSM);
 
     // setup MAP Notification Client
     map_notification_client_init();
