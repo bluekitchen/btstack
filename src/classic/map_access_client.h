@@ -54,11 +54,6 @@ extern "C" {
 
 /* API_START */
 
-#define no_options (NULL)
-#define NO_CONVERSATION_ID NULL
-#define NO_MESSAGE_ID NULL
-#define NO_FOLDER_NAME ""
-
 typedef enum {
     MAP_INIT = 0,
     MAP_W2_SEND_VIA_CALLBACK,
