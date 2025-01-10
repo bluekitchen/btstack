@@ -68,10 +68,10 @@ typedef enum {
 } map_notification_client_state_t;
 
 typedef enum {
-    SRM_DISABLED,
-    SRM_W4_CONFIRM,
-    SRM_ENABLED_BUT_WAITING,
-    SRM_ENABLED
+    MAP_AC_SRM_STATE_DISABLED,
+    MAP_AC_SRM_STATE_W4_CONFIRM,
+    MAP_AC_SRM_STATE_ENABLED_BUT_WAITING,
+    MAP_AC_SRM_STATE_ENABLED
 } map_access_client_srm_state_t;
 
 typedef struct {
