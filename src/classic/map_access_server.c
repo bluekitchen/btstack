@@ -709,7 +709,7 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
             mas->request.app_params.chat_state = big_endian_read_08(mas->request.app_param_buffer, pos);
             break;
         case MAP_APP_PARAM_CONVERSATION_ID:
-            btstack_convert_hexstr_to_bytes(mas->request.app_params.conversation_id, MAP_CONVERSATION_ID_SIZE, (const char *)&mas->request.app_param_buffer[pos]);
+            btstack_hex_to_bytes(mas->request.app_params.conversation_id, MAP_CONVERSATION_ID_SIZE, (const char *)&mas->request.app_param_buffer[pos]);
             break;
         case MAP_APP_PARAM_NOTIFICATION_FILTER_MASK:
             mas->request.app_params.notification_filter_mask = big_endian_read_32(mas->request.app_param_buffer, pos);
@@ -718,7 +718,7 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
             mas->request.app_params.map_supported_features= big_endian_read_32(mas->request.app_param_buffer, pos);
             break;
         case MAP_APP_PARAM_MESSAGE_HANDLE:
-            btstack_convert_hexstr_to_bytes(mas->request.app_params.message_handle, MAP_MESSAGE_HANDLE_SIZE, (const char *)&mas->request.app_param_buffer[pos]);
+            btstack_hex_to_bytes(mas->request.app_params.message_handle, MAP_MESSAGE_HANDLE_SIZE, (const char *)&mas->request.app_param_buffer[pos]);
             break;
         case MAP_APP_PARAM_MODIFY_TEXT:
             mas->request.app_params.modify_text = big_endian_read_08(mas->request.app_param_buffer, pos);
@@ -894,7 +894,7 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
 
         case MAP_OBJECT_TYPE_GET_CONVO_LISTING:{
             char conversation_id_hex[MAP_CONVERSATION_ID_SIZE * 2 + 1];
-            btstack_convert_bytes_to_hexstr(conversation_id_hex, (const uint8_t *)mas->request.app_params.conversation_id, MAP_CONVERSATION_ID_SIZE);
+            btstack_bytes_to_hex(conversation_id_hex, (const uint8_t *)mas->request.app_params.conversation_id, MAP_CONVERSATION_ID_SIZE);
 
             hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_MAP_META, MAP_ACCESS_SERVER_SUBEVENT_GET_CONVERSATION_LISTING);
             hci_event_builder_add_16(&context, mas->goep_cid);
@@ -931,7 +931,7 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
         case MAP_OBJECT_TYPE_PUT_MESSAGE_CONTINUE:
         case MAP_OBJECT_TYPE_PUT_MESSAGE: {
             char message_handle_hex[MAP_MESSAGE_HANDLE_SIZE * 2 + 1];
-            btstack_convert_bytes_to_hexstr(message_handle_hex,
+            btstack_bytes_to_hex(message_handle_hex,
                                             (const uint8_t *) mas->request.app_params.message_handle,
                                             MAP_MESSAGE_HANDLE_SIZE);
 
