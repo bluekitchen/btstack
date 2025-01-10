@@ -82,6 +82,8 @@
 #define btprintf printf
 #endif
 
+#define NO_FOLDER_NAME ""
+
 // local use only
 #define NEXT_ARR_ENTRY(ptr, arr)        \
 if (++ptr >= &arr[ARRAYSIZE(arr)]) {    \
@@ -897,7 +899,7 @@ static void stdin_process(char c){
         btprintf("[+] Select last listed \"email\" message\n");
         memcpy((uint8_t *) message_handle, message_handles[MAP_MESSAGE_TYPE_EMAIL], MAP_MESSAGE_HANDLE_SIZE);
         memcpy((uint8_t*)conv_id, conv_ids[MAP_MESSAGE_TYPE_EMAIL], MAP_CONVERSATION_ID_SIZE);
-        btstack_convert_bytes_to_hexstr((char*)handle_or_id_to_str_buffer, (const uint8_t *) message_handle, MAP_MESSAGE_HANDLE_SIZE);
+        btstack_bytes_to_hex((char*)handle_or_id_to_str_buffer, (const uint8_t *) message_handle, MAP_MESSAGE_HANDLE_SIZE);
         break;
     case '2':
         btprintf("[+] Select last listed \"sms_gsm\" message\n");
@@ -926,7 +928,7 @@ static void stdin_process(char c){
         push_message_t * push_message = (push_message_t*)&ptc->steps[step_number];
         const char * folder_name = (const char *) push_message->name_header;
         map_message_handle_t message_handle;
-        map_message_str_to_handle((const char *) push_message->Message_Handle, &message_handle);
+        btstack_hex_to_bytes((uint8_t *) message_handle, MAP_MESSAGE_HANDLE_SIZE, (const char *) push_message->Message_Handle);
 
         const map_app_param_sub_attachment_t attachment   = *push_message->Attachment == MFMH_BV_xx_options.Attachment_OFF ? MAP_APP_PARAM_SUB_ATTACHMENT_OFF : MAP_APP_PARAM_SUB_ATTACHMENT_ON;
         const map_app_param_sub_modify_text_t modify_text = *push_message->ModifyText == MFMH_BV_xx_options.ModifyText_REPLACE ? MAP_APP_PARAM_SUB_MODIFY_TEXT_REPLACE : MAP_APP_PARAM_SUB_MODIFY_TEXT_PREPEND;
