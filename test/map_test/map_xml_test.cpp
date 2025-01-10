@@ -130,8 +130,8 @@ TEST(MAP_XML, Messages){
 TEST(MAP_XML, Msg2Handle){
     uint8_t expected_handle[] = {4,0,0,0,0,0,0,2};
     map_message_handle_t msg_handle;
-    char handle[] = "0400000000000002";
-    map_message_str_to_handle(handle, msg_handle);
+    const char handle[] = "0400000000000002";
+    btstack_convert_hexstr_to_bytes(msg_handle, MAP_MESSAGE_HANDLE_SIZE, handle);
     CHECK_EQUAL_ARRAY((uint8_t *) msg_handle, (uint8_t *) expected_handle, MAP_MESSAGE_HANDLE_SIZE);
 }
 
