@@ -49,7 +49,6 @@ extern "C" {
 #include "btstack_defines.h"
 #include "classic/map.h"
 
-typedef uint8_t mas_string_t[MAP_ACCESS_MAX_TYPE_LEN];
 typedef uint8_t mas_UTCstmpoffstr_t[20];
 
 enum msg_status_read { no, yes };

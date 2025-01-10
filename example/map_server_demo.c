@@ -1231,7 +1231,7 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                         case MAP_ACCESS_SERVER_SUBEVENT_GET_CONVERSATION_LISTING: {
                             mas_UTCstmpoffstr_t FilterPeriodBegin;
                             mas_UTCstmpoffstr_t EndFilterPeriodEnd;
-                            mas_string_t FilterRecipient;
+                            map_string_t FilterRecipient;
                             current_map_cid = map_access_server_subevent_get_conversation_listing_get_map_cid(packet);
                             continuation = map_access_server_subevent_get_conversation_listing_get_continuation(packet);
                             max_list_count = map_access_server_subevent_get_conversation_listing_get_max_list_count(packet);

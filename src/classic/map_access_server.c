@@ -148,7 +148,7 @@ typedef struct {
             uint16_t list_start_offset;
             mas_UTCstmpoffstr_t filter_period_begin;
             mas_UTCstmpoffstr_t filter_period_end;
-            mas_string_t filter_recipient;
+            map_string_t filter_recipient;
             uint8_t attachment;
             uint8_t notification_status;
             uint8_t mas_instance_id;
@@ -703,7 +703,7 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
             memcpy(mas->request.app_params.filter_period_end, &mas->request.app_param_buffer[pos], sizeof(mas_UTCstmpoffstr_t));
             break;
         case MAP_APP_PARAM_FILTER_RECIPIENT:
-            memcpy(mas->request.app_params.filter_recipient, &mas->request.app_param_buffer[pos], sizeof(mas_string_t));
+            memcpy(mas->request.app_params.filter_recipient, &mas->request.app_param_buffer[pos], sizeof(map_string_t));
             break;
         case MAP_APP_PARAM_ATTACHMENT:
             mas->request.app_params.attachment = big_endian_read_08(mas->request.app_param_buffer, pos);
