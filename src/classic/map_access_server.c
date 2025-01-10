@@ -49,9 +49,6 @@
 #include "classic/goep_server.h"
 #include "classic/map_access_server.h"
 
-// BT SIG Map Access Server Spec tests up to 2 open connections
-#define MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS 2
-
 // max search value len
 #define MAP_ACCESS_SERVER_SEARCH_VALUE_MAX_LEN 32
 
@@ -69,10 +66,8 @@ static  btstack_packet_handler_t map_server_user_packet_handler;
  * @brief Bluetooth SIG Central<>Peripheral APP-PARAMETER messaging (Big Endian)1
  */
 
-static map_server_connection_t map_server_connections[MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS] = {
-    [0] = { .entry = 0 },
-    [1] = { .entry = 1 },
-};
+static map_server_connection_t * map_server_connections;
+static uint8_t map_server_connections_max_num;
 
 static struct {
     char* name;
@@ -94,20 +89,16 @@ static const uint8_t map_uuid[] = { 0xbb, 0x58, 0x2b, 0x40, 0x42, 0xc, 0x11, 0xd
 static void map_server_handle_get_or_put_request(map_server_connection_t *mas, bool first_request);
 static void map_server_build_response(map_server_connection_t* mas);
 
-static uint16_t map_access_server_get_max_num_connections(void){
-    return MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS;
-}
-
-static map_server_connection_t* map_server_for_goep_cid(uint16_t goep_cid) {
+static map_server_connection_t * map_server_for_goep_cid(uint16_t goep_cid) {
     int i;
 
-    for (i = 0; i< map_access_server_get_max_num_connections(); i++)
+    for (i = 0; i< map_server_connections_max_num; i++)
         if (map_server_connections[i].goep_cid == 0 || map_server_connections[i].goep_cid == goep_cid) {
             log_debug("use map_server_connections[%d] for goep_cid:0x%x", i, goep_cid);
             return &map_server_connections[i];
         }
 
-    log_error("cannot open more than MAS_MAX_CONNECTIONS (%d)", map_access_server_get_max_num_connections());
+    log_error("cannot open more than MAS_MAX_CONNECTIONS (%d)", map_server_connections_max_num);
     return NULL;
 }
 
@@ -1067,9 +1058,19 @@ static void map_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
     }
 }
 
-void map_access_server_init(btstack_packet_handler_t packet_handler, uint8_t rfcomm_channel_nr, uint16_t l2cap_psm) {
+void map_access_server_init(uint8_t connections_num, map_server_connection_t * connections,
+                            btstack_packet_handler_t packet_handler, uint8_t rfcomm_channel_nr, uint16_t l2cap_psm) {
     goep_server_register_service(&map_server_packet_handler, rfcomm_channel_nr, 0xFFFF, l2cap_psm, 0xFFFF, LEVEL_0);
 
+    map_server_connections = connections;
+    map_server_connections_max_num = connections_num;
+
+    uint8_t i;
+    for (i = 0; i < map_server_connections_max_num; i++){
+        memset(&map_server_connections[i], 0, sizeof(map_server_connection_t));
+        map_server_connections[i].con_handle = HCI_CON_HANDLE_INVALID;
+        map_server_connections[i].entry = i + 1;
+    }
     map_server_user_packet_handler = packet_handler;
 }
 
