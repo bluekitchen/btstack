@@ -163,14 +163,8 @@ void map_util_create_notification_service_sdp_record(uint8_t * service, uint32_t
                           goep_l2cap_psm, supported_message_types, supported_features, name);
 }
 
-void map_message_str_to_handle(const char * value, map_message_handle_t * msg_handle){
-    btstack_convert_hexstr_to_bytes((uint8_t *) (*msg_handle), MAP_MESSAGE_HANDLE_SIZE, value);
-    uint64_t handle = 0x00;
-    int i;
-
-    for (i = 0; i < MAP_MESSAGE_HANDLE_SIZE; i++) {
-        (*msg_handle)[MAP_MESSAGE_HANDLE_SIZE-1-i] = (handle >> (i*8)) & 0xff;
-    }
+void map_message_str_to_handle(const char * value, map_message_handle_t msg_handle){
+    btstack_convert_hexstr_to_bytes((uint8_t *) msg_handle, MAP_MESSAGE_HANDLE_SIZE, value);
 }
 
 void map_conversation_id_to_str(char* p, const map_conversation_id_t conversation_id) {
@@ -345,7 +339,7 @@ void map_util_access_client_parse_message_listing(map_util_xml_parser *mu_parser
                             mu_parser->msg_listing.message_found = 0;
                             break;
                         }
-                        map_message_str_to_handle(mu_parser->attr_val, &mu_parser->msg_listing.msg_handle);
+                        map_message_str_to_handle(mu_parser->attr_val, mu_parser->msg_listing.msg_handle);
                         break;
                     case MAP_MSG_ATTR_CONV_ID:
                         if (strlen(mu_parser->attr_val) > MAP_CONVERSATION_ID_SIZE * 2) {
