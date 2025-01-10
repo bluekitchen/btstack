@@ -278,7 +278,7 @@ void map_util_app_param_set_chat_state(map_application_parameters_t * app_params
 
 // only for testing
     
-void map_message_str_to_handle(const char * value, map_message_handle_t * msg_handle);
+void map_message_str_to_handle(const char * value, map_message_handle_t msg_handle);
 void map_conversation_id_to_str(char* p, const map_conversation_id_t conversation_id);
 
 #if defined __cplusplus
