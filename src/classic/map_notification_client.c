@@ -386,7 +386,7 @@ map_notification_client_packet_handler_goep(uint16_t goep_cid, uint8_t* packet, 
             switch (op_info.response_code) {
                 case OBEX_RESP_CONTINUE:
                     map_notification_client_handle_srm_headers(mnc);
-                    if (mnc->srm_state == SRM_ENABLED) {
+                    if (mnc->srm_state == MAP_AC_SRM_STATE_ENABLED) {
                         map_notification_client_prepare_operation(mnc, OBEX_OPCODE_GET);
                         break;
                     }
