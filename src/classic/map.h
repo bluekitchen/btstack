@@ -184,10 +184,7 @@ typedef struct {
 #define MAP_MSG_SELECTOR_OPERATOR_AND         1
 
 typedef uint8_t map_string_t[MAP_ACCESS_MAX_TYPE_LEN];
-typedef uint8_t map_utf8_t[MAP_ACCESS_MAX_TYPE_LEN];
-typedef uint8_t map_uint64_t[8];
-typedef uint8_t map_uint64hex_t[16 + 1]; // \0 terminated?
-typedef uint8_t map_UTCstmpoffstr_t[20];
+typedef char map_mse_time_t[21]; // format "YYYYMMDDTHHMMSS±HHMM" + ending 0
 
 // Data extracted from "Message Access Profile"
 // Bluetooth  Profile Specification
