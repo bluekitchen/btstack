@@ -55,6 +55,21 @@
 // BT SIG Map Access Server Spec tests up to 2 open connections
 #define MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS 2
 
+// max name header len
+#define MAP_SERVER_MAX_NAME_LEN 32
+
+// max type header len
+#define MAP_SERVER_MAX_TYPE_LEN 42
+
+#define MAP_SERVER_MAX_OBEX_HEADER_BUF 20
+
+// max search value len
+#define MAP_SERVER_MAX_SEARCH_VALUE_LEN 32
+
+
+// max APP_PARAM_BUFFER len
+#define MAP_SERVER_MAX_APP_PARAM_BUFFER 200
+
 typedef enum {
     MAS_STATE_W4_OPEN,
     MAS_STATE_W4_CONNECT_OPCODE,
