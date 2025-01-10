@@ -52,6 +52,9 @@
 #include "classic/goep_server.h"
 #include "classic/map_access_server.h"
 
+// BT SIG Map Access Server Spec tests up to 2 open connections
+#define MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS 2
+
 typedef enum {
     MAS_STATE_W4_OPEN,
     MAS_STATE_W4_CONNECT_OPCODE,
@@ -166,7 +169,7 @@ typedef struct {
 
 } map_server_t;
 
-static map_server_t map_server_connections[MAS_MAX_CONNECTIONS] = {
+static map_server_t map_server_connections[MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS] = {
     [0] = { .entry = 0 },
     [1] = { .entry = 1 },
 };
@@ -191,16 +194,20 @@ static const uint8_t map_uuid[] = { 0xbb, 0x58, 0x2b, 0x40, 0x42, 0xc, 0x11, 0xd
 static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_request);
 static void map_server_build_response(map_server_t* mas);
 
+static uint16_t map_access_server_get_max_num_connections(void){
+    return MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS;
+}
+
 static map_server_t* map_server_for_goep_cid(uint16_t goep_cid) {
     int i;
 
-    for (i = 0; i< MAS_MAX_CONNECTIONS; i++)
+    for (i = 0; i< map_access_server_get_max_num_connections(); i++)
         if (map_server_connections[i].goep_cid == 0 || map_server_connections[i].goep_cid == goep_cid) {
             log_debug("use map_server_connections[%d] for goep_cid:0x%x", i, goep_cid);
             return &map_server_connections[i];
         }
 
-    log_error("cannot open more than MAS_MAX_CONNECTIONS (%d)", MAS_MAX_CONNECTIONS);
+    log_error("cannot open more than MAS_MAX_CONNECTIONS (%d)", map_access_server_get_max_num_connections());
     return NULL;
 }
 
