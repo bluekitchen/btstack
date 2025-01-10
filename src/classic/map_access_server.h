@@ -70,33 +70,32 @@ typedef struct {
 } obex_srm_t;
 
 typedef enum {
-    SRM_DISABLED,
-    SRM_SEND_CONFIRM,
-    SRM_SEND_CONFIRM_WAIT,
-    SRM_ENABLED,
-    SRM_ENABLED_WAIT,
-} srm_state_t;
-
+    MAP_AS_SRM_STATE_DISABLED = 0,
+    MAP_AS_SRM_STATE_SEND_CONFIRM,
+    MAP_AS_SRM_STATE_SEND_CONFIRM_WAIT,
+    MAP_AS_SRM_STATE_ENABLED,
+    MAP_AS_SRM_STATE_ENABLED_WAIT,
+} map_access_server_srm_state_t;
 
 typedef enum {
-    MAS_STATE_W4_OPEN,
-    MAS_STATE_W4_CONNECT_OPCODE,
-    MAS_STATE_W4_CONNECT_REQUEST,
-    MAS_STATE_SEND_CONNECT_RESPONSE_ERROR,
-    MAS_STATE_SEND_CONNECT_RESPONSE_SUCCESS,
-    MAS_STATE_CONNECTED,
-    MAS_STATE_W4_REQUEST,
-    MAS_STATE_W4_USER_DATA,
-    MAS_STATE_W4_GET_OPCODE,
-    MAS_STATE_W4_GET_REQUEST,
-    MAS_STATE_W4_PUT_OPCODE,
-    MAS_STATE_W4_PUT_REQUEST,
-    MAS_STATE_SEND_INTERNAL_RESPONSE,
-    MAS_STATE_SEND_RESPONSE_CONTINUE,
-    MAS_STATE_SEND_USER_RESPONSE,
-    MAS_STATE_SEND_DISCONNECT_RESPONSE,
-    MAS_STATE_ABOUT_TO_SEND,
-} map_server_state_t;
+    MAP_AS_STATE_W4_OPEN,
+    MAP_AS_STATE_W4_CONNECT_OPCODE,
+    MAP_AS_STATE_W4_CONNECT_REQUEST,
+    MAP_AS_STATE_SEND_CONNECT_RESPONSE_ERROR,
+    MAP_AS_STATE_SEND_CONNECT_RESPONSE_SUCCESS,
+    MAP_AS_STATE_CONNECTED,
+    MAP_AS_STATE_W4_REQUEST,
+    MAP_AS_STATE_W4_USER_DATA,
+    MAP_AS_STATE_W4_GET_OPCODE,
+    MAP_AS_STATE_W4_GET_REQUEST,
+    MAP_AS_STATE_W4_PUT_OPCODE,
+    MAP_AS_STATE_W4_PUT_REQUEST,
+    MAP_AS_STATE_SEND_INTERNAL_RESPONSE,
+    MAP_AS_STATE_SEND_RESPONSE_CONTINUE,
+    MAP_AS_STATE_SEND_USER_RESPONSE,
+    MAP_AS_STATE_SEND_DISCONNECT_RESPONSE,
+    MAP_AS_STATE_ABOUT_TO_SEND,
+} map_access_server_state_t;
 
 typedef struct {
     uint8_t entry;
@@ -104,7 +103,7 @@ typedef struct {
     bd_addr_t bd_addr;
     hci_con_handle_t con_handle;
     bool     incoming;
-    map_server_state_t state;
+    map_access_server_state_t state;
     obex_parser_t obex_parser;
     uint8_t obex_header_buffer[MAP_ACCESS_SERVER_OBEX_HEADER_BUFFER_MAX_SIZE];
     uint16_t map_supported_features;
@@ -112,7 +111,7 @@ typedef struct {
     mas_folder_t  map_folder;
     // SRM
     obex_srm_t  obex_srm;
-    srm_state_t srm_state;
+    map_access_server_srm_state_t srm_state;
     // request
     struct {
         char name[MAP_ACCESS_SERVER_NAME_MAX_LEN];
