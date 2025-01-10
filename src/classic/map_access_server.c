@@ -179,11 +179,9 @@ typedef struct {
 
         map_application_parameters_t * app_params;
     } response;
+} map_server_connection_t;
 
-
-} map_server_t;
-
-static map_server_t map_server_connections[MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS] = {
+static map_server_connection_t map_server_connections[MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS] = {
     [0] = { .entry = 0 },
     [1] = { .entry = 1 },
 };
@@ -205,14 +203,14 @@ static struct {
 static const uint8_t map_uuid[] = { 0xbb, 0x58, 0x2b, 0x40, 0x42, 0xc, 0x11, 0xdb, 0xb0, 0xde, 0x8, 0x0, 0x20, 0xc, 0x9a, 0x66 };
 
 // Prototypes
-static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_request);
-static void map_server_build_response(map_server_t* mas);
+static void map_server_handle_get_or_put_request(map_server_connection_t *mas, bool first_request);
+static void map_server_build_response(map_server_connection_t* mas);
 
 static uint16_t map_access_server_get_max_num_connections(void){
     return MAP_ACCESS_SERVER_MAX_NUM_CONNECTIONS;
 }
 
-static map_server_t* map_server_for_goep_cid(uint16_t goep_cid) {
+static map_server_connection_t* map_server_for_goep_cid(uint16_t goep_cid) {
     int i;
 
     for (i = 0; i< map_access_server_get_max_num_connections(); i++)
@@ -253,7 +251,7 @@ const char* map_access_server_get_folder_message_listing_sent(char* path) {
 }
 
 
-static void map_server_handle_set_path_request(map_server_t* mas, uint8_t flags, const char* name) {
+static void map_server_handle_set_path_request(map_server_connection_t* mas, uint8_t flags, const char* name) {
     uint16_t name_len = (uint16_t)strlen(name);
     uint8_t obex_result = OBEX_RESP_SUCCESS;
     if (name_len == 0) {
@@ -327,7 +325,7 @@ static void map_server_handle_set_path_request(map_server_t* mas, uint8_t flags,
     goep_server_request_can_send_now(mas->goep_cid);
 }
 
-static map_object_type_t map_server_parse_object_type(map_server_t* mas, const char* type_string) {
+static map_object_type_t map_server_parse_object_type(map_server_connection_t* mas, const char* type_string) {
     obex_parser_operation_info_t op_info;
     obex_parser_get_operation_info(&mas->obex_parser, &op_info);
 
@@ -394,7 +392,7 @@ static void map_server_obex_srm_init(obex_srm_t* obex_srm) {
 }
 
 // handles incoming OBEX SRM headers and sets the corresponding response header
-static void map_server_handle_srm_headers(map_server_t* mas) {
+static void map_server_handle_srm_headers(map_server_connection_t* mas) {
     const obex_srm_t* obex_srm = &mas->obex_srm;
     // Update SRM state based on SRM headers
     switch (mas->srm_state) {
@@ -419,7 +417,7 @@ static void map_server_handle_srm_headers(map_server_t* mas) {
 }
 
 // sets outgoing OBEX SRM headers
-static void map_server_add_srm_headers(map_server_t* mas) {
+static void map_server_add_srm_headers(map_server_connection_t* mas) {
     // has app requested a SRMP_wait?
     if (mas->response.SRMP_wait) {
         mas->srm_state = SRM_SEND_CONFIRM_WAIT;
@@ -440,36 +438,36 @@ static void map_server_add_srm_headers(map_server_t* mas) {
     }
 }
 
-static void map_server_add_name_header(map_server_t* mas) {
+static void map_server_add_name_header(map_server_connection_t* mas) {
     if (mas->response.hdr_name != NULL) {
         goep_server_header_add_name(mas->goep_cid, mas->response.hdr_name);
     }
 }
 
-static void map_server_add_type_header(map_server_t* mas) {
+static void map_server_add_type_header(map_server_connection_t* mas) {
     if (mas->response.hdr_type != NULL) {
         goep_server_header_add_type(mas->goep_cid, mas->response.hdr_type);
     }
 }
 
-static void map_server_default_headers(map_server_t* mas) {
+static void map_server_default_headers(map_server_connection_t* mas) {
     (void)memset(&mas->request, 0, sizeof(mas->request));
     mas->request.app_params.max_list_count = 1024;
     log_debug("set default headers for request");
 }
-static void map_server_reset_response(map_server_t* mas) {
+static void map_server_reset_response(map_server_connection_t* mas) {
     log_debug("reset .response*");
     (void)memset(&mas->response, 0, sizeof(mas->response));
 }
 
-static void map_server_operation_complete(map_server_t* mas) {
+static void map_server_operation_complete(map_server_connection_t* mas) {
     mas->state = MAS_STATE_CONNECTED;
     mas->srm_state = SRM_DISABLED;
     map_server_default_headers(mas);
     map_server_reset_response(mas);
 }
 
-static void map_server_handle_can_send_now(map_server_t* mas) {
+static void map_server_handle_can_send_now(map_server_connection_t* mas) {
 	// save mas->response.code before its reset by map_server_operation_complete()
     uint8_t response_code = mas->response.code;
     uint8_t event[30];
@@ -598,7 +596,7 @@ static void map_server_handle_can_send_now(map_server_t* mas) {
 static void map_server_packet_handler_hci(uint8_t* packet, uint16_t size) {
     UNUSED(size);
     uint8_t status;
-    map_server_t* mas;
+    map_server_connection_t* mas;
     uint16_t goep_cid;
     switch (hci_event_packet_get_type(packet)) {
     case HCI_EVENT_GOEP_META:
@@ -646,7 +644,7 @@ static void map_server_packet_handler_hci(uint8_t* packet, uint16_t size) {
     }
 }
 static void map_server_app_param_callback_connect(void* user_data, uint8_t tag_id, uint8_t total_len, uint8_t data_offset, const uint8_t* data_buffer, uint8_t data_len) {
-    map_server_t* mas = (map_server_t*)user_data;
+    map_server_connection_t* mas = (map_server_connection_t*)user_data;
     if ((map_app_params_t)tag_id == MAP_APP_PARAM_MAP_SUPPORTED_FEATURES) {
         obex_app_param_parser_tag_state_t state = obex_app_param_parser_tag_store(mas->request.app_param_buffer, sizeof(mas->request.app_param_buffer), total_len, data_offset, data_buffer, data_len);
         if (state == OBEX_APP_PARAM_PARSER_TAG_COMPLETE) {
@@ -659,7 +657,7 @@ static void map_server_parser_callback_connect(void* user_data, uint8_t header_i
     UNUSED(total_len);
     UNUSED(data_offset);
 
-    map_server_t* mas = (map_server_t*)user_data;
+    map_server_connection_t* mas = (map_server_connection_t*)user_data;
 
     switch (header_id) {
     case OBEX_HEADER_TARGET:
@@ -678,7 +676,7 @@ static void map_server_parser_callback_connect(void* user_data, uint8_t header_i
 }
 
 static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, uint8_t total_len, uint8_t data_offset, const uint8_t* data_buffer, uint8_t data_len) {
-    map_server_t* mas = (map_server_t*)user_data;
+    map_server_connection_t* mas = (map_server_connection_t*)user_data;
     uint16_t pos = data_offset;
     
     obex_app_param_parser_tag_state_t state = obex_app_param_parser_tag_store(mas->request.app_param_buffer,
@@ -750,7 +748,7 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
 }
 
 static void map_server_parser_callback(void* user_data, uint8_t header_id, uint16_t total_len, uint16_t data_offset, const uint8_t* data_buffer, uint16_t data_len) {
-    map_server_t* mas = (map_server_t*)user_data;
+    map_server_connection_t* mas = (map_server_connection_t*)user_data;
 
     switch (header_id) {
     case OBEX_HEADER_SINGLE_RESPONSE_MODE:
@@ -802,7 +800,7 @@ static void map_server_parser_callback(void* user_data, uint8_t header_id, uint1
 
 
 // sends MAP_SUBEVENT_xyz messages to the application using serialized stack-internal app-parameters
-static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_request) {
+static void map_server_handle_get_or_put_request(map_server_connection_t *mas, bool first_request) {
     map_server_handle_srm_headers(mas);
 
     obex_parser_operation_info_t op_info;
@@ -1001,7 +999,7 @@ static void map_server_handle_get_or_put_request(map_server_t *mas, bool first_r
     (*map_server_user_packet_handler)(HCI_EVENT_PACKET, 0, event, hci_event_builder_get_length(&context));
 }
 
-static void map_server_packet_handler_goep(map_server_t* mas, uint8_t* packet, uint16_t size) {
+static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t* packet, uint16_t size) {
     btstack_assert(size > 0);
     uint8_t opcode;
     obex_parser_object_state_t parser_state;
@@ -1165,7 +1163,7 @@ static void map_server_packet_handler_goep(map_server_t* mas, uint8_t* packet, u
 static void map_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t* packet, uint16_t size) {
     UNUSED(channel); // ok: there is no channel
     UNUSED(size);    // ok: handling own geop events
-    map_server_t* mas;
+    map_server_connection_t* mas;
 
     switch (packet_type) {
     case HCI_EVENT_PACKET:
@@ -1190,7 +1188,7 @@ void map_access_server_init(btstack_packet_handler_t packet_handler, uint8_t rfc
 void map_server_deinit(void){
 }
 
-static void map_server_build_response(map_server_t* mas) {
+static void map_server_build_response(map_server_connection_t* mas) {
     goep_server_response_create_general(mas->goep_cid);
     map_server_add_srm_headers(mas);
     map_server_add_name_header(mas);
@@ -1209,7 +1207,7 @@ static void map_server_build_response(map_server_t* mas) {
 
 // TODO: currently a lot of heuristics/hard coded to determine the available body space - should reflect the real packet created later
 uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
-    map_server_t* mas = map_server_for_goep_cid(map_cid);
+    map_server_connection_t* mas = map_server_for_goep_cid(map_cid);
 
     //btstack_assert(mas->request.object_type != MAP_OBJECT_TYPE_INVALID);
     btstack_assert(mas->response.hdr_finalized);
@@ -1231,7 +1229,7 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
 }
 
 uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr_name, char* type_name, bool SRMP_wait) {
-    map_server_t* mas = map_server_for_goep_cid(map_cid);
+    map_server_connection_t* mas = map_server_for_goep_cid(map_cid);
 
     //btstack_assert(mas->request.object_type != MAP_OBJECT_TYPE_INVALID);
     btstack_assert(mas->response.hdr_finalized);
@@ -1253,7 +1251,7 @@ uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr
 uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_application_parameters_t * app_params, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body) {
     btstack_assert(app_params != NULL);
 
-    map_server_t* mas = map_server_for_goep_cid(map_cid);
+    map_server_connection_t* mas = map_server_for_goep_cid(map_cid);
 
     if (mas == NULL) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
