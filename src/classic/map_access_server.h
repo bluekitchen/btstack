@@ -49,9 +49,6 @@ extern "C" {
 #include "btstack_defines.h"
 #include "classic/map.h"
 
-// BT SIG Map Access Server Spec tests up to 2 open connections
-#define MAS_MAX_CONNECTIONS 2
-
 // max name header len
 #define MAP_SERVER_MAX_NAME_LEN 32
 
