@@ -49,8 +49,6 @@ extern "C" {
 #include "btstack_defines.h"
 #include "classic/map.h"
 
-enum msg_status_read { no, yes };
-
 /**
  * @brief Init MAP Access Server
  * @param packet_handler
