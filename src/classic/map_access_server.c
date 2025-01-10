@@ -208,7 +208,7 @@ static void map_server_handle_set_path_request(map_server_connection_t* mas, uin
             break;
         }
     }
-    mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+    mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
     mas->response.code = obex_result;
     goep_server_request_can_send_now(mas->goep_cid);
 }
@@ -284,19 +284,19 @@ static void map_server_handle_srm_headers(map_server_connection_t* mas) {
     const obex_srm_t* obex_srm = &mas->obex_srm;
     // Update SRM state based on SRM headers
     switch (mas->srm_state) {
-    case SRM_DISABLED:
+    case MAP_AS_SRM_STATE_DISABLED:
         if (obex_srm->srm_value == OBEX_SRM_ENABLE) {
             if (obex_srm->srmp_value == OBEX_SRMP_WAIT) {
-                mas->srm_state = SRM_SEND_CONFIRM_WAIT;
+                mas->srm_state = MAP_AS_SRM_STATE_SEND_CONFIRM_WAIT;
             }
             else {
-                mas->srm_state = SRM_SEND_CONFIRM;
+                mas->srm_state = MAP_AS_SRM_STATE_SEND_CONFIRM;
             }
         }
         break;
-    case SRM_ENABLED_WAIT:
+    case MAP_AS_SRM_STATE_ENABLED_WAIT:
         if (obex_srm->srmp_value == OBEX_SRMP_NEXT) {
-            mas->srm_state = SRM_ENABLED;
+            mas->srm_state = MAP_AS_SRM_STATE_ENABLED;
         }
         break;
     default:
@@ -308,18 +308,18 @@ static void map_server_handle_srm_headers(map_server_connection_t* mas) {
 static void map_server_add_srm_headers(map_server_connection_t* mas) {
     // has app requested a SRMP_wait?
     if (mas->response.SRMP_wait) {
-        mas->srm_state = SRM_SEND_CONFIRM_WAIT;
+        mas->srm_state = MAP_AS_SRM_STATE_SEND_CONFIRM_WAIT;
     }
     
     switch (mas->srm_state) {
-    case SRM_SEND_CONFIRM:
+    case MAP_AS_SRM_STATE_SEND_CONFIRM:
         
         goep_server_header_add_srm_enable(mas->goep_cid);
-        mas->srm_state = SRM_ENABLED;
+        mas->srm_state = MAP_AS_SRM_STATE_ENABLED;
         break;
-    case SRM_SEND_CONFIRM_WAIT:
+    case MAP_AS_SRM_STATE_SEND_CONFIRM_WAIT:
         goep_server_header_add_srm_enable_wait(mas->goep_cid);
-        mas->srm_state = SRM_ENABLED_WAIT;
+        mas->srm_state = MAP_AS_SRM_STATE_ENABLED_WAIT;
         break;
     default:
         break;
@@ -349,8 +349,8 @@ static void map_server_reset_response(map_server_connection_t* mas) {
 }
 
 static void map_server_operation_complete(map_server_connection_t* mas) {
-    mas->state = MAS_STATE_CONNECTED;
-    mas->srm_state = SRM_DISABLED;
+    mas->state = MAP_AS_STATE_CONNECTED;
+    mas->srm_state = MAP_AS_SRM_STATE_DISABLED;
     map_server_default_headers(mas);
     map_server_reset_response(mas);
 }
@@ -363,7 +363,7 @@ static void map_server_handle_can_send_now(map_server_connection_t* mas) {
     bool trigger_next_get_operation = false;
 
     switch (mas->state) {
-    case MAS_STATE_SEND_INTERNAL_RESPONSE:
+    case MAP_AS_STATE_SEND_INTERNAL_RESPONSE:
         log_debug("MAS_STATE_SEND_INTERNAL_RESPONSE");
         // prepare response
         goep_server_response_create_general(mas->goep_cid);
@@ -373,17 +373,17 @@ static void map_server_handle_can_send_now(map_server_connection_t* mas) {
         // send packet
         goep_server_execute(mas->goep_cid, response_code);
         break;
-    case MAS_STATE_SEND_RESPONSE_CONTINUE:
+    case MAP_AS_STATE_SEND_RESPONSE_CONTINUE:
         log_debug("MAS_STATE_SEND_RESPONSE_CONTINUE");
         // prepare response
         goep_server_response_create_general(mas->goep_cid);
         map_server_add_srm_headers(mas);
         // next state
-        mas->state = MAS_STATE_CONNECTED;
+        mas->state = MAP_AS_STATE_CONNECTED;
         // send packet
         goep_server_execute(mas->goep_cid, response_code);
         break;
-    case MAS_STATE_SEND_USER_RESPONSE:
+    case MAP_AS_STATE_SEND_USER_RESPONSE:
         log_debug("MAS_STATE_SEND_USER_RESPONSE");
         // prepare response
         map_server_build_response(mas);
@@ -399,16 +399,16 @@ static void map_server_handle_can_send_now(map_server_connection_t* mas) {
             obex_parser_get_operation_info(&mas->obex_parser, &op_info);
             switch ((op_info.opcode & 0x7f)) {
                 case OBEX_OPCODE_GET:
-                    if (mas->srm_state == SRM_ENABLED) {
-                        mas->state = MAS_STATE_ABOUT_TO_SEND;
+                    if (mas->srm_state == MAP_AS_SRM_STATE_ENABLED) {
+                        mas->state = MAP_AS_STATE_ABOUT_TO_SEND;
                         trigger_next_get_operation = true;
                     }
                     else {
-                        mas->state = MAS_STATE_W4_GET_OPCODE;
+                        mas->state = MAP_AS_STATE_W4_GET_OPCODE;
                     }
                     break;
                 case OBEX_OPCODE_PUT:
-                    mas->state = MAS_STATE_W4_PUT_OPCODE;
+                    mas->state = MAP_AS_STATE_W4_PUT_OPCODE;
                     break;
                 default:
                     btstack_unreachable();
@@ -425,16 +425,16 @@ static void map_server_handle_can_send_now(map_server_connection_t* mas) {
             map_server_handle_get_or_put_request(mas, true);
         }
         break;
-    case MAS_STATE_SEND_CONNECT_RESPONSE_ERROR:
+    case MAP_AS_STATE_SEND_CONNECT_RESPONSE_ERROR:
         log_debug("MAS_STATE_SEND_CONNECT_RESPONSE_ERROR");
         // prepare response
         goep_server_response_create_general(mas->goep_cid);
         // next state
-        mas->state = MAS_STATE_W4_CONNECT_OPCODE;
+        mas->state = MAP_AS_STATE_W4_CONNECT_OPCODE;
         // send packet
         goep_server_execute(mas->goep_cid, OBEX_RESP_BAD_REQUEST);
         break;
-    case MAS_STATE_SEND_CONNECT_RESPONSE_SUCCESS:
+    case MAP_AS_STATE_SEND_CONNECT_RESPONSE_SUCCESS:
         log_debug("MAS_STATE_SEND_CONNECT_RESPONSE_SUCCESS");
         // prepare response
         goep_server_response_create_connect(mas->goep_cid, OBEX_VERSION, 0, OBEX_MAX_PACKETLEN_DEFAULT);
@@ -456,7 +456,7 @@ static void map_server_handle_can_send_now(map_server_connection_t* mas) {
         (*map_server_user_packet_handler)(HCI_EVENT_PACKET, 0, event, hci_event_builder_get_length(&context));
         break;
 
-    case MAS_STATE_SEND_DISCONNECT_RESPONSE:
+    case MAP_AS_STATE_SEND_DISCONNECT_RESPONSE:
     {
         log_debug("MAS_STATE_SEND_DISCONNECT_RESPONSE");
         // cache data
@@ -464,7 +464,7 @@ static void map_server_handle_can_send_now(map_server_connection_t* mas) {
         uint16_t goep_cid = mas->goep_cid;
 
         // reset MAP/OBEX connection state
-        mas->state = MAS_STATE_W4_CONNECT_OPCODE;
+        mas->state = MAP_AS_STATE_W4_CONNECT_OPCODE;
 
         // respond to request
         goep_server_response_create_general(goep_cid);
@@ -507,7 +507,7 @@ static void map_server_packet_handler_hci(uint8_t* packet, uint16_t size) {
                 goep_subevent_connection_opened_get_bd_addr(packet, mas->bd_addr);
                 mas->con_handle = goep_subevent_connection_opened_get_con_handle(packet);
                 mas->incoming = goep_subevent_connection_opened_get_incoming(packet);
-                mas->state = MAS_STATE_W4_CONNECT_OPCODE;
+                mas->state = MAP_AS_STATE_W4_CONNECT_OPCODE;
             }
             break;
         case GOEP_SUBEVENT_CONNECTION_CLOSED:
@@ -696,11 +696,11 @@ static void map_server_handle_get_or_put_request(map_server_connection_t *mas, b
 
     /* GET Continue */
     if (op_info.opcode & OBEX_OPCODE_GET) {
-        if (mas->srm_state == SRM_SEND_CONFIRM_WAIT) {
-            mas->state = MAS_STATE_SEND_RESPONSE_CONTINUE;
+        if (mas->srm_state == MAP_AS_SRM_STATE_SEND_CONFIRM_WAIT) {
+            mas->state = MAP_AS_STATE_SEND_RESPONSE_CONTINUE;
             mas->response.code = OBEX_RESP_CONTINUE;
             mas->obex_srm.srm_value = OBEX_SRM_ENABLE;
-            mas->srm_state = SRM_SEND_CONFIRM_WAIT;
+            mas->srm_state = MAP_AS_SRM_STATE_SEND_CONFIRM_WAIT;
             goep_server_request_can_send_now(mas->goep_cid);
             return;
         }
@@ -718,7 +718,7 @@ static void map_server_handle_get_or_put_request(map_server_connection_t *mas, b
     default:
     case MAP_OBJECT_TYPE_UNKNOWN:
     case MAP_OBJECT_TYPE_INVALID:
-        mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+        mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
         mas->response.code = OBEX_RESP_BAD_REQUEST;
         goep_server_request_can_send_now(mas->goep_cid);
         return;
@@ -728,7 +728,7 @@ static void map_server_handle_get_or_put_request(map_server_connection_t *mas, b
         static uint8_t respcode[] = { 0xA0, 0xC0, 0xC1, 0xC3, 0xC4, 0xC6, 0xCF };
         static idx = 0;
 
-        mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+        mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
         mas->response.code = respcode[idx++];
         if (idx >= ARRAYSIZE(respcode))
             idx = 0;
@@ -744,7 +744,7 @@ static void map_server_handle_get_or_put_request(map_server_connection_t *mas, b
     case MAP_OBJECT_TYPE_PUT_MESSAGE_CONTINUE:
 #ifndef MAP_HANDLE_PUT_CONTINUE_BY_APP
 #ifndef MAP_PTS_BUG_TC_MAP_OLD_MAP_MSE_GOEP_SRM_BV_04_PASS
-            mas->state = MAS_STATE_SEND_RESPONSE_CONTINUE;
+            mas->state = MAP_AS_STATE_SEND_RESPONSE_CONTINUE;
             mas->response.code = OBEX_RESP_CONTINUE;
             goep_server_request_can_send_now(mas->goep_cid);
             return;
@@ -769,7 +769,7 @@ static void map_server_handle_get_or_put_request(map_server_connection_t *mas, b
     }
 
     if (folder == MAS_FOLDER_INVALID) {
-        mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+        mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
         mas->response.code = OBEX_RESP_NOT_FOUND;
         goep_server_request_can_send_now(mas->goep_cid);
         return;
@@ -778,7 +778,7 @@ static void map_server_handle_get_or_put_request(map_server_connection_t *mas, b
     // emit get ( folder, msg_listing, msg)
     hci_event_builder_context_t context;
     uint8_t event[2 + 20 + MAP_ACCESS_SERVER_NAME_MAX_LEN + MAP_ACCESS_SERVER_SEARCH_VALUE_MAX_LEN];
-    mas->state = MAS_STATE_W4_USER_DATA;
+    mas->state = MAP_AS_STATE_W4_USER_DATA;
 
     switch (mas->request.object_type) {
 
@@ -893,17 +893,17 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
     obex_parser_object_state_t parser_state;
 
     switch (mas->state) {
-    case MAS_STATE_W4_OPEN:
+    case MAP_AS_STATE_W4_OPEN:
         btstack_unreachable();
         break;
-    case MAS_STATE_W4_CONNECT_OPCODE:
-        mas->state = MAS_STATE_W4_CONNECT_REQUEST;
+    case MAP_AS_STATE_W4_CONNECT_OPCODE:
+        mas->state = MAP_AS_STATE_W4_CONNECT_REQUEST;
         map_server_default_headers(mas);
         obex_parser_init_for_request(&mas->obex_parser, &map_server_parser_callback_connect, (void*)mas);
 
         /* fall through */
 
-    case MAS_STATE_W4_CONNECT_REQUEST:
+    case MAP_AS_STATE_W4_CONNECT_REQUEST:
         parser_state = obex_parser_process_data(&mas->obex_parser, packet, size);
         if (parser_state == OBEX_PARSER_OBJECT_STATE_COMPLETE) {
             obex_parser_operation_info_t op_info;
@@ -916,21 +916,21 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
             // TODO: check Target
             if (ok == false) {
                 // send bad request response
-                mas->state = MAS_STATE_SEND_CONNECT_RESPONSE_ERROR;
+                mas->state = MAP_AS_STATE_SEND_CONNECT_RESPONSE_ERROR;
             }
             else {
                 // send connect response
-                mas->state = MAS_STATE_SEND_CONNECT_RESPONSE_SUCCESS;
+                mas->state = MAP_AS_STATE_SEND_CONNECT_RESPONSE_SUCCESS;
             }
             goep_server_request_can_send_now(mas->goep_cid);
         }
         break;
-    case MAS_STATE_CONNECTED:
+    case MAP_AS_STATE_CONNECTED:
         opcode = packet[0];
 
         // default headers
         log_debug("MAS_STATE_W4_REQUEST: opcode:0x%02X", opcode);
-        mas->state = MAS_STATE_W4_REQUEST;
+        mas->state = MAP_AS_STATE_W4_REQUEST;
 
         switch (opcode) {
             case OBEX_OPCODE_GET:
@@ -949,7 +949,7 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
 
         /* fall through */
 
-    case MAS_STATE_W4_REQUEST:
+    case MAP_AS_STATE_W4_REQUEST:
         map_server_obex_srm_init(&mas->obex_srm);
         parser_state = obex_parser_process_data(&mas->obex_parser, packet, size);
         if (parser_state == OBEX_PARSER_OBJECT_STATE_COMPLETE) {
@@ -966,7 +966,7 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
                 map_server_handle_set_path_request(mas, op_info.flags, &mas->request.name[0]);
                 break;
             case OBEX_OPCODE_DISCONNECT:
-                mas->state = MAS_STATE_SEND_DISCONNECT_RESPONSE;
+                mas->state = MAP_AS_STATE_SEND_DISCONNECT_RESPONSE;
                 goep_server_request_can_send_now(mas->goep_cid);
                 break;
             case OBEX_OPCODE_ACTION:
@@ -974,7 +974,7 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
             case OBEX_OPCODE_SESSION:
             default:
                 // send bad request response
-                mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+                mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
                 mas->response.code = OBEX_RESP_BAD_REQUEST;
                 goep_server_request_can_send_now(mas->goep_cid);
                 break;
@@ -982,13 +982,13 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
         }
         break;
 
-    case MAS_STATE_W4_GET_OPCODE:
-        mas->state = MAS_STATE_W4_GET_REQUEST;
+    case MAP_AS_STATE_W4_GET_OPCODE:
+        mas->state = MAP_AS_STATE_W4_GET_REQUEST;
         obex_parser_init_for_request(&mas->obex_parser, &map_server_parser_callback, (void*)mas);
 
         /* fall through */
 
-    case MAS_STATE_W4_GET_REQUEST:
+    case MAP_AS_STATE_W4_GET_REQUEST:
         map_server_obex_srm_init(&mas->obex_srm);
         parser_state = obex_parser_process_data(&mas->obex_parser, packet, size);
         if (parser_state == OBEX_PARSER_OBJECT_STATE_COMPLETE) {
@@ -998,12 +998,12 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
             case OBEX_OPCODE_GET:
             case (OBEX_OPCODE_ABORT & 0x7f):
                 mas->response.code = OBEX_RESP_SUCCESS;
-                mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+                mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
                 goep_server_request_can_send_now(mas->goep_cid);
                 break;
             default:
                 // send bad request response
-                mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+                mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
                 mas->response.code = OBEX_RESP_BAD_REQUEST;
                 goep_server_request_can_send_now(mas->goep_cid);
                 break;
@@ -1012,13 +1012,13 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
         break;
 
 
-        case MAS_STATE_W4_PUT_OPCODE:
-            mas->state = MAS_STATE_W4_PUT_REQUEST;
+        case MAP_AS_STATE_W4_PUT_OPCODE:
+            mas->state = MAP_AS_STATE_W4_PUT_REQUEST;
             obex_parser_init_for_request(&mas->obex_parser, &map_server_parser_callback, (void*)mas);
 
             /* fall through */
 
-        case MAS_STATE_W4_PUT_REQUEST:
+        case MAP_AS_STATE_W4_PUT_REQUEST:
             map_server_obex_srm_init(&mas->obex_srm);
             parser_state = obex_parser_process_data(&mas->obex_parser, packet, size);
             if (parser_state == OBEX_PARSER_OBJECT_STATE_COMPLETE) {
@@ -1030,12 +1030,12 @@ static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t
                         break;
                     case (OBEX_OPCODE_ABORT & 0x7f):
                         mas->response.code = OBEX_RESP_SUCCESS;
-                        mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+                        mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
                         goep_server_request_can_send_now(mas->goep_cid);
                         break;
                     default:
                         // send bad request response
-                        mas->state = MAS_STATE_SEND_INTERNAL_RESPONSE;
+                        mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
                         mas->response.code = OBEX_RESP_BAD_REQUEST;
                         goep_server_request_can_send_now(mas->goep_cid);
                         break;
@@ -1103,7 +1103,7 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
     if (mas == NULL) {
         return 0;
     }
-    if (mas->state != MAS_STATE_W4_USER_DATA) {
+    if (mas->state != MAP_AS_STATE_W4_USER_DATA) {
         return 0;
     }
 
@@ -1125,7 +1125,7 @@ uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr
     if (mas == NULL) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    if (mas->state != MAS_STATE_W4_USER_DATA) {
+    if (mas->state != MAP_AS_STATE_W4_USER_DATA) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
 
@@ -1144,7 +1144,7 @@ uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_applica
     if (mas == NULL) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    if (mas->state != MAS_STATE_W4_USER_DATA) {
+    if (mas->state != MAP_AS_STATE_W4_USER_DATA) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
     mas->response.app_params = app_params;
@@ -1167,7 +1167,7 @@ uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_applica
 #endif
 
     mas->request.continuation = continuation;
-    mas->state = MAS_STATE_SEND_USER_RESPONSE;
+    mas->state = MAP_AS_STATE_SEND_USER_RESPONSE;
     mas->response.body_data = body;
     mas->response.body_len = (uint16_t)body_len;
     return goep_server_request_can_send_now(mas->goep_cid);
