@@ -164,11 +164,14 @@ typedef struct {
 /* API_START */
 /**
  * @brief Init MAP Access Server
+ * @param connections storage for MAP server connections
+ * @param connections_num max num connections that can be stored
  * @param packet_handler
  * @param rfcomm_channel_nr
  * @param l2cap_psm
  */
-void map_access_server_init(btstack_packet_handler_t packet_handler, uint8_t rfcomm_channel_nr, uint16_t l2cap_psm);
+void map_access_server_init(uint8_t connections_num, map_server_connection_t * connections,
+                            btstack_packet_handler_t packet_handler, uint8_t rfcomm_channel_nr, uint16_t l2cap_psm);
 
 /**
  * @brief Get max size for body
