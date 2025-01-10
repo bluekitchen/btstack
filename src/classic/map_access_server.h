@@ -49,23 +49,7 @@ extern "C" {
 #include "btstack_defines.h"
 #include "classic/map.h"
 
-// max name header len
-#define MAP_SERVER_MAX_NAME_LEN 32
-
-// max type header len
-#define MAP_SERVER_MAX_TYPE_LEN 42
-
-#define MAP_SERVER_MAX_OBEX_HEADER_BUF 20
-
-// max search value len
-#define MAP_SERVER_MAX_SEARCH_VALUE_LEN 32
-
-// max APP_PARAM_BUFFER len
-#define MAP_SERVER_MAX_APP_PARAM_BUFFER 200
-
 typedef uint8_t mas_string_t[MAP_ACCESS_MAX_TYPE_LEN];
-typedef uint8_t mas_utf8_t[MAP_SERVER_MAX_TYPE_LEN];
-typedef uint8_t mas_uint64_t[8];
 typedef uint8_t mas_UTCstmpoffstr_t[20];
 
 enum msg_status_read { no, yes };
