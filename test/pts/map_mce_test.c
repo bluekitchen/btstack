@@ -132,7 +132,7 @@ static map_message_handle_t message_handles[MAP_MESSAGE_TYPE_MAX] = { 0, };
 static map_string_t handle_or_id_to_str_buffer;
 static map_conversation_id_t conv_ids[MAP_MESSAGE_TYPE_MAX] = { 0, };
 static map_conversation_id_t conv_id = { 0x00, };
-static map_UTCstmpoffstr_t datetime;
+static map_mse_time_t datetime;
 static uint16_t max_list_count = 10;
 static size_t step_number = 0;
 
@@ -329,8 +329,8 @@ struct test_case_options {
     uint32_t ParameterMask;
     uint8_t FilterMessageType;
 
-    map_UTCstmpoffstr_t FilterPeriodBegin;
-    map_UTCstmpoffstr_t FilterPeriodEnd;
+    map_mse_time_t FilterPeriodBegin;
+    map_mse_time_t FilterPeriodEnd;
 
     uint8_t FilterReadStatus_unread;
     uint8_t FilterReadStatus_read;
@@ -352,9 +352,9 @@ struct test_case_options {
     uint8_t ModifyText_PREPEND;
     uint8_t PresenceAvailability;
     uint8_t ChatState;
-    map_UTCstmpoffstr_t LastActivity;
-    map_UTCstmpoffstr_t FilterLastActivityBegin;
-    map_UTCstmpoffstr_t FilterLastActivityEnd;
+    map_mse_time_t LastActivity;
+    map_mse_time_t FilterLastActivityBegin;
+    map_mse_time_t FilterLastActivityEnd;
     uint8_t FilterReadStatus;
 };
 
@@ -375,8 +375,8 @@ typedef struct get_messages_listing_t {
     uint32_t* ParameterMask;
     uint8_t* FilterMessageType;
 
-    map_UTCstmpoffstr_t* FilterPeriodBegin;
-    map_UTCstmpoffstr_t* FilterPeriodEnd;
+    map_mse_time_t* FilterPeriodBegin;
+    map_mse_time_t* FilterPeriodEnd;
 
     uint8_t* FilterReadStatus;
     map_string_t* FilterRecipient;
@@ -401,8 +401,8 @@ typedef struct get_conversation_listing_s {
     map_conversation_id_t* ConversationID;
     uint16_t* MaxListCount;
     uint16_t* ListStartOffset;
-    map_UTCstmpoffstr_t* FilterLastActivityBegin;
-    map_UTCstmpoffstr_t* FilterLastActivityEnd;
+    map_mse_time_t* FilterLastActivityBegin;
+    map_mse_time_t* FilterLastActivityEnd;
     uint8_t* FilterReadStatus;
     map_string_t* FilterRecipient;
 } get_conversation_listing_t;
@@ -412,7 +412,7 @@ typedef struct owner_status_s {
     map_conversation_id_t* ConversationID;
     uint8_t* PresenceAvailability;
     uint8_t* ChatState;
-    map_UTCstmpoffstr_t* LastActivity;
+    map_mse_time_t* LastActivity;
 } owner_status_t;
 
 typedef struct message_status_s {
@@ -1171,7 +1171,7 @@ static void map_access_client_packet_handler(uint8_t packet_type, uint16_t chann
                             memcpy((uint8_t *) message_handles[msg_type], message_handle, MAP_MESSAGE_HANDLE_SIZE);
                             map_access_client_subevent_message_listing_item_get_conversation_id(packet, conv_id);
                             memcpy((uint8_t*)conv_ids[msg_type], conv_id, MAP_CONVERSATION_ID_SIZE);
-                            memcpy(datetime, map_access_client_subevent_message_listing_item_get_datetime(packet), sizeof(map_UTCstmpoffstr_t));
+                            memcpy(datetime, map_access_client_subevent_message_listing_item_get_datetime(packet), sizeof(map_mse_time_t));
                             btprintf("%s, %s, %s msghdl: ",
                                    msg_type == MAP_MESSAGE_TYPE_EMAIL    ? "email   " :
                                    msg_type == MAP_MESSAGE_TYPE_SMS_GSM  ? "sms_gsm " :

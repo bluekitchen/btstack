@@ -149,7 +149,7 @@ struct map_access_client_t {
     uint16_t msg_body_total_pos;
     uint8_t PresenceAvailability;
     uint8_t ChatState;
-    map_UTCstmpoffstr_t LastActivity;
+    map_mse_time_t LastActivity;
     map_util_xml_parser mu_parser;
 
     const map_application_parameters_t * app_params;
