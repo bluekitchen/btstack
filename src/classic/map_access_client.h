@@ -113,12 +113,7 @@ struct map_access_client_t {
     uint16_t cid;
     uint8_t   incoming;
     btstack_packet_handler_t client_handler;
-    /* 
-     * state machine MAP request>response
-     * MAP_CONNECTED > API call > W2_SEND > handle_can_send_now > W4_RESP > MAP_CONNECTED
-     *                               |                               |
-     *                               +<<<<<<<<<<<<<<< CONTINUE <<<<<<+
-     */
+
     map_access_client_state_t state;
     void (*handle_can_send_now)(map_access_client_t* mac);
 
@@ -156,6 +151,7 @@ struct map_access_client_t {
 };
 
 /* API_START */
+
 /**
  *
  */
@@ -194,6 +190,7 @@ uint8_t map_access_client_update_inbox(uint16_t map_cid);
 
 /** 
  * @brief Get list of folders.
+ *
  * Optional application parameters:
  * - MaxListCount
  * - ListStartOffset
@@ -206,9 +203,11 @@ uint8_t map_access_client_get_folder_listing(uint16_t map_cid, map_application_p
 
 /** 
  * @brief Set message status.
+ *
  * Mandatory application parameters:
  * - StatusIndicator
  * - StatusValue
+ *
  * Optional application parameters:
  * - ExtendedData
  *
@@ -221,6 +220,7 @@ uint8_t map_access_client_set_message_status(uint16_t map_cid, const map_message
 
 /** 
  * @brief Set owner status.
+ *
  * Optional application parameters:
  * - PresenceAvailability
  * - PresenceText
@@ -236,6 +236,7 @@ uint8_t map_access_client_set_owner_status(uint16_t map_cid, map_application_par
 
 /** 
  * @brief Get owner status.
+ *
  * Optional application parameters:
  * - ConversationID
  *
@@ -248,12 +249,14 @@ uint8_t map_access_client_get_owner_status(uint16_t map_cid, map_application_par
 /** 
  * @brief Set current folder
  * @param map_cid
+ * @paranm path
  * @return status
  */
 uint8_t map_access_client_set_path(uint16_t map_cid, const char * path);
 
 /** 
  * @brief Get list of messages for particular folder.
+ *
  * Optional application parameters:
  * - MaxListCount
  * - ListStartOffset
@@ -277,14 +280,14 @@ uint8_t map_access_client_set_path(uint16_t map_cid, const char * path);
 uint8_t map_access_client_get_message_listing(uint16_t map_cid, const char * folder_name, map_application_parameters_t * app_params);
 
 /**
- * @brief iterate to next packet in SRMP based flow control schemes
+ * @brief Request next packet in SRMP-based flow control scheme
  * @param map_cid
  * @return status
  */
 uint8_t map_access_client_next_packet(uint16_t map_cid);
 
 /**
- * @brief enable/disable SRMP based flow control schemes
+ * @brief Enable/disable SRMP-based flow control scheme
  * @param map_cid
  * @param enable
  * @return status
@@ -293,6 +296,7 @@ uint8_t map_access_client_set_flow_control_mode(uint16_t map_cid, int enable);
 
 /** 
  * @brief Get list of conversations.
+ *
  * Optional application parameters:
  * - ConversationID
  * - MaxListCount
@@ -311,9 +315,11 @@ uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, map_applica
 
 /** 
  * @brief Get message with particular handle.
+ *
  * Mandatory application parameters:
  * - Attachment
  * - Charset
+ *
  * Optional application parameters:
  * - FractionRequest
  *
@@ -325,9 +331,11 @@ uint8_t map_access_client_get_conversation_listing(uint16_t map_cid, map_applica
 uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_message_handle_t map_message_handle, map_application_parameters_t * app_params);
 
 /**
- * @brief Push message to server. Adds mandatory and optional APP params in opts
+ * @brief Push message to server.
+ *
  * Mandatory application parameters:
  * - Charset
+ *
  * Optional application parameters:
  * - Transparent
  * - Retry
@@ -340,7 +348,7 @@ uint8_t map_access_client_get_message_with_handle(uint16_t map_cid, const map_me
  * @param folder_name
  * @param msg_body
  * @param msg_body_size
- * @param opts struct pointing to pointers to mandatory and optional APP params.
+ * @param app_params
  * @return status
  */
 uint8_t map_access_client_push_message(uint16_t map_cid, const char * folder_name, const uint8_t* msg_body, const uint16_t msg_body_size, map_application_parameters_t * app_params);
