@@ -146,8 +146,8 @@ typedef struct {
         struct {
             uint16_t max_list_count;
             uint16_t list_start_offset;
-            map_UTCstmpoffstr_t filter_period_begin;
-            map_UTCstmpoffstr_t filter_period_end;
+            map_mse_time_t filter_period_begin;
+            map_mse_time_t filter_period_end;
             map_string_t filter_recipient;
             uint8_t attachment;
             uint8_t notification_status;
@@ -155,7 +155,7 @@ typedef struct {
             uint8_t charset;
             uint8_t status_indicator;
             uint8_t status_value;
-            map_UTCstmpoffstr_t last_activity;
+            map_mse_time_t last_activity;
             uint8_t chat_state;
             map_conversation_id_t conversation_id;
             uint32_t notification_filter_mask;
@@ -697,10 +697,10 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
             mas->request.app_params.list_start_offset = big_endian_read_16(mas->request.app_param_buffer, pos);
             break;
         case MAP_APP_PARAM_FILTER_PERIOD_BEGIN:
-            memcpy(mas->request.app_params.filter_period_begin, &mas->request.app_param_buffer[pos], sizeof(map_UTCstmpoffstr_t));
+            memcpy(mas->request.app_params.filter_period_begin, &mas->request.app_param_buffer[pos], sizeof(map_mse_time_t));
             break;
         case MAP_APP_PARAM_FILTER_PERIOD_END:
-            memcpy(mas->request.app_params.filter_period_end, &mas->request.app_param_buffer[pos], sizeof(map_UTCstmpoffstr_t));
+            memcpy(mas->request.app_params.filter_period_end, &mas->request.app_param_buffer[pos], sizeof(map_mse_time_t));
             break;
         case MAP_APP_PARAM_FILTER_RECIPIENT:
             memcpy(mas->request.app_params.filter_recipient, &mas->request.app_param_buffer[pos], sizeof(map_string_t));
@@ -724,7 +724,7 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
             mas->request.app_params.status_value = big_endian_read_08(mas->request.app_param_buffer, pos);
             break;
         case MAP_APP_PARAM_LAST_ACTIVITY:
-            memcpy(mas->request.app_params.last_activity, &mas->request.app_param_buffer[pos], sizeof(map_UTCstmpoffstr_t));
+            memcpy(mas->request.app_params.last_activity, &mas->request.app_param_buffer[pos], sizeof(map_mse_time_t));
             break;
         case MAP_APP_PARAM_CHAT_STATE:
             mas->request.app_params.chat_state = big_endian_read_08(mas->request.app_param_buffer, pos);

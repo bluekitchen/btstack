@@ -1214,7 +1214,7 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                             break;
 
                         case MAP_ACCESS_SERVER_SUBEVENT_SET_OWNER_STATUS: {
-                            map_UTCstmpoffstr_t LastActivity;
+                            map_mse_time_t LastActivity;
                             current_map_cid = map_access_server_subevent_set_owner_status_get_map_cid(packet);
                             btstack_strcpy((char *) LastActivity, sizeof(LastActivity), (const char *) map_access_server_subevent_set_owner_status_get_last_activity(packet));
                             MAP_PRINTF("[+] Put OwnerStatus\n");
@@ -1231,8 +1231,8 @@ static void map_access_server_packet_handler(uint8_t packet_type, uint16_t chann
                         }
 
                         case MAP_ACCESS_SERVER_SUBEVENT_GET_CONVERSATION_LISTING: {
-                            map_UTCstmpoffstr_t FilterPeriodBegin;
-                            map_UTCstmpoffstr_t EndFilterPeriodEnd;
+                            map_mse_time_t FilterPeriodBegin;
+                            map_mse_time_t EndFilterPeriodEnd;
                             map_string_t FilterRecipient;
                             current_map_cid = map_access_server_subevent_get_conversation_listing_get_map_cid(packet);
                             continuation = map_access_server_subevent_get_conversation_listing_get_continuation(packet);
