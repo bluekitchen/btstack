@@ -52,7 +52,7 @@ extern "C" {
 #include "classic/map.h"
 #include <stdint.h>
 
-/* API_START */
+
 
 typedef enum {
     MAP_INIT = 0,
@@ -155,7 +155,7 @@ struct map_access_client_t {
     const map_application_parameters_t * app_params;
 };
 
-
+/* API_START */
 /**
  *
  */
