@@ -264,30 +264,30 @@ static void map_notification_client_handle_srm_headers(map_notification_client_t
     const map_access_client_obex_srm_t * obex_srm = &context->obex_srm;
     // Update SRM state based on SRM headers
     switch (context->srm_state){
-        case SRM_W4_CONFIRM:
+        case MAP_AC_SRM_STATE_W4_CONFIRM:
             switch (obex_srm->srm_value){
                 case OBEX_SRM_ENABLE:
                     switch (obex_srm->srmp_value){
                         case OBEX_SRMP_WAIT:
-                            context->srm_state = SRM_ENABLED_BUT_WAITING;
+                            context->srm_state = MAP_AC_SRM_STATE_ENABLED_BUT_WAITING;
                             break;
                         default:
-                            context->srm_state = SRM_ENABLED;
+                            context->srm_state = MAP_AC_SRM_STATE_ENABLED;
                             break;
                     }
                     break;
                 default:
-                    context->srm_state = SRM_DISABLED;
+                    context->srm_state = MAP_AC_SRM_STATE_DISABLED;
                     break;
             }
             break;
-        case SRM_ENABLED_BUT_WAITING:
+        case MAP_AC_SRM_STATE_ENABLED_BUT_WAITING:
             switch (obex_srm->srmp_value){
                 case OBEX_SRMP_WAIT:
-                    context->srm_state = SRM_ENABLED_BUT_WAITING;
+                    context->srm_state = MAP_AC_SRM_STATE_ENABLED_BUT_WAITING;
                     break;
                 default:
-                    context->srm_state = SRM_ENABLED;
+                    context->srm_state = MAP_AC_SRM_STATE_ENABLED;
                     break;
             }
             break;
