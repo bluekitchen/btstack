@@ -77,6 +77,9 @@
 #define MAP_PRINTF printf
 #endif
 
+// we assume our own MAS ConnectionIDs are in the range of 1..31 max
+#define HIGHEST_MAS_CONNECTION_ID_VALUE 31
+
 // function pointers to some test case management functions
 struct test_set_config {
     void (*fp_init_test_cases)(struct test_set_config* cfg);
@@ -101,13 +104,13 @@ static uint8_t OBEX_body_object[40000];
 // which can be used from multiple map access server connections by using the MASInstanceID
 static struct {
     // bitmask of open notifications
-    // we asume our own MAS ConnectionIDs are in the range of 1..HIGHEST_MAS_CONNECTION_ID_VALUE
+    // we assume our own MAS ConnectionIDs are in the range of 1..HIGHEST_MAS_CONNECTION_ID_VALUE
     uint32_t active_notifications;
     map_notification_client_t mnc;
     uint16_t cid;
 } mnc = {0};
 
-// we asume our own MAS ConnectionIDs are in the range of 1..HIGHEST_MAS_CONNECTION_ID_VALUE
+// we assume our own MAS ConnectionIDs are in the range of 1..HIGHEST_MAS_CONNECTION_ID_VALUE
 #if HIGHEST_MAS_CONNECTION_ID_VALUE > 31
 #error "MNC.active_notifications is not wide enough for HIGHEST_MAS_CONNECTION_ID_VALUE"
 #endif
