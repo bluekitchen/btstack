@@ -300,7 +300,6 @@ typedef enum {
     MAP_APP_PARAM_SUB_PARAMETER_MASK_READ                           = 1 << 12,
     MAP_APP_PARAM_SUB_PARAMETER_MASK_SENT                           = 1 << 13,
     MAP_APP_PARAM_SUB_PARAMETER_MASK_ALL                            = N_BITS(14),
-    MAP_APP_PARAM_SUB_PARAMETER_MASK_RFU                            = 0x3FFFF << 1
 } map_app_param_sub_parameter_mask_t;
 
 typedef enum {
@@ -347,7 +346,6 @@ typedef enum {
     MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_MESSAGE_EXTENDED_DATA_CHANGED  = 1 << 13,
     MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_MESSAGE_REMOVED                = 1 << 14,
     MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_ALL                            = N_BITS(15),
-    MAP_APP_PARAM_SUB_NOTIFICATION_FILTER_MASK_RFU                            = 0x1FFFF << 15
 } map_app_param_sub_notification_filter_mask_t;
 
 typedef enum {
@@ -373,7 +371,6 @@ typedef enum {
     MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_PRESENCE_TEXT           = 1 << 13,
     MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_PARTICIPANT_PRIORITY                = 1 << 14,
     MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_ALL                                 = N_BITS(15),
-    MAP_APP_PARAM_SUB_CONV_PARAMETER_MASK_RFU                                 = 0x1FFFF << 15
 } map_app_param_sub_conv_parameter_mask_t;
 
 
