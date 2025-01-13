@@ -711,7 +711,7 @@ static void can_send_now_handler_set_message_status(map_access_client_t* map_acc
     goep_client_request_create_put(map_access_client->goep_client.cid);
     goep_client_header_add_type(map_access_client->goep_client.cid, "x-bt/messageStatus");
 
-    btstack_bytes_to_hex(handle_or_id_to_str_buffer, map_access_client->message_handle, MAP_CONVERSATION_ID_SIZE);
+    btstack_bytes_to_hex(handle_or_id_to_str_buffer, map_access_client->message_handle, MAP_MESSAGE_HANDLE_SIZE);
 
     goep_client_header_add_name(map_access_client->goep_client.cid, handle_or_id_to_str_buffer);
 
