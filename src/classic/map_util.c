@@ -348,7 +348,7 @@ void map_util_access_client_parse_message_listing(map_util_xml_parser *mu_parser
                             mu_parser->msg_listing.message_found = 0;
                             break;
                         }
-                        btstack_hex_to_bytes((uint8_t *) mu_parser->conv_listing.conv_id, MAP_CONVERSATION_ID_SIZE, mu_parser->attr_val);
+                        btstack_hex_to_bytes((uint8_t *) mu_parser->msg_listing.conv_id, MAP_CONVERSATION_ID_SIZE, mu_parser->attr_val);
                         break;
                     case MAP_MSG_ATTR_TYPE:
                         if (strcmp (mu_parser->attr_val, "EMAIL") == 0) {
