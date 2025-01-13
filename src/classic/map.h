@@ -324,8 +324,8 @@ typedef enum {
 } map_app_param_sub_status_indicator_t;
 
 typedef enum {
-    MAP_APP_PARAM_SUB_STATUS_VALUE_YES = 0,
-    MAP_APP_PARAM_SUB_STATUS_VALUE_NO = 1
+    MAP_APP_PARAM_SUB_STATUS_VALUE_NO  = 0,
+    MAP_APP_PARAM_SUB_STATUS_VALUE_YES = 1
 } map_app_param_sub_status_value_t;
 
 typedef enum {
