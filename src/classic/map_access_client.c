@@ -362,7 +362,7 @@ static void map_access_client_add_application_parameters(map_access_client_t* ma
     if (map_access_client->app_params == NULL){
         return;
     }
-    uint16_t app_params_len = btstack_tlv_builder_get_length((btstack_tlv_builder_context_t *)&map_access_client->app_params->response_builder);
+    uint16_t app_params_len = btstack_tlv_builder_get_length(&map_access_client->app_params->response_builder);
     if (app_params_len != 0) {
         goep_client_header_add_application_parameters(map_access_client->goep_client.cid,
                                                       map_access_client->app_params->data, app_params_len);
