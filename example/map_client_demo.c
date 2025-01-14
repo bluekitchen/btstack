@@ -203,7 +203,7 @@ static void stdin_process(char c){
                                           sizeof(map_access_client_ertm_buffer_mas_0),
                                           map_access_client_ertm_buffer_mas_0, &map_access_client_packet_handler, remote_addr, 0, &map_mas_0_cid);
 #else
-                map_access_client_connect(&map_access_client_mas_0, NULL, 0, NULL, &packet_handler, remote_addr, 0, &map_mas_0_cid);
+                map_access_client_connect(&map_access_client_mas_0, NULL, 0, NULL, &map_access_client_packet_handler, remote_addr, 0, &map_mas_0_cid);
 #endif
             } else {
                 printf("[+] Switching to MAP ID #0, map_cid %u\n", map_mas_0_cid);
