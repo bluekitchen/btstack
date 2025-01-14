@@ -46,6 +46,8 @@
 #define PBAP_SERVER_L2CAP_PSM         0x1001
 #define PBAP_SERVER_RFCOMM_CHANNEL_NR 1
 
+#include <inttypes.h>
+
 #include "btstack_config.h"
 
 #include <stdint.h>
@@ -274,7 +276,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                             num_cards_selected -= continuation;
                             start_index += continuation;
                             uint16_t end_index = start_index + num_cards_selected - 1;
-                            printf("[-] continuation %u, num cards %u, start index %u, end index %u\n", continuation, num_cards_selected, start_index, end_index);
+                            printf("[-] continuation %" PRIu32 ", num cards %u, start index %u, end index %u\n", continuation, num_cards_selected, start_index, end_index);
                             send_vcards(phonebook_index, start_index, end_index);
                             break;
                         case PBAP_SUBEVENT_PULL_VCARD_LISTING:
@@ -311,7 +313,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                 start_index += continuation;
                             }
                             end_index = start_index + num_cards_selected - 1;
-                            printf("[-] continuation %u, num cards %u, start index %u, end index %u\n", continuation, num_cards_selected, start_index, end_index);
+                            printf("[-] continuation %" PRIu32 ", num cards %u, start index %u, end index %u\n", continuation, num_cards_selected, start_index, end_index);
                             send_listing(phonebook_index, continuation == 0, start_index, end_index);
                             break;
                         case PBAP_SUBEVENT_PULL_VCARD_ENTRY:
