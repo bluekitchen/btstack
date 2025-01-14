@@ -424,8 +424,6 @@ typedef enum {
 
 typedef struct{
     uint8_t  data[MAP_SERVER_MAX_APP_PARAMS_LEN];
-    uint16_t pos;
-
     btstack_tlv_builder_context_t response_builder;
 } map_application_parameters_t;
 /* API_END */
