@@ -1084,9 +1084,10 @@ static void map_server_build_response(map_server_connection_t* mas) {
     map_server_add_type_header(mas);
 
     // Application Params already in mas->response.data
-    if (mas->response.app_params->pos > 0) {
+    uint16_t app_params_len = btstack_tlv_builder_get_length(&mas->response.app_params->response_builder);
+    if (app_params_len > 0) {
         goep_server_header_add_application_parameters(mas->goep_cid, mas->response.app_params->data,
-                                                      mas->response.app_params->pos);
+                                                      app_params_len);
     }
 }
 
@@ -1114,7 +1115,8 @@ uint16_t map_access_server_get_max_body_size(uint16_t map_cid) {
     uint16_t goep_max_message_size = goep_server_response_get_max_message_size(mas->goep_cid);
     log_debug("goep_max_message_size:%u response.pos:%u hdr_name:%u, hdr_type:%u", goep_max_message_size, mas->response.pos, hdr_name_len, hdr_type_len);
     // calc max body size without reserving outgoing buffer: packet size - OBEX Header (3) - SRM Header (2) - Body Header (3) - Unknown additional 3 bytes???
-    return goep_max_message_size - OBEX_SIZE_HDR - OBEX_SIZE_SRM - OBEX_SIZE_BODY - 3 - mas->response.app_params->pos - hdr_name_len - hdr_type_len;
+    uint16_t app_params_len = btstack_tlv_builder_get_length(&mas->response.app_params);
+    return goep_max_message_size - OBEX_SIZE_HDR - OBEX_SIZE_SRM - OBEX_SIZE_BODY - 3 - app_params_len - hdr_name_len - hdr_type_len;
 }
 
 uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr_name, char* type_name, bool SRMP_wait) {
