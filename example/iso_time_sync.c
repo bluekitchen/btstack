@@ -47,6 +47,7 @@
  */
  // *****************************************************************************
 
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -90,7 +91,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
         case HCI_EVENT_COMMAND_COMPLETE:
             if (hci_event_command_complete_get_command_opcode(packet) == hci_iso_time_sync.opcode){
                 uint32_t sync_time_us = little_endian_read_32(hci_event_command_complete_get_return_parameters(packet), 1);
-                printf("Sync timestamp %u us, delta %u\n",sync_time_us, sync_time_us - last_sync_time_us);
+                printf("Sync timestamp %"PRIu32" us, delta %"PRIi32"\n",sync_time_us, sync_time_us - last_sync_time_us);
                 last_sync_time_us = sync_time_us;
             }
         default:
