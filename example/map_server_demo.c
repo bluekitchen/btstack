@@ -189,17 +189,16 @@ static map_server_connection_t map_server_connections[MAP_SERVER_CONNECTIONS_MAX
 static void increase_version_counter_by_1(char * name, uint8_t * counter, uint8_t pos) {
     UNUSED(name);
     counter[pos]++;
-    log_debug("%s:", name);
 }
 
 static void increase_folder_version_counter_by_1(map_folder_version_counter_t counter) {
-    increase_version_counter_by_1("FolderVersionCounter", counter, MAP_FOLDER_VERSION_COUNTER_SIZE);
+    increase_version_counter_by_1("FolderVersionCounter", counter, MAP_FOLDER_VERSION_COUNTER_SIZE-1);
 }
 static void increase_conversation_listing_version_counter_by_1(map_conversation_listing_version_counter_t counter) {
-    increase_version_counter_by_1("ConversationListingVersionCounter", counter, MAP_CONVERSATION_LISTING_VERSION_COUNTER_SIZE);
+    increase_version_counter_by_1("ConversationListingVersionCounter", counter, MAP_CONVERSATION_LISTING_VERSION_COUNTER_SIZE-1);
 }
 static void increase_conversation_id_counter_by_1(map_conversation_id_t counter) {
-    increase_version_counter_by_1("ConversationID", counter, MAP_CONVERSATION_ID_SIZE);
+    increase_version_counter_by_1("ConversationID", counter, MAP_CONVERSATION_ID_SIZE-1);
 }
 
 // temp min3
@@ -762,10 +761,18 @@ static void send_obex_object(enum body_object obj, uint16_t map_cid, uint16_t st
         type = mas_cfg->type;
     } else {
         switch (obj) {
-        case o_msg:   type = &msg; break;
-        case o_convo: type = &convo; break;
-        case o_bmsg:  type = &s_bmsg; break;
-        default: break;
+            case o_msg:
+                type = &msg;
+                break;
+            case o_convo:
+                type = &convo;
+                break;
+            case o_bmsg:
+                type = &s_bmsg;
+                break;
+            default:
+                btstack_unreachable();
+                return;
         }
     }
 
