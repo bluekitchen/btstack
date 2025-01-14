@@ -46,6 +46,8 @@
 #define OPP_SERVER_L2CAP_PSM         0x1001
 #define OPP_SERVER_RFCOMM_CHANNEL_NR 1
 
+#include <inttypes.h>
+
 #include "btstack_config.h"
 
 #include <stdint.h>
@@ -207,7 +209,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                             memcpy(filetype, opp_subevent_push_object_get_type(packet), filetype_len);
                             filename[filename_len] = 0;
                             filetype[filetype_len] = 0;
-                            printf("PUSH: \"%s\" (type '%s', %d bytes)\n", filename, filetype, object_size);
+                            printf("PUSH: \"%s\" (type '%s', %" PRIu32 " bytes)\n", filename, filetype, object_size);
 
                             if (handle_push_object_response != OBEX_RESP_SUCCESS){
                                 printf("PUSH: Rejected with reason 0x%02x\n", handle_push_object_response);
@@ -241,7 +243,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                     resp = OBEX_RESP_CONTINUE;
                                 }
 
-                                printf("PULL Default Object(position %u, max size %u): send %u bytes\n", position, max_size, data_size);
+                                printf("PULL Default Object(position %" PRIu32 ", max size %" PRIu16 "): send %u bytes\n", position, max_size, data_size);
 
                                 status = opp_server_send_pull_response (opp_cid, resp,
                                                                data_size,
