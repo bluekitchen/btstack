@@ -283,7 +283,6 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                 }
             }
 #endif
-#if 0
             {
                 uint16_t i;
                 for (i=0;i<size;i++){
@@ -291,9 +290,6 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                 }
                 printf ("\n");
             }
-#else
-            printf("OPP Data: %u bytes, need %u more\n", size, expected_bytes);
-#endif
             break;
         default:
             log_info ("[-] packet of type %d\n", packet_type);
