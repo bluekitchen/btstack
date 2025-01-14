@@ -47,6 +47,8 @@
 // *****************************************************************************
 
 
+#include <inttypes.h>
+
 #include "btstack_config.h"
 
 #include <stdint.h>
@@ -675,7 +677,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
     uint8_t status;
     uint32_t cur_pos;
     uint16_t bufsize;
-    uint32_t cur_size;
+    uint32_t cur_size = 0;
     bd_addr_t event_addr;
 
     switch (packet_type){
@@ -718,7 +720,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                     opp_client_push_object_chunk (opp_cid, test_jpg_image + cur_pos, cur_pos, cur_size);
                                     break;
                                 case 1:
-                                    sprintf (test_bigtxt_data, "%08u", cur_pos);
+                                    sprintf (test_bigtxt_data, "%08" PRIu32 , cur_pos);
                                     test_bigtxt_data[8] = ':';
                                     cur_size = sizeof (test_bigtxt_data) - 1;
                                     opp_client_push_object_chunk (opp_cid, (const uint8_t*) test_bigtxt_data, cur_pos, cur_size);
@@ -727,7 +729,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                     btstack_unreachable();
                                     break;
                             }
-                            printf("[+] ... push data requested, offset %u, bufsize %u, pushing %u bytes\n",
+                            printf("[+] ... push data requested, offset %" PRIu32 ", bufsize %" PRIu16 ", pushing %" PRIu32 " bytes\n",
                                    cur_pos, bufsize, cur_size);
 
                             break;
