@@ -494,7 +494,6 @@ void map_util_app_param_init_header(map_application_parameters_t * app_params){
     btstack_assert(app_params->data != NULL);
 
     memset(app_params, 0, sizeof(map_application_parameters_t));
-    app_params->pos = 0;
     btstack_tlv_builder_init(&app_params->response_builder, app_params->data, MAP_SERVER_MAX_APP_PARAMS_LEN);
 }
 
