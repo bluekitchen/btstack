@@ -99,15 +99,17 @@ typedef struct {
 
     
 /**
- * @brief Initialize Media Control Service. 
+ * @brief Initialize Audio Input Control Service.
  */
 void audio_input_control_service_client_init(void);
 
  /**
  * @brief Connect to a Audio Input Control Service instance of remote device. The client will automatically register for notifications.
  *   
- * Event LEAUDIO_SUBEVENT_AICS_CLIENT_CONNECTED is emitted with status ERROR_CODE_SUCCESS on success, otherwise
- * GATT_CLIENT_IN_WRONG_STATE, ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE if no audio input control service is found, or ATT errors (see bluetooth.h). 
+ * Event LEAUDIO_SUBEVENT_AICS_CLIENT_CONNECTED is emitted with status ERROR_CODE_SUCCESS on success, otherwise:
+ *  - GATT_CLIENT_IN_WRONG_STATE,
+ *  - ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE if no audio input control service is found,
+ *  - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if GATT read operation failed, otherwise ERROR_CODE_UNSPECIFIED_ERROR
  *
  * @param con_handle
  * @param packet_handler
@@ -117,7 +119,7 @@ void audio_input_control_service_client_init(void);
  * @param connection
  * @return status ERROR_CODE_SUCCESS on success, otherwise ERROR_CODE_COMMAND_DISALLOWED if there is already a client associated with con_handle, or BTSTACK_MEMORY_ALLOC_FAILED
  */
- uint8_t audio_input_control_service_client_connect(
+uint8_t audio_input_control_service_client_connect(
     hci_con_handle_t con_handle,
     btstack_packet_handler_t packet_handler,
     uint16_t service_start_handle, 
@@ -125,6 +127,17 @@ void audio_input_control_service_client_init(void);
     uint8_t service_index, 
     aics_client_connection_t * connection);
 
+/**
+ * Get audio input description. The result is emitted via the LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_read_input_description(aics_client_connection_t * connection);
 uint8_t audio_input_control_service_client_write_input_description(aics_client_connection_t * connection, const char * audio_input_description);
 

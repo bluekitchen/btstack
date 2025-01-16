@@ -223,7 +223,7 @@ static void aics_client_emit_read_event(aics_client_connection_t  * connection, 
                                                                                          characteristic_index);
     switch (characteristic_uuid16){
         case ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION:
-            subevent_id = LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION;
+            subevent_id = LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION;
             if (att_status == ATT_ERROR_SUCCESS){
                 aics_client_emit_string_value(connection, subevent_id, data, ATT_ERROR_SUCCESS);
             }
@@ -281,7 +281,7 @@ static void aics_client_emit_notify_event(aics_client_connection_t * connection,
 
     switch (characteristic_uuid16){
         case ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION:
-            aics_client_emit_string_value(connection, LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION, NULL,
+            aics_client_emit_string_value(connection, LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION, NULL,
                                           ATT_ERROR_SUCCESS);
             return;
 
