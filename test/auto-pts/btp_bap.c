@@ -2123,7 +2123,7 @@ static void btp_bap_vcp_event_handler(uint8_t packet_type, uint16_t channel, uin
     switch (hci_event_gattservice_meta_get_subevent_code(packet)) {
         case LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED:
             vcs_cid = leaudio_subevent_vcs_client_connected_get_vcs_cid(packet);
-            status = leaudio_subevent_vcs_client_connected_get_att_status(packet);
+            status = leaudio_subevent_vcs_client_connected_get_status(packet);
             server = btp_server_for_vcs_cid(vcs_cid);
             btstack_assert(server != NULL);
             if (status != ERROR_CODE_SUCCESS){

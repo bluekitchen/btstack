@@ -259,7 +259,7 @@ static void gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uin
     uint8_t included_service_index;
     switch (hci_event_leaudio_meta_get_subevent_code(packet)) {
         case LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED:
-            status = leaudio_subevent_vcs_client_connected_get_att_status(packet);
+            status = leaudio_subevent_vcs_client_connected_get_status(packet);
             switch (status) {
                 case ERROR_CODE_SUCCESS:
                     printf("VCS Client Test: VCS service client connected, %d included AICS services, %d included VOCS services\n",
