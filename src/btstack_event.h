@@ -19912,48 +19912,48 @@ static inline uint8_t leaudio_subevent_aics_client_audio_input_status_get_att_st
 }
 
 /**
- * @brief Get field aics_cid from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION
+ * @brief Get field aics_cid from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION
  * @param event packet
  * @return aics_cid
  * @note: btstack_type 2
  */
-static inline uint16_t leaudio_subevent_aics_client_audio_description_get_aics_cid(const uint8_t * event){
+static inline uint16_t leaudio_subevent_aics_client_audio_input_description_get_aics_cid(const uint8_t * event){
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field aics_index from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION
+ * @brief Get field aics_index from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION
  * @param event packet
  * @return aics_index
  * @note: btstack_type 1
  */
-static inline uint8_t leaudio_subevent_aics_client_audio_description_get_aics_index(const uint8_t * event){
+static inline uint8_t leaudio_subevent_aics_client_audio_input_description_get_aics_index(const uint8_t * event){
     return event[5];
 }
 /**
- * @brief Get field value_len from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION
+ * @brief Get field value_len from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION
  * @param event packet
  * @return value_len
  * @note: btstack_type J
  */
-static inline uint8_t leaudio_subevent_aics_client_audio_description_get_value_len(const uint8_t * event){
+static inline uint8_t leaudio_subevent_aics_client_audio_input_description_get_value_len(const uint8_t * event){
     return event[6];
 }
 /**
- * @brief Get field value from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION
+ * @brief Get field value from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION
  * @param event packet
  * @return value
  * @note: btstack_type V
  */
-static inline const uint8_t * leaudio_subevent_aics_client_audio_description_get_value(const uint8_t * event){
+static inline const uint8_t * leaudio_subevent_aics_client_audio_input_description_get_value(const uint8_t * event){
     return &event[7];
 }
 /**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION
+ * @brief Get field att_status from event LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION
  * @param event packet
  * @return att_status
  * @note: btstack_type 1
  */
-static inline uint8_t leaudio_subevent_aics_client_audio_description_get_att_status(const uint8_t * event){
+static inline uint8_t leaudio_subevent_aics_client_audio_input_description_get_att_status(const uint8_t * event){
     return event[7u + event[6]];
 }
 
