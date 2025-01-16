@@ -149,14 +149,19 @@ uint8_t volume_control_service_client_connect(
          uint16_t * out_vcs_cid
 );
 
-
 /**
  * @brief Read volume state. The volume state is received via LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE event.
  * @param vcs_cid
  * @return status
  */
 uint8_t volume_control_service_client_read_volume_state(uint16_t vcs_cid);
-uint8_t volume_control_service_client_read_volume_flags(uint16_t vcs_cid);
+
+/**
+ * @brief Read volume flags. The volume state is received via LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_FLAGS event.
+ * @param vcs_cid
+ * @return status
+ */
+ uint8_t volume_control_service_client_read_volume_flags(uint16_t vcs_cid);
 
 /**
  * @brief Turn on mute.
@@ -178,7 +183,7 @@ uint8_t volume_control_service_client_relative_volume_up(uint16_t vcs_cid);
 uint8_t volume_control_service_client_relative_volume_down(uint16_t vcs_cid);
 uint8_t volume_control_service_client_unmute_relative_volume_up(uint16_t vcs_cid);
 uint8_t volume_control_service_client_unmute_relative_volume_down(uint16_t vcs_cid);
-uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint8_t abs_volume);
+uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint8_t volume_setting);
 
 // Wrap AICS service API
 uint8_t volume_control_service_client_write_gain_setting(uint16_t vcs_cid, uint8_t aics_index, int8_t gain_setting);
