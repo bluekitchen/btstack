@@ -288,7 +288,7 @@ static void tbs_gatt_client_event_handler(uint8_t packet_type, uint16_t channel,
 
     switch (hci_event_gattservice_meta_get_subevent_code(packet)) {
         case LEAUDIO_SUBEVENT_TBS_CLIENT_CONNECTED:
-            status = leaudio_subevent_tbs_client_connected_get_att_status(packet);
+            status = leaudio_subevent_tbs_client_connected_get_status(packet);
             switch (status) {
                 case ERROR_CODE_SUCCESS:
                     printf("TBS Client Test: connected\n");
