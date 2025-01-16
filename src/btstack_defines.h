@@ -6372,7 +6372,7 @@ typedef SSIZE_T ssize_t;
  * @param con_handle
  * @param tbs_cid
  * @param num_services
- * @param att_status
+ * @param status
  */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_CONNECTED                                       0xC2u
 
