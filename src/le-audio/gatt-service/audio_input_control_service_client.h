@@ -139,27 +139,141 @@ uint8_t audio_input_control_service_client_connect(
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
 uint8_t audio_input_control_service_client_read_input_description(aics_client_connection_t * connection);
+
+/**
+ * Set audio input description. The result is emitted via the LEAUDIO_SUBEVENT_AICS_CLIENT_WRITE_DONE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param audio_input_description
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_write_input_description(aics_client_connection_t * connection, const char * audio_input_description);
 
+/**
+ * Get audio input state (see aics_audio_input_state_t). The result is emitted via the LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_STATE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_read_input_state(aics_client_connection_t * connection);
+
+/**
+ * Get gain setting properties (see aics_gain_settings_properties_t). The result is emitted via the LEAUDIO_SUBEVENT_AICS_CLIENT_GAIN_SETTINGS_PROPERTIES event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_read_gain_setting_properties(aics_client_connection_t * connection);
+
+/**
+ * Get audio input type (see aics_gain_settings_properties_t). The result is emitted via the LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_TYPE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_read_input_type(aics_client_connection_t * connection);
+
+/**
+ * Get audio input status (see aics_audio_input_status_t). The result is emitted via the LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_STATUS event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_read_input_status(aics_client_connection_t * connection);
 
-// Control Point procedures
+/**
+ * Set gain setting. The LEAUDIO_SUBEVENT_AICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_write_gain_setting(aics_client_connection_t * connection, int8_t gain_setting);
+
+/**
+ * Umute audio input. The LEAUDIO_SUBEVENT_AICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_write_unmute(aics_client_connection_t * connection);
+
+/**
+ * Mute audio input. The LEAUDIO_SUBEVENT_AICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_write_mute(aics_client_connection_t * connection);
+
+/**
+ * Set manual gain mode. The LEAUDIO_SUBEVENT_AICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_write_manual_gain_mode(aics_client_connection_t * connection);
+
+/**
+ * Set automatic gain mode. The LEAUDIO_SUBEVENT_AICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t audio_input_control_service_client_write_automatic_gain_mode(aics_client_connection_t * connection);
 
 /**
- * @brief Disconnect.
+ * @brief Disconnect. The LEAUDIO_SUBEVENT_AICS_CLIENT_DISCONNECTED event signals end of operation.
+ *
  * @param connection
- * @return status
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle
  */
 uint8_t audio_input_control_service_client_disconnect(aics_client_connection_t * connection);
-
 
 /**
  * @brief De-initialize Media Control Service. 
