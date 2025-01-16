@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021 BlueKitchen GmbH
+ * Copyright (C) 2024 BlueKitchen GmbH
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -55,6 +55,15 @@
 #include "le-audio/gatt-service/audio_input_control_service_server.h"
 #include "le-audio/gatt-service/volume_offset_control_service_server.h"
 
+#define VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS      0
+
+// Volume Flags mask
+#define VCS_VOLUME_FLAGS_SETTING_PERSISTED_MASK         0x01
+
+// Volume Flags: Volume Setting Persisted
+#define VCS_VOLUME_FLAGS_SETTING_PERSISTED_RESET        (0 << VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS)
+#define VCS_VOLUME_FLAGS_SETTING_PERSISTED_USER_SET     (1 << VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS)
+
 #define VCS_TASK_SEND_VOLUME_SETTING                0x01
 #define VCS_TASK_SEND_VOLUME_FLAGS                  0x02
 
@@ -74,7 +83,7 @@ static uint16_t   vcs_volume_state_client_configuration;
 
 static vcs_mute_t vcs_volume_state_mute;            // 0 - not_muted, 1 - muted
 static uint8_t    vcs_volume_state_volume_setting;  // range [0,255]
-static uint8_t    vcs_volume_state_change_counter;  // range [0,255], ounter is increased for every change on mute and volume setting
+static uint8_t    vcs_volume_state_change_counter;  // range [0,255], counter is increased for every change on mute and volume setting
 
 // characteristic: VOLUME_FLAGS
 static uint16_t   vcs_volume_flags_handle;

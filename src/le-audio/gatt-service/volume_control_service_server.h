@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021 BlueKitchen GmbH
+ * Copyright (C) 2024 BlueKitchen GmbH
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -51,23 +51,6 @@
 #if defined __cplusplus
 extern "C" {
 #endif
-
-#define VOLUME_CONTROL_INVALID_CHANGE_COUNTER 0x80
-#define VOLUME_CONTROL_OPCODE_NOT_SUPPORTED 0x81
-
-#define VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS      0
-
-// Volume flags bit position
-#define VCS_VOLUME_FLAGS_SETTING_PERSISTED_MASK         (1 << VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS)
-
-// Volume Setting Persisted
-#define VCS_VOLUME_FLAGS_SETTING_PERSISTED_RESET        (0 << VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS)
-#define VCS_VOLUME_FLAGS_SETTING_PERSISTED_USER_SET     (1 << VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS)
-
-typedef enum {
-    VCS_MUTE_OFF = 0,
-    VCS_MUTE_ON
-} vcs_mute_t;
 
 
 /**
