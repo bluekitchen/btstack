@@ -202,7 +202,7 @@ uint8_t volume_offset_control_service_client_read_audio_output_description(vocs_
 uint8_t volume_offset_control_service_client_disconnect(vocs_client_connection_t * connection);
 
 /**
- * @brief De-initialize Media Control Service. 
+ * @brief De-initialize Volume Offset Control Service. 
  */
 void volume_offset_control_service_client_deinit(void);
 
