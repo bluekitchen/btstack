@@ -841,6 +841,9 @@ static uint8_t vcs_control_point_procedure_request(uint16_t vcs_cid, vcs_opcode_
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
+        return ERROR_CODE_COMMAND_DISALLOWED;
+    }
     uint8_t status = vcs_client_can_query_characteristic(connection, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
     if (status != ERROR_CODE_SUCCESS){
         return status;
@@ -879,6 +882,9 @@ uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint
     vcs_client_connection_t * connection = vcs_client_get_connection_for_cid(vcs_cid);
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
+    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
+        return ERROR_CODE_COMMAND_DISALLOWED;
     }
     uint8_t status = vcs_client_can_query_characteristic(connection, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
     if (status != ERROR_CODE_SUCCESS){
@@ -1078,6 +1084,9 @@ uint8_t volume_control_service_client_disconnect(uint16_t vcs_cid){
     vcs_client_connection_t * connection = vcs_client_get_connection_for_cid(vcs_cid);
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
+    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
+        return ERROR_CODE_COMMAND_DISALLOWED;
     }
     uint8_t i;
     for (i = 0; i < connection->aics_connections_num; i++){
