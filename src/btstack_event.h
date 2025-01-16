@@ -20515,12 +20515,12 @@ static inline uint8_t leaudio_subevent_vcs_client_connected_get_vocs_services_nu
     return event[8];
 }
 /**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED
+ * @brief Get field status from event LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED
  * @param event packet
- * @return att_status
+ * @return status
  * @note: btstack_type 1
  */
-static inline uint8_t leaudio_subevent_vcs_client_connected_get_att_status(const uint8_t * event){
+static inline uint8_t leaudio_subevent_vcs_client_connected_get_status(const uint8_t * event){
     return event[9];
 }
 
