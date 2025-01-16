@@ -477,15 +477,17 @@ uint8_t volume_control_service_client_read_audio_output_description(uint16_t vcs
 
 
 /**
- * @brief Disconnect.
+ * @brief Disconnect. The LEAUDIO_SUBEVENT_VCS_CLIENT_DISCONNECTED event signals end of operation.
+ *
  * @param vcs_cid
- * @return status
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle
  */
 uint8_t volume_control_service_client_disconnect(uint16_t vcs_cid);
 
 
 /**
- * @brief De-initialize Media Control Service. 
+ * @brief De-initialize Volume Control Service. 
  */
 void volume_control_service_client_deinit(void);
 
