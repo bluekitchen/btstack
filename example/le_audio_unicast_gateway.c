@@ -2212,7 +2212,7 @@ static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint
             con_handle = leaudio_subevent_vcs_client_connected_get_con_handle(packet);
             server = server_for_acl_con_handle(con_handle);
             if (server != NULL){
-                status = leaudio_subevent_vcs_client_connected_get_att_status(packet);
+                status = leaudio_subevent_vcs_client_connected_get_status(packet);
                 if (status != ERROR_CODE_SUCCESS) {
                     printf("VCS client %u: connection failed, con_handle 0x%04x, status 0x%02x\n", server->server_id, con_handle, status);
                     return;
