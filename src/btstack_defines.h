@@ -5424,7 +5424,7 @@ typedef SSIZE_T ssize_t;
  * @param value
  * @param att_status
  */
-#define LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION                                0x47u
+#define LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION                                0x47u
 
 /**
  * @format 12121
