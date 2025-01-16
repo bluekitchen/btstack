@@ -125,21 +125,79 @@ uint8_t volume_offset_control_service_client_connect(
     uint8_t service_index, 
     vocs_client_connection_t * connection);
 
+/**
+ * Apply volume offset to the volume of the audio output. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param connection
+ * @param volume_offset
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_offset_control_service_client_write_volume_offset(vocs_client_connection_t * connection, int16_t volume_offset);
-uint8_t volume_offset_control_service_client_write_audio_location(vocs_client_connection_t * connection, uint32_t audio_location);
-
-uint8_t volume_offset_control_service_client_read_offset_state(vocs_client_connection_t * connection);
-uint8_t volume_offset_control_service_client_read_audio_location(vocs_client_connection_t * connection);
-uint8_t volume_offset_control_service_client_read_audio_output_description(vocs_client_connection_t * connection);
-
 
 /**
- * @brief Disconnect.
+ * Set location of the audio output. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
  * @param connection
- * @return status
+ * @param audio_location_bitmask
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t volume_offset_control_service_client_write_audio_location(vocs_client_connection_t * connection, uint32_t audio_location_bitmask);
+
+/**
+ * Get volume offset. The result is emitted via the LEAUDIO_SUBEVENT_VOCS_CLIENT_OFFSET_STATE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+ uint8_t volume_offset_control_service_client_read_offset_state(vocs_client_connection_t * connection);
+
+/**
+ * Get audio location. The result is emitted via the LEAUDIO_SUBEVENT_VOCS_CLIENT_AUDIO_LOCATION event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t volume_offset_control_service_client_read_audio_location(vocs_client_connection_t * connection);
+
+/**
+ * Get audio output description. The result is emitted via the LEAUDIO_SUBEVENT_VOCS_CLIENT_AUDIO_OUTPUT_DESCRIPTION event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t volume_offset_control_service_client_read_audio_output_description(vocs_client_connection_t * connection);
+
+/**
+ * @brief Disconnect. The LEAUDIO_SUBEVENT_VOCS_CLIENT_DISCONNECTED event signals end of operation.
+ *
+ * @param connection
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle
  */
 uint8_t volume_offset_control_service_client_disconnect(vocs_client_connection_t * connection);
-
 
 /**
  * @brief De-initialize Media Control Service. 
