@@ -875,7 +875,7 @@ uint8_t volume_control_service_client_unmute_relative_volume_down(uint16_t vcs_c
     return vcs_control_point_procedure_request(vcs_cid, VCS_OPCODE_UNMUTE_RELATIVE_VOLUME_DOWN);
 }
 
-uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint8_t abs_volume){
+uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint8_t volume_setting){
     vcs_client_connection_t * connection = vcs_client_get_connection_for_cid(vcs_cid);
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
@@ -890,7 +890,7 @@ uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint
     }
     connection->data.data_bytes[0] = (uint8_t)VCS_OPCODE_SET_ABSOLUTE_VOLUME;
     connection->data.data_bytes[1] = connection->change_counter;
-    connection->data.data_bytes[2] = abs_volume;
+    connection->data.data_bytes[2] = volume_setting;
 
     return vcs_client_request_write_characteristic(connection, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
 }
