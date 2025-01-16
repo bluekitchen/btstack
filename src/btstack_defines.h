@@ -6874,6 +6874,17 @@ typedef SSIZE_T ssize_t;
 */
 #define LEAUDIO_SUBEVENT_GMAS_CLIENT_PEER_INFO                             0xDFu
 
+
+/**
+ * @format 12121
+ * @param subevent_code
+ * @param vocs_cid
+ * @param included_service_index
+ * @param characteristic_uuid
+ * @param att_status
+*/
+#define LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE                            0xE0u
+
 // MAP Meta Event Group
 
 /**

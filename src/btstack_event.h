@@ -24143,6 +24143,43 @@ static inline uint8_t leaudio_subevent_gmas_client_peer_info_get_bgr_features(co
 }
 
 /**
+ * @brief Get field vocs_cid from event LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE
+ * @param event packet
+ * @return vocs_cid
+ * @note: btstack_type 2
+ */
+static inline uint16_t leaudio_subevent_vocs_client_write_done_get_vocs_cid(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
+ * @brief Get field included_service_index from event LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE
+ * @param event packet
+ * @return included_service_index
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_vocs_client_write_done_get_included_service_index(const uint8_t * event){
+    return event[5];
+}
+/**
+ * @brief Get field characteristic_uuid from event LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE
+ * @param event packet
+ * @return characteristic_uuid
+ * @note: btstack_type 2
+ */
+static inline uint16_t leaudio_subevent_vocs_client_write_done_get_characteristic_uuid(const uint8_t * event){
+    return little_endian_read_16(event, 6);
+}
+/**
+ * @brief Get field att_status from event LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE
+ * @param event packet
+ * @return att_status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_vocs_client_write_done_get_att_status(const uint8_t * event){
+    return event[8];
+}
+
+/**
  * @brief Get field map_cid from event MAP_ACCESS_CLIENT_SUBEVENT_CONNECTION_OPENED
  * @param event packet
  * @return map_cid
