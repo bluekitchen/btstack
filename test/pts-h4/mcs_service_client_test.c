@@ -209,7 +209,7 @@ static void mcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint
             break;
 
         case LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED:
-            status = leaudio_subevent_ots_client_connected_get_att_status(packet);
+            status = leaudio_subevent_ots_client_connected_get_status(packet);
 
             switch (status) {
                 case ERROR_CODE_SUCCESS:
