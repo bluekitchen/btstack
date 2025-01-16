@@ -481,11 +481,11 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                     connection = vcs_client_get_connection_for_vocs_cid(cid);
                     btstack_assert(connection != NULL);
 
-                    if (leaudio_subevent_vocs_client_connected_get_att_status(packet) == ERROR_CODE_SUCCESS) {
+                    if (leaudio_subevent_vocs_client_connected_get_status(packet) == ERROR_CODE_SUCCESS) {
                         connection->vocs_connections_connected++;
                     } else {
                         log_info("VCS: VOCS client connection failed, err 0x%02x, con_handle 0x%04x, cid 0x%04x",
-                                 leaudio_subevent_vocs_client_connected_get_att_status(packet),
+                                 leaudio_subevent_vocs_client_connected_get_status(packet),
                                  leaudio_subevent_vocs_client_connected_get_con_handle(packet),
                                  leaudio_subevent_vocs_client_connected_get_vocs_cid(packet));
                     }
