@@ -418,8 +418,8 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                     vcs_client_replace_subevent_id_and_emit(connection, packet, size, LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_INPUT_STATUS);
                     break;
 
-                case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_DESCRIPTION:
-                    cid = leaudio_subevent_aics_client_audio_description_get_aics_cid(packet);
+                case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION:
+                    cid = leaudio_subevent_aics_client_audio_input_description_get_aics_cid(packet);
                     connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
                     vcs_client_replace_subevent_id_and_emit(connection, packet, size, LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_DESCRIPTION);
@@ -437,11 +437,11 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                     connection = vcs_client_get_connection_for_aics_cid(cid);
                     btstack_assert(connection != NULL);
 
-                    if (leaudio_subevent_aics_client_connected_get_att_status(packet) == ERROR_CODE_SUCCESS) {
+                    if (leaudio_subevent_aics_client_connected_get_status(packet) == ERROR_CODE_SUCCESS) {
                         connection->aics_connections_connected++;
                     } else {
                         log_info("VCS: AICS client connection failed, err 0x%02x, con_handle 0x%04x, cid 0x%04x",
-                                 leaudio_subevent_aics_client_connected_get_att_status(packet),
+                                 leaudio_subevent_aics_client_connected_get_status(packet),
                                  leaudio_subevent_aics_client_connected_get_con_handle(packet),
                                  leaudio_subevent_aics_client_connected_get_aics_cid(packet));
                     }
