@@ -5818,7 +5818,7 @@ typedef SSIZE_T ssize_t;
  * @param con_handle
  * @param vocs_cid
  * @param vocs_index
- * @param att_status
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_VOCS_CLIENT_CONNECTED                                        0x6Bu
 
