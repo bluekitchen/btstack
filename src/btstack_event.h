@@ -18310,12 +18310,12 @@ static inline uint8_t leaudio_subevent_aics_client_connected_get_aics_index(cons
     return event[7];
 }
 /**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_AICS_CLIENT_CONNECTED
+ * @brief Get field status from event LEAUDIO_SUBEVENT_AICS_CLIENT_CONNECTED
  * @param event packet
- * @return att_status
+ * @return status
  * @note: btstack_type 1
  */
-static inline uint8_t leaudio_subevent_aics_client_connected_get_att_status(const uint8_t * event){
+static inline uint8_t leaudio_subevent_aics_client_connected_get_status(const uint8_t * event){
     return event[8];
 }
 
