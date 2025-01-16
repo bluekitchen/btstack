@@ -179,33 +179,300 @@ uint8_t volume_control_service_client_unmute(uint16_t vcs_cid);
 
 // VCS Control Point procedures
 
+/**
+ * Volume Up. The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_relative_volume_up(uint16_t vcs_cid);
+
+/**
+ * Volume Down. The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_relative_volume_down(uint16_t vcs_cid);
+
+/**
+ * Unmute then Volume Up. The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+
 uint8_t volume_control_service_client_unmute_relative_volume_up(uint16_t vcs_cid);
+
+/**
+ * Unmute then Volume Down. The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+
 uint8_t volume_control_service_client_unmute_relative_volume_down(uint16_t vcs_cid);
+
+/**
+ * Set absolute volume. The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint8_t volume_setting);
 
 // Wrap AICS service API
-uint8_t volume_control_service_client_write_gain_setting(uint16_t vcs_cid, uint8_t aics_index, int8_t gain_setting);
-uint8_t volume_control_service_client_write_manual_gain_mode(uint16_t vcs_cid, uint8_t aics_index);
-uint8_t volume_control_service_client_write_automatic_gain_mode(uint16_t vcs_cid, uint8_t aics_index);
 
+/**
+ * Get audio input description. The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_INPUT_DESCRIPTION event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_read_input_description(uint16_t vcs_cid, uint8_t aics_index);
+
+/**
+ * Set audio input description. The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param audio_input_description
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_write_input_description(uint16_t vcs_cid, uint8_t aics_index, const char * audio_input_description);
 
+/**
+ * Get audio input state (see aics_audio_input_state_t). The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_INPUT_STATE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_read_input_state(uint16_t vcs_cid, uint8_t aics_index);
+
+/**
+ * Get gain setting properties (see aics_gain_settings_properties_t). The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_GAIN_SETTINGS_PROPERTIES event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_read_gain_setting_properties(uint16_t vcs_cid, uint8_t aics_index);
+
+/**
+ * Get audio input type (see aics_gain_settings_properties_t). The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_INPUT_TYPE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_read_input_type(uint16_t vcs_cid, uint8_t aics_index);
+
+/**
+ * Get audio input status (see aics_audio_input_status_t). The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_INPUT_STATUS event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_read_input_status(uint16_t vcs_cid, uint8_t aics_index);
 
-uint8_t volume_control_service_client_write_mute(uint16_t vcs_cid, uint8_t aics_index);
+/**
+ * Set gain setting. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t volume_control_service_client_write_gain_setting(uint16_t vcs_cid, uint8_t aics_index, int8_t gain_setting);
+
+/**
+ * Umute audio input. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_write_unmute(uint16_t vcs_cid, uint8_t aics_index);
 
+/**
+ * Mute audio input. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t volume_control_service_client_write_mute(uint16_t vcs_cid, uint8_t aics_index);
+
+/**
+ * Set manual gain mode. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t volume_control_service_client_write_manual_gain_mode(uint16_t vcs_cid, uint8_t aics_index);
+
+/**
+ * Set automatic gain mode. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param vcs_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t volume_control_service_client_write_automatic_gain_mode(uint16_t vcs_cid, uint8_t aics_index);
+
 // Wrap VOCS service API
+
+/**
+ * Apply volume offset to the volume of the audio output. The LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param vcs_cid
+ * @param vocs_index
+ * @param volume_offset
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_write_volume_offset(uint16_t vcs_cid, uint8_t vocs_index, int16_t volume_offset);
+
+/**
+ * Set location of the audio output. The LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param vcs_cid
+ * @param vocs_index
+ * @param audio_location_bitmask
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_write_audio_location(uint16_t vcs_cid, uint8_t vocs_index, uint32_t audio_location);
+
+/**
+ * Get volume offset. The result is emitted via the LEAUDIO_SUBEVENT_VOCS_CLIENT_OFFSET_STATE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param vocs_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_read_offset_state(uint16_t vcs_cid, uint8_t vocs_index);
+
+/**
+ * Get audio location. The result is emitted via the LEAUDIO_SUBEVENT_VOCS_CLIENT_AUDIO_LOCATION event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param vocs_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_read_audio_location(uint16_t vcs_cid, uint8_t vocs_index);
+
+/**
+ * Get audio output description. The result is emitted via the LEAUDIO_SUBEVENT_VCS_CLIENT_AUDIO_OUTPUT_DESCRIPTION event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param vcs_cid
+ * @param vocs_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t volume_control_service_client_read_audio_output_description(uint16_t vcs_cid, uint8_t vocs_index);
 
 
@@ -216,12 +483,6 @@ uint8_t volume_control_service_client_read_audio_output_description(uint16_t vcs
  */
 uint8_t volume_control_service_client_disconnect(uint16_t vcs_cid);
 
-/**
- * @brief Disconnect.
- * @param aics_cid
- * @return status
- */
-uint8_t volume_control_service_client_disconnect(uint16_t vcs_cid);
 
 /**
  * @brief De-initialize Media Control Service. 
