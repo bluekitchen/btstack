@@ -625,8 +625,8 @@ static void mcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                     connection = mcs_client_get_connection_for_ots_cid(cid);
                     btstack_assert(connection != NULL);
 
-                    if (leaudio_subevent_ots_client_connected_get_att_status(packet) != ERROR_CODE_SUCCESS) {
-                        log_info("MCS: OTS client connection failed, err 0x%02x", leaudio_subevent_ots_client_connected_get_att_status(packet));
+                    if (leaudio_subevent_ots_client_connected_get_status(packet) != ERROR_CODE_SUCCESS) {
+                        log_info("MCS: OTS client connection failed, err 0x%02x", leaudio_subevent_ots_client_connected_get_status(packet));
                         connection->ots_connections_num = 0;
                     }
                     mcs_client_connected(connection, ERROR_CODE_SUCCESS);
