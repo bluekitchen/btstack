@@ -53,6 +53,9 @@
 extern "C" {
 #endif
 
+#define VOLUME_CONTROL_INVALID_CHANGE_COUNTER 0x80
+#define VOLUME_CONTROL_OPCODE_NOT_SUPPORTED   0x81
+
 #define VOLUME_CONTROL_SERVICE_NUM_CHARACTERISTICS    3
 
 typedef enum {
@@ -66,6 +69,11 @@ typedef enum {
     VCS_OPCODE_MUTE,
     VCS_OPCODE_RFU
 } vcs_opcode_t;
+
+typedef enum {
+    VCS_MUTE_OFF = 0,
+    VCS_MUTE_ON
+} vcs_mute_t;
 
 #if defined __cplusplus
 }
