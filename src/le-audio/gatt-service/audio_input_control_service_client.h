@@ -276,7 +276,7 @@ uint8_t audio_input_control_service_client_write_automatic_gain_mode(aics_client
 uint8_t audio_input_control_service_client_disconnect(aics_client_connection_t * connection);
 
 /**
- * @brief De-initialize Media Control Service. 
+ * @brief De-initialize Audio Input Control Service. 
  */
 void audio_input_control_service_client_deinit(void);
 
