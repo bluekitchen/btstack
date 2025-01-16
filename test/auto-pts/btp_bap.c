@@ -2260,7 +2260,7 @@ static void btp_bap_micp_event_handler(uint8_t packet_type, uint16_t channel, ui
     switch (hci_event_leaudio_meta_get_subevent_code(packet)) {
         case LEAUDIO_SUBEVENT_MICS_CLIENT_CONNECTED:
             mics_cid = leaudio_subevent_mics_client_connected_get_mics_cid(packet);
-            status = leaudio_subevent_mics_client_connected_get_att_status(packet);
+            status = leaudio_subevent_mics_client_connected_get_status(packet);
             server = btp_server_for_mics_cid(mics_cid);
             btstack_assert(server != NULL);
             if (status != ERROR_CODE_SUCCESS){
@@ -2598,7 +2598,7 @@ static void btp_ccp_event_handler(uint8_t packet_type, uint16_t channel, uint8_t
     switch (hci_event_leaudio_meta_get_subevent_code(packet)) {
         case LEAUDIO_SUBEVENT_TBS_CLIENT_CONNECTED:
             tbs_cid = leaudio_subevent_mics_client_connected_get_mics_cid(packet);
-            status = leaudio_subevent_mics_client_connected_get_att_status(packet);
+            status = leaudio_subevent_mics_client_connected_get_status(packet);
             server = btp_server_for_tbs_cid(tbs_cid);
             btstack_assert(server != NULL);
             MESSAGE("BTP CCP %u: connected with status 0x%04x, CCP Client cid %02x", server->server_id, status, tbs_cid);
