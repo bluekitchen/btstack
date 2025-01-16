@@ -316,6 +316,10 @@ static uint8_t vocs_client_request_send_gatt_query(vocs_client_connection_t * co
 
 static uint8_t vocs_client_request_read_characteristic(vocs_client_connection_t * connection, vocs_client_characteristic_index_t characteristic_index){
     btstack_assert(connection != NULL);
+    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
+        return ERROR_CODE_COMMAND_DISALLOWED;
+    }
+
     if (connection->state != VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
@@ -342,6 +346,9 @@ static uint8_t vocs_client_request_write_characteristic(vocs_client_connection_t
 
 uint8_t volume_offset_control_service_client_write_volume_offset(vocs_client_connection_t * connection, int16_t volume_offset){
     btstack_assert(connection != NULL);
+    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
+        return ERROR_CODE_COMMAND_DISALLOWED;
+    }
     if (connection->state != VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
@@ -354,6 +361,10 @@ uint8_t volume_offset_control_service_client_write_volume_offset(vocs_client_con
 
 uint8_t volume_offset_control_service_client_write_audio_location(vocs_client_connection_t * connection, uint32_t audio_location){
     btstack_assert(connection != NULL);
+    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
+        return ERROR_CODE_COMMAND_DISALLOWED;
+    }
+
     if (connection->state != VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
@@ -626,8 +637,10 @@ uint8_t volume_offset_control_service_client_connect(
 }
 
 uint8_t volume_offset_control_service_client_disconnect(vocs_client_connection_t * connection){
-    if (connection == NULL){
-        return ERROR_CODE_SUCCESS;
+    btstack_assert(connection != NULL);
+
+    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
+        return ERROR_CODE_COMMAND_DISALLOWED;
     }
     return gatt_service_client_disconnect(&connection->basic_connection);
 }
