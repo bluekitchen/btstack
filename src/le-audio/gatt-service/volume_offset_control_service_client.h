@@ -56,7 +56,7 @@ extern "C" {
 #endif
 
 /** 
- * @text The Media Control Service Client 
+ * @text The Volume Offset Control Service Client
  */
 typedef enum {
     VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_IDLE = 0,
@@ -128,7 +128,7 @@ uint8_t volume_offset_control_service_client_connect(
     vocs_client_connection_t * connection);
 
 /**
- * Apply volume offset to the volume of the audio output. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ * Apply volume offset to the volume of the audio output. The LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE event signals end of operation.
  *
  * @param connection
  * @param volume_offset
@@ -141,7 +141,7 @@ uint8_t volume_offset_control_service_client_connect(
 uint8_t volume_offset_control_service_client_write_volume_offset(vocs_client_connection_t * connection, int16_t volume_offset);
 
 /**
- * Set location of the audio output. The LEAUDIO_SUBEVENT_VCS_CLIENT_WRITE_DONE event signals end of operation.
+ * Set location of the audio output. The LEAUDIO_SUBEVENT_VOCS_CLIENT_WRITE_DONE event signals end of operation.
  *
  * @param connection
  * @param audio_location_bitmask
