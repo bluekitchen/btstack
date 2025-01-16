@@ -5466,7 +5466,7 @@ typedef SSIZE_T ssize_t;
  * @param con_handle
  * @param mics_cid
  * @param aics_services_num
- * @param att_status
+ * @param status
  */
 #define LEAUDIO_SUBEVENT_MICS_CLIENT_CONNECTED                                        0x4Cu
 
@@ -6128,7 +6128,7 @@ typedef SSIZE_T ssize_t;
  * @param ots_index
  * @param oacp_features
  * @param olcp_features
- * @param att_status
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED                                        0x96u
 
