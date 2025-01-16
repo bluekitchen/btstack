@@ -359,7 +359,7 @@ uint8_t volume_offset_control_service_client_write_volume_offset(vocs_client_con
     return vocs_client_request_write_characteristic(connection, VOCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT);
 }
 
-uint8_t volume_offset_control_service_client_write_audio_location(vocs_client_connection_t * connection, uint32_t audio_location){
+uint8_t volume_offset_control_service_client_write_audio_location(vocs_client_connection_t * connection, uint32_t audio_location_bitmask){
     btstack_assert(connection != NULL);
     if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
         return ERROR_CODE_COMMAND_DISALLOWED;
@@ -369,7 +369,7 @@ uint8_t volume_offset_control_service_client_write_audio_location(vocs_client_co
         return ERROR_CODE_CONTROLLER_BUSY;
     }
 
-    little_endian_store_32(connection->data.data_bytes, 0, audio_location);
+    little_endian_store_32(connection->data.data_bytes, 0, audio_location_bitmask);
     return vocs_client_request_write_characteristic_without_response(connection, VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_LOCATION);
 }
 
