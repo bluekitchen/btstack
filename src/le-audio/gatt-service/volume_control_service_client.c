@@ -1085,9 +1085,6 @@ uint8_t volume_control_service_client_disconnect(uint16_t vcs_cid){
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
-        return ERROR_CODE_COMMAND_DISALLOWED;
-    }
     uint8_t i;
     for (i = 0; i < connection->aics_connections_num; i++){
         audio_input_control_service_client_disconnect(&connection->aics_connections_storage[i]);
