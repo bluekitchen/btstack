@@ -262,6 +262,7 @@ uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -277,6 +278,7 @@ uint8_t volume_control_service_client_read_input_description(uint16_t vcs_cid, u
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -291,6 +293,7 @@ uint8_t volume_control_service_client_write_input_description(uint16_t vcs_cid, 
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -305,6 +308,7 @@ uint8_t volume_control_service_client_read_input_state(uint16_t vcs_cid, uint8_t
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -319,6 +323,7 @@ uint8_t volume_control_service_client_read_gain_setting_properties(uint16_t vcs_
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -333,6 +338,7 @@ uint8_t volume_control_service_client_read_input_type(uint16_t vcs_cid, uint8_t 
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -346,6 +352,7 @@ uint8_t volume_control_service_client_read_input_status(uint16_t vcs_cid, uint8_
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -359,6 +366,7 @@ uint8_t volume_control_service_client_write_gain_setting(uint16_t vcs_cid, uint8
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -372,6 +380,7 @@ uint8_t volume_control_service_client_write_unmute(uint16_t vcs_cid, uint8_t aic
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -385,6 +394,7 @@ uint8_t volume_control_service_client_write_mute(uint16_t vcs_cid, uint8_t aics_
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -398,6 +408,7 @@ uint8_t volume_control_service_client_write_manual_gain_mode(uint16_t vcs_cid, u
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -414,6 +425,7 @@ uint8_t volume_control_service_client_write_automatic_gain_mode(uint16_t vcs_cid
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no VOCS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -428,6 +440,7 @@ uint8_t volume_control_service_client_write_volume_offset(uint16_t vcs_cid, uint
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no VOCS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -442,6 +455,7 @@ uint8_t volume_control_service_client_write_audio_location(uint16_t vcs_cid, uin
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no VOCS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -456,6 +470,7 @@ uint8_t volume_control_service_client_read_offset_state(uint16_t vcs_cid, uint8_
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no VOCS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -470,6 +485,7 @@ uint8_t volume_control_service_client_read_audio_location(uint16_t vcs_cid, uint
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
  *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle, or if GATT client already registered callback,
  *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no VOCS index is found, 
  *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
  *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
  */
@@ -481,7 +497,7 @@ uint8_t volume_control_service_client_read_audio_output_description(uint16_t vcs
  *
  * @param vcs_cid
  * @return ERROR_CODE_SUCCESS if ok, otherwise:
- *       - ERROR_CODE_COMMAND_DISALLOWED if invalid connection handle
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if no connection with vcs_cid is found
  */
 uint8_t volume_control_service_client_disconnect(uint16_t vcs_cid);
 
