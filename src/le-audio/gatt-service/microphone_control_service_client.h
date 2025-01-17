@@ -161,20 +161,169 @@ uint8_t microphone_control_service_client_read_mute_state(uint16_t mics_cid);
  */
 uint8_t microphone_control_service_client_mute(uint16_t mics_cid);
 
-uint8_t microphone_control_service_client_write_gain_setting(uint16_t mics_cid, uint8_t aics_index, int8_t gain_setting);
-uint8_t microphone_control_service_client_write_manual_gain_mode(uint16_t mics_cid, uint8_t aics_index);
-uint8_t microphone_control_service_client_write_automatic_gain_mode(uint16_t mics_cid, uint8_t aics_index);
+// Wrap AICS service API
 
+/**
+ * Get audio input description. The result is emitted via the LEAUDIO_SUBEVENT_MICS_CLIENT_AUDIO_INPUT_DESCRIPTION event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t microphone_control_service_client_read_input_description(uint16_t mics_cid, uint8_t aics_index);
+
+/**
+ * Set audio input description. The result is emitted via the LEAUDIO_SUBEVENT_MICS_CLIENT_WRITE_DONE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param audio_input_description
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t microphone_control_service_client_write_input_description(uint16_t mics_cid, uint8_t aics_index, const char * audio_input_description);
 
+/**
+ * Get audio input state (see aics_audio_input_state_t). The result is emitted via the LEAUDIO_SUBEVENT_MICS_CLIENT_AUDIO_INPUT_STATE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t microphone_control_service_client_read_input_state(uint16_t mics_cid, uint8_t aics_index);
+
+/**
+ * Get gain setting properties (see aics_gain_settings_properties_t). The result is emitted via the LEAUDIO_SUBEVENT_MICS_CLIENT_GAIN_SETTINGS_PROPERTIES event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t microphone_control_service_client_read_gain_setting_properties(uint16_t mics_cid, uint8_t aics_index);
+
+/**
+ * Get audio input type (see aics_gain_settings_properties_t). The result is emitted via the LEAUDIO_SUBEVENT_MICS_CLIENT_AUDIO_INPUT_TYPE event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t microphone_control_service_client_read_input_type(uint16_t mics_cid, uint8_t aics_index);
+
+/**
+ * Get audio input status (see aics_audio_input_status_t). The result is emitted via the LEAUDIO_SUBEVENT_MICS_CLIENT_AUDIO_INPUT_STATUS event.
+ * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t microphone_control_service_client_read_input_status(uint16_t mics_cid, uint8_t aics_index);
 
-uint8_t microphone_control_service_client_write_mute(uint16_t mics_cid, uint8_t aics_index);
+/**
+ * Set gain setting. The LEAUDIO_SUBEVENT_MICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t microphone_control_service_client_write_gain_setting(uint16_t mics_cid, uint8_t aics_index, int8_t gain_setting);
+
+/**
+ * Umute audio input. The LEAUDIO_SUBEVENT_MICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
 uint8_t microphone_control_service_client_write_unmute(uint16_t mics_cid, uint8_t aics_index);
+
+/**
+ * Mute audio input. The LEAUDIO_SUBEVENT_MICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t microphone_control_service_client_write_mute(uint16_t mics_cid, uint8_t aics_index);
+
+/**
+ * Set manual gain mode. The LEAUDIO_SUBEVENT_MICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t microphone_control_service_client_write_manual_gain_mode(uint16_t mics_cid, uint8_t aics_index);
+
+/**
+ * Set automatic gain mode. The LEAUDIO_SUBEVENT_MICS_CLIENT_WRITE_DONE event signals end of operation.
+ *
+ * @param mics_cid
+ * @param aics_index
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_COMMAND_DISALLOWED if included AICS service has invalid connection handle, or if GATT client already registered callback,
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if connection handle unknown,
+ *       - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE, if no AICS index is found, 
+ *       - ERROR_CODE_MEMORY_CAPACITY_EXCEEDED if GATT client memory exceeded, or
+ *       - ERROR_CODE_CONTROLLER_BUSY if last operation for this connection didn't yet complete.
+ */
+uint8_t microphone_control_service_client_write_automatic_gain_mode(uint16_t mics_cid, uint8_t aics_index);
+
 /**
  * @brief Turn off mute.
  * @param mics_cid
@@ -183,16 +332,11 @@ uint8_t microphone_control_service_client_write_unmute(uint16_t mics_cid, uint8_
 uint8_t microphone_control_service_client_unmute(uint16_t mics_cid);
 
 /**
- * @brief Disconnect.
+ * @brief Disconnect. The LEAUDIO_SUBEVENT_MICS_CLIENT_DISCONNECTED event signals end of operation.
+ *
  * @param mics_cid
- * @return status
- */
-uint8_t microphone_control_service_client_disconnect(uint16_t mics_cid);
-
-/**
- * @brief Disconnect.
- * @param aics_cid
- * @return status
+ * @return ERROR_CODE_SUCCESS if ok, otherwise:
+ *       - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if no connection with mics_cid is found
  */
 uint8_t microphone_control_service_client_disconnect(uint16_t mics_cid);
 
