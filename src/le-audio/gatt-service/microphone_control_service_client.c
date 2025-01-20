@@ -80,6 +80,12 @@ static const char * mics_characteristic_names[] = {
 };
 #endif
 
+static uint8_t mcs_connect_to_next_free_aics_service(mics_client_connection_t *connection) {
+    return audio_input_control_service_client_connect_to_next_free_service(
+            connection->basic_connection.con_handle, &mics_client_packet_handler_internal,
+            connection->aics_connections_storage, connection->aics_connections_num, &connection->aics_connections_index
+    );
+}
 
 static mics_client_connection_t * mics_client_get_connection_for_cid(uint16_t connection_cid){
     btstack_linked_list_iterator_t it;
@@ -130,7 +136,7 @@ static void mics_client_emit_connection_established(const mics_client_connection
 static void mics_client_connected(mics_client_connection_t *connection, uint8_t status) {
     if (status == ERROR_CODE_SUCCESS){
         connection->state = MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_READY;
-        mics_client_emit_connection_established(connection, connection->aics_connections_num, status);
+        mics_client_emit_connection_established(connection, connection->aics_connections_connected, status);
     } else {
         connection->state = MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_IDLE;
         mics_client_emit_connection_established(connection, 0, status);
@@ -385,19 +391,11 @@ static void mics_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                     }
 
                     // connect to next one
-                    if (connection->aics_connections_index < (connection->aics_connections_num-1)) {
-                        connection->aics_connections_index++;
-                        (void) audio_input_control_service_client_connect(
-                                connection->basic_connection.con_handle,
-                                &mics_client_packet_handler_internal,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.start_handle,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.end_handle,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.service_index,
-                                &connection->aics_connections_storage[connection->aics_connections_index]
-                        );
-                    } else {
-                        // no AICS service left to connect to
+                    status = mcs_connect_to_next_free_aics_service(connection);
+                    if (status != ERROR_CODE_SUCCESS){
+                        // No free AICS services left
                         mics_client_connected(connection, ERROR_CODE_SUCCESS);
+                        return;
                     }
                     break;
 
@@ -420,7 +418,6 @@ static void mics_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
     }
 }
 
-
 static void mics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(packet_type); 
     UNUSED(channel);
@@ -429,6 +426,7 @@ static void mics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
     mics_client_connection_t * connection = NULL;
     uint16_t connection_id;
     gatt_client_service_t service;
+    uint8_t status;
 
     switch(hci_event_packet_get_type(packet)){
         case GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT:
@@ -475,6 +473,8 @@ static void mics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
             connection = mics_client_get_connection_for_cid(connection_id);
             btstack_assert(connection != NULL);
 
+            connection->state = MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_READY;
+
             switch (connection->state){
                 case MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_W4_INCLUDED_SERVICES_RESULT:
                     if (connection->aics_connections_num == 0) {
@@ -486,14 +486,12 @@ static void mics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
                     connection->aics_connections_index = 0;
                     connection->aics_connections_connected = 0;
 
-                    (void) audio_input_control_service_client_connect(
-                            connection->basic_connection.con_handle,
-                            &mics_client_packet_handler_internal,
-                            connection->aics_connections_storage[connection->aics_connections_index].basic_connection.start_handle,
-                            connection->aics_connections_storage[connection->aics_connections_index].basic_connection.end_handle,
-                            connection->aics_connections_storage[connection->aics_connections_index].basic_connection.service_index,
-                            &connection->aics_connections_storage[connection->aics_connections_index]
-                    );
+                    status = mcs_connect_to_next_free_aics_service(connection);
+                    if (status != ERROR_CODE_SUCCESS){
+                        // No free AICS services
+                        mics_client_connected(connection, ERROR_CODE_SUCCESS);
+                        return;
+                    }
                     break;
 
                 default:
