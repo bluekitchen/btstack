@@ -86,9 +86,6 @@ typedef struct {
 
     volume_control_service_client_state_t state;
 
-    // btstack_packet_handler_t client_handler;
-    // gatt_client_notification_t notification_listener;
-
     // Used for read characteristic queries
     uint8_t characteristic_index;
     // Used to store parameters for write characteristic
