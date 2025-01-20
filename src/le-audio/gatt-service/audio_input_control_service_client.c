@@ -645,6 +645,33 @@ void audio_input_control_service_client_init(void){
     gatt_service_client_register_client(&aics_client, &aics_client_packet_handler_internal, aics_uuid16s,  sizeof(aics_uuid16s)/sizeof(uint16_t) );
 }
 
+
+uint8_t audio_input_control_service_client_connect_to_next_free_service(hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
+                                                                        aics_client_connection_t * connections_storage, uint8_t connections_num, uint8_t * out_connections_index){
+    uint8_t status = ERROR_CODE_CONNECTION_FAILED_TO_BE_ESTABLISHED;
+    uint16_t index = *out_connections_index;
+    while (index < (connections_num - 1)) {
+        status = audio_input_control_service_client_connect(
+                con_handle,
+                packet_handler,
+                connections_storage[index].basic_connection.start_handle,
+                connections_storage[index].basic_connection.end_handle,
+                connections_storage[index].basic_connection.service_index,
+                &connections_storage[index]
+        );
+        index++;
+
+        *out_connections_index = index;
+        if (status == ERROR_CODE_SUCCESS){
+            return status;
+        }
+    }
+    if (index >= (connections_num - 1)){
+        status = ERROR_CODE_MEMORY_CAPACITY_EXCEEDED;
+    }
+    return status;
+}
+
 uint8_t audio_input_control_service_client_connect(
     hci_con_handle_t con_handle,
     btstack_packet_handler_t packet_handler,
