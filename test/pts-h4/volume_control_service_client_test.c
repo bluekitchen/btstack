@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 BlueKitchen GmbH
+ * Copyright (C) 2024 BlueKitchen GmbH
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -41,16 +41,14 @@
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <btstack_lc3.h>
 
 #include "btstack.h"
 
 #include "volume_control_service_client_test.h"
 
-#define AICS_CONNECTIONS_MAX_NUM 2
-#define VOCS_CONNECTIONS_MAX_NUM 2
+#define VCS_AICS_CONNECTIONS_MAX_NUM 2
+#define VCS_VOCS_CONNECTIONS_MAX_NUM 2
 
 typedef struct advertising_report {
     uint8_t   type;
@@ -70,8 +68,8 @@ static enum {
 } app_state;
 
 static vcs_client_connection_t vcs_connection;
-static aics_client_connection_t aics_connections[AICS_CONNECTIONS_MAX_NUM];
-static vocs_client_connection_t vocs_connections[VOCS_CONNECTIONS_MAX_NUM];
+static aics_client_connection_t vcs_aics_connections[VCS_AICS_CONNECTIONS_MAX_NUM];
+static vocs_client_connection_t vcs_vocs_connections[VCS_VOCS_CONNECTIONS_MAX_NUM];
 
 static advertising_report_t report;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
@@ -87,16 +85,13 @@ static int       current_pts_address_type;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 
 // AICS
-const  char * audio_input_description = "AICS Client Test";
-static uint8_t aics_connection_index = 0;
-
-// VOCS
-static uint8_t vocs_connection_index = 0;
-
+const  char *  vcs_audio_input_description = "V-AICS Client Test";
+static uint8_t vcs_aics_connection_index = 0;
+static uint8_t vcs_vocs_connection_index = 0;
 
 static void show_usage(void);
 static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
-static void gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void vcs_gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static void volume_control_service_client_setup(void){
     // Init L2CAP
@@ -222,11 +217,11 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
             gap_stop_scan();
             app_state = APP_STATE_CONNECTED;
             printf("GAP connected.\n");
-            (void) volume_control_service_client_connect(connection_handle, &gatt_client_event_handler,
-                                                             &vcs_connection,
-                                                             aics_connections, AICS_CONNECTIONS_MAX_NUM,
-                                                             vocs_connections, VOCS_CONNECTIONS_MAX_NUM,
-                                                             &vcs_cid);
+            (void) volume_control_service_client_connect(connection_handle, &vcs_gatt_client_event_handler,
+                                                         &vcs_connection,
+                                                         vcs_aics_connections, VCS_AICS_CONNECTIONS_MAX_NUM,
+                                                         vcs_vocs_connections, VCS_VOCS_CONNECTIONS_MAX_NUM,
+                                                         &vcs_cid);
             break;
 
         case HCI_EVENT_DISCONNECTION_COMPLETE:
@@ -245,7 +240,7 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
     }
 }
 
-static void gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size) {
+static void vcs_gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size) {
     UNUSED(packet_type);
     UNUSED(channel);
     UNUSED(size);
@@ -413,27 +408,27 @@ static void show_usage(void){
     printf("E     - Unmute Relative Volume Down\n");
     printf("f     - Set Absolute Volume\n");
 
-    printf("\n--- AICP Client ---\n");
-    printf("g    - write gain setting, AICS[%d] client\n", aics_connection_index);
-    printf("G    - write manual gain mode, AICS[%d] client\n", aics_connection_index);
-    printf("h    - write automatic gain mode, AICS[%d] client\n", aics_connection_index);
-    printf("H    - read input description, AICS[%d] client\n", aics_connection_index);
-    printf("i    - write input description, AICS[%d] client\n", aics_connection_index);
-    printf("I    - read input state, AICS[%d] client\n", aics_connection_index);
-    printf("j    - read gain setting properties, AICS[%d] client\n", aics_connection_index);
-    printf("J    - read input type, AICS[%d] client\n", aics_connection_index);
-    printf("n    - read input status, AICS[%d] client\n", aics_connection_index);
-    printf("o    - unmute, AICS[%d] client\n", aics_connection_index);
-    printf("O    - mute, AICS[%d] client\n", aics_connection_index);
-    printf("q    - write incorrect gain setting 110, AICS[%d] client\n", aics_connection_index);
-    printf("Q    - write incorrect gain setting 110, AICS[%d] client\n", aics_connection_index);
+    printf("\n--- AICS Client ---\n");
+    printf("g    - write gain setting, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("G    - write manual gain mode, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("h    - write automatic gain mode, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("H    - read input description, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("i    - write input description, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("I    - read input state, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("j    - read gain setting properties, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("J    - read input type, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("n    - read input status, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("o    - unmute, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("O    - mute, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("q    - write incorrect gain setting 110, AICS[%d] client\n", vcs_aics_connection_index);
+    printf("Q    - write incorrect gain setting 110, AICS[%d] client\n", vcs_aics_connection_index);
 
     printf("\n--- VOCS Client ---\n");
-    printf("p    - write volume offset, VOCS[%d] client\n", vocs_connection_index);
-    printf("P    - write audio locationt, VOCS[%d] client\n", vocs_connection_index);
-    printf("t    - read offset state, VOCS[%d] client\n", vocs_connection_index);
-    printf("s    - read audio location, VOCS[%d] client\n", vocs_connection_index);
-    printf("S    - read audio output description, VOCS[%d] client\n", vocs_connection_index);
+    printf("p    - write volume offset, VOCS[%d] client\n", vcs_vocs_connection_index);
+    printf("P    - write audio locationt, VOCS[%d] client\n", vcs_vocs_connection_index);
+    printf("t    - read offset state, VOCS[%d] client\n", vcs_vocs_connection_index);
+    printf("s    - read audio location, VOCS[%d] client\n", vcs_vocs_connection_index);
+    printf("S    - read audio output description, VOCS[%d] client\n", vcs_vocs_connection_index);
 }
 
 static void stdin_process(char c){
@@ -447,11 +442,11 @@ static void stdin_process(char c){
             break;
 
         case 'b':
-            (void) volume_control_service_client_connect(connection_handle, &gatt_client_event_handler,
-                                                             &vcs_connection,
-                                                             aics_connections, AICS_CONNECTIONS_MAX_NUM,
-                                                             vocs_connections, VOCS_CONNECTIONS_MAX_NUM,
-                                                             &vcs_cid);
+            (void) volume_control_service_client_connect(connection_handle, &vcs_gatt_client_event_handler,
+                                                         &vcs_connection,
+                                                         vcs_aics_connections, VCS_AICS_CONNECTIONS_MAX_NUM,
+                                                         vcs_vocs_connections, VCS_VOCS_CONNECTIONS_MAX_NUM,
+                                                         &vcs_cid);
 
             break;
 
@@ -498,92 +493,92 @@ static void stdin_process(char c){
 
         case 'g':
             printf("Write gain setting\n");
-            status = volume_control_service_client_write_gain_setting(vcs_cid, aics_connection_index, 100);
+            status = volume_control_service_client_write_gain_setting(vcs_cid, vcs_aics_connection_index, 100);
             break;
 
         case 'G':
             printf("Write manual gain mode\n");
-            status = volume_control_service_client_write_manual_gain_mode(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_write_manual_gain_mode(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'h':
             printf("Write automatic gain mode\n");
-            status = volume_control_service_client_write_automatic_gain_mode(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_write_automatic_gain_mode(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'H':
             printf("Read input description\n");
-            status = volume_control_service_client_read_input_description(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_read_input_description(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'i':
             printf("Write input description\n");
-            status = volume_control_service_client_write_input_description(vcs_cid, aics_connection_index, audio_input_description);
+            status = volume_control_service_client_write_input_description(vcs_cid, vcs_aics_connection_index, vcs_audio_input_description);
             break;
 
         case 'I':
             printf("Read input state\n");
-            status = volume_control_service_client_read_input_state(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_read_input_state(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'j':
             printf("Read gain setting properties\n");
-            status = volume_control_service_client_read_gain_setting_properties(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_read_gain_setting_properties(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'J':
             printf("Read input type\n");
-            status = volume_control_service_client_read_input_type(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_read_input_type(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'n':
             printf("Read input status\n");
-            status = volume_control_service_client_read_input_status(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_read_input_status(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'o':
             printf("Write unmute\n");
-            status = volume_control_service_client_write_unmute(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_write_unmute(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'O':
             printf("Write mute\n");
-            status = volume_control_service_client_write_mute(vcs_cid, aics_connection_index);
+            status = volume_control_service_client_write_mute(vcs_cid, vcs_aics_connection_index);
             break;
 
         case 'q':
             printf("Write incorrect gain setting 110\n");
-            status = volume_control_service_client_write_gain_setting(vcs_cid, aics_connection_index, 110);
+            status = volume_control_service_client_write_gain_setting(vcs_cid, vcs_aics_connection_index, 110);
             break;
 
         case 'Q':
             printf("Write incorrect gain setting -110\n");
-            status = volume_control_service_client_write_gain_setting(vcs_cid, aics_connection_index, -110);
+            status = volume_control_service_client_write_gain_setting(vcs_cid, vcs_aics_connection_index, -110);
             break;
 
         case 'p':
             printf("Write volume offset\n");
-            status = volume_control_service_client_write_volume_offset(vcs_cid, vocs_connection_index, 10);
+            status = volume_control_service_client_write_volume_offset(vcs_cid, vcs_vocs_connection_index, 10);
             break;
 
         case 'P':
             printf("Write audio locationt\n");
-            status = volume_control_service_client_write_audio_location(vcs_cid, vocs_connection_index, LE_AUDIO_LOCATION_MASK_FRONT_LEFT | LE_AUDIO_LOCATION_MASK_FRONT_RIGHT);
+            status = volume_control_service_client_write_audio_location(vcs_cid, vcs_vocs_connection_index, LE_AUDIO_LOCATION_MASK_FRONT_LEFT | LE_AUDIO_LOCATION_MASK_FRONT_RIGHT);
             break;
 
         case 't':
             printf("Read offset state\n");
-            status = volume_control_service_client_read_offset_state(vcs_cid, vocs_connection_index);
+            status = volume_control_service_client_read_offset_state(vcs_cid, vcs_vocs_connection_index);
             break;
 
         case 's':
             printf("Read audio location\n");
-            status = volume_control_service_client_read_audio_location(vcs_cid, vocs_connection_index);
+            status = volume_control_service_client_read_audio_location(vcs_cid, vcs_vocs_connection_index);
             break;
 
         case 'S':
             printf("Read audio output description\n");
-            status = volume_control_service_client_read_audio_output_description(vcs_cid, vocs_connection_index);
+            status = volume_control_service_client_read_audio_output_description(vcs_cid, vcs_vocs_connection_index);
             break;
 
         case '\n':
