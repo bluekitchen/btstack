@@ -56,7 +56,7 @@ extern "C" {
 #endif
 
 // number of characteristics in Media Control Service
-#define MICROPHONE_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS 1
+#define MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS 1
 
 /** 
  * @text The Media Control Service Client 
@@ -94,16 +94,15 @@ typedef struct {
 
     uint8_t write_buffer[1];
 
+    gatt_service_client_characteristic_t characteristics_storage[MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+
     aics_client_connection_t  * aics_connections_storage;
     uint8_t aics_connections_max_num;
     uint8_t aics_connections_num;
     uint8_t aics_connections_connected;
     uint8_t aics_connections_index;
-    gatt_service_client_characteristic_t * aics_characteristics_storage;
-    uint8_t aics_characteristics_max_num;
 
     btstack_context_callback_registration_t gatt_query_can_send_now_request;
-
 } mics_client_connection_t;
 
 /* API_START */
@@ -126,23 +125,17 @@ void microphone_control_service_client_init(void);
  * @param con_handle
  * @param packet_handler
  * @param mics_connection
- * @param mics_characteristics_storage           storage for characteristics
- * @param mics_characteristics_num           >= MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS
- * @param aics_client
  * @param aics_connections
  * @param aics_connections_num
- * @param aics_characteristics_storage
- * @param aics_characteristics_num
+ * @param out_mics_cid
  * @return status ERROR_CODE_SUCCESS on success, otherwise ERROR_CODE_COMMAND_DISALLOWED if there is already a client associated with con_handle, or BTSTACK_MEMORY_ALLOC_FAILED
  */
 uint8_t microphone_control_service_client_connect(
-         hci_con_handle_t con_handle,
-         btstack_packet_handler_t packet_handler,
-         mics_client_connection_t * mics_connection,
-         gatt_service_client_characteristic_t * mics_characteristics_storage, uint8_t mics_characteristics_num,
-         aics_client_connection_t * aics_connections, uint8_t aics_connections_num,
-         gatt_service_client_characteristic_t * aics_characteristics_storage, uint8_t aics_characteristics_num, // for all aics connections
-         uint16_t * mics_cid
+    hci_con_handle_t con_handle,
+    btstack_packet_handler_t packet_handler,
+    mics_client_connection_t * mics_connection,
+    aics_client_connection_t * aics_connections, uint8_t aics_connections_num,
+    uint16_t * out_mics_cid
 );
 
 //uint8_t microphone_control_service_client_connect_aics_services(uint16_t mics_cid);

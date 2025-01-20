@@ -64,7 +64,7 @@ static void mics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 static void mics_client_run_for_connection(void * context);
 
 // list of uuids
-static const uint16_t aics_uuid16s[MICROPHONE_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS] = {
+static const uint16_t aics_uuid16s[MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
     ORG_BLUETOOTH_CHARACTERISTIC_MUTE
 };
 
@@ -578,45 +578,41 @@ void microphone_control_service_client_init(void){
 uint8_t microphone_control_service_client_connect(hci_con_handle_t con_handle,
     btstack_packet_handler_t packet_handler,
     mics_client_connection_t * mics_connection,
-    gatt_service_client_characteristic_t * mics_storage_for_characteristics, uint8_t mics_characteristics_num,
     aics_client_connection_t * aics_connections, uint8_t aics_connections_num,
-    gatt_service_client_characteristic_t * aics_storage_for_characteristics, uint8_t aics_characteristics_num, // for all aics connections
-    uint16_t * mics_cid
+    uint16_t * out_mics_cid
 ){
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(mics_connection != NULL);
-    btstack_assert(mics_characteristics_num == MICROPHONE_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS);
 
-    mics_connection->aics_connections_max_num = 0;
-    mics_connection->aics_characteristics_max_num = 0;
-    mics_connection->aics_connections_storage = NULL;
-    mics_connection->aics_characteristics_storage = NULL;
+    *out_mics_cid = 0;
+
+    mics_connection->packet_handler = packet_handler;
     mics_connection->gatt_query_can_send_now_request.callback = &mics_client_run_for_connection;
-    *mics_cid = 0;
+
+    mics_connection->aics_connections_storage = NULL;
+    mics_connection->aics_connections_max_num = 0;
+    mics_connection->aics_connections_num = 0;
 
     if (aics_connections_num > 0){
-        btstack_assert(aics_storage_for_characteristics != NULL);
         btstack_assert(aics_connections != NULL);
-        btstack_assert(aics_characteristics_num == aics_connections_num * AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS);
 
         mics_connection->aics_connections_storage = aics_connections;
         mics_connection->aics_connections_max_num = aics_connections_num;
-        mics_connection->aics_characteristics_storage = aics_storage_for_characteristics;
-        mics_connection->aics_characteristics_max_num = aics_characteristics_num;
     }
+
     mics_connection->state = MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_W4_CONNECTION;
-    mics_connection->packet_handler = packet_handler;
+
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &mics_client,
                                                                              &mics_connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_MICROPHONE_CONTROL,
                                                                              0,
-                                                                             mics_storage_for_characteristics,
-                                                                             mics_characteristics_num);
+                                                                             mics_connection->characteristics_storage,
+                                                                             MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS);
     if (status == ERROR_CODE_SUCCESS){
         mics_client_add_connection(mics_connection);
-        *mics_cid = mics_connection->basic_connection.cid;
+        *out_mics_cid = mics_connection->basic_connection.cid;
     }
 
     return status;
