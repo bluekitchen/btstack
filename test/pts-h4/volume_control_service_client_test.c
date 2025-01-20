@@ -104,6 +104,7 @@ static void volume_control_service_client_setup(void){
     gatt_client_init();
     
     volume_control_service_client_init();
+    microphone_control_service_client_init();
 
     sm_init();
     sm_set_io_capabilities(IO_CAPABILITY_NO_INPUT_NO_OUTPUT);
@@ -222,6 +223,12 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
                                                          vcs_aics_connections, VCS_AICS_CONNECTIONS_MAX_NUM,
                                                          vcs_vocs_connections, VCS_VOCS_CONNECTIONS_MAX_NUM,
                                                          &vcs_cid);
+
+//            (void) microphone_control_service_client_connect(connection_handle, &mics_gatt_client_event_handler,
+//                                                             &mics_connection,
+//                                                             mics_aics_connections, MICS_AICS_CONNECTIONS_MAX_NUM,
+//                                                             &mics_cid);
+
             break;
 
         case HCI_EVENT_DISCONNECTION_COMPLETE:
