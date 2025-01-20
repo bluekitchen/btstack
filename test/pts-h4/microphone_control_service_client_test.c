@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2014 BlueKitchen GmbH
+ * Copyright (C) 2024 BlueKitchen GmbH
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -41,16 +41,13 @@
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <btstack_lc3.h>
-
 #include "btstack.h"
 
 #include "microphone_control_service_client_test.h"
 
-#define MICS_CHARACTERISTICS_MAX_NUM  MICROPHONE_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS
-#define MICS_AICS_CONNECTIONS_MAX_NUM 5
+#define MICS_CHARACTERISTICS_MAX_NUM  MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS
+#define MICS_AICS_CONNECTIONS_MAX_NUM 2
 #define MICS_AICS_CHARACTERISTICS_MAX_NUM  MICS_AICS_CONNECTIONS_MAX_NUM * AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS
 
 typedef struct advertising_report {
@@ -71,9 +68,7 @@ static enum {
 } app_state;
 
 static mics_client_connection_t mics_connection;
-static gatt_service_client_characteristic_t mics_storage_for_characteristics[MICS_CHARACTERISTICS_MAX_NUM];
-static aics_client_connection_t mics_storage_for_aics_connections[MICS_AICS_CONNECTIONS_MAX_NUM];
-static gatt_service_client_characteristic_t mics_storage_for_aics_characteristics[MICS_AICS_CHARACTERISTICS_MAX_NUM];
+static aics_client_connection_t mics_aics_connections[MICS_AICS_CONNECTIONS_MAX_NUM];
 
 static advertising_report_t report;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
@@ -221,9 +216,8 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
             printf("GAP connected.\n");
             (void) microphone_control_service_client_connect(connection_handle, &mics_gatt_client_event_handler,
                                                              &mics_connection,
-                                                             mics_storage_for_characteristics, MICS_CHARACTERISTICS_MAX_NUM,
-                                                             mics_storage_for_aics_connections, MICS_AICS_CONNECTIONS_MAX_NUM,
-                                                             mics_storage_for_aics_characteristics, MICS_AICS_CHARACTERISTICS_MAX_NUM, &mics_cid);
+                                                             mics_aics_connections, MICS_AICS_CONNECTIONS_MAX_NUM,
+                                                             &mics_cid);
             break;
 
         case HCI_EVENT_DISCONNECTION_COMPLETE:
@@ -390,11 +384,7 @@ static void stdin_process(char c){
 
         case 'b':
             status = microphone_control_service_client_connect(connection_handle, &mics_gatt_client_event_handler,
-                                                               &mics_connection,
-                                                               mics_storage_for_characteristics, MICS_CHARACTERISTICS_MAX_NUM,
-                                                               mics_storage_for_aics_connections, MICS_AICS_CONNECTIONS_MAX_NUM,
-                                                               mics_storage_for_aics_characteristics, MICS_AICS_CHARACTERISTICS_MAX_NUM, &mics_cid);
-
+                                     &mics_connection, mics_aics_connections, MICS_AICS_CONNECTIONS_MAX_NUM, &mics_cid);
             break;
 
         case 'r':
