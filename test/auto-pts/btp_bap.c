@@ -2316,9 +2316,7 @@ void btp_micp_handler(uint8_t opcode, uint8_t controller_index, uint16_t length,
                 uint8_t status = microphone_control_service_client_connect(server->acl_con_handle,
                                                                        &btp_bap_micp_event_handler,
                                                                        &server->mics_connection,
-                                                                       server->mics_characteristics, MICROPHONE_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS,
                                                                        server->aics_connections, 2,
-                                                                       server->aics_characteristics, 2 * AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS,
                                                                        &server->mics_cid);
                 MESSAGE("BTP_MICP_CTLR_DISCOVER %s, MICS Client cid %02x", bd_addr_to_str(address), server->mics_cid);
                 btstack_assert(status == ERROR_CODE_SUCCESS);
