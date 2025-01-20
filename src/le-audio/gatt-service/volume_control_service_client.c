@@ -89,6 +89,12 @@ static const char * vcs_characteristic_names[] = {
 };
 #endif
 
+static uint8_t vcs_connect_to_next_free_aics_service(vcs_client_connection_t *connection) {
+    return audio_input_control_service_client_connect_to_next_free_service(
+            connection->basic_connection.con_handle, &vcs_client_packet_handler_internal,
+            connection->aics_connections_storage, connection->aics_connections_num, &connection->aics_connections_index
+    );
+}
 
 static vcs_client_connection_t * vcs_client_get_connection_for_cid(uint16_t connection_cid){
     btstack_linked_list_iterator_t it;
@@ -135,6 +141,7 @@ static void vcs_client_add_connection(vcs_client_connection_t * connection){
 }
 
 static void vcs_client_finalize_connection(vcs_client_connection_t * connection){
+    connection->basic_connection.con_handle = HCI_CON_HANDLE_INVALID;
     btstack_linked_list_remove(&vcs_connections, (btstack_linked_item_t*) connection);
 }
 
@@ -170,7 +177,7 @@ static void vcs_client_emit_connection_established(vcs_client_connection_t * con
 static void vcs_client_connected(vcs_client_connection_t * connection, uint8_t status) {
     if (status == ERROR_CODE_SUCCESS){
         connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_READY;
-        vcs_client_emit_connection_established(connection, connection->aics_connections_num, connection->vocs_connections_num, status);
+        vcs_client_emit_connection_established(connection, connection->aics_connections_connected, connection->vocs_connections_connected, status);
     } else {
         connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_IDLE;
         vcs_client_emit_connection_established(connection, 0, 0, status);
@@ -446,15 +453,9 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                                  leaudio_subevent_aics_client_connected_get_aics_cid(packet));
                     }
 
-                    if (connection->aics_connections_index < (connection->aics_connections_num-1)) {
-                        connection->aics_connections_index++;
-                        (void) audio_input_control_service_client_connect(
-                                connection->basic_connection.con_handle,
-                                &vcs_client_packet_handler_internal,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.start_handle,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.end_handle,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.service_index,
-                                &connection->aics_connections_storage[connection->aics_connections_index]);
+                    status = vcs_connect_to_next_free_aics_service(connection);
+                    if (status == ERROR_CODE_SUCCESS){
+                        // Free AICS service found
                         break;
                     }
 
@@ -649,15 +650,11 @@ static void vcs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
 
                         connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W4_AICS_SERVICES_CONNECTED;
 
-                        status = audio_input_control_service_client_connect(
-                                connection->basic_connection.con_handle,
-                                &vcs_client_packet_handler_internal,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.start_handle,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.end_handle,
-                                connection->aics_connections_storage[connection->aics_connections_index].basic_connection.service_index,
-                                &connection->aics_connections_storage[connection->aics_connections_index]);
-                        btstack_assert(status == ERROR_CODE_SUCCESS);
-                        break;
+                        status = vcs_connect_to_next_free_aics_service(connection);
+                        if (status == ERROR_CODE_SUCCESS){
+                            // Free AICS service found
+                            break;
+                        }
                     }
 
                     if (connection->vocs_connections_num != 0) {
@@ -791,8 +788,8 @@ uint8_t volume_control_service_client_connect(hci_con_handle_t con_handle,
 
     vcs_connection->packet_handler = packet_handler;
 
-    vcs_connection->aics_connections_max_num = 0;
     vcs_connection->aics_connections_storage = NULL;
+    vcs_connection->aics_connections_max_num = 0;
     vcs_connection->aics_connections_num = 0;
 
     if (aics_connections_num > 0){
@@ -801,9 +798,9 @@ uint8_t volume_control_service_client_connect(hci_con_handle_t con_handle,
         vcs_connection->aics_connections_max_num = aics_connections_num;
     }
 
+    vcs_connection->vocs_connections_storage = NULL;
     vcs_connection->vocs_connections_max_num = 0;
     vcs_connection->vocs_connections_num = 0;
-    vcs_connection->vocs_connections_storage = NULL;
     
     if (vocs_connections_num > 0){
         btstack_assert(vocs_connections != NULL);
