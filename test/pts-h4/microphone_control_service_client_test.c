@@ -50,8 +50,8 @@
 #include "microphone_control_service_client_test.h"
 
 #define MICS_CHARACTERISTICS_MAX_NUM  MICROPHONE_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS
-#define AICS_CONNECTIONS_MAX_NUM 5
-#define AICS_CHARACTERISTICS_MAX_NUM  AICS_CONNECTIONS_MAX_NUM * AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS
+#define MICS_AICS_CONNECTIONS_MAX_NUM 5
+#define MICS_AICS_CHARACTERISTICS_MAX_NUM  MICS_AICS_CONNECTIONS_MAX_NUM * AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS
 
 typedef struct advertising_report {
     uint8_t   type;
@@ -72,8 +72,8 @@ static enum {
 
 static mics_client_connection_t mics_connection;
 static gatt_service_client_characteristic_t mics_storage_for_characteristics[MICS_CHARACTERISTICS_MAX_NUM];
-static aics_client_connection_t aics_connections[AICS_CONNECTIONS_MAX_NUM];
-static gatt_service_client_characteristic_t aics_storage_for_characteristics[AICS_CHARACTERISTICS_MAX_NUM];
+static aics_client_connection_t mics_storage_for_aics_connections[MICS_AICS_CONNECTIONS_MAX_NUM];
+static gatt_service_client_characteristic_t mics_storage_for_aics_characteristics[MICS_AICS_CHARACTERISTICS_MAX_NUM];
 
 static advertising_report_t report;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
@@ -87,12 +87,12 @@ static int       current_pts_address_type;
 
 // AICS
 static btstack_packet_callback_registration_t hci_event_callback_registration;
-const char * audio_input_description = "AICS Client Test";
-static uint8_t aics_connection_index = 0;
+const char * mics_audio_input_description = "M-AICS Client Test";
+static uint8_t mics_aics_connection_index = 0;
 
 static void show_usage(void);
 static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
-static void gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void mics_gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static void microphone_control_service_client_setup(void){
     // Init L2CAP
@@ -219,11 +219,11 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
             gap_stop_scan();
             app_state = APP_STATE_CONNECTED;
             printf("GAP connected.\n");
-            (void) microphone_control_service_client_connect(connection_handle, &gatt_client_event_handler,
+            (void) microphone_control_service_client_connect(connection_handle, &mics_gatt_client_event_handler,
                                                              &mics_connection,
                                                              mics_storage_for_characteristics, MICS_CHARACTERISTICS_MAX_NUM,
-                                                             aics_connections, AICS_CONNECTIONS_MAX_NUM,
-                                                             aics_storage_for_characteristics, AICS_CHARACTERISTICS_MAX_NUM, &mics_cid);
+                                                             mics_storage_for_aics_connections, MICS_AICS_CONNECTIONS_MAX_NUM,
+                                                             mics_storage_for_aics_characteristics, MICS_AICS_CHARACTERISTICS_MAX_NUM, &mics_cid);
             break;
 
         case HCI_EVENT_DISCONNECTION_COMPLETE:
@@ -242,7 +242,7 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
     }
 }
 
-static void gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size) {
+static void mics_gatt_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size) {
     UNUSED(packet_type);
     UNUSED(channel);
     UNUSED(size);
@@ -363,19 +363,19 @@ static void show_usage(void){
     printf("c    - Connect to %s\n", bd_addr_to_str(current_pts_address));
     printf("r    - Read Mute state\n");
     printf("m/M  - Mute ON/OFF\n");
-    printf("g    - write gain setting, AICS[%d] client\n", aics_connection_index);
-    printf("G    - write manual gain mode, AICS[%d] client\n", aics_connection_index);
-    printf("h    - write automatic gain mode, AICS[%d] client\n", aics_connection_index);
-    printf("H    - read input description, AICS[%d] client\n", aics_connection_index);
-    printf("i    - write input description, AICS[%d] client\n", aics_connection_index);
-    printf("I    - read input state, AICS[%d] client\n", aics_connection_index);
-    printf("j    - read gain setting properties, AICS[%d] client\n", aics_connection_index);
-    printf("J    - read input type, AICS[%d] client\n", aics_connection_index);
-    printf("n    - read input status, AICS[%d] client\n", aics_connection_index);
-    printf("o    - unmute, AICS[%d] client\n", aics_connection_index);
-    printf("O    - mute, AICS[%d] client\n", aics_connection_index);
-    printf("q    - write incorrect gain setting 110, AICS[%d] client\n", aics_connection_index);
-    printf("Q    - qrite incorrect gain setting 110, AICS[%d] client\n", aics_connection_index);
+    printf("g    - write gain setting, AICS[%d] client\n", mics_aics_connection_index);
+    printf("G    - write manual gain mode, AICS[%d] client\n", mics_aics_connection_index);
+    printf("h    - write automatic gain mode, AICS[%d] client\n", mics_aics_connection_index);
+    printf("H    - read input description, AICS[%d] client\n", mics_aics_connection_index);
+    printf("i    - write input description, AICS[%d] client\n", mics_aics_connection_index);
+    printf("I    - read input state, AICS[%d] client\n", mics_aics_connection_index);
+    printf("j    - read gain setting properties, AICS[%d] client\n", mics_aics_connection_index);
+    printf("J    - read input type, AICS[%d] client\n", mics_aics_connection_index);
+    printf("n    - read input status, AICS[%d] client\n", mics_aics_connection_index);
+    printf("o    - unmute, AICS[%d] client\n", mics_aics_connection_index);
+    printf("O    - mute, AICS[%d] client\n", mics_aics_connection_index);
+    printf("q    - write incorrect gain setting 110, AICS[%d] client\n", mics_aics_connection_index);
+    printf("Q    - qrite incorrect gain setting 110, AICS[%d] client\n", mics_aics_connection_index);
 }
 
 static void stdin_process(char c){
@@ -389,11 +389,11 @@ static void stdin_process(char c){
             break;
 
         case 'b':
-            status = microphone_control_service_client_connect(connection_handle, &gatt_client_event_handler,
-                                                                 &mics_connection,
-                                                                 mics_storage_for_characteristics, MICS_CHARACTERISTICS_MAX_NUM,
-                                                                 aics_connections, AICS_CONNECTIONS_MAX_NUM,
-                                                                 aics_storage_for_characteristics, AICS_CHARACTERISTICS_MAX_NUM, &mics_cid);
+            status = microphone_control_service_client_connect(connection_handle, &mics_gatt_client_event_handler,
+                                                               &mics_connection,
+                                                               mics_storage_for_characteristics, MICS_CHARACTERISTICS_MAX_NUM,
+                                                               mics_storage_for_aics_connections, MICS_AICS_CONNECTIONS_MAX_NUM,
+                                                               mics_storage_for_aics_characteristics, MICS_AICS_CHARACTERISTICS_MAX_NUM, &mics_cid);
 
             break;
 
@@ -414,67 +414,67 @@ static void stdin_process(char c){
 
         case 'g':
             printf("Write gain setting\n");
-            status = microphone_control_service_client_write_gain_setting(mics_cid, aics_connection_index, 100);
+            status = microphone_control_service_client_write_gain_setting(mics_cid, mics_aics_connection_index, 100);
             break;
 
         case 'G':
             printf("Write manual gain mode\n");
-            status = microphone_control_service_client_write_manual_gain_mode(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_write_manual_gain_mode(mics_cid, mics_aics_connection_index);
             break;
 
         case 'h':
             printf("Write automatic gain mode\n");
-            status = microphone_control_service_client_write_automatic_gain_mode(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_write_automatic_gain_mode(mics_cid, mics_aics_connection_index);
             break;
 
         case 'H':
             printf("Read input description\n");
-            status = microphone_control_service_client_read_input_description(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_read_input_description(mics_cid, mics_aics_connection_index);
             break;
 
         case 'i':
             printf("Write input description\n");
-            status = microphone_control_service_client_write_input_description(mics_cid, aics_connection_index, audio_input_description);
+            status = microphone_control_service_client_write_input_description(mics_cid, mics_aics_connection_index, mics_audio_input_description);
             break;
 
         case 'I':
             printf("Read input state\n");
-            status = microphone_control_service_client_read_input_state(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_read_input_state(mics_cid, mics_aics_connection_index);
             break;
 
         case 'j':
             printf("Read gain setting properties\n");
-            status = microphone_control_service_client_read_gain_setting_properties(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_read_gain_setting_properties(mics_cid, mics_aics_connection_index);
             break;
 
         case 'J':
             printf("Read input type\n");
-            status = microphone_control_service_client_read_input_type(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_read_input_type(mics_cid, mics_aics_connection_index);
             break;
 
         case 'n':
             printf("Read input status\n");
-            status = microphone_control_service_client_read_input_status(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_read_input_status(mics_cid, mics_aics_connection_index);
             break;
 
         case 'o':
             printf("Write unmute\n");
-            status = microphone_control_service_client_write_unmute(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_write_unmute(mics_cid, mics_aics_connection_index);
             break;
 
         case 'O':
             printf("Write mute\n");
-            status = microphone_control_service_client_write_mute(mics_cid, aics_connection_index);
+            status = microphone_control_service_client_write_mute(mics_cid, mics_aics_connection_index);
             break;
 
         case 'q':
             printf("Write incorrect gain setting 110\n");
-            status = microphone_control_service_client_write_gain_setting(mics_cid, aics_connection_index, 110);
+            status = microphone_control_service_client_write_gain_setting(mics_cid, mics_aics_connection_index, 110);
             break;
 
         case 'Q':
             printf("Write incorrect gain setting -110\n");
-            status = microphone_control_service_client_write_gain_setting(mics_cid, aics_connection_index, -110);
+            status = microphone_control_service_client_write_gain_setting(mics_cid, mics_aics_connection_index, -110);
             break;
         default:
             show_usage();
