@@ -246,7 +246,9 @@ static uint8_t media_config_validator_packet_handler(const avdtp_stream_endpoint
 }
 
 // Playback: PCM ring buffer
-static void playback_handler(int16_t * buffer, uint16_t num_audio_frames){
+static void playback_handler(int16_t * buffer, uint16_t num_audio_frames, const btstack_audio_context_t * context){
+    UNUSED(context);
+
     int wav_samples = num_audio_frames * playback_configuration.num_channels;
 
     uint32_t bytes_available = btstack_ring_buffer_bytes_available(&decoded_audio_ring_buffer);
