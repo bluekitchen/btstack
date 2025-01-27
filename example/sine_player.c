@@ -42,6 +42,8 @@
  * @text  Play sine to test and validate audio output with simple wave form.
  */
 
+#include <inttypes.h>
+
 #include "btstack.h"
 #include <stdio.h>
 
@@ -67,6 +69,9 @@ static const int16_t sine_int16[] = {
 
 static void audio_playback(int16_t * pcm_buffer, uint16_t num_samples_to_write, const btstack_audio_context_t * context){
     UNUSED(context);
+    if (context != NULL) {
+        printf("audio_playback: timestamp %" PRIu32 "\n", context->timestamp);
+    }
     int count;
     for (count = 0; count < num_samples_to_write ; count++){
         unsigned int channel;
