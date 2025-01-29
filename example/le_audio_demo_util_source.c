@@ -67,7 +67,8 @@
 // SOURCE
 static float sine_frequencies[MAX_CHANNELS] = {
     261.63, // C-4
-    311.13, // Es-4
+    261.63, // C-4
+    // 311.13, // Es-4
     369.99, // G-4
     493.88, // B-4
     587.33, // D-5
