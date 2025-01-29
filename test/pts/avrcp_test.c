@@ -72,6 +72,8 @@ static uint16_t response_buffer_num_items;
 
 static bool get_media_players_enabled = false;
 
+static uint8_t max_num_fragments = 10;
+
 static const uint8_t fragmented_message[] = {
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09,
         0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
@@ -786,7 +788,8 @@ static void avrcp_connection_establishment_packet_handler(uint8_t packet_type, u
             avrcp_target_set_now_playing_info(avrcp_cid, &tracks[0], sizeof(tracks)/sizeof(avrcp_track_t));
 
             // Set PTS default TSPX_max_avc_fragments = 10
-            avrcp_controller_set_max_num_fragments(avrcp_cid, 10);
+            max_num_fragments = 10;
+            avrcp_controller_set_max_num_fragments(avrcp_cid, max_num_fragments);
 
             if (auto_avrcp_browsing){
                 printf("Regular AVRCP Connection -> Create AVRCP Browsing connection to addr %s.\n", bd_addr_to_str(device_addr));
@@ -2027,6 +2030,7 @@ static void stdin_process(char * cmd, int size){
     UNUSED(size);
     uint8_t status = ERROR_CODE_SUCCESS;
     sep.seid = 1;
+    printf("AVRCP: current max num fragments %d\n", max_num_fragments);
 
     switch (cmd[0]){
         case 'a':
@@ -2113,9 +2117,20 @@ static void stdin_process(char * cmd, int size){
             avrcp_controller_get_play_status(avrcp_cid);
             break;
         case '/':
-            printf("AVRCP: get now playing info\n");
+            printf("AVRCP: get now playing info, max num fragments %d\n", max_num_fragments);
             avrcp_controller_get_now_playing_info_for_media_attribute_id(avrcp_cid, AVRCP_MEDIA_ATTR_TITLE);
             break;
+
+        case '\\':
+            if (max_num_fragments == 0){
+                max_num_fragments = 10;
+            } else {
+                max_num_fragments = 0;
+            }
+            printf("AVRCP: toggle max num fragments to %d\n", max_num_fragments);
+            status = avrcp_controller_set_max_num_fragments(avrcp_cid, max_num_fragments);
+            break;
+
         case '$':
             printf("AVRCP: get TITLE and COVER IMAGE of now playing song\n");
             avrcp_controller_get_element_attributes(avrcp_cid,
@@ -2534,11 +2549,13 @@ static void stdin_process(char * cmd, int size){
                     break;
                 case 'm':
                     printf("Set max num fragments to 0x02\n");
-                    status = avrcp_controller_set_max_num_fragments(avrcp_cid, 0x02);
+                    max_num_fragments = 0x02;
+                    status = avrcp_controller_set_max_num_fragments(avrcp_cid, max_num_fragments);
                     break;
                 case 'M':
                     printf("Set max num fragments to 0xFF\n");
-                    status = avrcp_controller_set_max_num_fragments(avrcp_cid, 0xFF);
+                    max_num_fragments = 0xFF;
+                    status = avrcp_controller_set_max_num_fragments(avrcp_cid, max_num_fragments);
                     break;
                 case 'A':
                     if (folder_index < 0 && !parent_folder_set){
