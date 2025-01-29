@@ -81,6 +81,9 @@
 #include "le_audio_unicast_gateway.h"
 #include "le_audio_demo_util_sink.h"
 
+// test configuration
+// #define READ_TX_ISO_TIME
+
 // max config
 #define MAX_NUM_CIS 5
 #define MAX_NUM_SERVERS 5
@@ -1794,7 +1797,7 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
             break;
     }
 
-    // Read TX ISO Time
+#ifdef READ_TX_ISO_TIME
     for (i=0;i<cig_params.num_cis;i++) {
         if (cis_read_tx_time[i]) {
             if (hci_can_send_command_packet_now()) {
@@ -1803,7 +1806,7 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
             }
         }
     }
-
+#endif
     app_run();
 }
 
