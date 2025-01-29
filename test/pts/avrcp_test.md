@@ -132,8 +132,8 @@ Tool: avrcp_test
                         (Yes), 10, (wait 2sec), 2
 
 
-- AVRCP/CT/RCR/BV-01-C: /
-- AVRCP/CT/RCR/BV-03-C: /
+- AVRCP/CT/RCR/BV-01-C: /  (make sure that max num fragments is greater then 0, otherwise call '\')
+- AVRCP/CT/RCR/BV-03-C: \ (toggle max num fragments to 0), /
 
 - AVRCP/CT/VLH/BI-01-C: v, R, (Confirmation expected)
 - AVRCP/CT/VLH/BI-04-C: v, (Confirmation expected)
