@@ -31,6 +31,7 @@ include_directories(${BTSTACK_ROOT}/3rd-party/lc3-google/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/md5)
 include_directories(${BTSTACK_ROOT}/3rd-party/hxcmod-player)
 include_directories(${BTSTACK_ROOT}/3rd-party/hxcmod-player/mod)
+include_directories(${BTSTACK_ROOT}/3rd-party/lc3-google/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/lwip/core/src/include)
 include_directories(${BTSTACK_ROOT}/3rd-party/lwip/dhcp-server)
 include_directories(${BTSTACK_ROOT}/3rd-party/qr-code-generator)
@@ -44,7 +45,7 @@ include_directories(${BTSTACK_ROOT}/platform/lwip)
 include_directories(${BTSTACK_ROOT}/platform/lwip/port)
 include_directories(${BTSTACK_ROOT}/platform/posix)
 
-file(GLOB SOURCES_SRC       "${BTSTACK_ROOT}/src/*.c" "${BTSTACK_ROOT}/example/sco_demo_util.c")
+file(GLOB SOURCES_SRC       "${BTSTACK_ROOT}/src/*.c" "${BTSTACK_ROOT}/example/*demo_util*.c")
 file(GLOB SOURCES_BLE       "${BTSTACK_ROOT}/src/ble/*.c")
 file(GLOB SOURCES_BLUEDROID "${BTSTACK_ROOT}/3rd-party/bluedroid/encoder/srce/*.c" "${BTSTACK_ROOT}/3rd-party/bluedroid/decoder/srce/*.c")
 file(GLOB SOURCES_CLASSIC   "${BTSTACK_ROOT}/src/classic/*.c")
@@ -59,6 +60,7 @@ file(GLOB SOURCES_YXML      "${BTSTACK_ROOT}/3rd-party/yxml/yxml.c")
 file(GLOB SOURCES_POSIX     "${BTSTACK_ROOT}/platform/posix/*.c")
 file(GLOB SOURCES_BCM       "${BTSTACK_ROOT}/chipset/bcm/*.c")
 file(GLOB SOURCES_LC3_GOOGLE "${BTSTACK_ROOT}/3rd-party/lc3-google/src/*.c")
+file(GLOB SOURCES_LE_AUDIO  "${BTSTACK_ROOT}/src/le-audio/*.c" "${BTSTACK_ROOT}/src/le-audio/gatt-service/*.c")
 file(GLOB SOURCES_PORT      "*.c")
 
 set(LWIP_CORE_SRC
@@ -109,23 +111,24 @@ file(GLOB SOURCES_POSIX_OFF "${BTSTACK_ROOT}/platform/posix/le_device_db_fs.c")
 list(REMOVE_ITEM SOURCES_POSIX   ${SOURCES_POSIX_OFF})
 
 set(SOURCES
-  ${SOURCES_BLE}
-  ${SOURCES_BLUEDROID}
-  ${SOURCES_CLASSIC}
-  ${SOURCES_GATT}
-  ${SOURCES_HXCMOD}
-  ${SOURCES_LIBUSB}
-  ${SOURCES_MD5}
-  ${SOURCES_MESH}
-  ${SOURCES_BCM}
-  ${SOURCES_PORT}
-  ${SOURCES_QRCODEGEN}
-  ${SOURCES_RIJNDAEL}
-  ${SOURCES_SRC}
-  ${SOURCES_CSR}
-  ${SOURCES_UECC}
-  ${SOURCES_POSIX}
-  ${SOURCES_YXML}
+		${SOURCES_BLE}
+		${SOURCES_BLUEDROID}
+		${SOURCES_CLASSIC}
+		${SOURCES_GATT}
+		${SOURCES_HXCMOD}
+		${SOURCES_LC3_GOOGLE}
+		${SOURCES_LE_AUDIO}
+		${SOURCES_MD5}
+		${SOURCES_MESH}
+		${SOURCES_BCM}
+		${SOURCES_PORT}
+		${SOURCES_QRCODEGEN}
+		${SOURCES_RIJNDAEL}
+		${SOURCES_SRC}
+		${SOURCES_CSR}
+		${SOURCES_UECC}
+		${SOURCES_POSIX}
+		${SOURCES_YXML}
 )
 list(SORT SOURCES)
 
@@ -159,8 +162,8 @@ target_link_libraries(btstack m)
 include(${BTSTACK_ROOT}/chipset/bcm/bcm.cmake)
 
 # CYW55573
-file(DOWNLOAD https://github.com/Infineon/combo-bluetooth-firmware/raw/master/CYW5557x/FCBGA/CYW55560A1_001.002.087.0225.0000_Generic_UART_37_4MHz_fcbga_iPA_sLNA_ANT0.hcd
-  ${CMAKE_CURRENT_BINARY_DIR}/CYW55560A1_001.002.087.0225.0000_Generic_UART_37_4MHz_fcbga_iPA_sLNA_ANT0.hcd)
+file(DOWNLOAD https://github.com/Infineon/combo-bluetooth-firmware/raw/master/CYW5557x/FCBGA/CYW55560A1_001.002.087.0285.0000_Generic_UART_37_4MHz_fcbga_iPA_sLNA_ANT0.hcd
+		/tmp/CYW55560A1_001.002.087.0285.0000_Generic_UART_37_4MHz_fcbga_iPA_sLNA_ANT0.hcd)
 
 # get list of examples, skipping mesh_node_demo
 include(../../example/CMakeLists.txt)
