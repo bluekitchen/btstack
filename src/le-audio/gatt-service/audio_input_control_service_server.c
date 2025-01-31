@@ -56,6 +56,26 @@
 #define AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION            0x04
 
 static btstack_linked_list_t aics_services;
+static uint16_t aics_service_id_counter = 0;
+
+// list of uuids
+static const uint16_t aics_uuid16s[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
+    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE         , 
+    ORG_BLUETOOTH_CHARACTERISTIC_GAIN_SETTINGS_ATTRIBUTE   , 
+    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_TYPE          , 
+    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATUS        , 
+    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_CONTROL_POINT , 
+    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION   
+};
+
+static const char * aics_uuid16_name[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
+    "AUDIO_INPUT_STATE" ,
+    "GAIN_SETTINGS_ATTRIBUTE" ,
+    "AUDIO_INPUT_TYPE" ,
+    "AUDIO_INPUT_STATUS" ,
+    "AUDIO_INPUT_CONTROL_POINT" ,
+    "AUDIO_INPUT_DESCRIPTION"
+};
 
 static aics_server_connection_t * aics_server_find_service_for_attribute_handle(uint16_t attribute_handle){
     btstack_linked_list_iterator_t it;    
@@ -202,6 +222,18 @@ static bool aics_server_set_gain(aics_server_connection_t * connection, int8_t g
     connection->info->audio_input_state.gain_setting_db = gain_db;
     return true;
 }
+
+static bool aics_server_set_gain_for_service(aics_server_service_t * service, int8_t gain_db){
+    if (gain_db < service->info->gain_settings_properties.gain_settings_minimum){
+        return false;
+    }
+    if (gain_db > service->info->gain_settings_properties.gain_settings_maximum){
+        return false;
+    }
+    service->info->audio_input_state.gain_setting_db = gain_db;
+    return true;
+}
+
 
 static void aics_server_update_change_counter(aics_server_connection_t * connection){
     connection->audio_input_state_change_counter++;
@@ -392,7 +424,7 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     return 0;
 }
 
-static void aics_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+static void aics_server_hci_event_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(packet);
     UNUSED(size);
@@ -424,49 +456,81 @@ void audio_input_control_service_server_init(aics_server_connection_t * connecti
     btstack_assert(connection->info->packet_handler != NULL);
 
     btstack_linked_list_add(&aics_services, (btstack_linked_item_t *)connection);
+}
 
-    connection->scheduled_tasks = 0;
-    connection->con_handle = HCI_CON_HANDLE_INVALID;
+void audio_input_control_service_server_register_individual_service (
+        aics_server_service_t * service, btstack_packet_handler_t packet_handler,
+        uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id){
+    UNUSED(packet_handler);
+    btstack_assert(service != NULL);
+    btstack_assert(connections != NULL);
+    btstack_assert(connections_num > 0u);
 
-    // get characteristic value handle and client configuration handle
-    connection->audio_input_state_value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE);
-    connection->audio_input_state_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE);
+    // get service handle range
+    uint16_t end_handle   = 0xffff;
+    uint16_t start_handle = 0;
 
-    connection->gain_settings_properties_value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_GAIN_SETTINGS_ATTRIBUTE);
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it, &aics_services);
+    while (btstack_linked_list_iterator_has_next(&it)){
+        aics_server_service_t * registered_service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
+        if (registered_service->service_handler.end_handle > start_handle){
+            start_handle = registered_service->service_handler.end_handle + 1;
+        }
+    }
 
-    connection->audio_input_type_value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_TYPE);
+    bool service_found = gatt_server_get_handle_range_for_service_with_uuid16(ORG_BLUETOOTH_SERVICE_AUDIO_INPUT_CONTROL, &start_handle, &end_handle);
+    if (!service_found){
+        return;
+    }
+    btstack_assert(service_found != 0);
+    UNUSED(service_found);
 
-    connection->audio_input_status_value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATUS);
-    connection->audio_input_status_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATUS);
+    // get next service id
+    aics_service_id_counter = btstack_next_cid_ignoring_zero(aics_service_id_counter);
+    service->service_id = aics_service_id_counter;
+    if (out_service_id != NULL) {
+        *out_service_id = aics_service_id_counter;
+    }
 
-    connection->audio_input_control_value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_CONTROL_POINT);
-
-    connection->audio_input_description_value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION);
-    connection->audio_input_description_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION);
+    service->service_handler.start_handle = start_handle;
+    service->service_handler.end_handle = end_handle;
 
 #ifdef ENABLE_TESTING_SUPPORT
-    printf("AICS[%d] 0x%02x - 0x%02x \n", connection->index, connection->start_handle, connection->end_handle);
-    printf("    audio_input_state            0x%02x \n", connection->audio_input_state_value_handle);
-    printf("    audio_input_state CCC        0x%02x \n", connection->audio_input_state_client_configuration_handle);
-
-    printf("    gain_settings_properties     0x%02x \n", connection->gain_settings_properties_value_handle);
-    printf("    audio_input_type             0x%02x \n", connection->audio_input_type_value_handle);
-
-    printf("    audio_input_status           0x%02x \n", connection->audio_input_status_value_handle);
-    printf("    audio_input_status CCC       0x%02x \n", connection->audio_input_status_client_configuration_handle);
-
-    printf("    control_value_handle         0x%02x \n", connection->audio_input_control_value_handle);
-    printf("    description_value_handle     0x%02x \n", connection->audio_input_description_value_handle);
-    printf("    description_value_handle CCC 0x%02x \n", connection->audio_input_description_client_configuration_handle);
+    printf("AICS 0x%04X-0x%04X\n", service->service_handler.start_handle , service->service_handler.end_handle);
 #endif
+    log_info("AICS 0x%04X-0x%04X", service->service_handler.start_handle , service->service_handler.end_handle);
 
-    // register service with ATT Server
-    connection->service_handler.start_handle   = connection->start_handle;
-    connection->service_handler.end_handle     = connection->end_handle;
-    connection->service_handler.read_callback  = &aics_server_read_callback;
-    connection->service_handler.write_callback = &aics_server_write_callback;
-    connection->service_handler.packet_handler = aics_server_packet_handler;
-    att_server_register_service_handler(&connection->service_handler);
+    uint8_t i;
+    for (i = 0; i < (uint8_t) AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++){
+        // get characteristic value handle and client configuration handle
+        service->characteristics[i].value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, aics_uuid16s[i]);
+        service->characteristics[i].client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, aics_uuid16s[i]);
+#ifdef ENABLE_TESTING_SUPPORT
+        if (service->characteristics[i].value_handle != 0){
+            printf("    - %s value handle 0x%04X\n", aics_uuid16_name[i], service->characteristics[i].value_handle);
+        }
+        if (service->characteristics[i].client_configuration_handle != 0){
+            printf("    - %s client config handle 0x%04X\n", aics_uuid16_name[i], service->characteristics[i].client_configuration_handle);
+        }
+#endif
+    }
+
+    memset(connections, 0, sizeof(aics_server_connection_t) * connections_num);
+    for (i = 0; i < connections_num; i++){
+        connections[i].con_handle = HCI_CON_HANDLE_INVALID;
+    }
+    service->connections_max_num = connections_num;
+    service->connections = connections;
+
+    service->service_handler.start_handle = start_handle;
+    service->service_handler.end_handle = end_handle;
+    service->service_handler.read_callback  = &aics_server_read_callback;
+    service->service_handler.write_callback = &aics_server_write_callback;
+    service->service_handler.packet_handler = aics_server_hci_event_packet_handler;
+    att_server_register_service_handler(&service->service_handler);
+
+    btstack_linked_list_add_tail(&aics_services, (btstack_linked_item_t *) service);
 }
 
 uint8_t audio_input_control_service_server_set_audio_input_state(aics_server_connection_t * connection, const aics_audio_input_state_t *audio_input_state){
@@ -493,6 +557,35 @@ void audio_input_control_service_server_set_audio_input_status(aics_server_conne
 
 void audio_input_control_service_server_set_audio_input_description(aics_server_connection_t * connection, const char * audio_input_desc){
     btstack_assert(connection != NULL);
+    btstack_strcpy(connection->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)audio_input_desc);
+    connection->audio_input_description_len = (uint8_t) strlen(connection->info->audio_input_description);
+    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION);
+}
+
+uint8_t audio_input_control_service_server_set_audio_input_state1(aics_server_service_t * service, const aics_audio_input_state_t *audio_input_state){
+    btstack_assert(service != NULL);
+
+    bool valid_range = aics_server_set_gain_for_service(service, audio_input_state->gain_setting_db);
+    if (!valid_range){
+        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
+
+    service->info->audio_input_state.mute_mode = audio_input_state->mute_mode;
+    service->info->audio_input_state.gain_mode = audio_input_state->gain_mode;
+    aics_server_update_change_counter(connection);
+
+    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATE);
+    return ERROR_CODE_SUCCESS;
+}
+
+void audio_input_control_service_server_set_audio_input_status1(aics_server_service_t * service, const aics_audio_input_status_t audio_input_status){
+    btstack_assert(service != NULL);
+    connection->audio_input_status = audio_input_status;
+    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATUS);
+}
+
+void audio_input_control_service_server_set_audio_input_description1(aics_server_service_t * service, const char * audio_input_desc){
+    btstack_assert(service != NULL);
     btstack_strcpy(connection->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)audio_input_desc);
     connection->audio_input_description_len = (uint8_t) strlen(connection->info->audio_input_description);
     aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION);
