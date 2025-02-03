@@ -55,15 +55,6 @@ include(${BTSTACK_ROOT}/example/CMakeLists.txt)
 set (EXAMPLES ${EXAMPLE_GENERAL} ${EXAMPLES_LE_ONLY})
 list(REMOVE_ITEM EXAMPLES_C "mesh_node_demo")
 
-# Create Ozone .jdebug files
-function(CreateOzoneProject exampleName)
-    set(INPUT_FILE "ozone.jdebug")
-    set(OUTPUT_FILE ${CMAKE_CURRENT_BINARY_DIR}/${exampleName}.jdebug)
-    file(READ ${INPUT_FILE} FILE_CONTENTS)
-    string(REPLACE "EXAMPLE" ${exampleName} MODIFIED_CONTENTS ${FILE_CONTENTS})
-    file(WRITE ${OUTPUT_FILE} "${MODIFIED_CONTENTS}")
-endfunction()
-
 # Create targets
 foreach(EXAMPLE ${EXAMPLESS})
     # get c file
@@ -83,15 +74,25 @@ foreach(EXAMPLE ${EXAMPLESS})
     if ( "${EXAMPLES_GATT}" MATCHES ${EXAMPLE} )
         message("example ${EXAMPLE} -- with GATT DB")
         add_custom_command(
-                OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-                DEPENDS ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${GATT_FILES}
-                COMMAND ${Python_EXECUTABLE}
-                ARGS ${BTSTACK_ROOT}/tool/compile_gatt.py ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
+            OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
+            DEPENDS ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${GATT_FILES}
+            COMMAND ${Python_EXECUTABLE}
+            ARGS ${BTSTACK_ROOT}/tool/compile_gatt.py ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
         )
         list(APPEND SOURCES_EXAMPLE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h)
     else()
         message("example ${EXAMPLE}")
     endif()
+
+    # Create Ozone Project
+    set(OZONE_PROJECT_FILE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.jdebug)
+    add_custom_command(
+            OUTPUT ${OZONE_PROJECT_FILE}
+            DEPENDS ozone.jdebug
+            COMMAND ${Python_EXECUTABLE}
+            ARGS ${BTSTACK_ROOT}/tool/replace_string.py ${CMAKE_SOURCE_DIR}/ozone.jdebug ${OZONE_PROJECT_FILE} "EXAMPLE" ${EXAMPLE}
+    )
+    list(APPEND SOURCES_EXAMPLE ${OZONE_PROJECT_FILE})
 
     # Create an executable target for the example
     add_executable(${EXAMPLE} ${SOURCES_EXAMPLE} )
