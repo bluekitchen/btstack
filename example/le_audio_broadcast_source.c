@@ -46,6 +46,7 @@
 #include <string.h>
 #include <btstack_debug.h>
 #include <getopt.h>
+#include <inttypes.h>
 
 #include "bluetooth_data_types.h"
 #include "btstack_stdin.h"
@@ -427,7 +428,7 @@ static void start_broadcast() {
         case AUDIO_SOURCE_LOOPBACK:
             btstack_run_loop_set_timer_handler(&measurement_disconnect_timer, measurement_disconnect_handler);
             btstack_run_loop_set_timer(&measurement_disconnect_timer, measurement_disconnect_time_ms);
-            printf("Terminate BIG after %u s\n", measurement_disconnect_time_ms / 1000);
+            printf("Terminate BIG after %" PRIu32 " s\n", measurement_disconnect_time_ms / 1000);
             btstack_run_loop_add_timer(&measurement_disconnect_timer);
             break;
         default:
