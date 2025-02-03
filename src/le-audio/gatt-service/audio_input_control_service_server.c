@@ -41,7 +41,6 @@
 #include "btstack_event.h"
 #include "ble/att_db.h"
 #include "ble/att_server.h"
-#include "btstack_util.h"
 #include "bluetooth_gatt.h"
 #include "btstack_debug.h"
 
@@ -57,6 +56,12 @@
 
 static btstack_linked_list_t aics_services;
 static uint16_t aics_service_id_counter = 0;
+
+typedef enum {
+    AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATE = 0     ,
+    AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATUS        ,
+    AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION   ,
+} aics_characteristic_index_t;
 
 // list of uuids
 static const uint16_t aics_uuid16s[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
@@ -234,6 +239,9 @@ static bool aics_server_set_gain_for_service(aics_server_service_t * service, in
     return true;
 }
 
+static void aics_server_update_change_counter_for_service(aics_server_service_t * service){
+    service->audio_input_state_change_counter++;
+}
 
 static void aics_server_update_change_counter(aics_server_connection_t * connection){
     connection->audio_input_state_change_counter++;
@@ -289,6 +297,30 @@ static void aics_server_set_callback(aics_server_connection_t * connection, uint
         connection->scheduled_tasks_callback.callback = &aics_server_can_send_now;
         connection->scheduled_tasks_callback.context  = (void*) connection;
         att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
+    }
+}
+
+static uint16_t aics_server_get_task_for_characteristic_index(aics_characteristic_index_t index){
+    switch (index){
+        case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATE:
+            return AICS_TASK_SEND_AUDIO_INPUT_STATE;
+        case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATUS:
+            return AICS_TASK_SEND_AUDIO_INPUT_STATUS;
+        case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION:
+            return AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION;
+        default:
+            btstack_unreachable();
+            return 0;
+    }
+}
+
+static void aics_server_set_callback_for_service(aics_server_service_t * service, aics_characteristic_index_t index){
+    uint8_t task = aics_server_get_task_for_characteristic_index(index);
+    uint16_t i;
+    for (i = 0; i < service->connections_max_num; i++){
+        if (service->connections[i].configurations[index] > 0u){
+            aics_server_set_callback(&service->connections[i], task);
+        }
     }
 }
 
@@ -501,7 +533,7 @@ void audio_input_control_service_server_register_individual_service (
 #endif
     log_info("AICS 0x%04X-0x%04X", service->service_handler.start_handle , service->service_handler.end_handle);
 
-    uint8_t i;
+    uint16_t i;
     for (i = 0; i < (uint8_t) AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++){
         // get characteristic value handle and client configuration handle
         service->characteristics[i].value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, aics_uuid16s[i]);
@@ -572,23 +604,23 @@ uint8_t audio_input_control_service_server_set_audio_input_state1(aics_server_se
 
     service->info->audio_input_state.mute_mode = audio_input_state->mute_mode;
     service->info->audio_input_state.gain_mode = audio_input_state->gain_mode;
-    aics_server_update_change_counter(connection);
+    aics_server_update_change_counter_for_service(service);
 
-    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATE);
+    aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATE);
     return ERROR_CODE_SUCCESS;
 }
 
 void audio_input_control_service_server_set_audio_input_status1(aics_server_service_t * service, const aics_audio_input_status_t audio_input_status){
     btstack_assert(service != NULL);
-    connection->audio_input_status = audio_input_status;
-    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATUS);
+    service->audio_input_status = audio_input_status;
+    aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATUS);
 }
 
 void audio_input_control_service_server_set_audio_input_description1(aics_server_service_t * service, const char * audio_input_desc){
     btstack_assert(service != NULL);
-    btstack_strcpy(connection->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)audio_input_desc);
-    connection->audio_input_description_len = (uint8_t) strlen(connection->info->audio_input_description);
-    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION);
+    btstack_strcpy(service->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)audio_input_desc);
+    service->audio_input_description_len = (uint8_t) strlen(service->info->audio_input_description);
+    aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION);
 }
 
 
