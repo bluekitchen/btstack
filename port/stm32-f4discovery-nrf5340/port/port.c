@@ -235,6 +235,10 @@ ssize_t _write(int file, const void *buf, size_t len){
 
 #endif
 
+void hal_led_toggle(void){
+    HAL_GPIO_TogglePin( LD3_GPIO_Port, LD3_Pin);
+}
+
 // main.c
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(size);
