@@ -195,7 +195,7 @@ static btstack_hsm_state_t tbs_state_initial(my_call_data_t * const me, btstack_
         char *scheme = me->bearer->scheme;
         if( strncmp( out->target_uri, scheme, strlen(scheme) ) != 0 ) {
             printf("Wrong scheme. Declining call.\n");
-            telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_OUTGOING_URI);
+            telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_OUTGOING_URI);
             status = TRAN(tbs_state_call_ended);
             break;
         }
@@ -204,7 +204,7 @@ static btstack_hsm_state_t tbs_state_initial(my_call_data_t * const me, btstack_
         btstack_strcpy(me->caller_id, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, out->caller_id);
         btstack_strcpy(me->target_uri, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, out->target_uri);
 
-        telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+        telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
         status = TRAN(tbs_state_dialing);
         break;
     }
@@ -251,7 +251,7 @@ static btstack_hsm_state_t tbs_state_any_state(my_call_data_t * const me, btstac
         }
         case TERMINATE_SIG: {
             int opcode = signal_to_opcode[e->sig];
-            telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+            telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
             status = TRAN(tbs_state_call_ended);
             break;
         }
@@ -260,7 +260,7 @@ static btstack_hsm_state_t tbs_state_any_state(my_call_data_t * const me, btstac
         case LOCAL_RETRIEVE_SIG: {
             if( !event->private ) {
                 int opcode = signal_to_opcode[e->sig];
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_STATE_MISMATCH);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_STATE_MISMATCH);
             }
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
@@ -376,7 +376,7 @@ static btstack_hsm_state_t tbs_state_incoming(my_call_data_t * const me, btstack
         case ACCEPT_SIG: {
             if( !event->private ) {
                 int opcode = signal_to_opcode[e->sig];
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
             }
             status = TRAN(tbs_state_active);
             break;
@@ -384,7 +384,7 @@ static btstack_hsm_state_t tbs_state_incoming(my_call_data_t * const me, btstack
         case LOCAL_HOLD_SIG: {
             if( !event->private ) {
                 int opcode = signal_to_opcode[e->sig];
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
             }
             status = TRAN(tbs_state_locally_held);
             break;
@@ -420,7 +420,7 @@ static btstack_hsm_state_t tbs_state_active(my_call_data_t * const me, btstack_h
         case LOCAL_HOLD_SIG: {
             if( !event->private ) {
                 int opcode = signal_to_opcode[e->sig];
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
             }
             status = TRAN(tbs_state_locally_held);
             break;
@@ -457,7 +457,7 @@ static btstack_hsm_state_t tbs_state_locally_held(my_call_data_t * const me, bts
         case LOCAL_RETRIEVE_SIG: {
             if( !event->private ) {
                 int opcode = signal_to_opcode[e->sig];
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
             }
             status = TRAN(tbs_state_active);
             break;
@@ -494,7 +494,7 @@ static btstack_hsm_state_t tbs_state_locally_and_remotely_held(my_call_data_t * 
         case LOCAL_RETRIEVE_SIG: {
             if( !event->private ) {
                 int opcode = signal_to_opcode[e->sig];
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
             }
             status = TRAN(tbs_state_remotely_held);
             break;
@@ -530,7 +530,7 @@ static btstack_hsm_state_t tbs_state_remotely_held(my_call_data_t * const me, bt
         case LOCAL_HOLD_SIG: {
             if( !event->private ) {
                 int opcode = signal_to_opcode[e->sig];
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
             }
             status = TRAN(tbs_state_locally_and_remotely_held);
             break;
@@ -727,7 +727,7 @@ static void tbs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 tbs_private_public_event_t sig_accept = { .data.sig=ACCEPT_SIG, .private = false };
                 tbs_private_public_event_t sig_local_hold = { .data.sig=LOCAL_HOLD_SIG, .private = true };
                 if( call == NULL ) {
-                    telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
+                    telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
                     break;
                 }
                 btstack_hsm_dispatch( &call->super, &sig_accept.data );
@@ -757,14 +757,14 @@ static void tbs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 }
                 printf(")\n");
                 if( !join_operation ) {
-                    telephone_bearer_service_server_call_control_point_notification(bearer_id, 0, opcode, TBS_CONTROL_POINT_RESULT_OPERATION_NOT_POSSIBLE);
+                    telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, 0, opcode, TBS_CONTROL_POINT_RESULT_OPERATION_NOT_POSSIBLE);
                     break;
                 }
                 tbs_private_public_event_t sig_retrive = { .data.sig=LOCAL_RETRIEVE_SIG, .private = true };
                 tbs_private_public_event_t sig_local_hold = { .data.sig=LOCAL_HOLD_SIG, .private = true };
 
                 if( data_size < 2 ) {
-                    telephone_bearer_service_server_call_control_point_notification(bearer_id, 0, opcode, TBS_CONTROL_POINT_RESULT_OPERATION_NOT_POSSIBLE);
+                    telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, 0, opcode, TBS_CONTROL_POINT_RESULT_OPERATION_NOT_POSSIBLE);
                     break;
                 }
                 // if any call in the list is incoming, or invalid reject operation
@@ -772,13 +772,13 @@ static void tbs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                     call_id = data[i];
                     tbs_call = telephone_bearer_service_server_get_call_by_id( tbs_bearer, call_id );
                     if( tbs_call == NULL ) {
-                        telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
+                        telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
                         return;
                     }
                     tbs_call_state_t state = telephone_bearer_service_server_get_call_state(tbs_call);
                     switch( state ) {
                     case TBS_CALL_STATE_INCOMMING:
-                        telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_OPERATION_NOT_POSSIBLE);
+                        telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_OPERATION_NOT_POSSIBLE);
                         return;
                     default:
                         break;
@@ -836,14 +836,14 @@ static void tbs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                     }
                 }
 
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
                 break;
             }
             case TBS_CONTROL_POINT_OPCODE_LOCAL_HOLD: {
                 printf("%s( %d )\n", opcode_to_string[opcode], call_id);
                 tbs_private_public_event_t sig_local_hold = { .data.sig=LOCAL_HOLD_SIG, .private = false };
                 if( call == NULL ) {
-                    telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
+                    telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
                     break;
                 }
                 btstack_hsm_dispatch( &call->super, &sig_local_hold.data );
@@ -855,7 +855,7 @@ static void tbs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 tbs_private_public_event_t sig_retrive = { .data.sig=LOCAL_RETRIEVE_SIG, .private = false };
                 tbs_private_public_event_t sig_local_hold = { .data.sig=LOCAL_HOLD_SIG, .private = true };
                 if( call == NULL ) {
-                    telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
+                    telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
                     break;
                 }
                 btstack_hsm_dispatch( &call->super, &sig_retrive.data );
@@ -882,7 +882,7 @@ static void tbs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 printf("%s( %s )\n", opcode_to_string[opcode], data);
                 my_call_data_t *call = find_unused_call();
                 if( call == NULL ) {
-                    telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_LACK_OF_RESOURCES);
+                    telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_LACK_OF_RESOURCES);
                     break;
                 }
                 btstack_assert( bearer != NULL );
@@ -904,7 +904,7 @@ static void tbs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 printf("%s( %d )\n", opcode_to_string[opcode], call_id);
                 btstack_hsm_event_t e = { .sig=TERMINATE_SIG };
                 if( call == NULL ) {
-                    telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
+                    telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_INVALID_CALL_INDEX);
                     break;
                 }
                 btstack_hsm_dispatch( &call->super, &e );
@@ -912,7 +912,7 @@ static void tbs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
             }
             default:
                 printf("unknown opcode\n");
-                telephone_bearer_service_server_call_control_point_notification(bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_OPCODE_NOT_SUPPORTED);
+                telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_OPCODE_NOT_SUPPORTED);
                 break;
             }
             break;
