@@ -52,11 +52,12 @@ include(cmake/btstack.cmake)
 
 # create targets for general and le_only examples
 include(${BTSTACK_ROOT}/example/CMakeLists.txt)
-set (EXAMPLES ${EXAMPLE_GENERAL} ${EXAMPLES_LE_ONLY})
-list(REMOVE_ITEM EXAMPLES_C "mesh_node_demo")
+set (EXAMPLES ${EXAMPLES_GENERAL} ${EXAMPLES_LE_ONLY})
+list(REMOVE_ITEM EXAMPLES "mesh_node_demo")
 
 # Create targets
-foreach(EXAMPLE ${EXAMPLESS})
+foreach(EXAMPLE ${EXAMPLES})
+
     # get c file
     set (SOURCES_EXAMPLE ${BTSTACK_ROOT}/example/${EXAMPLE}.c)
 
@@ -126,8 +127,5 @@ foreach(EXAMPLE ${EXAMPLESS})
         port/port.c
         ${SOURCES_EXAMPLE}
     )
-
-    # Create Ozone Project
-    CreateOzoneProject(${EXAMPLE})
 
 endforeach()
