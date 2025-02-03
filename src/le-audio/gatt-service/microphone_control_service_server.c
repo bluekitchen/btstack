@@ -53,6 +53,9 @@
 #include "le-audio/gatt-service/microphone_control_service_server.h"
 #include "le-audio/gatt-service/audio_input_control_service_server.h"
 
+#define AICS_MAX_NUM_SERVICES            5
+#define AICS_MAX_NUM_SERVICE_CONNECTIONS 5
+
 static btstack_context_callback_registration_t  mics_server_mute_callback;
 static att_service_handler_t       microphone_control;
 
@@ -65,7 +68,8 @@ static uint16_t mics_server_mute_state_handle_client_configuration;
 
 static btstack_packet_handler_t mics_server_callback;
 
-static aics_server_connection_t aics_services[AICS_MAX_NUM_SERVICES];
+static aics_server_connection_t aics_connections[AICS_MAX_NUM_SERVICES * AICS_MAX_NUM_SERVICE_CONNECTIONS];
+static aics_server_service_t aics_services[AICS_MAX_NUM_SERVICES];
 static uint8_t aics_services_num;
 
 static void mics_server_emit_mute(gatt_microphone_control_mute_t mute_state){
@@ -156,38 +160,23 @@ void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_
 
 	log_info("Found MICS service 0x%02x-0x%02x", start_handle, end_handle);
 
-    uint16_t aics_start_handle = start_handle + 1;
-	uint16_t aics_end_handle   = end_handle - 1;
     aics_services_num = 0;
+    audio_input_control_service_server_init();
 
-    // include and enumerate AICS services
-	while ((aics_start_handle < aics_end_handle) && (aics_services_num < aics_info_num)) {
-		uint16_t included_service_handle;
-    	uint16_t included_service_start_handle;
-    	uint16_t included_service_end_handle;
+    uint8_t i;
+    for (i = 0; (i < AICS_MAX_NUM_SERVICES) && (i < aics_info_num); i++){
+        if (audio_input_control_service_server_register_individual_service(
+                &aics_services[i], NULL,
+                AICS_MAX_NUM_SERVICE_CONNECTIONS, &aics_connections[i * AICS_MAX_NUM_SERVICE_CONNECTIONS], NULL)){
+            aics_services[i].info = &aics_info[aics_services_num];
+            aics_services[i].audio_input_description_len = (uint8_t) strlen(aics_info->audio_input_description);
 
-		bool aics_service_found = gatt_server_get_included_service_with_uuid16(aics_start_handle, aics_end_handle, 
-			ORG_BLUETOOTH_SERVICE_AUDIO_INPUT_CONTROL, &included_service_handle, &included_service_start_handle, &included_service_end_handle);
+            aics_services_num++;
+            continue;
+        }
+        break;
+    }
 
-		if (!aics_service_found){
-			break;
-		}
-		log_info("Include AICS service 0x%02x-0x%02x", included_service_start_handle, included_service_end_handle);
-
-		aics_server_connection_t * service = &aics_services[aics_services_num];
-		service->start_handle = included_service_start_handle;
-		service->end_handle = included_service_end_handle;
-		service->index = aics_services_num;
-		
-		service->info = &aics_info[aics_services_num];
-		service->audio_input_description_len = (uint8_t) strlen(aics_info->audio_input_description);
-
-		audio_input_control_service_server_init(service);
-    	
-		aics_start_handle = included_service_handle + 1;
-		aics_services_num++;
-	}
-	
 	// register service with ATT Server
 	microphone_control.start_handle   = start_handle;
 	microphone_control.end_handle     = end_handle;
@@ -231,7 +220,7 @@ uint8_t microphone_control_service_server_set_audio_input_description_for_aics(u
     return ERROR_CODE_SUCCESS;
 }
 
-uint8_t  microphone_control_service_server_set_audio_input_status_for_aics(uint8_t aics_index, aics_audio_input_status_t audio_input_status){
+uint8_t microphone_control_service_server_set_audio_input_status_for_aics(uint8_t aics_index, aics_audio_input_status_t audio_input_status){
     if (aics_index >= aics_services_num){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
