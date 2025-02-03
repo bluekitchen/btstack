@@ -122,8 +122,12 @@ static aics_server_service_t * aics_server_service_for_attribute_handle(uint16_t
     btstack_linked_list_iterator_init(&it, &aics_services);
     while (btstack_linked_list_iterator_has_next(&it)){
         aics_server_service_t * item = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
-        if (attribute_handle < item->service_handler.start_handle) continue;
-        if (attribute_handle > item->service_handler.end_handle)   continue;
+        if (attribute_handle < item->service_handler.start_handle){
+            continue;
+        }
+        if (attribute_handle > item->service_handler.end_handle) {
+            continue;
+        }
         return item;
     }
     return NULL;
@@ -158,26 +162,26 @@ static uint16_t aics_server_read_callback(hci_con_handle_t con_handle, uint16_t 
 
         switch ((aics_characteristic_index_t) index) {
             case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATE:
-                value[pos++] = (uint8_t)connection->info->audio_input_state.gain_setting_db;
-                value[pos++] = connection->info->audio_input_state.mute_mode;
-                value[pos++] = connection->info->audio_input_state.gain_mode;
-                value[pos++] = connection->audio_input_state_change_counter;
+                value[pos++] = (uint8_t)service->info->audio_input_state.gain_setting_db;
+                value[pos++] = service->info->audio_input_state.mute_mode;
+                value[pos++] = service->info->audio_input_state.gain_mode;
+                value[pos++] = service->audio_input_state_change_counter;
                 return att_read_callback_handle_blob(value, pos, offset, buffer, buffer_size);
 
             case AICS_CHARACTERISTIC_INDEX_GAIN_SETTINGS_ATTRIBUTE:
-                value[pos++] = connection->info->gain_settings_properties.gain_settings_units;
-                value[pos++] = (uint8_t)connection->info->gain_settings_properties.gain_settings_minimum;
-                value[pos++] = (uint8_t)connection->info->gain_settings_properties.gain_settings_maximum;
+                value[pos++] = service->info->gain_settings_properties.gain_settings_units;
+                value[pos++] = (uint8_t)service->info->gain_settings_properties.gain_settings_minimum;
+                value[pos++] = (uint8_t)service->info->gain_settings_properties.gain_settings_maximum;
                 return att_read_callback_handle_blob(value, pos, offset, buffer, buffer_size);
 
             case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_TYPE:
-                return att_read_callback_handle_byte((uint8_t)connection->info->audio_input_type, offset, buffer, buffer_size);
+                return att_read_callback_handle_byte((uint8_t)service->info->audio_input_type, offset, buffer, buffer_size);
 
             case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATUS:
                 return att_read_callback_handle_byte((uint8_t)connection->audio_input_status, offset, buffer, buffer_size);
 
             case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION:
-                return att_read_callback_handle_blob((uint8_t *)connection->info->audio_input_description, connection->audio_input_description_len, offset, buffer, buffer_size);
+                return att_read_callback_handle_blob((uint8_t *)service->info->audio_input_description, connection->audio_input_description_len, offset, buffer, buffer_size);
 
             default:
                 break;
@@ -189,8 +193,9 @@ static uint16_t aics_server_read_callback(hci_con_handle_t con_handle, uint16_t 
 
 static void aics_server_emit_mute_mode(aics_server_connection_t * connection){
     btstack_assert(connection != NULL);
-    btstack_assert(connection->info != NULL);
-    btstack_assert(connection->info->packet_handler != NULL);
+    btstack_assert(connection->service != NULL);
+    btstack_assert(connection->service->info != NULL);
+    btstack_assert(connection->service->packet_handler != NULL);
     
     uint8_t event[7];
     uint8_t pos = 0;
@@ -199,15 +204,16 @@ static void aics_server_emit_mute_mode(aics_server_connection_t * connection){
     event[pos++] = LEAUDIO_SUBEVENT_AICS_SERVER_MUTE_MODE;
     little_endian_store_16(event, pos, connection->con_handle);
     pos += 2;
-    event[pos++] = connection->index;
-    event[pos++] = (uint8_t)connection->info->audio_input_state.mute_mode;
-    (*connection->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    event[pos++] = connection->service->service_id;
+    event[pos++] = (uint8_t)connection->service->info->audio_input_state.mute_mode;
+    (*connection->service->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void aics_server_emit_gain_mode(aics_server_connection_t * connection){
     btstack_assert(connection != NULL);
-    btstack_assert(connection->info != NULL);
-    btstack_assert(connection->info->packet_handler != NULL);
+    btstack_assert(connection->service != NULL);
+    btstack_assert(connection->service->info != NULL);
+    btstack_assert(connection->service->packet_handler != NULL);
     
     uint8_t event[7];
     uint8_t pos = 0;
@@ -216,15 +222,16 @@ static void aics_server_emit_gain_mode(aics_server_connection_t * connection){
     event[pos++] = LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_MODE;
     little_endian_store_16(event, pos, connection->con_handle);
     pos += 2;
-    event[pos++] = connection->index;
-    event[pos++] = (uint8_t)connection->info->audio_input_state.gain_mode;
-    (*connection->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    event[pos++] = connection->service->service_id;
+    event[pos++] = (uint8_t)connection->service->info->audio_input_state.gain_mode;
+    (*connection->service->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void aics_server_emit_gain(aics_server_connection_t * connection){
     btstack_assert(connection != NULL);
-    btstack_assert(connection->info != NULL);
-    btstack_assert(connection->info->packet_handler != NULL);
+    btstack_assert(connection->service != NULL);
+    btstack_assert(connection->service->info != NULL);
+    btstack_assert(connection->service->packet_handler != NULL);
     
     uint8_t event[7];
     uint8_t pos = 0;
@@ -234,14 +241,15 @@ static void aics_server_emit_gain(aics_server_connection_t * connection){
     little_endian_store_16(event, pos, connection->con_handle);
     pos += 2;
     event[pos++] = connection->index;
-    event[pos++] = (uint8_t)connection->info->audio_input_state.gain_setting_db;
-    (*connection->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    event[pos++] = (uint8_t)connection->service->info->audio_input_state.gain_setting_db;
+    (*connection->service->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void aics_server_emit_audio_input_description(aics_server_connection_t * connection){
     btstack_assert(connection != NULL);
-    btstack_assert(connection->info != NULL);
-    btstack_assert(connection->info->packet_handler != NULL);
+    btstack_assert(connection->service != NULL);
+    btstack_assert(connection->service->info != NULL);
+    btstack_assert(connection->service->packet_handler != NULL);
     
     uint8_t event[7 + AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH];
     uint8_t pos = 0;
@@ -252,17 +260,17 @@ static void aics_server_emit_audio_input_description(aics_server_connection_t * 
     pos += 2;
     event[pos++] = connection->index;
     event[pos++] = connection->audio_input_description_len;
-    memcpy(&event[pos], (uint8_t *)connection->info->audio_input_description, connection->audio_input_description_len + 1);
+    memcpy(&event[pos], (uint8_t *)connection->service->info->audio_input_description, connection->audio_input_description_len + 1);
     pos += connection->audio_input_description_len;
     event[pos++] = 0;
-    (*connection->info->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
+    (*connection->service->info->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
 static bool aics_server_set_gain(aics_server_connection_t * connection, int8_t gain_db){
-    if (gain_db < connection->info->gain_settings_properties.gain_settings_minimum) return false;
-    if (gain_db > connection->info->gain_settings_properties.gain_settings_maximum) return false;
+    if (gain_db < connection->service->info->gain_settings_properties.gain_settings_minimum) return false;
+    if (gain_db > connection->service->info->gain_settings_properties.gain_settings_maximum) return false;
 
-    connection->info->audio_input_state.gain_setting_db = gain_db;
+    connection->service->info->audio_input_state.gain_setting_db = gain_db;
     return true;
 }
 
@@ -287,14 +295,19 @@ static void aics_server_update_change_counter(aics_server_connection_t * connect
 
 static void aics_server_can_send_now(void * context){
     aics_server_connection_t * connection = (aics_server_connection_t *) context;
-
+    if (connection == NULL){
+        return;
+    }
+    if (connection->service == NULL){
+        return;
+    }
     if ((connection->scheduled_tasks & AICS_TASK_SEND_AUDIO_INPUT_STATE) != 0){
         connection->scheduled_tasks &= ~AICS_TASK_SEND_AUDIO_INPUT_STATE;
         
         uint8_t value[4];
-        value[0] = (uint8_t)connection->info->audio_input_state.gain_setting_db;
-        value[1] = connection->info->audio_input_state.mute_mode;
-        value[2] = connection->info->audio_input_state.gain_mode;
+        value[0] = (uint8_t)connection->service->info->audio_input_state.gain_setting_db;
+        value[1] = connection->service->info->audio_input_state.mute_mode;
+        value[2] = connection->service->info->audio_input_state.gain_mode;
         value[3] = connection->audio_input_state_change_counter;
 
         att_server_notify(connection->con_handle, connection->audio_input_state_value_handle, &value[0], sizeof(value));
@@ -306,7 +319,7 @@ static void aics_server_can_send_now(void * context){
 
     } else if ((connection->scheduled_tasks & AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION) != 0){
         connection->scheduled_tasks &= ~AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION;
-        att_server_notify(connection->con_handle, connection->audio_input_description_value_handle, (uint8_t *)connection->info->audio_input_description, connection->audio_input_description_len);
+        att_server_notify(connection->con_handle, connection->audio_input_description_value_handle, (uint8_t *)connection->service->info->audio_input_description, connection->audio_input_description_len);
     }
 
     if (connection->scheduled_tasks != 0){
@@ -396,8 +409,8 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
 
     switch ((aics_characteristic_index_t) index){
         case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION:
-            btstack_strcpy(connection->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)buffer);
-            connection->audio_input_description_len = (uint8_t) strlen(connection->info->audio_input_description);
+            btstack_strcpy(connection->service->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)buffer);
+            connection->audio_input_description_len = (uint8_t) strlen(connection->service->info->audio_input_description);
             aics_server_emit_audio_input_description(connection);
             aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION);
             return 0;
@@ -427,7 +440,7 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                         return AICS_ERROR_CODE_VALUE_OUT_OF_RANGE;
                     }
 
-                    switch (connection->info->audio_input_state.gain_mode){
+                    switch (connection->service->info->audio_input_state.gain_mode){
                         case AICS_GAIN_MODE_MANUAL_ONLY:
                         case AICS_GAIN_MODE_MANUAL:
                             aics_server_emit_gain(connection);
@@ -438,12 +451,12 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                     break;
 
                 case AICS_OPCODE_UMUTE:
-                    switch (connection->info->audio_input_state.mute_mode){
+                    switch (connection->service->info->audio_input_state.mute_mode){
                         case AICS_MUTE_MODE_DISABLED:
                             aics_server_emit_mute_mode(connection);
                             return AICS_ERROR_CODE_MUTE_DISABLED;
                         case AICS_MUTE_MODE_MUTED:
-                            connection->info->audio_input_state.mute_mode = AICS_MUTE_MODE_NOT_MUTED;
+                            connection->service->info->audio_input_state.mute_mode = AICS_MUTE_MODE_NOT_MUTED;
                             aics_server_emit_mute_mode(connection);
                             break;
                         default:
@@ -452,12 +465,12 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                     break;
 
                 case AICS_OPCODE_MUTE:
-                    switch (connection->info->audio_input_state.mute_mode){
+                    switch (connection->service->info->audio_input_state.mute_mode){
                         case AICS_MUTE_MODE_DISABLED:
                             aics_server_emit_mute_mode(connection);
                             return AICS_ERROR_CODE_MUTE_DISABLED;
                         case AICS_MUTE_MODE_NOT_MUTED:
-                            connection->info->audio_input_state.mute_mode = AICS_MUTE_MODE_MUTED;
+                            connection->service->info->audio_input_state.mute_mode = AICS_MUTE_MODE_MUTED;
                             aics_server_emit_mute_mode(connection);
                             break;
                         default:
@@ -466,9 +479,9 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                     break;
 
                 case AICS_OPCODE_SET_MANUAL_GAIN_MODE:
-                    switch (connection->info->audio_input_state.gain_mode){
+                    switch (connection->service->info->audio_input_state.gain_mode){
                         case AICS_GAIN_MODE_AUTOMATIC:
-                            connection->info->audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL;
+                            connection->service->info->audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL;
                             aics_server_emit_gain_mode(connection);
                             break;
                         default:
@@ -477,9 +490,9 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                     break;
 
                 case AICS_OPCODE_SET_AUTOMATIC_GAIN_MODE:
-                    switch (connection->info->audio_input_state.gain_mode){
+                    switch (connection->service->info->audio_input_state.gain_mode){
                         case AICS_GAIN_MODE_MANUAL:
-                            connection->info->audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC;
+                            connection->service->info->audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC;
                             aics_server_emit_gain_mode(connection);
                             break;
                         default:
@@ -533,7 +546,7 @@ static void aics_server_hci_event_packet_handler(uint8_t packet_type, uint16_t c
 void audio_input_control_service_server_init(void){
 }
 
-bool audio_input_control_service_server_register_individual_service (
+bool audio_input_control_service_server_register_individual_service(
         aics_server_service_t * service, btstack_packet_handler_t packet_handler,
         uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id){
     UNUSED(packet_handler);
@@ -647,7 +660,7 @@ void audio_input_control_service_server_deinit(void){
     // deregister listeners
     // empty list
     btstack_linked_list_iterator_t it;
-    btstack_linked_list_iterator_init(&it, aics_services);
+    btstack_linked_list_iterator_init(&it, &aics_services);
     while (btstack_linked_list_iterator_has_next(&it)){
         aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
         audio_input_control_service_server_deregister(service);
