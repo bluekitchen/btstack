@@ -362,10 +362,6 @@ static void aics_server_set_callback_for_service(aics_server_service_t * service
     }
 }
 
-static void aics_server_set_con_handle(aics_server_connection_t * connection, hci_con_handle_t con_handle, uint16_t configuration){
-    connection->con_handle = (configuration == 0) ? HCI_CON_HANDLE_INVALID : con_handle;
-}
-
 static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attribute_handle, uint16_t transaction_mode, uint16_t offset, uint8_t *buffer, uint16_t buffer_size){
     UNUSED(transaction_mode);
     UNUSED(offset);
@@ -383,122 +379,118 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         }
     }
 
-    if (attribute_handle == connection->audio_input_control_value_handle){
-        if (buffer_size == 0){
-            return AICS_ERROR_CODE_OPCODE_NOT_SUPPORTED;
+    uint8_t index;
+    for (index = 0; index < (uint8_t) AICS_CHARACTERISTIC_INDEX_NUM; index++){
+        if (attribute_handle == service->characteristics[index].client_configuration_handle){
+            connection->configurations[index] = little_endian_read_16(buffer, 0);
+            return 0;
         }
-        aics_opcode_t opcode = (aics_opcode_t)buffer[0];
+    }
 
-        if (buffer_size == 1){
-            return AICS_ERROR_CODE_INVALID_CHANGE_COUNTER;
-        }
-        uint8_t change_counter = buffer[1];
+    switch ((aics_characteristic_index_t) index){
+        case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION:
+            btstack_strcpy(connection->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)buffer);
+            connection->audio_input_description_len = (uint8_t) strlen(connection->info->audio_input_description);
+            aics_server_emit_audio_input_description(connection);
+            aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION);
+            return 0;
 
-        if (change_counter != connection->audio_input_state_change_counter){
-            return AICS_ERROR_CODE_INVALID_CHANGE_COUNTER;
-        }
-
-        switch (opcode){
-            case AICS_OPCODE_SET_GAIN_SETTING:
-                if (buffer_size != 3){
-                    return AICS_ERROR_CODE_VALUE_OUT_OF_RANGE;
-                }
-                
-                if (!aics_server_set_gain(connection, (int8_t)buffer[2])) {
-                    return AICS_ERROR_CODE_VALUE_OUT_OF_RANGE;
-                }
-
-                switch (connection->info->audio_input_state.gain_mode){
-                    case AICS_GAIN_MODE_MANUAL_ONLY:
-                    case AICS_GAIN_MODE_MANUAL:
-                        aics_server_emit_gain(connection);
-                        break;
-                    default:
-                        break;
-                }
-                break;
-
-            case AICS_OPCODE_UMUTE:
-                switch (connection->info->audio_input_state.mute_mode){
-                    case AICS_MUTE_MODE_DISABLED:
-                        aics_server_emit_mute_mode(connection);
-                        return AICS_ERROR_CODE_MUTE_DISABLED;
-                    case AICS_MUTE_MODE_MUTED:
-                        connection->info->audio_input_state.mute_mode = AICS_MUTE_MODE_NOT_MUTED;
-                        aics_server_emit_mute_mode(connection);
-                        break;
-                    default:
-                        break;
-                }
-                break;
-
-            case AICS_OPCODE_MUTE:
-                switch (connection->info->audio_input_state.mute_mode){
-                    case AICS_MUTE_MODE_DISABLED:
-                        aics_server_emit_mute_mode(connection);
-                        return AICS_ERROR_CODE_MUTE_DISABLED;
-                    case AICS_MUTE_MODE_NOT_MUTED:
-                        connection->info->audio_input_state.mute_mode = AICS_MUTE_MODE_MUTED;
-                        aics_server_emit_mute_mode(connection);
-                        break;
-                    default:
-                        break;
-                }
-                break;
-
-            case AICS_OPCODE_SET_MANUAL_GAIN_MODE:
-                switch (connection->info->audio_input_state.gain_mode){
-                    case AICS_GAIN_MODE_AUTOMATIC:
-                        connection->info->audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL;
-                        aics_server_emit_gain_mode(connection);
-                        break;
-                    default:
-                        return AICS_ERROR_CODE_GAIN_MODE_CHANGE_NOT_ALLOWED;
-                }
-                break;
-
-            case AICS_OPCODE_SET_AUTOMATIC_GAIN_MODE:
-                switch (connection->info->audio_input_state.gain_mode){
-                    case AICS_GAIN_MODE_MANUAL:
-                        connection->info->audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC;
-                        aics_server_emit_gain_mode(connection);
-                        break;
-                    default:
-                        return AICS_ERROR_CODE_GAIN_MODE_CHANGE_NOT_ALLOWED;
-                }
-                break;
-
-            default:
+        case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_CONTROL_POINT:
+            if (buffer_size == 0){
                 return AICS_ERROR_CODE_OPCODE_NOT_SUPPORTED;
-        }
+            }
+            aics_opcode_t opcode = (aics_opcode_t)buffer[0];
 
-        aics_server_update_change_counter(connection);
-        aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATE);
-    }
+            if (buffer_size == 1){
+                return AICS_ERROR_CODE_INVALID_CHANGE_COUNTER;
+            }
+            uint8_t change_counter = buffer[1];
 
-    if (attribute_handle == connection->audio_input_description_value_handle){
-        btstack_strcpy(connection->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)buffer);
-        connection->audio_input_description_len = (uint8_t) strlen(connection->info->audio_input_description);
-        aics_server_emit_audio_input_description(connection);
-        aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION);
-    }
+            if (change_counter != connection->audio_input_state_change_counter){
+                return AICS_ERROR_CODE_INVALID_CHANGE_COUNTER;
+            }
 
-    if (attribute_handle == connection->audio_input_state_client_configuration_handle){
-        connection->audio_input_state_client_configuration = little_endian_read_16(buffer, 0);
-        aics_server_set_con_handle(connection, con_handle, connection->audio_input_state_client_configuration);
-    }
-    
-    if (attribute_handle == connection->audio_input_status_client_configuration_handle){
-        connection->audio_input_status_client_configuration = little_endian_read_16(buffer, 0);
-        aics_server_set_con_handle(connection, con_handle, connection->audio_input_status_client_configuration);
-    }
-    
-    if (attribute_handle == connection->audio_input_description_client_configuration_handle){
-        connection->audio_input_description_client_configuration = little_endian_read_16(buffer, 0);
-        aics_server_set_con_handle(connection, con_handle, connection->audio_input_description_client_configuration);
-    }
+            switch (opcode){
+                case AICS_OPCODE_SET_GAIN_SETTING:
+                    if (buffer_size != 3){
+                        return AICS_ERROR_CODE_VALUE_OUT_OF_RANGE;
+                    }
 
-    return 0;
+                    if (!aics_server_set_gain(connection, (int8_t)buffer[2])) {
+                        return AICS_ERROR_CODE_VALUE_OUT_OF_RANGE;
+                    }
+
+                    switch (connection->info->audio_input_state.gain_mode){
+                        case AICS_GAIN_MODE_MANUAL_ONLY:
+                        case AICS_GAIN_MODE_MANUAL:
+                            aics_server_emit_gain(connection);
+                            break;
+                        default:
+                            break;
+                    }
+                    break;
+
+                case AICS_OPCODE_UMUTE:
+                    switch (connection->info->audio_input_state.mute_mode){
+                        case AICS_MUTE_MODE_DISABLED:
+                            aics_server_emit_mute_mode(connection);
+                            return AICS_ERROR_CODE_MUTE_DISABLED;
+                        case AICS_MUTE_MODE_MUTED:
+                            connection->info->audio_input_state.mute_mode = AICS_MUTE_MODE_NOT_MUTED;
+                            aics_server_emit_mute_mode(connection);
+                            break;
+                        default:
+                            break;
+                    }
+                    break;
+
+                case AICS_OPCODE_MUTE:
+                    switch (connection->info->audio_input_state.mute_mode){
+                        case AICS_MUTE_MODE_DISABLED:
+                            aics_server_emit_mute_mode(connection);
+                            return AICS_ERROR_CODE_MUTE_DISABLED;
+                        case AICS_MUTE_MODE_NOT_MUTED:
+                            connection->info->audio_input_state.mute_mode = AICS_MUTE_MODE_MUTED;
+                            aics_server_emit_mute_mode(connection);
+                            break;
+                        default:
+                            break;
+                    }
+                    break;
+
+                case AICS_OPCODE_SET_MANUAL_GAIN_MODE:
+                    switch (connection->info->audio_input_state.gain_mode){
+                        case AICS_GAIN_MODE_AUTOMATIC:
+                            connection->info->audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL;
+                            aics_server_emit_gain_mode(connection);
+                            break;
+                        default:
+                            return AICS_ERROR_CODE_GAIN_MODE_CHANGE_NOT_ALLOWED;
+                    }
+                    break;
+
+                case AICS_OPCODE_SET_AUTOMATIC_GAIN_MODE:
+                    switch (connection->info->audio_input_state.gain_mode){
+                        case AICS_GAIN_MODE_MANUAL:
+                            connection->info->audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC;
+                            aics_server_emit_gain_mode(connection);
+                            break;
+                        default:
+                            return AICS_ERROR_CODE_GAIN_MODE_CHANGE_NOT_ALLOWED;
+                    }
+                    break;
+
+                default:
+                    return AICS_ERROR_CODE_OPCODE_NOT_SUPPORTED;
+            }
+
+            aics_server_update_change_counter(connection);
+            aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATE);
+            return 0;
+
+        default:
+            return 0;
+    }
 }
 
 static void aics_server_hci_event_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
