@@ -27,11 +27,12 @@ include("cmake/gcc-arm-none-eabi.cmake")
 # Enable compile command to ease indexing with e.g. clangd
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
-# Enable CMake support for ASM and C languages
-enable_language(C ASM)
 
 # Core project settings
 project(${CMAKE_PROJECT_NAME})
+
+# Enable CMake support for ASM and C languages
+enable_language(C ASM)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -53,6 +54,15 @@ include(cmake/btstack.cmake)
 include(${BTSTACK_ROOT}/example/CMakeLists.txt)
 set (EXAMPLES ${EXAMPLE_GENERAL} ${EXAMPLES_LE_ONLY})
 list(REMOVE_ITEM EXAMPLES_C "mesh_node_demo")
+
+# Create Ozone .jdebug files
+function(CreateOzoneProject exampleName)
+    set(INPUT_FILE "ozone.jdebug")
+    set(OUTPUT_FILE ${CMAKE_CURRENT_BINARY_DIR}/${exampleName}.jdebug)
+    file(READ ${INPUT_FILE} FILE_CONTENTS)
+    string(REPLACE "EXAMPLE" ${exampleName} MODIFIED_CONTENTS ${FILE_CONTENTS})
+    file(WRITE ${OUTPUT_FILE} "${MODIFIED_CONTENTS}")
+endfunction()
 
 # Create targets
 foreach(EXAMPLE ${EXAMPLESS})
@@ -115,4 +125,8 @@ foreach(EXAMPLE ${EXAMPLESS})
         port/port.c
         ${SOURCES_EXAMPLE}
     )
+
+    # Create Ozone Project
+    CreateOzoneProject(${EXAMPLE})
+
 endforeach()
