@@ -315,10 +315,17 @@ static void aics_server_can_send_now(void * context){
         btstack_linked_list_iterator_t it;
         btstack_linked_list_iterator_init(&it, &aics_services);
         while (btstack_linked_list_iterator_has_next(&it)){
-            aics_server_connection_t * item = (aics_server_connection_t*) btstack_linked_list_iterator_next(&it);
-            if (item->scheduled_tasks == 0) continue;
-            att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
-            return;
+            aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
+            uint8_t i;
+            for (i = 0; i < service->connections_max_num; i++){
+                if (service->connections[i].con_handle == HCI_CON_HANDLE_INVALID){
+                    continue;
+                }
+                if (service->connections[i].scheduled_tasks != 0){
+                    att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
+                    return;
+                }
+            }
         }
     }
 }
@@ -503,16 +510,19 @@ static void aics_server_hci_event_packet_handler(uint8_t packet_type, uint16_t c
     }
     hci_con_handle_t con_handle;
     btstack_linked_list_iterator_t it;
+    aics_server_connection_t * connection = NULL;
 
     switch (hci_event_packet_get_type(packet)) {
         case HCI_EVENT_DISCONNECTION_COMPLETE:
             con_handle = hci_event_disconnection_complete_get_connection_handle(packet);
             btstack_linked_list_iterator_init(&it, &aics_services);
 
-            while (btstack_linked_list_iterator_has_next(&it)){
-                aics_server_connection_t * connection = (aics_server_connection_t*) btstack_linked_list_iterator_next(&it);
-                if (connection->con_handle != con_handle) continue;
-                connection->con_handle = HCI_CON_HANDLE_INVALID;
+            while (btstack_linked_list_iterator_has_next(&it) && (connection == NULL)){
+                aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
+                connection = aics_server_connection_for_con_handle(service, con_handle);
+                if (connection != NULL) {
+                    connection->con_handle = HCI_CON_HANDLE_INVALID;
+                }
             }
             break;
         default:
