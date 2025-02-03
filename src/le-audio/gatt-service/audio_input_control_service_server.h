@@ -59,7 +59,7 @@ extern "C" {
  * To use with your application, add `#import <audio_input_control_service.gatt>` to your .gatt file. 
  *
  */
-#define AICS_MAX_NUM_SERVICES 5
+
 struct aics_service;
 
 typedef struct {
@@ -76,13 +76,8 @@ typedef struct {
     att_service_handler_t service_handler;
     uint16_t configurations[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS];
 
-    // service
-    uint16_t start_handle;
-    uint16_t end_handle;
-
     uint8_t index;
     uint16_t service_id;
-
 
     aics_info_t * info;
 
@@ -185,7 +180,7 @@ typedef struct aics_service {
  * - LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_CHANGED
  * - LEAUDIO_SUBEVENT_AICS_SERVER_AUDIO_INPUT_DESC_CHANGED
  */
-void audio_input_control_service_server_init(aics_server_connection_t * connection);
+void audio_input_control_service_server_init(void);
 
 /**
  * @brief Register individual AICS Service
@@ -194,54 +189,44 @@ void audio_input_control_service_server_init(aics_server_connection_t * connecti
  * @param connections_num
  * @param connections array of aics_server_connection_t for storage
  * @param out_service_id
+ * @return true if service found, otherwise false
  */
-void audio_input_control_service_server_register_individual_service(
+bool audio_input_control_service_server_register_individual_service(
         aics_server_service_t * service, btstack_packet_handler_t packet_handler,
         uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id);
 
 /**
  * @brief Set audio input state of the AICS service. If successful, all registered clients will be notified of change.
- * @param connection service
- * @param audio_input_state see aics_audio_input_state_t
- * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS if gain setting is out of a valid range [gain_settings_minimum, gain_settings_maximum] .
- */
-uint8_t audio_input_control_service_server_set_audio_input_state(aics_server_connection_t * connection, const aics_audio_input_state_t *audio_input_state);
-
-/**
- * @brief Set audio input status of the AICS service. If successful, all registered clients will be notified of change.
- * @param connection service
- * @param audio_input_status see aics_audio_input_status_t
- */
-void audio_input_control_service_server_set_audio_input_status(aics_server_connection_t * connection, const aics_audio_input_status_t audio_input_status);
-
-/**
- * @brief Set audio input description of the AICS service. If successful, all registered clients will be notified of change.
- * @param aics service
- * @param audio_input_desc
- */
-void audio_input_control_service_server_set_audio_input_description(aics_server_connection_t * aics, const char * audio_input_desc);
-
-/**
- * @brief Set audio input state of the AICS service. If successful, all registered clients will be notified of change.
  * @param service
  * @param audio_input_state see aics_audio_input_state_t
  * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS if gain setting is out of a valid range [gain_settings_minimum, gain_settings_maximum] .
  */
-uint8_t audio_input_control_service_server_set_audio_input_state1(aics_server_service_t * service, const aics_audio_input_state_t *audio_input_state);
+uint8_t audio_input_control_service_server_set_audio_input_state(aics_server_service_t * service, const aics_audio_input_state_t *audio_input_state);
 
 /**
  * @brief Set audio input status of the AICS service. If successful, all registered clients will be notified of change.
  * @param service
  * @param audio_input_status see aics_audio_input_status_t
  */
-void audio_input_control_service_server_set_audio_input_status1(aics_server_service_t * service, const aics_audio_input_status_t audio_input_status);
+void audio_input_control_service_server_set_audio_input_status(aics_server_service_t * service, const aics_audio_input_status_t audio_input_status);
 
 /**
  * @brief Set audio input description of the AICS service. If successful, all registered clients will be notified of change.
  * @param service
  * @param audio_input_desc
  */
-void audio_input_control_service_server_set_audio_input_description1(aics_server_service_t * service, const char * audio_input_desc);
+void audio_input_control_service_server_set_audio_input_description(aics_server_service_t * service, const char * audio_input_desc);
+
+/**
+ * @brief Deregister Audio Input Control Service
+ * @param service
+ */
+void audio_input_control_service_server_deregister(aics_server_service_t * service);
+
+/**
+ * @brief De-init Audio Input Control Service Server
+ */
+void audio_input_control_service_server_deinit(void);
 
 /* API_END */
 
