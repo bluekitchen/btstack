@@ -78,14 +78,7 @@ typedef struct {
 
     uint8_t index;
     uint16_t service_id;
-
-    aics_info_t * info;
-
-//    aics_audio_input_state_t audio_input_state;
-//    aics_gain_settings_properties_t gain_settings_properties;
-//    aics_audio_input_type_t audio_input_type;
-//    char audio_input_description[AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH];
-
+    
     // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE
     uint16_t audio_input_state_value_handle;
     uint8_t  audio_input_state_change_counter;
