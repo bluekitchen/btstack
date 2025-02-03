@@ -502,7 +502,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             remote_sid = gap_event_extended_advertising_report_get_advertising_sid(packet);
             pts_mode = strncmp("PTS-", remote_name, 4) == 0;
             count_mode = strncmp("COUNT", remote_name, 5) == 0;
-            printf("Broadcast sink found, addr %s, name: '%s' (pts-mode: %u, count: %u), Broadcast_ID 0%06x\n", bd_addr_to_str(remote), remote_name, pts_mode, count_mode, broadcast_id);
+            printf("Broadcast sink found, addr %s, name: '%s' (pts-mode: %u, count: %u), Broadcast_ID 0%06" PRIx32 "\n", bd_addr_to_str(remote), remote_name, pts_mode, count_mode, broadcast_id);
 
             // setup bass source info
             bass_source_new.address_type = remote_type;
