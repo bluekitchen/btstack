@@ -808,7 +808,7 @@ static void run_for_server(server_t * server){
                                                                                               speaker_stream_config.presentation_delay_ms);
                 btstack_assert(status == ERROR_CODE_SUCCESS);
 
-                printf("ASCS_CONFIGURE_QOS ase_id %u, cig_id %u / cis %u, interval %u, framing %u, sdu_size %u, retrans %u, latency %u\n",
+                printf("ASCS_CONFIGURE_QOS ase_id %u, cig_id %u / cis %u, interval %" PRIu32 ", framing %u, sdu_size %u, retrans %u, latency %u\n",
                        ase_id, cig_id, cis_id,
                        ascs_qos_configuration.sdu_interval, ascs_qos_configuration.framing,
                        ascs_qos_configuration.max_sdu, ascs_qos_configuration.retransmission_number,
@@ -1214,7 +1214,7 @@ static void try_transition_to_streaming() {
             btstack_run_loop_set_timer_handler(&loopback_disconnect_timer, loopback_disconnect_handler);
             btstack_run_loop_set_timer(&loopback_disconnect_timer, loopback_disconnect_time_ms);
             btstack_run_loop_add_timer(&loopback_disconnect_timer);
-            printf("Disconnect after %u s\n", loopback_disconnect_time_ms / 1000);
+            printf("Disconnect after %" PRIu32 " s\n", loopback_disconnect_time_ms / 1000);
             break;
         default:
             configure_audio_stream();
@@ -1373,7 +1373,7 @@ static void loopback_counter_store_samples(uint8_t *packet, uint16_t size) {
         return;
     }
     if (size < btstack_ring_buffer_bytes_free(&loopback_buffer)){
-        printf("loopback store %u of %u bytes\n", LOOPBACK_PATTERN_LEN, bytes_to_store);
+        printf("loopback store %u of %" PRIu32 " bytes\n", LOOPBACK_PATTERN_LEN, bytes_to_store);
         bytes_to_store = LOOPBACK_PATTERN_LEN;
         btstack_ring_buffer_write(&loopback_buffer, &packet[offset], bytes_to_store);
     } else {
@@ -1993,7 +1993,7 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
             if (server != 0){
                 if (leaudio_subevent_pacs_client_audio_locations_get_le_audio_role(packet) == LE_AUDIO_ROLE_SINK){
                     server->pacs_audio_locations_sink = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
-                    printf("PACS Client %u: Audio Locations Sink- 0x%04x \n", server->server_id, server->pacs_audio_locations_sink);
+                    printf("PACS Client %u: Audio Locations Sink- 0x%04" PRIx32 " \n", server->server_id, server->pacs_audio_locations_sink);
                     server->sink_channel_allocation = 1 << server->server_id;
 
                     if (audio_config == NULL){
@@ -2006,7 +2006,7 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                     }
                 } else {
                     server->pacs_audio_locations_source = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
-                    printf("PACS Client %u: Audio Locations Sink- 0x%04x \n", server->server_id, server->pacs_audio_locations_sink);
+                    printf("PACS Client %u: Audio Locations Sink- 0x%04" PRIx32 " \n", server->server_id, server->pacs_audio_locations_sink);
                 }
             }
             break;
