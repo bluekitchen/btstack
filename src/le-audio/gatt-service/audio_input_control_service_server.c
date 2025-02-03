@@ -82,7 +82,7 @@ static const char * aics_uuid16_name[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERIS
     "AUDIO_INPUT_DESCRIPTION"
 };
 
-static aics_server_connection_t * aics_server_find_service_for_attribute_handle(uint16_t attribute_handle){
+static aics_server_connection_t * aics_server_connection_for_con_handle(uint16_t attribute_handle){
     btstack_linked_list_iterator_t it;    
     btstack_linked_list_iterator_init(&it, &aics_services);
     while (btstack_linked_list_iterator_has_next(&it)){
@@ -96,7 +96,7 @@ static aics_server_connection_t * aics_server_find_service_for_attribute_handle(
 
 static uint16_t aics_server_read_callback(hci_con_handle_t con_handle, uint16_t attribute_handle, uint16_t offset, uint8_t * buffer, uint16_t buffer_size){
     UNUSED(con_handle);
-    aics_server_connection_t * connection = aics_server_find_service_for_attribute_handle(attribute_handle);
+    aics_server_connection_t * connection = aics_server_connection_for_con_handle(attribute_handle);
     if (connection == NULL){
         return 0;
     }
@@ -333,7 +333,7 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     UNUSED(transaction_mode);
     UNUSED(offset);
     
-    aics_server_connection_t * connection = aics_server_find_service_for_attribute_handle(attribute_handle);
+    aics_server_connection_t * connection = aics_server_connection_for_con_handle(attribute_handle);
     if (connection == NULL){
         return 0;
     }
