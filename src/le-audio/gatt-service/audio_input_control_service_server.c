@@ -86,69 +86,103 @@ static const char * aics_uuid16_name[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERIS
     "AUDIO_INPUT_DESCRIPTION"
 };
 
-static aics_server_connection_t * aics_server_connection_for_con_handle(uint16_t attribute_handle){
-    btstack_linked_list_iterator_t it;    
+static aics_server_connection_t * aics_server_connection_for_con_handle(aics_server_service_t * service, hci_con_handle_t con_handle){
+    if (service == NULL){
+        return NULL;
+    }
+
+    uint8_t i;
+    for (i = 0; i < service->connections_max_num; i++){
+        if (service->connections[i].con_handle == con_handle){
+            return &service->connections[i];
+        }
+    }
+    return NULL;
+}
+
+
+static aics_server_connection_t * aics_server_add_connection_for_con_handle(aics_server_service_t * service, hci_con_handle_t con_handle){
+    if (service == NULL){
+        return NULL;
+    }
+
+    uint8_t i;
+    for (i = 0; i < service->connections_max_num; i++){
+        if (service->connections[i].con_handle == HCI_CON_HANDLE_INVALID){
+            service->connections[i].con_handle = con_handle;
+            service->connections[i].service = service;
+            return &service->connections[i];
+        }
+    }
+    return NULL;
+}
+
+static aics_server_service_t * aics_server_service_for_attribute_handle(uint16_t attribute_handle){
+    btstack_linked_list_iterator_t it;
     btstack_linked_list_iterator_init(&it, &aics_services);
     while (btstack_linked_list_iterator_has_next(&it)){
-        aics_server_connection_t * item = (aics_server_connection_t*) btstack_linked_list_iterator_next(&it);
-        if (attribute_handle < item->start_handle) continue;
-        if (attribute_handle > item->end_handle)   continue;
+        aics_server_service_t * item = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
+        if (attribute_handle < item->service_handler.start_handle) continue;
+        if (attribute_handle > item->service_handler.end_handle)   continue;
         return item;
     }
     return NULL;
 }
 
 static uint16_t aics_server_read_callback(hci_con_handle_t con_handle, uint16_t attribute_handle, uint16_t offset, uint8_t * buffer, uint16_t buffer_size){
-    UNUSED(con_handle);
-    aics_server_connection_t * connection = aics_server_connection_for_con_handle(attribute_handle);
-    if (connection == NULL){
+    aics_server_service_t * service = aics_server_service_for_attribute_handle(attribute_handle);
+    if (service == NULL){
         return 0;
     }
 
-    if (attribute_handle == connection->audio_input_state_value_handle){
+    aics_server_connection_t * connection = aics_server_connection_for_con_handle(service, con_handle);
+    if (connection == NULL){
+        connection = aics_server_add_connection_for_con_handle(service, con_handle);
+        if (connection == NULL){
+            return 0;
+        }
+    }
+
+    uint8_t index;
+    for (index = 0; index < (uint8_t) AICS_CHARACTERISTIC_INDEX_NUM; index++) {
+        if (attribute_handle == service->characteristics[index].client_configuration_handle){
+            return att_read_callback_handle_little_endian_16(connection->configurations[index], offset, buffer, buffer_size);
+        }
+
+        if (attribute_handle != service->characteristics[index].value_handle) {
+            continue;
+        }
+
         uint8_t value[4];
-        value[0] = (uint8_t)connection->info->audio_input_state.gain_setting_db;
-        value[1] = connection->info->audio_input_state.mute_mode;
-        value[2] = connection->info->audio_input_state.gain_mode;
-        value[3] = connection->audio_input_state_change_counter;
-        return att_read_callback_handle_blob(value, sizeof(value), offset, buffer, buffer_size);
-    }
+        uint8_t pos = 0;
 
+        switch ((aics_characteristic_index_t) index) {
+            case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATE:
+                value[pos++] = (uint8_t)connection->info->audio_input_state.gain_setting_db;
+                value[pos++] = connection->info->audio_input_state.mute_mode;
+                value[pos++] = connection->info->audio_input_state.gain_mode;
+                value[pos++] = connection->audio_input_state_change_counter;
+                return att_read_callback_handle_blob(value, pos, offset, buffer, buffer_size);
 
-    if (attribute_handle == connection->gain_settings_properties_value_handle){
-        uint8_t value[3];
+            case AICS_CHARACTERISTIC_INDEX_GAIN_SETTINGS_ATTRIBUTE:
+                value[pos++] = connection->info->gain_settings_properties.gain_settings_units;
+                value[pos++] = (uint8_t)connection->info->gain_settings_properties.gain_settings_minimum;
+                value[pos++] = (uint8_t)connection->info->gain_settings_properties.gain_settings_maximum;
+                return att_read_callback_handle_blob(value, pos, offset, buffer, buffer_size);
 
-        value[0] = connection->info->gain_settings_properties.gain_settings_units;
-        value[1] = (uint8_t)connection->info->gain_settings_properties.gain_settings_minimum;
-        value[2] = (uint8_t)connection->info->gain_settings_properties.gain_settings_maximum;
-        return att_read_callback_handle_blob(value, sizeof(value), offset, buffer, buffer_size);
-    }
+            case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_TYPE:
+                return att_read_callback_handle_byte((uint8_t)connection->info->audio_input_type, offset, buffer, buffer_size);
 
-    if (attribute_handle == connection->audio_input_type_value_handle){
-        return att_read_callback_handle_byte((uint8_t)connection->info->audio_input_type, offset, buffer, buffer_size);
-    }
+            case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATUS:
+                return att_read_callback_handle_byte((uint8_t)connection->audio_input_status, offset, buffer, buffer_size);
 
-    if (attribute_handle == connection->audio_input_status_value_handle){
-        return att_read_callback_handle_byte((uint8_t)connection->audio_input_status, offset, buffer, buffer_size);
-    }
+            case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION:
+                return att_read_callback_handle_blob((uint8_t *)connection->info->audio_input_description, connection->audio_input_description_len, offset, buffer, buffer_size);
 
-    if (attribute_handle == connection->audio_input_description_value_handle){
-        return att_read_callback_handle_blob((uint8_t *)connection->info->audio_input_description, connection->audio_input_description_len, offset, buffer, buffer_size);
+            default:
+                break;
+        }
     }
-    
-    
-    if (attribute_handle == connection->audio_input_state_client_configuration_handle){
-        return att_read_callback_handle_little_endian_16(connection->audio_input_state_client_configuration, offset, buffer, buffer_size);
-    }
-    
-    if (attribute_handle == connection->audio_input_status_client_configuration_handle){
-        return att_read_callback_handle_little_endian_16(connection->audio_input_status_client_configuration, offset, buffer, buffer_size);
-    }
-    
-    if (attribute_handle == connection->audio_input_description_client_configuration_handle){
-        return att_read_callback_handle_little_endian_16(connection->audio_input_description_client_configuration, offset, buffer, buffer_size);
-    }
-
     return 0;
 }
 
@@ -333,13 +367,20 @@ static void aics_server_set_con_handle(aics_server_connection_t * connection, hc
 }
 
 static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attribute_handle, uint16_t transaction_mode, uint16_t offset, uint8_t *buffer, uint16_t buffer_size){
-    UNUSED(con_handle);
     UNUSED(transaction_mode);
     UNUSED(offset);
-    
-    aics_server_connection_t * connection = aics_server_connection_for_con_handle(attribute_handle);
-    if (connection == NULL){
+
+    aics_server_service_t * service = aics_server_service_for_attribute_handle(attribute_handle);
+    if (service == NULL){
         return 0;
+    }
+
+    aics_server_connection_t * connection = aics_server_connection_for_con_handle(service, con_handle);
+    if (connection == NULL){
+        connection = aics_server_add_connection_for_con_handle(service, con_handle);
+        if (connection == NULL){
+            return 0;
+        }
     }
 
     if (attribute_handle == connection->audio_input_control_value_handle){
