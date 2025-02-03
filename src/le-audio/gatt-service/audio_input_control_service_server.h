@@ -74,6 +74,7 @@ typedef struct {
     hci_con_handle_t con_handle;
 
     att_service_handler_t service_handler;
+    uint16_t configurations[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS];
 
     // service
     uint16_t start_handle;
