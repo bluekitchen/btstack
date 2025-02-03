@@ -69,54 +69,13 @@ typedef struct {
 } aics_characteristic_t;
 
 typedef struct {
-    btstack_linked_item_t item;
-
     hci_con_handle_t con_handle;
 
     att_service_handler_t service_handler;
     uint16_t configurations[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS];
 
-    uint8_t index;
-    uint16_t service_id;
-    
-    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE
-    uint16_t audio_input_state_value_handle;
-    uint8_t  audio_input_state_change_counter;
-
-    uint16_t audio_input_state_client_configuration_handle;
-    uint16_t audio_input_state_client_configuration;
-
-    // ORG_BLUETOOTH_CHARACTERISTIC_GAIN_SETTINGS_ATTRIBUTE
-    uint16_t gain_settings_properties_value_handle;
-
-    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_TYPE
-    uint16_t audio_input_type_value_handle;
-
-    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATUS
-    uint16_t audio_input_status_value_handle;
-    aics_audio_input_status_t audio_input_status;
-
-    uint16_t audio_input_status_client_configuration_handle;
-    uint16_t audio_input_status_client_configuration;
-
-    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_CONTROL_POINT
-    uint16_t audio_input_control_value_handle;
-
-    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION
-    uint16_t audio_input_description_value_handle;
-    uint8_t  audio_input_description_len;
-
-    uint16_t audio_input_description_client_configuration_handle;
-    uint16_t audio_input_description_client_configuration;
-
     btstack_context_callback_registration_t  scheduled_tasks_callback;
     uint8_t scheduled_tasks;
-
-    btstack_context_callback_registration_t audio_input_state_callback;
-    btstack_context_callback_registration_t audio_input_status_callback;
-    btstack_context_callback_registration_t audio_input_description_callback;
-
-    btstack_packet_handler_t packet_handler;
 
     struct aics_service * service;
 } aics_server_connection_t;
@@ -151,10 +110,6 @@ typedef struct aics_service {
 
     btstack_context_callback_registration_t  scheduled_tasks_callback;
     uint8_t scheduled_tasks;
-
-    btstack_context_callback_registration_t audio_input_state_callback;
-    btstack_context_callback_registration_t audio_input_status_callback;
-    btstack_context_callback_registration_t audio_input_description_callback;
 
     btstack_packet_handler_t packet_handler;
 
