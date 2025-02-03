@@ -81,6 +81,16 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
     uint8_t vocs_info_num, vocs_info_t * vocs_info);
 
 /**
+ * @brief Register AICS Service
+ * @param service_info
+ * @param connections array of aics_server_connection_t for storage
+ * @param connection_max_num
+ * @param out_service_id
+ */
+void volume_control_service_server_register_aics_service(aics_info_t * service_info, aics_server_connection_t * connections, uint8_t connection_max_num,  uint16_t * out_service_id);
+
+
+/**
  * @brief Register packet handler to receive updates of volume state and volume flags:
  * - LEAUDIO_SUBEVENT_VCS_SERVER_VOLUME_STATE
  * - LEAUDIO_SUBEVENT_VCS_VOLUME_FLAGS 

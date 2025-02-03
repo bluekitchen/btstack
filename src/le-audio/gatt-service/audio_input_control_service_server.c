@@ -523,7 +523,7 @@ static void aics_server_hci_event_packet_handler(uint8_t packet_type, uint16_t c
 void audio_input_control_service_server_init(void){
 }
 
-void audio_input_control_service_server_register_individual_service (
+bool audio_input_control_service_server_register_individual_service (
         aics_server_service_t * service, btstack_packet_handler_t packet_handler,
         uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id){
     UNUSED(packet_handler);
@@ -546,7 +546,7 @@ void audio_input_control_service_server_register_individual_service (
 
     bool service_found = gatt_server_get_handle_range_for_service_with_uuid16(ORG_BLUETOOTH_SERVICE_AUDIO_INPUT_CONTROL, &start_handle, &end_handle);
     if (!service_found){
-        return;
+        return false;
     }
     btstack_assert(service_found != 0);
     UNUSED(service_found);
@@ -596,38 +596,10 @@ void audio_input_control_service_server_register_individual_service (
     att_server_register_service_handler(&service->service_handler);
 
     btstack_linked_list_add_tail(&aics_services, (btstack_linked_item_t *) service);
+    return true;
 }
 
-uint8_t audio_input_control_service_server_set_audio_input_state(aics_server_connection_t * connection, const aics_audio_input_state_t *audio_input_state){
-    btstack_assert(connection != NULL);
-    
-    bool valid_range = aics_server_set_gain(connection, audio_input_state->gain_setting_db);
-    if (!valid_range){
-        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
-    }
-
-    connection->info->audio_input_state.mute_mode = audio_input_state->mute_mode;
-    connection->info->audio_input_state.gain_mode = audio_input_state->gain_mode;
-    aics_server_update_change_counter(connection);
-
-    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATE);
-    return ERROR_CODE_SUCCESS;
-}
-
-void audio_input_control_service_server_set_audio_input_status(aics_server_connection_t * connection, const aics_audio_input_status_t audio_input_status){
-    btstack_assert(connection != NULL);
-    connection->audio_input_status = audio_input_status;
-    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATUS);
-}
-
-void audio_input_control_service_server_set_audio_input_description(aics_server_connection_t * connection, const char * audio_input_desc){
-    btstack_assert(connection != NULL);
-    btstack_strcpy(connection->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)audio_input_desc);
-    connection->audio_input_description_len = (uint8_t) strlen(connection->info->audio_input_description);
-    aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION);
-}
-
-uint8_t audio_input_control_service_server_set_audio_input_state1(aics_server_service_t * service, const aics_audio_input_state_t *audio_input_state){
+uint8_t audio_input_control_service_server_set_audio_input_state(aics_server_service_t * service, const aics_audio_input_state_t *audio_input_state){
     btstack_assert(service != NULL);
 
     bool valid_range = aics_server_set_gain_for_service(service, audio_input_state->gain_setting_db);
@@ -643,13 +615,13 @@ uint8_t audio_input_control_service_server_set_audio_input_state1(aics_server_se
     return ERROR_CODE_SUCCESS;
 }
 
-void audio_input_control_service_server_set_audio_input_status1(aics_server_service_t * service, const aics_audio_input_status_t audio_input_status){
+void audio_input_control_service_server_set_audio_input_status(aics_server_service_t * service, const aics_audio_input_status_t audio_input_status){
     btstack_assert(service != NULL);
     service->audio_input_status = audio_input_status;
     aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATUS);
 }
 
-void audio_input_control_service_server_set_audio_input_description1(aics_server_service_t * service, const char * audio_input_desc){
+void audio_input_control_service_server_set_audio_input_description(aics_server_service_t * service, const char * audio_input_desc){
     btstack_assert(service != NULL);
     btstack_strcpy(service->info->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)audio_input_desc);
     service->audio_input_description_len = (uint8_t) strlen(service->info->audio_input_description);
