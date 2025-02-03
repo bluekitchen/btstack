@@ -55,6 +55,9 @@
 #include "le-audio/gatt-service/audio_input_control_service_server.h"
 #include "le-audio/gatt-service/volume_offset_control_service_server.h"
 
+#define AICS_MAX_NUM_SERVICES            5
+#define AICS_MAX_NUM_SERVICE_CONNECTIONS 5
+
 #define VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS      0
 
 // Volume Flags mask
@@ -98,7 +101,8 @@ static uint16_t   vcs_control_point_value_handle;
 
 static btstack_packet_handler_t vcs_server_event_callback;
 
-static aics_server_connection_t aics_services[AICS_MAX_NUM_SERVICES];
+static aics_server_connection_t aics_connections[AICS_MAX_NUM_SERVICES * AICS_MAX_NUM_SERVICE_CONNECTIONS];
+static aics_server_service_t aics_services[AICS_MAX_NUM_SERVICES];
 static uint8_t aics_services_num;
 
 static vocs_server_connection_t vocs_services[VOCS_MAX_NUM_SERVICES];
@@ -338,40 +342,6 @@ static void vcs_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
     }
 }
 
-static void vcs_server_init_included_aics_services(uint16_t vcs_start_handle, uint16_t vcs_end_handle, uint8_t aics_info_num, aics_info_t * aics_info){
-    uint16_t start_handle = vcs_start_handle + 1;
-    uint16_t end_handle   = vcs_end_handle - 1;
-    aics_services_num = 0;
-
-    // include and enumerate AICS services
-    while ((start_handle < end_handle) && (aics_services_num < aics_info_num)) {
-        uint16_t included_service_handle;
-        uint16_t included_service_start_handle;
-        uint16_t included_service_end_handle;
-
-        bool service_found = gatt_server_get_included_service_with_uuid16(start_handle, end_handle, 
-            ORG_BLUETOOTH_SERVICE_AUDIO_INPUT_CONTROL, &included_service_handle, &included_service_start_handle, &included_service_end_handle);
-
-        if (!service_found){
-            break;
-        }
-        log_info("Include AICS service 0x%02x-0x%02x", included_service_start_handle, included_service_end_handle);
-
-        aics_server_connection_t * service = &aics_services[aics_services_num];
-        service->start_handle = included_service_start_handle;
-        service->end_handle = included_service_end_handle;
-        service->index = aics_services_num;
-        
-        service->info = &aics_info[aics_services_num];
-        service->audio_input_description_len = (uint8_t) strlen(aics_info->audio_input_description);
-
-        audio_input_control_service_server_init(service);
-        
-        start_handle = included_service_handle + 1;
-        aics_services_num++;
-    }
-}
-
 static void vcs_server_init_included_vocs_services(uint16_t start_handle, uint16_t end_handle, uint8_t vocs_info_num, vocs_info_t * vocs_info){
     vocs_services_num = 0;
 
@@ -431,8 +401,22 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
     vcs_volume_flags_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_FLAGS);
 
     log_info("Found VCS service 0x%02x-0x%02x", start_handle, end_handle);
+    aics_services_num = 0;
+    audio_input_control_service_server_init();
+    uint8_t i;
+    for (i = 0; (i < AICS_MAX_NUM_SERVICES) && (i < aics_info_num); i++){
+        if (audio_input_control_service_server_register_individual_service(
+                &aics_services[i], NULL,
+                AICS_MAX_NUM_SERVICE_CONNECTIONS, &aics_connections[i * AICS_MAX_NUM_SERVICE_CONNECTIONS], NULL)){
+            aics_services[i].info = &aics_info[aics_services_num];
+            aics_services[i].audio_input_description_len = (uint8_t) strlen(aics_info->audio_input_description);
 
-    vcs_server_init_included_aics_services(start_handle, end_handle, aics_info_num, aics_info);
+            aics_services_num++;
+            continue;
+        }
+        break;
+    }
+
     vcs_server_init_included_vocs_services(start_handle, end_handle, vocs_info_num, vocs_info);
 
     // register service with ATT Server
