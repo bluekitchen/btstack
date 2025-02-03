@@ -62,3 +62,15 @@ Hardware setup: connect the following pins:
 - PC10 with PD2 (I2S3_CK to ETR 2 of TIM3)
 - PC6 with PA15 (Channel1 Output Compare of TIM3 to TIM2 Channel 1 Input Capture)
 - PA1 to the extern Bluetotoh ISO Time synchronization signal
+
+### Pinout
+
+Signal direction as seen from the STM32F4.
+
+| PIN       | MCU  | Direction |
+|-----------|------|-----------|
+| TX        | PD8  | out       |
+| RX        | PD9  | in        |
+| RTS       | PD12 | out       |
+| CTS       | PD11 | in        |
+| Time Sync | PA1  | in        |
