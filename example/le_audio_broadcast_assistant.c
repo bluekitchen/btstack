@@ -248,7 +248,7 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
                     sampling_frequency_index = codec_specific_configuration[codec_offset+1];
                     // TODO: check range
                     sampling_frequency_hz = sampling_frequency_map[sampling_frequency_index - 1];
-                    printf("    - sampling frequency[%u]: %u\n", i, sampling_frequency_hz);
+                    printf("    - sampling frequency[%u]: %" PRIu32 "\n", i, sampling_frequency_hz);
                     break;
                 case 0x02: // 0 = 7.5, 1 = 10 ms
                     frame_duration_index =  codec_specific_configuration[codec_offset+1];
@@ -316,7 +316,7 @@ static void handle_big_info(const uint8_t * packet, uint16_t size){
 
 static void add_source() {
     // setup bass source info
-    printf("BASS Client: add source with BIS Sync 0x%04x\n", bass_source_data.subgroups[0].bis_sync_state);
+    printf("BASS Client: add source with BIS Sync 0x%04" PRIx32 "\n", bass_source_data.subgroups[0].bis_sync_state);
     bass_source_data.address_type = broadcast_sources[broadcast_source_current].addr_type;
     memcpy(bass_source_data.address, broadcast_sources[broadcast_source_current].addr, 6);
     bass_source_data.adv_sid = broadcast_sources[broadcast_source_current].sid;
@@ -630,10 +630,10 @@ static void show_usage(void){
                         broadcast_sources[broadcast_source_current].name);
                 }
                 if (broadcast_source_synced) {
-                    printf("a - add source with BIS Sync 0x%08x\n", bis_sync_mask);
+                    printf("a - add source with BIS Sync 0x%08" PRIx32 "\n", bis_sync_mask);
                     printf("A - add source with BIS Sync 0x00000000 (do not sync)\n");
                     printf("m - modify source to PA Sync = 0, bis sync = 0x00000000\n");
-                    printf("M - modify source to PA Sync = 2, bis sync = 0x%08x\n", bis_sync_mask);
+                    printf("M - modify source to PA Sync = 2, bis sync = 0x%08" PRIx32 "\n", bis_sync_mask);
                     printf("b - send Broadcast Code: ");
                     printf_hexdump(broadcast_code, sizeof(broadcast_code));
                     printf("r - remove source\n");
