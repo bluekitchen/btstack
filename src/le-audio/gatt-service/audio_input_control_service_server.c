@@ -321,22 +321,18 @@ static void aics_server_can_send_now(void * context){
         att_server_notify(connection->con_handle, value_handle, (uint8_t *)connection->service->info->audio_input_description, service->audio_input_description_len);
     }
 
-    if (connection->scheduled_tasks != 0){
-        att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
-    } else {
-        btstack_linked_list_iterator_t it;
-        btstack_linked_list_iterator_init(&it, &aics_services);
-        while (btstack_linked_list_iterator_has_next(&it)){
-            aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
-            uint8_t i;
-            for (i = 0; i < service->connections_max_num; i++){
-                if (service->connections[i].con_handle == HCI_CON_HANDLE_INVALID){
-                    continue;
-                }
-                if (service->connections[i].scheduled_tasks != 0){
-                    att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
-                    return;
-                }
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it, &aics_services);
+    while (btstack_linked_list_iterator_has_next(&it)){
+        aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
+        uint8_t i;
+        for (i = 0; i < service->connections_max_num; i++){
+            if (service->connections[i].con_handle == HCI_CON_HANDLE_INVALID){
+                continue;
+            }
+            if (service->connections[i].scheduled_tasks != 0){
+                att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
+                return;
             }
         }
     }
