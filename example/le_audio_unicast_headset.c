@@ -741,10 +741,11 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
         default:
             break;
     }
-
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
     if (iso_time_sync_trigger_requested && hci_can_send_command_packet_now()){
         iso_time_sync_send();
     }
+#endif
 }
 
 // loopback support (8_1 uses 26 octets per frame)
