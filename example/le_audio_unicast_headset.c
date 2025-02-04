@@ -82,6 +82,10 @@
 #include "le-audio/gatt-service/media_control_service_client.h"
 #include "le-audio/gatt-service/coordinated_set_identification_service_server.h"
 
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+#include <hal_audio.h>
+#endif
+
 #define ENABLE_MCS_CLIENT
 #define ENABLE_MICROPHONE
 #define ENABLE_CSIS_SERVER
@@ -309,6 +313,18 @@ static mcs_client_connection_t mcs_client_connection;
 static gatt_service_client_characteristic_t mcs_client_characteristics[MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS];
 #endif
 
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+#define ISO_TIME_SYNC_PERIOD_MS 100
+static btstack_timer_source_t iso_time_sync_timer;
+
+#define HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC HCI_OPCODE (0x3f, 0x200)
+
+static hci_cmd_t hci_iso_time_sync = {
+    HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC, "1"
+};
+
+#endif
+
 static void pacs_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static le_extended_advertising_parameters_t extended_params = {
@@ -342,6 +358,24 @@ static le_audio_role_t ascs_server_get_role_for_cid(uint8_t ase_cid){
     btstack_unreachable();
     return 0;
 }
+
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+static bool iso_time_sync_trigger_requested;
+static void iso_time_sync_send(void) {
+    iso_time_sync_trigger_requested = false;
+    uint8_t flags = 0;
+    hci_send_cmd(&hci_iso_time_sync, flags);
+}
+static void iso_time_sync_handler(struct btstack_timer_source *ts){
+    btstack_run_loop_set_timer(ts, ISO_TIME_SYNC_PERIOD_MS);
+    btstack_run_loop_add_timer(ts);
+    if (hci_can_send_command_packet_now()) {
+        iso_time_sync_send();
+    } else {
+        iso_time_sync_trigger_requested = true;
+    }
+}
+#endif
 
 static void start_advertising(void) {
 
@@ -538,6 +572,8 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 case HCI_STATE_WORKING:
                     list_configurations();
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+                    // init external timer capture setup
+                    hal_audio_external_trigger_init();
                     // set one-shot timer
                     iso_time_sync_timer.process = &iso_time_sync_handler;
                     btstack_run_loop_set_timer(&iso_time_sync_timer, ISO_TIME_SYNC_PERIOD_MS);
@@ -549,9 +585,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             }
             break;
         case HCI_EVENT_COMMAND_COMPLETE:
+            return_params = hci_event_command_complete_get_return_parameters(packet);
             switch (hci_event_command_complete_get_command_opcode(packet)) {
                 case HCI_OPCODE_HCI_LE_READ_ISO_TX_SYNC:
-                    return_params = hci_event_command_complete_get_return_parameters(packet);
                     cis_handle = little_endian_read_16(return_params, 1);
                     packet_sequence_number = little_endian_read_16(return_params, 3);
                     // we sent READ ISO TX after sending a packet. We expect it to return the packet sequence number
@@ -563,6 +599,15 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         }
                     }
                     break;
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+                case HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC:
+                    {
+                        uint32_t sync_time_us = little_endian_read_32(return_params, 1);
+                        uint32_t local_time_us = hal_audio_external_trigger_get_time_us();
+                        printf("Offset: %" PRIi32 " us\n", btstack_time_delta(sync_time_us, local_time_us));
+                    }
+                    break;
+#endif
                 default:
                     break;
             }
@@ -692,6 +737,10 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             break;
         default:
             break;
+    }
+
+    if (iso_time_sync_trigger_requested && hci_can_send_command_packet_now()){
+        iso_time_sync_send();
     }
 }
 
