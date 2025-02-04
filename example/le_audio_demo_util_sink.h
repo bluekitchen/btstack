@@ -110,6 +110,16 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
 void le_audio_demo_util_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t size);
 
 /**
+ * @brief Set Presentation Delay for accurate playback
+ */
+void le_audio_demo_util_sink_set_presentation_delay(uint32_t presentation_delay_us);
+
+/**
+ * @brief Set current offset between local (audio) and remote (Bluetooth ISO) time
+ */
+void le_audio_demo_util_sink_set_time_offset(int32_t time_offset_us);
+
+/**
  * @brief Close sink: close wav file, stop playbacl
  */
 void le_audio_demo_util_sink_close(void);
