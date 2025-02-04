@@ -517,6 +517,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
     hci_con_handle_t acl_handle;
     bool complete;
     unsigned int i;
+    const uint8_t * return_params;
+    uint16_t packet_sequence_number;
+
     if (packet_type != HCI_EVENT_PACKET) return;
 
     // Read TX ISO Time
@@ -534,24 +537,34 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             switch(btstack_event_state_get_state(packet)) {
                 case HCI_STATE_WORKING:
                     list_configurations();
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+                    // set one-shot timer
+                    iso_time_sync_timer.process = &iso_time_sync_handler;
+                    btstack_run_loop_set_timer(&iso_time_sync_timer, ISO_TIME_SYNC_PERIOD_MS);
+                    btstack_run_loop_add_timer(&iso_time_sync_timer);
+#endif
                     break;
                 default:
                     break;
             }
             break;
         case HCI_EVENT_COMMAND_COMPLETE:
-            if ((hci_event_command_complete_get_command_opcode(packet)) == HCI_OPCODE_HCI_LE_READ_ISO_TX_SYNC) {
-                const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
-                hci_con_handle_t handle = little_endian_read_16(return_params, 1);
-                uint16_t packet_sequence_number = little_endian_read_16(return_params, 3);
-                // we sent READ ISO TX after sending a packet. We expect it to return the packet sequence number
-                // of the previously sent packet, so we'll use this number + 1 as the new outgoing sequence number
-                for (i=0;i<num_cis;i++) {
-                    if (handle == cis_con_handles[i]) {
-                        log_info("our seq %u, tx seq %u", loopback_packet_sequence_number, packet_sequence_number);
-                        loopback_packet_sequence_number = packet_sequence_number + 1;
+            switch (hci_event_command_complete_get_command_opcode(packet)) {
+                case HCI_OPCODE_HCI_LE_READ_ISO_TX_SYNC:
+                    return_params = hci_event_command_complete_get_return_parameters(packet);
+                    cis_handle = little_endian_read_16(return_params, 1);
+                    packet_sequence_number = little_endian_read_16(return_params, 3);
+                    // we sent READ ISO TX after sending a packet. We expect it to return the packet sequence number
+                    // of the previously sent packet, so we'll use this number + 1 as the new outgoing sequence number
+                    for (i=0;i<num_cis;i++) {
+                        if (cis_handle == cis_con_handles[i]) {
+                            log_info("our seq %u, tx seq %u", loopback_packet_sequence_number, packet_sequence_number);
+                            loopback_packet_sequence_number = packet_sequence_number + 1;
+                        }
                     }
-                }
+                    break;
+                default:
+                    break;
             }
             break;
 
