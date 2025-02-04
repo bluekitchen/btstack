@@ -166,7 +166,7 @@ void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_
     uint8_t i;
     for (i = 0; (i < AICS_MAX_NUM_SERVICES) && (i < aics_info_num); i++){
         if (audio_input_control_service_server_register_individual_service(
-                &aics_services[i], NULL,
+                &aics_services[i], aics_info[i].packet_handler,
                 AICS_MAX_NUM_SERVICE_CONNECTIONS, &aics_connections[i * AICS_MAX_NUM_SERVICE_CONNECTIONS], NULL)){
             aics_services[i].info = &aics_info[aics_services_num];
             aics_services[i].audio_input_description_len = (uint8_t) strlen(aics_info->audio_input_description);
