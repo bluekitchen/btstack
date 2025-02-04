@@ -240,37 +240,59 @@ void hal_led_toggle(void){
 }
 
 // main.c
-static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
-    UNUSED(size);
-    UNUSED(channel);
-    bd_addr_t local_addr;
-    if (packet_type != HCI_EVENT_PACKET) return;
-    switch(hci_event_packet_get_type(packet)){
-        case BTSTACK_EVENT_STATE:
-            if (btstack_event_state_get_state(packet) != HCI_STATE_WORKING) return;
-            gap_local_bd_addr(local_addr);
-            printf("BTstack up and running on %s.\n", bd_addr_to_str(local_addr));
-            break;
-        case HCI_EVENT_COMMAND_COMPLETE:
-            if (hci_event_command_complete_get_command_opcode(packet) == HCI_OPCODE_HCI_READ_LOCAL_VERSION_INFORMATION){
-                uint16_t manufacturer   = little_endian_read_16(packet, 10);
-                printf("manufacturer %#06x\n", manufacturer);
-            }
-            break;
-        default:
-            break;
-    }
-}
-
-
-static btstack_tlv_flash_bank_t btstack_tlv_flash_bank_context;
-static hal_flash_bank_stm32_t   hal_flash_bank_context;
 
 #define HAL_FLASH_BANK_SIZE (128 * 1024)
 #define HAL_FLASH_BANK_0_ADDR 0x080C0000
 #define HAL_FLASH_BANK_1_ADDR 0x080E0000
 #define HAL_FLASH_BANK_0_SECTOR FLASH_SECTOR_10
 #define HAL_FLASH_BANK_1_SECTOR FLASH_SECTOR_11
+
+static btstack_tlv_flash_bank_t btstack_tlv_flash_bank_context;
+static hal_flash_bank_stm32_t   hal_flash_bank_context;
+
+static bd_addr_t             static_address;
+
+
+static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(size);
+    UNUSED(channel);
+    bd_addr_t local_addr;
+    const uint8_t *params;
+
+    if (packet_type != HCI_EVENT_PACKET) return;
+
+    switch(hci_event_packet_get_type(packet)){
+        case BTSTACK_EVENT_STATE:
+            if (btstack_event_state_get_state(packet) != HCI_STATE_WORKING) return;
+            gap_local_bd_addr(local_addr);
+            if( btstack_is_null_bd_addr(local_addr) ) {
+                memcpy(local_addr, static_address, sizeof(bd_addr_t));
+            }
+            printf("BTstack up and running on %s.\n", bd_addr_to_str(local_addr));
+            break;
+        case HCI_EVENT_COMMAND_COMPLETE:
+            switch (hci_event_command_complete_get_command_opcode(packet)){
+                case HCI_OPCODE_HCI_READ_LOCAL_VERSION_INFORMATION:
+                    printf("Local version information:\n");
+                    printf("- Manufacturer %#06x\n", little_endian_read_16(packet, 10));
+                    printf("- LMP Subversion 0x%04x\n", little_endian_read_16(packet, 12));
+                    break;
+                case HCI_OPCODE_HCI_ZEPHYR_READ_STATIC_ADDRESS:
+                    printf("Zephyr read static address available\n");
+                    params = hci_event_command_complete_get_return_parameters(packet);
+                    if((params[0] == 0) && (size >= 13)) {
+                        reverse_48(&params[2], static_address);
+                        gap_random_address_set(static_address);
+                    }
+                    break;
+                default:
+                    break;
+            }
+            break;
+        default:
+            break;
+    }
+}
 
 //
 int btstack_main(int argc, char ** argv);
@@ -282,7 +304,7 @@ void port_main(void){
 
     // uncomment to enable packet logger
 #ifdef ENABLE_SEGGER_RTT
-    //hci_dump_init(hci_dump_segger_rtt_stdout_get_instance());
+    // hci_dump_init(hci_dump_segger_rtt_stdout_get_instance());
 #else
     // hci_dump_init(hci_dump_embedded_stdout_get_instance());
 #endif
