@@ -604,7 +604,10 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     {
                         uint32_t sync_time_us = little_endian_read_32(return_params, 1);
                         uint32_t local_time_us = hal_audio_external_trigger_get_time_us();
-                        printf("Offset: %" PRIi32 " us\n", btstack_time_delta(sync_time_us, local_time_us));
+                        int32_t  time_offset_us = btstack_time_delta(sync_time_us, local_time_us);
+                        log_info("ISO timestamp %010"PRIu32" us, local timestamp %010" PRIu32 " => offset %10" PRIi32" us\n",
+                            sync_time_us, local_time_us, btstack_time_delta(sync_time_us, local_time_us));
+                        le_audio_demo_util_sink_set_time_offset(time_offset_us);
                     }
                     break;
 #endif
@@ -1068,6 +1071,9 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
                 cis_ids[num_cis++] = qos_configuration.cis_id;
                 printf("Adding CID ID %u to list of expected CIS, num cis = %u\n", qos_configuration.cis_id, num_cis);
             }
+
+            // forward presentation delay to playback engine
+            le_audio_demo_util_sink_set_presentation_delay(qos_configuration.presentation_delay_us);
 
             audio_stream_control_service_server_streamendpoint_configure_qos(con_handle, ase_id, &qos_configuration);
             break;
