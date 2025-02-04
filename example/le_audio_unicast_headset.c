@@ -58,7 +58,7 @@
 
 // Features
 #define ENABLE_MCS_CLIENT
-#define ENABLE_MICROPHONE
+// #define ENABLE_MICROPHONE
 #define ENABLE_CSIS_SERVER
 
 // GMAP Testing only
