@@ -411,7 +411,7 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 service->audio_input_description_len = (uint8_t) strlen(
                         connection->service->info->audio_input_description);
                 aics_server_emit_audio_input_description(service, con_handle);
-                aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_DESCRIPTION);
+                aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION);
                 return 0;
 
             case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_CONTROL_POINT:
@@ -504,7 +504,7 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 }
 
                 aics_server_update_change_counter_for_service(service);
-                aics_server_set_callback(connection, AICS_TASK_SEND_AUDIO_INPUT_STATE);
+                aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATE);
                 return 0;
 
             default:
