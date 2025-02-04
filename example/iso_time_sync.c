@@ -54,21 +54,21 @@
 
 #include "btstack.h"
 
-#define HEARTBEAT_PERIOD_MS 100
+#define ISO_TIME_SYNC_PERIOD_MS 100
 
-static btstack_timer_source_t heartbeat;
+static btstack_timer_source_t iso_time_sync_timer;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 
 static hci_cmd_t hci_iso_time_sync = {
         HCI_OPCODE (0x3f, 0x200), "1"
 };
 
-static void heartbeat_handler(struct btstack_timer_source *ts){
+static void iso_time_sync_handler(struct btstack_timer_source *ts){
 
     uint8_t flags = 0;
     hci_send_cmd(&hci_iso_time_sync, flags);
 
-    btstack_run_loop_set_timer(ts, HEARTBEAT_PERIOD_MS);
+    btstack_run_loop_set_timer(ts, ISO_TIME_SYNC_PERIOD_MS);
     btstack_run_loop_add_timer(ts);
 }
 
@@ -84,9 +84,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             // BTstack activated, get started
             if (btstack_event_state_get_state(packet) != HCI_STATE_WORKING) break;
             // set one-shot timer
-            heartbeat.process = &heartbeat_handler;
-            btstack_run_loop_set_timer(&heartbeat, HEARTBEAT_PERIOD_MS);
-            btstack_run_loop_add_timer(&heartbeat);
+            iso_time_sync_timer.process = &iso_time_sync_handler;
+            btstack_run_loop_set_timer(&iso_time_sync_timer, ISO_TIME_SYNC_PERIOD_MS);
+            btstack_run_loop_add_timer(&iso_time_sync_timer);
             break;
         case HCI_EVENT_COMMAND_COMPLETE:
             if (hci_event_command_complete_get_command_opcode(packet) == hci_iso_time_sync.opcode){
