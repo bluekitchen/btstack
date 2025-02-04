@@ -194,7 +194,7 @@ static uint16_t aics_server_read_callback(hci_con_handle_t con_handle, uint16_t 
 static void aics_server_emit_mute_mode(aics_server_service_t * service, hci_con_handle_t con_handle){
     btstack_assert(service != NULL);
     btstack_assert(service->info != NULL);
-    btstack_assert(service->packet_handler != NULL);
+    btstack_assert(service->event_callback != NULL);
     
     uint8_t event[7];
     uint8_t pos = 0;
@@ -205,13 +205,13 @@ static void aics_server_emit_mute_mode(aics_server_service_t * service, hci_con_
     pos += 2;
     event[pos++] = service->service_id;
     event[pos++] = (uint8_t)service->info->audio_input_state.mute_mode;
-    (*service->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*service->event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void aics_server_emit_gain_mode(aics_server_service_t * service, hci_con_handle_t con_handle){
     btstack_assert(service != NULL);
     btstack_assert(service->info != NULL);
-    btstack_assert(service->packet_handler != NULL);
+    btstack_assert(service->event_callback != NULL);
     
     uint8_t event[7];
     uint8_t pos = 0;
@@ -222,13 +222,13 @@ static void aics_server_emit_gain_mode(aics_server_service_t * service, hci_con_
     pos += 2;
     event[pos++] = service->service_id;
     event[pos++] = (uint8_t)service->info->audio_input_state.gain_mode;
-    (*service->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*service->event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void aics_server_emit_gain(aics_server_service_t * service, hci_con_handle_t con_handle){
     btstack_assert(service != NULL);
     btstack_assert(service->info != NULL);
-    btstack_assert(service->packet_handler != NULL);
+    btstack_assert(service->event_callback != NULL);
     
     uint8_t event[7];
     uint8_t pos = 0;
@@ -239,13 +239,13 @@ static void aics_server_emit_gain(aics_server_service_t * service, hci_con_handl
     pos += 2;
     event[pos++] = service->index;
     event[pos++] = (uint8_t)service->info->audio_input_state.gain_setting_db;
-    (*service->info->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*service->event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void aics_server_emit_audio_input_description(aics_server_service_t * service, hci_con_handle_t con_handle){
     btstack_assert(service != NULL);
     btstack_assert(service->info != NULL);
-    btstack_assert(service->packet_handler != NULL);
+    btstack_assert(service->event_callback != NULL);
     
     uint8_t event[7 + AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH];
     uint8_t pos = 0;
@@ -259,7 +259,7 @@ static void aics_server_emit_audio_input_description(aics_server_service_t * ser
     memcpy(&event[pos], (uint8_t *)service->info->audio_input_description, service->audio_input_description_len + 1);
     pos += service->audio_input_description_len;
     event[pos++] = 0;
-    (*service->info->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
+    (*service->event_callback)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
 static bool aics_server_set_gain(aics_server_service_t * service, int8_t gain_db){
@@ -550,7 +550,7 @@ void audio_input_control_service_server_init(void){
 bool audio_input_control_service_server_register_individual_service(
         aics_server_service_t * service, btstack_packet_handler_t packet_handler,
         uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id){
-    UNUSED(packet_handler);
+    btstack_assert(packet_handler);
     btstack_assert(service != NULL);
     btstack_assert(connections != NULL);
     btstack_assert(connections_num > 0u);
@@ -585,6 +585,8 @@ bool audio_input_control_service_server_register_individual_service(
     service->service_handler.start_handle = start_handle;
     service->service_handler.end_handle = end_handle;
     service->audio_input_state_change_counter = 0;
+    service->event_callback = packet_handler;
+
     uint16_t i;
     for (i = 0; i < (uint8_t) AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++){
         // get characteristic value handle and client configuration handle
