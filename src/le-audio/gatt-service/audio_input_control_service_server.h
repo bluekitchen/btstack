@@ -81,6 +81,8 @@ typedef struct {
 } aics_server_connection_t;
 
 typedef struct aics_service {
+    btstack_linked_item_t item;
+
     // service
     att_service_handler_t service_handler;
 
@@ -107,9 +109,6 @@ typedef struct aics_service {
 
     // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION
     uint8_t  audio_input_description_len;
-
-    btstack_context_callback_registration_t  scheduled_tasks_callback;
-    uint8_t scheduled_tasks;
 
     btstack_packet_handler_t packet_handler;
 
