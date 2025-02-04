@@ -69,7 +69,7 @@
 #define MAX_LC3_FRAME_BYTES   155
 
 // playback
-#define MAX_NUM_LC3_FRAMES   (15)
+#define MAX_NUM_LC3_FRAMES   (10)
 #define BYTES_PER_SAMPLE 2
 #define PLAYBACK_BUFFER_SIZE (MAX_NUM_LC3_FRAMES * MAX_SAMPLES_PER_FRAME * MAX_CHANNELS * BYTES_PER_SAMPLE)
 #define PLAYBACK_START_MS (MAX_NUM_LC3_FRAMES * 10 / 3)
@@ -199,6 +199,10 @@ static btstack_lc3_decoder_google_t google_decoder_contexts[MAX_CHANNELS];
 static btstack_lc3plus_fraunhofer_decoder_t fraunhofer_decoder_contexts[MAX_CHANNELS];
 #endif
 static void * decoder_contexts[MAX_CHANNELS];
+
+// accurate playback
+static uint32_t le_audio_demo_util_sink_presentation_delay_us;
+static int32_t  le_audio_demo_util_sink_time_offset_us;
 
 static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context){
     UNUSED(context);
@@ -710,4 +714,12 @@ void le_audio_demo_util_sink_close(void){
     sink_receive_streaming = false;
     // stop timer
     btstack_run_loop_remove_timer(&next_packet_timer);
+}
+
+void le_audio_demo_util_sink_set_presentation_delay(uint32_t presentation_delay_us) {
+    le_audio_demo_util_sink_presentation_delay_us = presentation_delay_us;
+}
+
+void le_audio_demo_util_sink_set_time_offset(int32_t time_offset_us) {
+    le_audio_demo_util_sink_time_offset_us = time_offset_us;
 }
