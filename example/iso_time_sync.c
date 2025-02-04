@@ -47,6 +47,7 @@
  */
  // *****************************************************************************
 
+#include <hal_audio.h>
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -57,7 +58,6 @@
 
 static btstack_timer_source_t heartbeat;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
-static uint32_t last_sync_time_us;
 
 static hci_cmd_t hci_iso_time_sync = {
         HCI_OPCODE (0x3f, 0x200), "1"
@@ -90,9 +90,18 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             break;
         case HCI_EVENT_COMMAND_COMPLETE:
             if (hci_event_command_complete_get_command_opcode(packet) == hci_iso_time_sync.opcode){
+                uint32_t btstack_time_ms = btstack_run_loop_get_time_ms();
                 uint32_t sync_time_us = little_endian_read_32(hci_event_command_complete_get_return_parameters(packet), 1);
-                printf("Sync timestamp %"PRIu32" us, delta %"PRIi32"\n",sync_time_us, sync_time_us - last_sync_time_us);
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+                // show offset between local and iso time in us
+                uint32_t local_time_us = hal_audio_external_trigger_get_time_us();
+                printf("BTstack %010"PRIu32" ms: ISO timestamp %010"PRIu32" us, local timestamp %010" PRIu32 " => offset %10" PRIi32" us\n", btstack_time_ms, sync_time_us, local_time_us, btstack_time_delta(sync_time_us, local_time_us));
+#else
+                static uint32_t last_sync_time_us = 0;
+                // show delta to last sync in us
+                printf("BTstack %010"PRIu32" ms: ISO timestamp %010"PRIu32" us, delta %10"PRIi32" us\n", btstack_time_ms, sync_time_us, sync_time_us - last_sync_time_us);
                 last_sync_time_us = sync_time_us;
+#endif
             }
         default:
             break;
@@ -107,6 +116,9 @@ int btstack_main(void)
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
 
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+    hal_audio_external_trigger_init();
+#endif
 
     // turn on!
 	hci_power_control(HCI_POWER_ON);
