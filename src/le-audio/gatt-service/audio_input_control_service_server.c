@@ -578,12 +578,7 @@ bool audio_input_control_service_server_register_individual_service(
 
     service->service_handler.start_handle = start_handle;
     service->service_handler.end_handle = end_handle;
-
-#ifdef ENABLE_TESTING_SUPPORT
-    printf("AICS 0x%04X-0x%04X\n", service->service_handler.start_handle , service->service_handler.end_handle);
-#endif
-    log_info("AICS 0x%04X-0x%04X", service->service_handler.start_handle , service->service_handler.end_handle);
-
+    service->audio_input_state_change_counter = 0;
     uint16_t i;
     for (i = 0; i < (uint8_t) AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++){
         // get characteristic value handle and client configuration handle
@@ -591,13 +586,27 @@ bool audio_input_control_service_server_register_individual_service(
         service->characteristics[i].client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, aics_uuid16s[i]);
 #ifdef ENABLE_TESTING_SUPPORT
         if (service->characteristics[i].value_handle != 0){
-            printf("    - %s value handle 0x%04X\n", aics_uuid16_name[i], service->characteristics[i].value_handle);
+            printf("    - (%d) 0x%04X  v-handle %s\n", service->characteristics[i].value_handle, service->characteristics[i].value_handle, aics_uuid16_name[i]);
         }
         if (service->characteristics[i].client_configuration_handle != 0){
-            printf("    - %s client config handle 0x%04X\n", aics_uuid16_name[i], service->characteristics[i].client_configuration_handle);
+            printf("    - (%d) 0x%04X cc-handle %s\n", service->characteristics[i].client_configuration_handle, service->characteristics[i].client_configuration_handle, aics_uuid16_name[i]);
         }
 #endif
     }
+
+    log_info("AICS 0x%04X-0x%04X", service->service_handler.start_handle , service->service_handler.end_handle);
+
+#ifdef ENABLE_TESTING_SUPPORT
+    printf("AICS 0x%04X-0x%04X (%d-%d)\n", service->service_handler.start_handle , service->service_handler.end_handle, service->service_handler.start_handle , service->service_handler.end_handle);
+    for (i = 0; i < (uint8_t) AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++) {
+        if (service->characteristics[i].value_handle != 0) {
+            printf("    - (%d) 0x%04X  v-handle %s\n", service->characteristics[i].value_handle, service->characteristics[i].value_handle, aics_uuid16_name[i]);
+        }
+        if (service->characteristics[i].client_configuration_handle != 0) {
+            printf("    - (%d) 0x%04X cc-handle %s\n", service->characteristics[i].client_configuration_handle, service->characteristics[i].client_configuration_handle, aics_uuid16_name[i]);
+        }
+    }
+#endif
 
     memset(connections, 0, sizeof(aics_server_connection_t) * connections_num);
     for (i = 0; i < connections_num; i++){
