@@ -520,11 +520,7 @@ static void aics_server_hci_event_packet_handler(uint8_t packet_type, uint16_t c
     }
 }
 
-void audio_input_control_service_server_init(aics_server_connection_t * connection){
-    btstack_assert(connection != NULL);
-    btstack_assert(connection->info->packet_handler != NULL);
-
-    btstack_linked_list_add(&aics_services, (btstack_linked_item_t *)connection);
+void audio_input_control_service_server_init(void){
 }
 
 void audio_input_control_service_server_register_individual_service (
@@ -660,4 +656,18 @@ void audio_input_control_service_server_set_audio_input_description1(aics_server
     aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION);
 }
 
+void audio_input_control_service_server_deregister(aics_server_service_t *service){
+    btstack_linked_list_remove(&aics_services, (btstack_linked_item_t * )service);
+    // TODO cansel can send now
+}
 
+void audio_input_control_service_server_deinit(void){
+    // deregister listeners
+    // empty list
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it, aics_services);
+    while (btstack_linked_list_iterator_has_next(&it)){
+        aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
+        audio_input_control_service_server_deregister(service);
+    }
+}
