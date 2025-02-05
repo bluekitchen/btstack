@@ -675,28 +675,23 @@ void published_audio_capabilities_service_server_init(pacs_streamendpoint_t * si
     pacs_supported_audio_contexts_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS);
     pacs_supported_audio_contexts_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS);
 
+    log_info("PACS 0x%04X-0x%04X, [sink %d, source %d]", start_handle, end_handle, pacs_sink_pac_records_num, pacs_source_pac_records_num, );
+
 #ifdef ENABLE_TESTING_SUPPORT
-    printf("PACS[sink %d, source %d] 0x%02x - 0x%02x \n", pacs_sink_pac_records_num, pacs_source_pac_records_num, start_handle, end_handle);
-    printf("    pacs_sinc_pac                        0x%02x \n", pacs_sink_pac_handle);
-    printf("    pacs_sink_pac CCC                    0x%02x \n", pacs_sink_pac_client_configuration_handle);
-    
-    printf("    pacs_sink_audio_locations            0x%02x \n", pacs_sink_audio_locations_handle);
-    printf("    pacs_sink_audio_locations CCC        0x%02x \n", pacs_sink_audio_locations_client_configuration_handle);
-
-    printf("    pacs_source_pac                      0x%02x \n", pacs_source_pac_handle);
-    printf("    pacs_source_pac CCC                  0x%02x \n", pacs_source_pac_client_configuration_handle);
-
-    printf("    pacs_source_audio_locations          0x%02x \n", pacs_source_audio_locations_handle);
-    printf("    pacs_source_audio_locations CCC      0x%02x \n", pacs_source_audio_locations_client_configuration_handle);
-
-    printf("    pacs_available_audio_contexts        0x%02x \n", pacs_available_audio_contexts_handle);
-    printf("    pacs_available_audio_contexts CCC    0x%02x \n", pacs_available_audio_contexts_client_configuration_handle);
-
-    printf("    pacs_supported_audio_contexts        0x%02x \n", pacs_supported_audio_contexts_handle);
-    printf("    pacs_supported_audio_contexts CCC    0x%02x \n", pacs_supported_audio_contexts_client_configuration_handle);
+    printf("PACS 0x%04X-0x%04X (%d-%d),  [sink %d, source %d]\n", start_handle, end_handle, start_handle, end_handle, pacs_sink_pac_records_num, pacs_source_pac_records_num);
+    printf("    - (%d) 0x%04X  v-handle SINK_PAC\n", pacs_sink_pac_handle, pacs_sink_pac_handle);
+    printf("    - (%d) 0x%04X cc-handle SINK_PAC\n", pacs_sink_pac_client_configuration_handle, pacs_sink_pac_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle SINK_AUDIO_LOCATIONS\n", pacs_sink_audio_locations_handle, pacs_sink_audio_locations_handle);
+    printf("    - (%d) 0x%04X cc-handle SINK_AUDIO_LOCATIONS\n", pacs_sink_audio_locations_client_configuration_handle, pacs_sink_audio_locations_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle SOURCE_PAC\n", pacs_source_pac_handle, pacs_source_pac_handle);
+    printf("    - (%d) 0x%04X cc-handle SOURCE_PAC\n", pacs_source_pac_client_configuration_handle, pacs_source_pac_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle SOURCE_AUDIO_LOCATIONS\n", pacs_source_audio_locations_handle, pacs_source_audio_locations_handle);
+    printf("    - (%d) 0x%04X cc-handle SOURCE_AUDIO_LOCATIONS\n", pacs_source_audio_locations_client_configuration_handle, pacs_source_audio_locations_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle AVAILABLE_AUDIO_CONTEXTS\n", pacs_available_audio_contexts_handle, pacs_available_audio_contexts_handle);
+    printf("    - (%d) 0x%04X cc-handle AVAILABLE_AUDIO_CONTEXTS\n", pacs_available_audio_contexts_client_configuration_handle, pacs_available_audio_contexts_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle SUPPORTED_AUDIO_CONTEXTS\n", pacs_supported_audio_contexts_handle, pacs_supported_audio_contexts_handle);
+    printf("    - (%d) 0x%04X cc-handle SUPPORTED_AUDIO_CONTEXTS\n", pacs_supported_audio_contexts_client_configuration_handle, pacs_supported_audio_contexts_client_configuration_handle);
 #endif
-
-    log_info("Found PACS service 0x%02x-0x%02x", start_handle, end_handle);
 
     // register service with ATT Server
     published_audio_capabilities_service.start_handle   = start_handle;
