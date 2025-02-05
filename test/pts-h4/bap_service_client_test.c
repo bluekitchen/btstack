@@ -137,8 +137,6 @@ static bass_source_data_t source_data1 = {
     0x000001,
     // pa_sync
     LE_AUDIO_PA_SYNC_SYNCHRONIZE_TO_PA_PAST_AVAILABLE,
-    // pa_sync_state
-    LE_AUDIO_PA_SYNC_STATE_NOT_SYNCHRONIZED_TO_PA,
     // pa_interval UNKNOWN
     0xFFFF,
     // subgroups_num
