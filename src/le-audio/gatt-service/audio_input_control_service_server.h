@@ -103,12 +103,16 @@ typedef struct aics_service {
 
     // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE
     uint8_t  audio_input_state_change_counter;
+    aics_audio_input_state_t audio_input_state;
+    aics_gain_settings_properties_t gain_settings_properties;
+    aics_audio_input_type_t audio_input_type;
 
     // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATUS
     aics_audio_input_status_t audio_input_status;
 
     // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION
     uint8_t  audio_input_description_len;
+    char * audio_input_description;
 
     btstack_packet_handler_t event_callback;
 
