@@ -397,6 +397,9 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     }
 
     uint8_t index;
+    aics_opcode_t opcode;
+    uint8_t change_counter;
+
     for (index = 0; index < (uint8_t) AICS_CHARACTERISTIC_INDEX_NUM; index++) {
         if (attribute_handle == service->characteristics[index].client_configuration_handle) {
             connection->configurations[index] = little_endian_read_16(buffer, 0);
@@ -420,12 +423,12 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 if (buffer_size == 0) {
                     return AICS_ERROR_CODE_OPCODE_NOT_SUPPORTED;
                 }
-                aics_opcode_t opcode = (aics_opcode_t) buffer[0];
+                opcode = (aics_opcode_t) buffer[0];
 
                 if (buffer_size == 1) {
                     return AICS_ERROR_CODE_INVALID_CHANGE_COUNTER;
                 }
-                uint8_t change_counter = buffer[1];
+                change_counter = buffer[1];
 
                 if (change_counter != service->audio_input_state_change_counter) {
                     return AICS_ERROR_CODE_INVALID_CHANGE_COUNTER;
