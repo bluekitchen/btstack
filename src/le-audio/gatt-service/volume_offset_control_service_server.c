@@ -368,18 +368,20 @@ void volume_offset_control_service_server_init(vocs_server_connection_t * connec
     connection->audio_output_description_value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION);
     connection->audio_output_description_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(connection->start_handle, connection->end_handle, ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION);
 
+    log_info("VOCS[%d] 0x%04X-0x%04X", connection->index, connection->start_handle, connection->end_handle);
+
 #ifdef ENABLE_TESTING_SUPPORT
-    printf("VOCS[%d] 0x%02x - 0x%02x \n", connection->index, connection->start_handle, connection->end_handle);
-    printf("    volume_offset_state            0x%02x \n", connection->volume_offset_state_value_handle);
-    printf("    volume_offset_state CCC        0x%02x \n", connection->volume_offset_state_client_configuration_handle);
+    printf("VOCS[%d] 0x%04X-0x%04X (%d-%d)\n", connection->index, connection->start_handle, connection->end_handle, connection->start_handle, connection->end_handle);
+    printf("    - (%d) 0x%04X  v-handle OFFSET_STATE\n", connection->volume_offset_state_value_handle, connection->volume_offset_state_value_handle);
+    printf("    - (%d) 0x%04X cc-handle OFFSET_STATE\n", connection->volume_offset_state_client_configuration_handle, connection->volume_offset_state_client_configuration_handle);
     
-    printf("    audio_location                 0x%02x \n", connection->audio_location_value_handle);
-    printf("    audio_location CCC             0x%02x \n", connection->audio_location_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle AUDIO_LOCATION\n", connection->audio_location_value_handle, connection->audio_location_value_handle);
+    printf("    - (%d) 0x%04X cc-handle AUDIO_LOCATION\n", connection->audio_location_client_configuration_handle,  connection->audio_location_client_configuration_handle);
 
-    printf("    control_point_value_handle     0x%02x \n", connection->volume_offset_control_point_value_handle);
+    printf("    - (%d) 0x%04X  v-handle VOLUME_OFFSET_CONTROL_POINT\n", connection->volume_offset_control_point_value_handle, connection->volume_offset_control_point_value_handle);
 
-    printf("    description_value_handle     0x%02x \n", connection->audio_output_description_value_handle);
-    printf("    description_value_handle CCC 0x%02x \n", connection->audio_output_description_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle AUDIO_OUTPUT_DESCRIPTION\n", connection->audio_output_description_value_handle, connection->audio_output_description_value_handle);
+    printf("    - (%d) 0x%04X cc-handle AUDIO_OUTPUT_DESCRIPTION\n", connection->audio_output_description_client_configuration_handle, connection->audio_output_description_client_configuration_handle);
 #endif
 
     // register service with ATT Server
