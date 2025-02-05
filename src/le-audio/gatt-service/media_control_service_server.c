@@ -1035,33 +1035,6 @@ static uint8_t mcs_server_register_player(uint16_t service_uuid, media_control_s
         ORG_BLUETOOTH_CHARACTERISTIC_CONTENT_CONTROL_ID                   
     };
 
-#ifdef ENABLE_TESTING_SUPPORT
-    const char * msc_characteristic_uuid_names[]= {
-        "media_player_name                    ",
-        "media_player_icon_object_id          ",
-        "media_player_icon_url                ",
-        "track_changed                        ",
-        "track_title                          ",
-        "track_duration                       ",
-        "track_position                       ",
-        "playback_speed                       ",
-        "seeking_speed                        ",
-        "current_track_segments_object_id     ",
-        "current_track_object_id              ",
-        "next_track_object_id                 ",
-        "parent_group_object_id               ",
-        "current_group_object_id              ",
-        "playing_order                        ",
-        "playing_orders_supported             ",
-        "media_state                          ",
-        "media_control_point                  ",
-        "media_control_point_opcodes_supported",
-        "search_results_object_id             ",
-        "search_control_point                 ",
-        "content_control_id                   "
-    };
-#endif
-    
     if (mcs_services_start_handle == 0xffff) {
         return ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE;
     }
@@ -1079,11 +1052,7 @@ static uint8_t mcs_server_register_player(uint16_t service_uuid, media_control_s
         return ERROR_CODE_REPEATED_ATTEMPTS;
     }
 
-    log_info("Found %s service 0x%02x-0x%02x", service_uuid == ORG_BLUETOOTH_SERVICE_MEDIA_CONTROL_SERVICE ? "MCS":"GMCS", mcs_services_start_handle, mcs_services_end_handle);
 
-#ifdef ENABLE_TESTING_SUPPORT
-    printf("Found %s service 0x%02x-0x%02x\n", service_uuid == ORG_BLUETOOTH_SERVICE_MEDIA_CONTROL_SERVICE ? "MCS":"GMCS", mcs_services_start_handle, mcs_services_end_handle);
-#endif
     mcs_server_reset_media_player(media_player);
     
     media_player->service.start_handle   = mcs_services_start_handle;
@@ -1101,15 +1070,48 @@ static uint8_t mcs_server_register_player(uint16_t service_uuid, media_control_s
         } else {
             mcs_services_start_handle = media_player->characteristics[i].value_handle + 1;
         }
+    }
+
+    log_info("%s 0x%04X-0x%04X", service_uuid == ORG_BLUETOOTH_SERVICE_MEDIA_CONTROL_SERVICE ? "MCS":"GMCS", mcs_services_start_handle, mcs_services_end_handle);
 
 #ifdef ENABLE_TESTING_SUPPORT
-        printf("    %s      0x%02x\n", msc_characteristic_uuid_names[i], media_player->characteristics[i].value_handle);
-        if (media_player->characteristics[i].client_configuration_handle != 0){
-            printf("    %s CCC  0x%02x\n", msc_characteristic_uuid_names[i], media_player->characteristics[i].client_configuration_handle);
+    const char * msc_characteristic_uuid_names[]= {
+            "MEDIA_PLAYER_NAME                    ",
+            "MEDIA_PLAYER_ICON_OBJECT_ID          ",
+            "MEDIA_PLAYER_ICON_URL                ",
+            "TRACK_CHANGED                        ",
+            "TRACK_TITLE                          ",
+            "TRACK_DURATION                       ",
+            "TRACK_POSITION                       ",
+            "PLAYBACK_SPEED                       ",
+            "SEEKING_SPEED                        ",
+            "CURRENT_TRACK_SEGMENTS_OBJECT_ID     ",
+            "CURRENT_TRACK_OBJECT_ID              ",
+            "NEXT_TRACK_OBJECT_ID                 ",
+            "PARENT_GROUP_OBJECT_ID               ",
+            "CURRENT_GROUP_OBJECT_ID              ",
+            "PLAYING_ORDER                        ",
+            "PLAYING_ORDERS_SUPPORTED             ",
+            "MEDIA_STATE                          ",
+            "MEDIA_CONTROL_POINT                  ",
+            "MEDIA_CONTROL_POINT_OPCODES_SUPPORTED",
+            "SEARCH_RESULTS_OBJECT_ID             ",
+            "SEARCH_CONTROL_POINT                 ",
+            "CONTENT_CONTROL_ID                   "
+    };
+
+    printf("%s 0x%04X-0x%04X (%d-%d)\n",service_uuid == ORG_BLUETOOTH_SERVICE_MEDIA_CONTROL_SERVICE ? "MCS":"GMCS",
+           media_player->service.start_handle ,  media_player->service.end_handle, media_player->service.start_handle, media_player->service.end_handle);
+    for (i = 0; i < (uint8_t) NUM_MCS_CHARACTERISTICS; i++) {
+        if (media_player->characteristics[i].value_handle != 0) {
+            printf("    - (%d) 0x%04X  v-handle %s\n", media_player->characteristics[i].value_handle, media_player->characteristics[i].value_handle, msc_characteristic_uuid_names[i]);
         }
-#endif
+        if (media_player->characteristics[i].client_configuration_handle != 0) {
+            printf("    - (%d) 0x%04X cc-handle %s\n", media_player->characteristics[i].client_configuration_handle, media_player->characteristics[i].client_configuration_handle, msc_characteristic_uuid_names[i]);
+        }
     }
-    
+#endif
+
     uint16_t player_id = msc_server_get_next_media_player_id();
     if (media_player_id != NULL) {
         *media_player_id = player_id;
