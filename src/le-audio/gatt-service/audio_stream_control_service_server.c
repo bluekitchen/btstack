@@ -1346,11 +1346,6 @@ void audio_stream_control_service_server_init(
     btstack_assert(service_found);
     UNUSED(service_found);
 
-#ifdef ENABLE_TESTING_SUPPORT
-    printf("ASCS 0x%02x - 0x%02x \n", start_handle, end_handle);
-#endif
-    log_info("Found ASCS service 0x%02x-0x%02x", start_handle, end_handle);
-
     ascs_streamendpoint_chr_num = 0;
     ascs_streamendpoint_characteristics_id_counter = 0;
     ascs_streamendpoint_characteristics = streamendpoint_characteristics;
@@ -1375,10 +1370,13 @@ void audio_stream_control_service_server_init(
 
     ascs_ase_control_point_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_ASE_CONTROL_POINT);;
     ascs_ase_control_point_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_ASE_CONTROL_POINT);
-    
+
+    log_info("ASCS 0x%04X-0x%04X", start_handle, end_handle);
+
 #ifdef ENABLE_TESTING_SUPPORT
-    printf("    ase_control_point                    0x%02x \n", ascs_ase_control_point_handle);
-    printf("    ase_control_point CCD                0x%02x \n", ascs_ase_control_point_client_configuration_handle);
+    printf("ASCS 0x%04X-0x%04X (%d-%d)\n", start_handle, end_handle, start_handle, end_handle);
+    printf("    - (%d) 0x%04X  v-handle ASE_CONTROL_POINT\n", ascs_ase_control_point_handle, ascs_ase_control_point_handle);
+    printf("    - (%d) 0x%04X cc-handle ASE_CONTROL_POINT\n", ascs_ase_control_point_client_configuration_handle, ascs_ase_control_point_client_configuration_handle);
 #endif
 
     // register service with ATT Server
