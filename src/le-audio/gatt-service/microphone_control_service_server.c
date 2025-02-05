@@ -41,17 +41,16 @@
  * Implementation of the GATT Battery Service Server 
  * To use with your application, add '#import <microphone_control.gatt' to your .gatt file
  */
+#ifdef ENABLE_TESTING_SUPPORT
+#include <stdio.h>
+#endif
 
 #include "btstack_defines.h"
 #include "ble/att_db.h"
 #include "ble/att_server.h"
-#include "btstack_util.h"
 #include "bluetooth_gatt.h"
 #include "btstack_debug.h"
-#include "btstack_defines.h"
-
 #include "le-audio/gatt-service/microphone_control_service_server.h"
-#include "le-audio/gatt-service/audio_input_control_service_server.h"
 
 #define AICS_MAX_NUM_SERVICES            5
 #define AICS_MAX_NUM_SERVICE_CONNECTIONS 5
@@ -176,6 +175,13 @@ void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_
         }
         break;
     }
+
+    log_info("MICS 0x%04X-0x%04X, (num AICS services %d)", start_handle, end_handle, aics_services_num);
+#ifdef ENABLE_TESTING_SUPPORT
+    printf("MICS 0x%04X-0x%04X (%d-%d), (num AICS services %d)\n", start_handle, end_handle, start_handle, end_handle, aics_services_num);
+    printf("    - (%d) 0x%04X  v-handle MUTE\n", mics_server_mute_state_handle, mics_server_mute_state_handle);
+    printf("    - (%d) 0x%04X cc-handle MUTE\n", mics_server_mute_state_handle_client_configuration, mics_server_mute_state_handle_client_configuration);
+#endif
 
 	// register service with ATT Server
 	microphone_control.start_handle   = start_handle;
