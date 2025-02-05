@@ -117,7 +117,7 @@ typedef struct {
     aics_gain_settings_properties_t gain_settings_properties;
 
     aics_audio_input_type_t audio_input_type;
-    char audio_input_description[AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH];
+    char * audio_input_description;
 
     btstack_packet_handler_t packet_handler;
 } aics_info_t;
