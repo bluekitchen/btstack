@@ -47,12 +47,9 @@
 #include "ble/sm.h"
 #include "bluetooth_gatt.h"
 #include "btstack_debug.h"
-#include "btstack_defines.h"
 #include "btstack_event.h"
-#include "btstack_util.h"
 #include "btstack_crypto.h"
 
-#include "le-audio/le_audio_util.h"
 #include "le-audio/gatt-service/coordinated_set_identification_service_server.h"
 
 #ifdef ENABLE_TESTING_SUPPORT
@@ -661,17 +658,17 @@ void coordinated_set_identification_service_server_init(
 
     coordinated_set_member_rank_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_RANK_CHARACTERISTIC);
     
-    log_info("Found CSIS service 0x%02x-0x%02x", start_handle, end_handle);
+    log_info("CSIS 0x%04X-0x%04X", start_handle, end_handle);
 
 #ifdef ENABLE_TESTING_SUPPORT
-    printf("Found CSIS service 0x%02x-0x%02x\n", start_handle, end_handle);
-    printf("sirk_handle             0x%02x\n", sirk_handle);
-    printf("sirk_handle CCC         0x%02x\n", sirk_configuration_handle);
-    printf("set_size_handle         0x%02x\n", coordinated_set_size_handle);
-    printf("set_size_handle CCC     0x%02x\n", coordinated_set_size_configuration_handle);
-    printf("member_lock_handle      0x%02x\n", member_lock_handle);
-    printf("member_lock_handle CCC  0x%02x\n", member_lock_configuration_handle);
-    printf("coordinated_set_member_rank_handle      0x%02x\n", coordinated_set_member_rank_handle); 
+    printf("CSIS 0x%04X-0x%04X (%d-%d)\n", start_handle, end_handle, start_handle, end_handle);
+    printf("    - (%d) 0x%04X  v-handle SET_IDENTITY_RESOLVING_KEY_CHARACTERISTIC\n", sirk_handle, sirk_handle);
+    printf("    - (%d) 0x%04X cc-handle SET_IDENTITY_RESOLVING_KEY_CHARACTERISTIC\n", sirk_configuration_handle, sirk_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle SIZE_CHARACTERISTIC\n", coordinated_set_size_handle, coordinated_set_size_handle);
+    printf("    - (%d) 0x%04X cc-handle SIZE_CHARACTERISTIC\n", coordinated_set_size_configuration_handle, coordinated_set_size_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle LOCK_CHARACTERISTIC\n", member_lock_handle, member_lock_handle);
+    printf("    - (%d) 0x%04X cc-handle LOCK_CHARACTERISTIC\n", member_lock_configuration_handle, member_lock_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle RANK_CHARACTERISTIC\n", coordinated_set_member_rank_handle, coordinated_set_member_rank_handle);
 #endif
 
     csis_rsi_calculation_ongoing = false;
@@ -683,7 +680,7 @@ void coordinated_set_identification_service_server_init(
     
     csis_coordinators_max_num = coordinators_num;
     csis_coordinators = coordinators;
-    
+
     uint8_t i;
     for (i = 0; i < csis_coordinators_max_num; i++){
         csis_server_coordinator_reset(&csis_coordinators[i]);
