@@ -675,7 +675,7 @@ void published_audio_capabilities_service_server_init(pacs_streamendpoint_t * si
     pacs_supported_audio_contexts_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS);
     pacs_supported_audio_contexts_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS);
 
-    log_info("PACS 0x%04X-0x%04X, [sink %d, source %d]", start_handle, end_handle, pacs_sink_pac_records_num, pacs_source_pac_records_num, );
+    log_info("PACS 0x%04X-0x%04X, [sink %d, source %d]", start_handle, end_handle, pacs_sink_pac_records_num, pacs_source_pac_records_num);
 
 #ifdef ENABLE_TESTING_SUPPORT
     printf("PACS 0x%04X-0x%04X (%d-%d),  [sink %d, source %d]\n", start_handle, end_handle, start_handle, end_handle, pacs_sink_pac_records_num, pacs_source_pac_records_num);
