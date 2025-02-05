@@ -1578,17 +1578,11 @@ uint8_t object_transfer_service_server_init(uint32_t oacp_features, uint32_t olc
         return ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE;
     }
 
-    log_info("Found OTS service 0x%02x-0x%02x", start_handle, end_handle);
-
     // le data channel setup
     uint8_t status = l2cap_cbm_register_service(&ots_server_packet_handler, BLUETOOTH_PSM_OTS, LEVEL_2);
     if (status != ERROR_CODE_SUCCESS){
         return status;
     }
-
-#ifdef ENABLE_TESTING_SUPPORT
-    printf("Found OTS Service 0x%02x - 0x%02x \n", start_handle, end_handle);
-#endif
 
     const uint16_t characteristic_uuids[] = {
         ORG_BLUETOOTH_CHARACTERISTIC_OTS_FEATURE                , 
@@ -1606,25 +1600,6 @@ uint8_t object_transfer_service_server_init(uint32_t oacp_features, uint32_t olc
         ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_LIST_FILTER         , 
         ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_CHANGED             , 
     };
-
-#ifdef ENABLE_TESTING_SUPPORT
-    const char * characteristic_uuid_names[]= {
-        "ots feature                ", 
-        "object name                ", 
-        "object type                ", 
-        "object size                ", 
-        "object first created       ", 
-        "object last modified       ", 
-        "object id                  ", 
-        "object properties          ", 
-        "object action control point", 
-        "object list control point  ", 
-        "object list filter 1       ", 
-        "object list filter 2       ", 
-        "object list filter 3       ", 
-        "object changed             ", 
-    };
-#endif
 
     ots_oacp_features = oacp_features;
     ots_olcp_features = olcp_features;
@@ -1652,14 +1627,38 @@ uint8_t object_transfer_service_server_init(uint32_t oacp_features, uint32_t olc
         } else {
             ots_services_start_handle = ots_characteristics[i].value_handle + 1;
         }
+    }
+
+    log_info("OTS 0x%04X-0x%04X", start_handle, end_handle);
 
 #ifdef ENABLE_TESTING_SUPPORT
-        printf("    %s      0x%02x\n", characteristic_uuid_names[i], ots_characteristics[i].value_handle);
-        if (ots_characteristics[i].client_configuration_handle != 0){
-            printf("    %s CCC  0x%02x\n", characteristic_uuid_names[i], ots_characteristics[i].client_configuration_handle);
+    const char * characteristic_uuid_names[]= {
+            "OTS FEATURE                ",
+            "OBJECT NAME                ",
+            "OBJECT TYPE                ",
+            "OBJECT SIZE                ",
+            "OBJECT FIRST CREATED       ",
+            "OBJECT LAST MODIFIED       ",
+            "OBJECT ID                  ",
+            "OBJECT PROPERTIES          ",
+            "OBJECT ACTION CONTROL POINT",
+            "OBJECT LIST CONTROL POINT  ",
+            "OBJECT LIST FILTER 1       ",
+            "OBJECT LIST FILTER 2       ",
+            "OBJECT LIST FILTER 3       ",
+            "OBJECT CHANGED             ",
+    };
+
+    printf("OTS 0x%04X-0x%04X (%d-%d)\n", start_handle, end_handle, start_handle, end_handle);
+    for (i = 0; i < (uint8_t) OTS_CHARACTERISTICS_NUM; i++) {
+        if (ots_characteristics[i].value_handle != 0) {
+            printf("    - (%d) 0x%04X  v-handle %s\n", ots_characteristics[i].value_handle, ots_characteristics[i].value_handle, characteristic_uuid_names[i]);
         }
-#endif
+        if (ots_characteristics[i].client_configuration_handle != 0) {
+            printf("    - (%d) 0x%04X cc-handle %s\n", ots_characteristics[i].client_configuration_handle,ots_characteristics[i].client_configuration_handle, characteristic_uuid_names[i]);
+        }
     }
+#endif
 
     // register service with ATT Server
     object_transfer_service_server.start_handle   = start_handle;
