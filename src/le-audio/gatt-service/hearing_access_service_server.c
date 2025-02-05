@@ -884,8 +884,6 @@ void hearing_access_service_server_init(uint8_t hearing_aid_features, uint8_t pr
 	has_active_preset_index_value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_ACTIVE_PRESET_INDEX);
     has_active_preset_index_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_ACTIVE_PRESET_INDEX);
 
-    log_info("Found HAS service 0x%02x-0x%02x", start_handle, end_handle);
-
     has_clients_max_num = clients_num;
     has_clients = clients;
     memset(has_clients, 0, sizeof(has_server_connection_t) * has_clients_max_num);
@@ -903,17 +901,15 @@ void hearing_access_service_server_init(uint8_t hearing_aid_features, uint8_t pr
         has_preset_records[i].index = HAS_PRESET_RECORD_INVALID_INDEX;
     }
 
+    log_info("HAS 0x%04X-0x%04X", start_handle, end_handle);
 #ifdef ENABLE_TESTING_SUPPORT
-    printf("HAS 0x%02x - 0x%02x \n", start_handle, end_handle);
-
-    printf("    hearing_aid_features     0x%02x \n", has_hearing_aid_features_value_handle);
-    printf("    hearing_aid_features CCC 0x%02x \n", has_hearing_aid_features_client_configuration_handle);
-
-    printf("    control_point            0x%02x \n", has_control_point_value_handle);
-    printf("    control_point CCC        0x%02x \n", has_control_point_client_configuration_handle);
-
-    printf("    active_preset_index      0x%02x \n", has_active_preset_index_value_handle);
-    printf("    active_preset_index CCC  0x%02x \n", has_active_preset_index_client_configuration_handle);
+    printf("HAS 0x%04X-0x%04X (%d-%d)\n", start_handle, end_handle, start_handle, end_handle);
+    printf("    - (%d) 0x%04X  v-handle HEARING_AID_FEATURES\n", has_hearing_aid_features_value_handle, has_hearing_aid_features_value_handle);
+    printf("    - (%d) 0x%04X cc-handle HEARING_AID_FEATURES\n", has_hearing_aid_features_client_configuration_handle, has_hearing_aid_features_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle HEARING_AID_PRESET_CONTROL_POINT\n", has_control_point_value_handle, has_control_point_value_handle);
+    printf("    - (%d) 0x%04X cc-handle HEARING_AID_PRESET_CONTROL_POINT\n", has_control_point_client_configuration_handle, has_control_point_client_configuration_handle);
+    printf("    - (%d) 0x%04X  v-handle ACTIVE_PRESET_INDEX\n", has_active_preset_index_value_handle, has_active_preset_index_value_handle);
+    printf("    - (%d) 0x%04X cc-handle ACTIVE_PRESET_INDEX\n", has_active_preset_index_client_configuration_handle, has_active_preset_index_client_configuration_handle);
 #endif
 
     // register service with ATT Server
