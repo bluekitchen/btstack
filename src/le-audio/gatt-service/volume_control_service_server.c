@@ -42,6 +42,10 @@
  * To use with your application, add '#import <volume_control_service.gatt' to your .gatt file
  */
 
+#ifdef ENABLE_TESTING_SUPPORT
+#include <stdio.h>
+#endif
+
 #include "btstack_defines.h"
 #include "btstack_event.h"
 #include "ble/att_db.h"
@@ -400,7 +404,20 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
     vcs_volume_flags_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_FLAGS);
     vcs_volume_flags_client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_FLAGS);
 
-    log_info("Found VCS service 0x%02x-0x%02x", start_handle, end_handle);
+    log_info("VCS 0x%04X-0x%04X", start_handle, end_handle);
+
+#ifdef ENABLE_TESTING_SUPPORT
+    printf("VCS 0x%04X-0x%04X (%d-%d)\n", start_handle,end_handle, start_handle, end_handle);
+
+    printf("    - (%d) 0x%04X  v-handle VOLUME_CONTROL_POINT\n", vcs_control_point_value_handle, vcs_control_point_value_handle);
+
+    printf("    - (%d) 0x%04X  v-handle VOLUME_STATE\n", vcs_volume_state_handle, vcs_volume_state_handle);
+    printf("    - (%d) 0x%04X cc-handle VOLUME_STATE\n", vcs_volume_state_client_configuration_handle, vcs_volume_state_client_configuration_handle);
+
+    printf("    - (%d) 0x%04X  v-handle VOLUME_FLAGS\n", vcs_volume_flags_handle, vcs_volume_flags_handle);
+    printf("    - (%d) 0x%04X cc-handle VOLUME_FLAGS\n", vcs_volume_flags_client_configuration_handle, vcs_volume_flags_client_configuration_handle);
+#endif
+
     aics_services_num = 0;
     audio_input_control_service_server_init();
     uint8_t i;
