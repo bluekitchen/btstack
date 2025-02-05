@@ -77,6 +77,7 @@ static const uint16_t aics_uuid16s[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTI
     ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION   
 };
 
+#ifdef ENABLE_TESTING_SUPPORT
 static const char * aics_uuid16_name[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
     "AUDIO_INPUT_STATE" ,
     "GAIN_SETTINGS_ATTRIBUTE" ,
@@ -85,6 +86,7 @@ static const char * aics_uuid16_name[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERIS
     "AUDIO_INPUT_CONTROL_POINT" ,
     "AUDIO_INPUT_DESCRIPTION"
 };
+#endif
 
 static aics_server_connection_t * aics_server_connection_for_con_handle(aics_server_service_t * service, hci_con_handle_t con_handle){
     if (service == NULL){
@@ -592,14 +594,6 @@ bool audio_input_control_service_server_register_individual_service(
         // get characteristic value handle and client configuration handle
         service->characteristics[i].value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, aics_uuid16s[i]);
         service->characteristics[i].client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, aics_uuid16s[i]);
-#ifdef ENABLE_TESTING_SUPPORT
-        if (service->characteristics[i].value_handle != 0){
-            printf("    - (%d) 0x%04X  v-handle %s\n", service->characteristics[i].value_handle, service->characteristics[i].value_handle, aics_uuid16_name[i]);
-        }
-        if (service->characteristics[i].client_configuration_handle != 0){
-            printf("    - (%d) 0x%04X cc-handle %s\n", service->characteristics[i].client_configuration_handle, service->characteristics[i].client_configuration_handle, aics_uuid16_name[i]);
-        }
-#endif
     }
 
     log_info("AICS 0x%04X-0x%04X", service->service_handler.start_handle , service->service_handler.end_handle);
