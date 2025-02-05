@@ -1014,12 +1014,6 @@ static uint8_t tbs_server_register_bearer(uint16_t service_uuid, telephone_beare
         return ERROR_CODE_REPEATED_ATTEMPTS;
     }
 
-    log_info("Found %s service %#04x-%#04x", service_uuid == ORG_BLUETOOTH_SERVICE_TELEPHONE_BEARER_SERVICE ? "TBS":"GTBS", tbs_services_start_handle, tbs_services_end_handle);
-
-#ifdef ENABLE_TESTING_SUPPORT
-    printf("Found %s service %#04x-%#04x\n", service_uuid == ORG_BLUETOOTH_SERVICE_TELEPHONE_BEARER_SERVICE ? "TBS":"GTBS", tbs_services_start_handle, tbs_services_end_handle);
-#endif
-
     tbs_bearer->service.start_handle   = tbs_services_start_handle;
     tbs_bearer->service.end_handle     = tbs_services_end_handle;
     tbs_bearer->data.optional_opcodes_supported_bitmap = optional_opcodes_supported_bitmap;
@@ -1028,15 +1022,23 @@ static uint8_t tbs_server_register_bearer(uint16_t service_uuid, telephone_beare
     for (i = 0; i < TBS_CHARACTERISTICS_NUM; i++){
         tbs_bearer->characteristics[i].value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(tbs_services_start_handle, tbs_services_end_handle, tbs_characteristic_uuids[i]);
         tbs_bearer->characteristics[i].client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(tbs_services_start_handle, tbs_services_end_handle, tbs_characteristic_uuids[i ]);
+    }
+
+    log_info("%s 0x%04X-0x%04X", service_uuid == ORG_BLUETOOTH_SERVICE_MEDIA_CONTROL_SERVICE ?"TBS":"GTBS", tbs_services_start_handle, tbs_services_end_handle);
 
 #ifdef ENABLE_TESTING_SUPPORT
-        printf("    %-45s     %#04x\n", tbs_characteristic_index_to_name(i), tbs_bearer->characteristics[i].value_handle);
-        if (tbs_bearer->characteristics[i].client_configuration_handle != 0){
-            printf("    %-45s CCC %#04x\n", tbs_characteristic_index_to_name(i), tbs_bearer->characteristics[i].client_configuration_handle);
+    printf("%s 0x%04X-0x%04X (%d-%d)\n",service_uuid == ORG_BLUETOOTH_SERVICE_MEDIA_CONTROL_SERVICE ? "TBS":"GTBS",
+           tbs_bearer->service.start_handle ,  tbs_bearer->service.end_handle, tbs_bearer->service.start_handle, tbs_bearer->service.end_handle);
+    for (i = 0; i < (uint8_t) TBS_CHARACTERISTICS_NUM; i++) {
+        if (tbs_bearer->characteristics[i].value_handle != 0) {
+            printf("    - (%d) 0x%04X  v-handle %s\n", tbs_bearer->characteristics[i].value_handle, tbs_bearer->characteristics[i].value_handle, tbs_characteristic_index_to_name(i));
         }
-#endif
+        if (tbs_bearer->characteristics[i].client_configuration_handle != 0) {
+            printf("    - (%d) 0x%04X cc-handle %s\n", tbs_bearer->characteristics[i].client_configuration_handle, tbs_bearer->characteristics[i].client_configuration_handle, tbs_characteristic_index_to_name(i));
+        }
     }
-    
+#endif
+
     uint16_t bearer_id = tbs_server_get_next_bearer_id();
     if (out_bearer_id != NULL) {
         *out_bearer_id = bearer_id;
