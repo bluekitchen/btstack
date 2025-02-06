@@ -142,31 +142,31 @@ bool audio_input_control_service_server_register_individual_service(
 
 /**
  * @brief Set audio input state of the AICS service. If successful, all registered clients will be notified of change.
- * @param service
+ * @param aics_cid
  * @param audio_input_state see aics_audio_input_state_t
  * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS if gain setting is out of a valid range [gain_settings_minimum, gain_settings_maximum] .
  */
-uint8_t audio_input_control_service_server_set_audio_input_state(aics_server_service_t * service, const aics_audio_input_state_t *audio_input_state);
+uint8_t audio_input_control_service_server_set_audio_input_state(uint16_t aics_cid, const aics_audio_input_state_t *audio_input_state);
 
 /**
  * @brief Set audio input status of the AICS service. If successful, all registered clients will be notified of change.
- * @param service
+ * @param aics_cid
  * @param audio_input_status see aics_audio_input_status_t
  */
-void audio_input_control_service_server_set_audio_input_status(aics_server_service_t * service, const aics_audio_input_status_t audio_input_status);
+uint8_t audio_input_control_service_server_set_audio_input_status(uint16_t aics_cid, const aics_audio_input_status_t audio_input_status);
 
 /**
  * @brief Set audio input description of the AICS service. If successful, all registered clients will be notified of change.
- * @param service
+ * @param aics_cid
  * @param audio_input_desc
  */
-void audio_input_control_service_server_set_audio_input_description(aics_server_service_t * service, const char * audio_input_desc);
+uint8_t audio_input_control_service_server_set_audio_input_description(uint16_t aics_cid, const char * audio_input_desc);
 
 /**
  * @brief Deregister Audio Input Control Service
- * @param service
+ * @param aics_cid
  */
-void audio_input_control_service_server_deregister(aics_server_service_t * service);
+uint8_t audio_input_control_service_server_deregister(uint16_t aics_cid);
 
 /**
  * @brief De-init Audio Input Control Service Server
