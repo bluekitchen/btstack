@@ -191,25 +191,14 @@ void microphone_control_service_server_set_mute(gatt_microphone_control_mute_t m
 	}
 }
 
-uint8_t microphone_control_service_server_set_audio_input_state_for_aics(uint8_t aics_index, const aics_audio_input_state_t *audio_input_state){
-    if (aics_index >= aics_services_num){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-    return audio_input_control_service_server_set_audio_input_state(&aics_services[aics_index], audio_input_state);
+uint8_t microphone_control_service_server_set_audio_input_state_for_aics(uint16_t aics_cid, const aics_audio_input_state_t *audio_input_state){
+    return audio_input_control_service_server_set_audio_input_state(aics_cid, audio_input_state);
 }
 
-uint8_t microphone_control_service_server_set_audio_input_description_for_aics(uint8_t aics_index, const char * audio_input_desc){
-    if (aics_index >= aics_services_num){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-    audio_input_control_service_server_set_audio_input_description(&aics_services[aics_index], audio_input_desc);
-    return ERROR_CODE_SUCCESS;
+uint8_t microphone_control_service_server_set_audio_input_description_for_aics(uint16_t aics_cid, const char * audio_input_desc){
+    return audio_input_control_service_server_set_audio_input_description(aics_cid, audio_input_desc);
 }
 
-uint8_t microphone_control_service_server_set_audio_input_status_for_aics(uint8_t aics_index, aics_audio_input_status_t audio_input_status){
-    if (aics_index >= aics_services_num){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-    audio_input_control_service_server_set_audio_input_status(&aics_services[aics_index], audio_input_status);
-    return ERROR_CODE_SUCCESS;
+uint8_t microphone_control_service_server_set_audio_input_status_for_aics(uint16_t aics_cid, aics_audio_input_status_t audio_input_status){
+    return audio_input_control_service_server_set_audio_input_status(aics_cid, audio_input_status);
 }
