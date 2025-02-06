@@ -112,28 +112,28 @@ void volume_control_service_server_set_volume_state(uint8_t volume_setting, vcs_
 void volume_control_service_server_set_volume_change_step(uint8_t volume_change_step);
 
 /**
- * @brief Set mute and gain mode, as well as gain setting of the AICS service identified by aics_index.
+ * @brief Set mute and gain mode, as well as gain setting of the AICS service identified by aics_cid.
  * @param aics_index
  * @param audio_input_state see aics_audio_input_state_t in audio_input_control_service_server.h
  * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range, or ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS if gain setting is out of valid range.
  */
-uint8_t volume_control_service_server_set_audio_input_state_for_aics(uint8_t aics_index, const aics_audio_input_state_t *audio_input_state);
+uint8_t volume_control_service_server_set_audio_input_state_for_aics(uint8_t aics_cid, const aics_audio_input_state_t *audio_input_state);
 
 /**
- * @brief Set audio input description of the AICS service identified by aics_index.
- * @param aics_index
+ * @brief Set audio input description of the AICS service identified by aics_cid.
+ * @param aics_cid
  * @param audio_input_state see aics_audio_input_state_t in audio_input_control_service_server.h
  * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range.
  */
-uint8_t volume_control_service_server_set_audio_input_description_for_aics(uint8_t aics_index, const char * audio_input_desc);
+uint8_t volume_control_service_server_set_audio_input_description_for_aics(uint8_t aics_cid, const char * audio_input_desc);
 
 /**
- * @brief Set audio input status of the AICS service identified by aics_index.
- * @param aics_index
+ * @brief Set audio input status of the AICS service identified by aics_cid.
+ * @param aics_cid
  * @param audio_input_status see aics_audio_input_status_t in audio_input_control_service_server.h
  * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range.
  */
-uint8_t volume_control_service_server_set_audio_input_status_for_aics(uint8_t aics_index, aics_audio_input_status_t audio_input_status);
+uint8_t volume_control_service_server_set_audio_input_status_for_aics(uint8_t aics_cid, aics_audio_input_status_t audio_input_status);
 
 
 /**
