@@ -71,24 +71,22 @@ extern "C" {
  * @param volume_setting        range [0,255]
  * @param mute                  see vcs_mute_t
  * @param volume_change_step
- * @param aics_info_num
- * @param aics_info
  * @param vocs_info_num
  * @param vocs_info
  */
 void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
-    uint8_t aics_info_num, aics_info_t * aics_info, 
     uint8_t vocs_info_num, vocs_info_t * vocs_info);
 
 /**
  * @brief Register AICS Service
  * @param service_info
- * @param connections array of aics_server_connection_t for storage
+ * @param packet_handler aics server event callback
  * @param connection_max_num
+ * @param connections array of aics_server_connection_t for storage
  * @param out_service_id
+ * @return status true if registered
  */
-void volume_control_service_server_register_aics_service(aics_info_t * service_info, aics_server_connection_t * connections, uint8_t connection_max_num,  uint16_t * out_service_id);
-
+bool volume_control_service_server_register_aics_service(aics_server_service_t * service, btstack_packet_handler_t packet_handler, uint16_t connection_max_num, aics_server_connection_t * connections, uint16_t * out_service_id);
 
 /**
  * @brief Register packet handler to receive updates of volume state and volume flags:
