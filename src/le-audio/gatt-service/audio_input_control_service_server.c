@@ -93,7 +93,7 @@ static aics_server_connection_t * aics_server_connection_for_con_handle(aics_ser
         return NULL;
     }
 
-    uint8_t i;
+    uint16_t i;
     for (i = 0; i < service->connections_max_num; i++){
         if (service->connections[i].con_handle == con_handle){
             return &service->connections[i];
@@ -108,7 +108,7 @@ static aics_server_connection_t * aics_server_add_connection_for_con_handle(aics
         return NULL;
     }
 
-    uint8_t i;
+    uint16_t i;
     for (i = 0; i < service->connections_max_num; i++){
         if (service->connections[i].con_handle == HCI_CON_HANDLE_INVALID){
             service->connections[i].con_handle = con_handle;
@@ -131,6 +131,18 @@ static aics_server_service_t * aics_server_service_for_attribute_handle(uint16_t
             continue;
         }
         return item;
+    }
+    return NULL;
+}
+
+static aics_server_service_t * aics_server_service_for_cid(uint16_t cid){
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it, &aics_services);
+    while (btstack_linked_list_iterator_has_next(&it)){
+        aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
+        if (cid == service->service_id){
+            return service;
+        }
     }
     return NULL;
 }
@@ -326,13 +338,13 @@ static void aics_server_can_send_now(void * context){
     btstack_linked_list_iterator_t it;
     btstack_linked_list_iterator_init(&it, &aics_services);
     while (btstack_linked_list_iterator_has_next(&it)){
-        aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
-        uint8_t i;
-        for (i = 0; i < service->connections_max_num; i++){
-            if (service->connections[i].con_handle == HCI_CON_HANDLE_INVALID){
+        aics_server_service_t * registered_service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
+        uint16_t i;
+        for (i = 0; i < registered_service->connections_max_num; i++){
+            if (registered_service->connections[i].con_handle == HCI_CON_HANDLE_INVALID){
                 continue;
             }
-            if (service->connections[i].scheduled_tasks != 0){
+            if (registered_service->connections[i].scheduled_tasks != 0){
                 att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
                 return;
             }
@@ -631,8 +643,11 @@ bool audio_input_control_service_server_register_individual_service(
     return true;
 }
 
-uint8_t audio_input_control_service_server_set_audio_input_state(aics_server_service_t * service, const aics_audio_input_state_t *audio_input_state){
-    btstack_assert(service != NULL);
+uint8_t audio_input_control_service_server_set_audio_input_state(uint16_t aics_cid, const aics_audio_input_state_t *audio_input_state){
+    aics_server_service_t * service = aics_server_service_for_cid(aics_cid);
+    if (service == NULL){
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
 
     bool valid_range = aics_server_set_gain_for_service(service, audio_input_state->gain_setting_db);
     if (!valid_range){
@@ -647,22 +662,35 @@ uint8_t audio_input_control_service_server_set_audio_input_state(aics_server_ser
     return ERROR_CODE_SUCCESS;
 }
 
-void audio_input_control_service_server_set_audio_input_status(aics_server_service_t * service, const aics_audio_input_status_t audio_input_status){
-    btstack_assert(service != NULL);
+uint8_t audio_input_control_service_server_set_audio_input_status(uint16_t aics_cid, const aics_audio_input_status_t audio_input_status){
+    aics_server_service_t * service = aics_server_service_for_cid(aics_cid);
+    if (service == NULL){
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
     service->audio_input_status = audio_input_status;
     aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_STATUS);
+    return ERROR_CODE_SUCCESS;
 }
 
-void audio_input_control_service_server_set_audio_input_description(aics_server_service_t * service, const char * audio_input_desc){
-    btstack_assert(service != NULL);
+uint8_t audio_input_control_service_server_set_audio_input_description(uint16_t aics_cid, const char * audio_input_desc){
+    aics_server_service_t * service = aics_server_service_for_cid(aics_cid);
+    if (service == NULL){
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
     btstack_strcpy(service->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)audio_input_desc);
     service->audio_input_description_len = (uint8_t) strlen(service->audio_input_description);
     aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION);
+    return ERROR_CODE_SUCCESS;
 }
 
-void audio_input_control_service_server_deregister(aics_server_service_t *service){
+uint8_t audio_input_control_service_server_deregister(uint16_t aics_cid){
+    aics_server_service_t * service = aics_server_service_for_cid(aics_cid);
+    if (service == NULL){
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
     btstack_linked_list_remove(&aics_services, (btstack_linked_item_t * )service);
     // TODO cansel can send now
+    return ERROR_CODE_SUCCESS;
 }
 
 void audio_input_control_service_server_deinit(void){
@@ -672,6 +700,6 @@ void audio_input_control_service_server_deinit(void){
     btstack_linked_list_iterator_init(&it, &aics_services);
     while (btstack_linked_list_iterator_has_next(&it)){
         aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
-        audio_input_control_service_server_deregister(service);
+        audio_input_control_service_server_deregister(service->service_id);
     }
 }
