@@ -230,24 +230,34 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
 }
 
 static void le_audio_demo_util_sink_store_packet(uint8_t stream_index, uint32_t sdu_sync_ref_us, const uint8_t * data, uint16_t len) {
-    btstack_assert(stream_index == 0);
-    btstack_assert(le_audio_demo_util_sink_ringbuffer_full(stream_index) == false);
 
-    uint8_t index = lc3_data[stream_index].write_index;
-    lc3_packet_t * packet = &lc3_data[stream_index].lc3_packets[index];
-    packet->start_time_us = sdu_sync_ref_us + le_audio_demo_util_sink_presentation_delay_us - le_audio_demo_util_sink_time_offset_us;
-    packet->duration_us = le_audio_demo_sink_frame_duration == BTSTACK_LC3_FRAME_DURATION_10000US ? 10000 : 7500;
-    uint32_t end_time_us = packet->start_time_us + packet->duration_us;
-    if (len == le_audio_demo_sink_octets_per_frame) {
-        printf("Store audio buffer %u for %" PRIu32 " us - %" PRIu32 " us\n", index, packet->start_time_us, end_time_us);
-        memcpy(packet->lc3_frame, data, len);
-        packet->BFI = 0;
-    } else {
-        printf("Store empty buffer %u for %" PRIu32 " us - %" PRIu32 " us\n", index, packet->start_time_us, end_time_us);
-        // use PLC
-        packet->BFI = 1;
+    uint32_t start_time_us = sdu_sync_ref_us + le_audio_demo_util_sink_presentation_delay_us - le_audio_demo_util_sink_time_offset_us;
+    uint32_t duration_us = le_audio_demo_sink_frame_duration == BTSTACK_LC3_FRAME_DURATION_10000US ? 10000 : 7500;
+    uint32_t end_time_us = start_time_us + duration_us;
+
+    uint8_t BFI = len != le_audio_demo_sink_octets_per_frame * le_audio_demo_sink_num_channels_per_stream;
+    for (uint8_t i = 0 ; i < le_audio_demo_sink_num_channels_per_stream ; i++){
+        // unify one stream with two channels and two streams with one channel
+        uint8_t effective_channel = stream_index + i;
+        btstack_assert(effective_channel <= MAX_CHANNELS);
+        btstack_assert(le_audio_demo_util_sink_ringbuffer_full(effective_channel) == false);
+
+        uint8_t index = lc3_data[effective_channel].write_index;
+        lc3_packet_t * packet = &lc3_data[effective_channel].lc3_packets[effective_channel];
+        packet->start_time_us  = start_time_us;
+        packet->duration_us    = duration_us;
+        packet->BFI = BFI;
+        if (BFI == 0) {
+            // valid data
+            printf("Store audio buffer %u for %" PRIu32 " us - %" PRIu32 " us\n", index, packet->start_time_us, end_time_us);
+            memcpy(packet->lc3_frame, data, le_audio_demo_sink_octets_per_frame);
+            data += le_audio_demo_sink_octets_per_frame;
+        } else {
+            // use PLC
+            printf("Store empty buffer %u for %" PRIu32 " us - %" PRIu32 " us\n", index, packet->start_time_us, end_time_us);
+        }
+        lc3_data[effective_channel].write_index = le_audio_demo_util_ringbuffer_next(index);
     }
-    lc3_data[stream_index].write_index = le_audio_demo_util_ringbuffer_next(index);
 }
 
 void le_audio_demo_util_sink_enable_lc3plus(bool enable){
@@ -381,7 +391,6 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
     UNUSED(packet_status_flag);
     UNUSED(sdu_sync_ref_us);
     UNUSED(packet_sequence_number);
-    UNUSED(stream_index);
 
     // store in ring buffer
     le_audio_demo_util_sink_store_packet(stream_index, sdu_sync_ref_us, &packet[offset], iso_sdu_length);
