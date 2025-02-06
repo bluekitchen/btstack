@@ -5305,7 +5305,7 @@ typedef SSIZE_T ssize_t;
 
 
 /**
- * @format 1H11
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
  * @param service_id
@@ -5314,7 +5314,7 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_AICS_SERVER_CONNECTED                                 0x3Bu
 
 /**
- * @format 1H1
+ * @format 1H2
  * @param subevent_code
  * @param con_handle
  * @param service_id
@@ -5331,7 +5331,7 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_AICS_SERVER_MUTE_MODE                                 0x3Du
 
 /**
- * @format 1H11
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
  * @param service_id
@@ -5340,7 +5340,7 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_MODE                                 0x3Eu
 
 /**
- * @format 1H11
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
  * @param service_id
@@ -5349,7 +5349,7 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_CHANGED                              0x3Fu
 
 /**
- * @format 1H1JV
+ * @format 1H2JV
  * @param subevent_code
  * @param con_handle
  * @param service_id
