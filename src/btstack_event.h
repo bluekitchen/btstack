@@ -18145,10 +18145,10 @@ static inline hci_con_handle_t leaudio_subevent_aics_server_connected_get_con_ha
  * @brief Get field service_id from event LEAUDIO_SUBEVENT_AICS_SERVER_CONNECTED
  * @param event packet
  * @return service_id
- * @note: btstack_type 1
+ * @note: btstack_type 2
  */
-static inline uint8_t leaudio_subevent_aics_server_connected_get_service_id(const uint8_t * event){
-    return event[5];
+static inline uint16_t leaudio_subevent_aics_server_connected_get_service_id(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 /**
  * @brief Get field status from event LEAUDIO_SUBEVENT_AICS_SERVER_CONNECTED
@@ -18157,7 +18157,7 @@ static inline uint8_t leaudio_subevent_aics_server_connected_get_service_id(cons
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_aics_server_connected_get_status(const uint8_t * event){
-    return event[6];
+    return event[7];
 }
 
 /**
@@ -18173,10 +18173,10 @@ static inline hci_con_handle_t leaudio_subevent_aics_server_disconnected_get_con
  * @brief Get field service_id from event LEAUDIO_SUBEVENT_AICS_SERVER_DISCONNECTED
  * @param event packet
  * @return service_id
- * @note: btstack_type 1
+ * @note: btstack_type 2
  */
-static inline uint8_t leaudio_subevent_aics_server_disconnected_get_service_id(const uint8_t * event){
-    return event[5];
+static inline uint16_t leaudio_subevent_aics_server_disconnected_get_service_id(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 
 /**
@@ -18220,10 +18220,10 @@ static inline hci_con_handle_t leaudio_subevent_aics_server_gain_mode_get_con_ha
  * @brief Get field service_id from event LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_MODE
  * @param event packet
  * @return service_id
- * @note: btstack_type 1
+ * @note: btstack_type 2
  */
-static inline uint8_t leaudio_subevent_aics_server_gain_mode_get_service_id(const uint8_t * event){
-    return event[5];
+static inline uint16_t leaudio_subevent_aics_server_gain_mode_get_service_id(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 /**
  * @brief Get field state from event LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_MODE
@@ -18232,7 +18232,7 @@ static inline uint8_t leaudio_subevent_aics_server_gain_mode_get_service_id(cons
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_aics_server_gain_mode_get_state(const uint8_t * event){
-    return event[6];
+    return event[7];
 }
 
 /**
@@ -18248,10 +18248,10 @@ static inline hci_con_handle_t leaudio_subevent_aics_server_gain_changed_get_con
  * @brief Get field service_id from event LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_CHANGED
  * @param event packet
  * @return service_id
- * @note: btstack_type 1
+ * @note: btstack_type 2
  */
-static inline uint8_t leaudio_subevent_aics_server_gain_changed_get_service_id(const uint8_t * event){
-    return event[5];
+static inline uint16_t leaudio_subevent_aics_server_gain_changed_get_service_id(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 /**
  * @brief Get field gain_db from event LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_CHANGED
@@ -18260,7 +18260,7 @@ static inline uint8_t leaudio_subevent_aics_server_gain_changed_get_service_id(c
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_aics_server_gain_changed_get_gain_db(const uint8_t * event){
-    return event[6];
+    return event[7];
 }
 
 /**
@@ -18276,10 +18276,10 @@ static inline hci_con_handle_t leaudio_subevent_aics_server_audio_input_desc_cha
  * @brief Get field service_id from event LEAUDIO_SUBEVENT_AICS_SERVER_AUDIO_INPUT_DESC_CHANGED
  * @param event packet
  * @return service_id
- * @note: btstack_type 1
+ * @note: btstack_type 2
  */
-static inline uint8_t leaudio_subevent_aics_server_audio_input_desc_changed_get_service_id(const uint8_t * event){
-    return event[5];
+static inline uint16_t leaudio_subevent_aics_server_audio_input_desc_changed_get_service_id(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 /**
  * @brief Get field description_len from event LEAUDIO_SUBEVENT_AICS_SERVER_AUDIO_INPUT_DESC_CHANGED
@@ -18288,7 +18288,7 @@ static inline uint8_t leaudio_subevent_aics_server_audio_input_desc_changed_get_
  * @note: btstack_type J
  */
 static inline uint8_t leaudio_subevent_aics_server_audio_input_desc_changed_get_description_len(const uint8_t * event){
-    return event[6];
+    return event[7];
 }
 /**
  * @brief Get field description from event LEAUDIO_SUBEVENT_AICS_SERVER_AUDIO_INPUT_DESC_CHANGED
@@ -18297,7 +18297,7 @@ static inline uint8_t leaudio_subevent_aics_server_audio_input_desc_changed_get_
  * @note: btstack_type V
  */
 static inline const uint8_t * leaudio_subevent_aics_server_audio_input_desc_changed_get_description(const uint8_t * event){
-    return &event[7];
+    return &event[8];
 }
 
 /**
