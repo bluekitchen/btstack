@@ -65,7 +65,18 @@ extern "C" {
  * @brief Init Microphone Control Service Server with ATT DB
  * @param mute_state
  */
-void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_state, uint8_t aics_info_num, aics_info_t * aics_info);
+void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_state);
+
+/**
+ * @brief Register AICS Service
+ * @param service
+ * @param packet_handler aics server event callback
+ * @param connection_max_num
+ * @param connections array of aics_server_connection_t for storage
+ * @param out_service_id
+ * @return status true if registered
+ */
+bool microphone_control_service_server_register_aics_service(aics_server_service_t * service, btstack_packet_handler_t packet_handler, uint16_t connection_max_num, aics_server_connection_t * connections, uint16_t * out_service_id);
 
 /**
  * @brief Register packet_handle to receive updates of mute value from remote side via event:
