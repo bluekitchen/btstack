@@ -197,14 +197,15 @@ static void aics_server_emit_mute_mode(aics_server_service_t * service, hci_con_
     btstack_assert(service != NULL);
     btstack_assert(service->event_callback != NULL);
     
-    uint8_t event[7];
+    uint8_t event[8];
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_AICS_SERVER_MUTE_MODE;
     little_endian_store_16(event, pos, con_handle);
     pos += 2;
-    event[pos++] = service->service_id;
+    little_endian_store_16(event, pos, service->service_id);
+    pos += 2;
     event[pos++] = (uint8_t)service->audio_input_state.mute_mode;
     (*service->event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
@@ -213,14 +214,15 @@ static void aics_server_emit_gain_mode(aics_server_service_t * service, hci_con_
     btstack_assert(service != NULL);
     btstack_assert(service->event_callback != NULL);
     
-    uint8_t event[7];
+    uint8_t event[8];
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_MODE;
     little_endian_store_16(event, pos, con_handle);
     pos += 2;
-    event[pos++] = service->service_id;
+    little_endian_store_16(event, pos, service->service_id);
+    pos += 2;
     event[pos++] = (uint8_t)service->audio_input_state.gain_mode;
     (*service->event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
@@ -229,14 +231,15 @@ static void aics_server_emit_gain(aics_server_service_t * service, hci_con_handl
     btstack_assert(service != NULL);
     btstack_assert(service->event_callback != NULL);
     
-    uint8_t event[7];
+    uint8_t event[8];
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_CHANGED;
     little_endian_store_16(event, pos, con_handle);
     pos += 2;
-    event[pos++] = service->index;
+    little_endian_store_16(event, pos, service->service_id);
+    pos += 2;
     event[pos++] = (uint8_t)service->audio_input_state.gain_setting_db;
     (*service->event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
@@ -245,14 +248,15 @@ static void aics_server_emit_audio_input_description(aics_server_service_t * ser
     btstack_assert(service != NULL);
     btstack_assert(service->event_callback != NULL);
     
-    uint8_t event[7 + AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH];
+    uint8_t event[8 + AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH];
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_AICS_SERVER_AUDIO_INPUT_DESC_CHANGED;
     little_endian_store_16(event, pos, con_handle);
     pos += 2;
-    event[pos++] = service->service_id;
+    little_endian_store_16(event, pos, service->service_id);
+    pos += 2;
     event[pos++] = service->audio_input_description_len;
     memcpy(&event[pos], (uint8_t *)service->audio_input_description, service->audio_input_description_len + 1);
     pos += service->audio_input_description_len;
