@@ -90,7 +90,7 @@ typedef struct aics_service {
     uint16_t start_handle;
     uint16_t end_handle;
 
-    uint8_t index;
+//    uint8_t index;
     uint16_t service_id;
 
     aics_characteristic_t  characteristics[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS];
