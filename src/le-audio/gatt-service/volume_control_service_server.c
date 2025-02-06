@@ -50,17 +50,11 @@
 #include "btstack_event.h"
 #include "ble/att_db.h"
 #include "ble/att_server.h"
-#include "btstack_util.h"
 #include "bluetooth_gatt.h"
 #include "btstack_debug.h"
 
 #include "le-audio/gatt-service/volume_control_service_util.h"
 #include "le-audio/gatt-service/volume_control_service_server.h"
-#include "le-audio/gatt-service/audio_input_control_service_server.h"
-#include "le-audio/gatt-service/volume_offset_control_service_server.h"
-
-#define AICS_MAX_NUM_SERVICES            5
-#define AICS_MAX_NUM_SERVICE_CONNECTIONS 5
 
 #define VCS_VOLUME_FLAGS_SETTING_PERSISTED_BIT_POS      0
 
@@ -105,8 +99,7 @@ static uint16_t   vcs_control_point_value_handle;
 
 static btstack_packet_handler_t vcs_server_event_callback;
 
-static aics_server_connection_t aics_connections[AICS_MAX_NUM_SERVICES * AICS_MAX_NUM_SERVICE_CONNECTIONS];
-static aics_server_service_t aics_services[AICS_MAX_NUM_SERVICES];
+//static aics_server_service_t * aics_services;
 static uint8_t aics_services_num;
 
 static vocs_server_connection_t vocs_services[VOCS_MAX_NUM_SERVICES];
@@ -380,7 +373,6 @@ static void vcs_server_init_included_vocs_services(uint16_t start_handle, uint16
 }
 
 void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
-    uint8_t aics_info_num, aics_info_t * aics_info, 
     uint8_t vocs_info_num, vocs_info_t * vocs_info){
 
     vcs_server_reset_values();
@@ -419,24 +411,6 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
 #endif
 
     aics_services_num = 0;
-    audio_input_control_service_server_init();
-    uint8_t i;
-    for (i = 0; (i < AICS_MAX_NUM_SERVICES) && (i < aics_info_num); i++){
-        if (audio_input_control_service_server_register_individual_service(
-                &aics_services[i], aics_info[i].packet_handler,
-                AICS_MAX_NUM_SERVICE_CONNECTIONS, &aics_connections[i * AICS_MAX_NUM_SERVICE_CONNECTIONS], NULL)){
-
-            aics_services[i].audio_input_state = aics_info[i].audio_input_state;
-            aics_services[i].gain_settings_properties = aics_info[i].gain_settings_properties;
-            aics_services[i].audio_input_type = aics_info[i].audio_input_type;
-            aics_services[i].audio_input_description = aics_info[i].audio_input_description == NULL ? "":aics_info[i].audio_input_description;
-            aics_services[i].audio_input_description_len = (uint8_t) strlen(aics_info->audio_input_description);
-
-            aics_services_num++;
-            continue;
-        }
-        break;
-    }
 
     vcs_server_init_included_vocs_services(start_handle, end_handle, vocs_info_num, vocs_info);
 
@@ -447,6 +421,10 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
     volume_control_service.write_callback = &vcs_server_write_callback;
     volume_control_service.packet_handler = vcs_packet_handler;
     att_server_register_service_handler(&volume_control_service);
+}
+
+bool volume_control_service_server_register_aics_service(aics_server_service_t * service, btstack_packet_handler_t packet_handler, uint16_t connection_max_num, aics_server_connection_t * connections, uint16_t * out_service_id){
+    return audio_input_control_service_server_register_individual_service(service, packet_handler, connection_max_num, connections, out_service_id);
 }
 
 void volume_control_service_server_register_packet_handler(btstack_packet_handler_t packet_handler){
