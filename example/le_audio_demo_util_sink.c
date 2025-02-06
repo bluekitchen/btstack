@@ -88,14 +88,14 @@ typedef struct {
     uint8_t      read_index;
     // received lc3 packets
     lc3_packet_t lc3_packets[MAX_NUM_LC3_FRAMES];
+    // index of buffer that has been decoded in pcm_samples, or, 0xff
+    uint8_t      pcm_buffer_index;
+    // decoded pcm samples
+    int16_t      pcm_buffer_samples[MAX_SAMPLES_PER_FRAME];
 } lc3_data_t;
 static lc3_data_t lc3_data[MAX_CHANNELS];
 
 // playback engine
-// index of buffer that has been decoded in pcm_samples, or, 0xff
-static uint8_t      playback_decoded_buffer_index;
-// decoded pcm samples
-static int16_t      playback_pcm_samples[MAX_SAMPLES_PER_FRAME];
 
 // SINK
 
@@ -173,15 +173,15 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
             continue;
         }
         // decode packet if not already decoded
-        if (playback_decoded_buffer_index != index) {
+        if (lc3_data[channel].pcm_buffer_index != index) {
             uint8_t effective_channel = 0;
             uint8_t tmp_BEC_detect;
             (void) lc3_decoder->decode_signed_16(decoder_contexts[effective_channel], lc3_data[channel].lc3_packets[index].lc3_frame,
                 lc3_data[channel].lc3_packets[index].BFI,
-                &playback_pcm_samples[effective_channel],
+                &lc3_data[channel].pcm_buffer_samples[effective_channel],
                 le_audio_demo_sink_num_channels,
                 &tmp_BEC_detect);
-            playback_decoded_buffer_index = index;
+            lc3_data[channel].pcm_buffer_index = index;
         }
 
         uint32_t playback_end_time_us = playback_start_time_us + num_samples * 1000000 / le_audio_demo_sink_sampling_frequency_hz;
@@ -210,7 +210,7 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
             uint16_t samples_to_copy = btstack_min(le_audio_demo_sink_num_samples_per_frame - start_sample, num_samples);
             printf("Playback %" PRIu32 " us: buffer %u, start %" PRIu32 " us - offset %" PRIu32 " us, sample %u -> copy %u\n", playback_start_time_us, index, packet->start_time_us, start_offset_us, start_sample, samples_to_copy);
 
-            memcpy(buffer, &playback_pcm_samples[start_sample], samples_to_copy * BYTES_PER_SAMPLE);
+            memcpy(buffer, &lc3_data[channel].pcm_buffer_samples[start_sample], samples_to_copy * BYTES_PER_SAMPLE);
             buffer += samples_to_copy * le_audio_demo_sink_num_channels;
             num_samples -= samples_to_copy;
             if (num_samples > 0) {
