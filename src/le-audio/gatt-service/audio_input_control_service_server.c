@@ -564,7 +564,7 @@ static void aics_server_hci_event_packet_handler(uint8_t packet_type, uint16_t c
 void audio_input_control_service_server_init(void){
 }
 
-bool audio_input_control_service_server_register_service(
+void audio_input_control_service_server_register_service(
         aics_server_service_t * service, btstack_packet_handler_t packet_handler,
         uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id){
     btstack_assert(packet_handler);
@@ -586,9 +586,6 @@ bool audio_input_control_service_server_register_service(
     }
 
     bool service_found = gatt_server_get_handle_range_for_service_with_uuid16(ORG_BLUETOOTH_SERVICE_AUDIO_INPUT_CONTROL, &start_handle, &end_handle);
-    if (!service_found){
-        return false;
-    }
     btstack_assert(service_found != 0);
     UNUSED(service_found);
 
@@ -640,7 +637,6 @@ bool audio_input_control_service_server_register_service(
     att_server_register_service_handler(&service->service_handler);
 
     btstack_linked_list_add_tail(&aics_services, (btstack_linked_item_t *) service);
-    return true;
 }
 
 uint8_t audio_input_control_service_server_set_audio_input_state(uint16_t aics_cid, const aics_audio_input_state_t *audio_input_state){
