@@ -134,9 +134,8 @@ void audio_input_control_service_server_init(void);
  * @param connections_num
  * @param connections array of aics_server_connection_t for storage
  * @param out_service_id
- * @return true if service found, otherwise false
  */
-bool audio_input_control_service_server_register_service(
+void audio_input_control_service_server_register_service(
         aics_server_service_t * service, btstack_packet_handler_t packet_handler,
         uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id);
 
