@@ -64,92 +64,102 @@ extern "C" {
 #define VOCS_ERROR_CODE_OPCODE_NOT_SUPPORTED            0x81
 #define VOCS_ERROR_CODE_VALUE_OUT_OF_RANGE              0x82
 
+struct vocs_service;
+
 typedef struct {
-    int16_t  volume_offset;
-    uint32_t audio_location;
-    char     audio_output_description[VOCS_MAX_AUDIO_OUTPUT_DESCRIPTION_LENGTH];
+    uint16_t  value_handle;
+    uint16_t  client_configuration_handle;
+} vocs_characteristic_t;
 
-    btstack_packet_handler_t packet_handler;
-} vocs_info_t;
-
-/* API_START */
 typedef struct {
-    btstack_linked_item_t item;
-
     hci_con_handle_t con_handle;
 
-    // service
-    uint16_t start_handle;
-    uint16_t end_handle;
-    uint8_t index;
+    att_service_handler_t service_handler;
+    uint16_t configurations[VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS];
 
-    vocs_info_t * info;
-
-    att_service_handler_t    service_handler;
     btstack_context_callback_registration_t  scheduled_tasks_callback;
     uint8_t scheduled_tasks;
 
-    // ORG_BLUETOOTH_CHARACTERISTIC_OFFSET_STATE
-    uint16_t volume_offset_state_value_handle;
-    uint8_t  volume_offset_state_change_counter;
-
-    uint16_t volume_offset_state_client_configuration_handle;
-    uint16_t volume_offset_state_client_configuration;
-    btstack_context_callback_registration_t volume_offset_state_callback;
-
-    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_LOCATION
-    uint16_t audio_location_value_handle;
-   
-    uint16_t audio_location_client_configuration_handle;
-    uint16_t audio_location_client_configuration;
-    btstack_context_callback_registration_t audio_location_callback;
-
-    // ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_OFFSET_CONTROL_POINT
-    uint16_t volume_offset_control_point_value_handle;
-
-    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION
-    uint16_t audio_output_description_value_handle;
-    uint8_t audio_output_description_len;
-
-    uint16_t audio_output_description_client_configuration_handle;
-    uint16_t audio_output_description_client_configuration;
-    btstack_context_callback_registration_t audio_output_description_callback;
+    struct vocs_service * service;
 } vocs_server_connection_t;
 
 
+typedef struct vocs_service {
+    btstack_linked_item_t item;
+
+    // service
+    att_service_handler_t service_handler;
+    uint16_t start_handle;
+    uint16_t end_handle;
+    uint16_t service_id;
+
+    vocs_characteristic_t  characteristics[VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+
+    // ORG_BLUETOOTH_CHARACTERISTIC_OFFSET_STATE
+    int16_t  volume_offset;
+    uint8_t  volume_offset_state_change_counter;
+
+    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_LOCATION
+    uint32_t audio_location;
+
+    // ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_OFFSET_CONTROL_POINT
+
+    // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION
+    uint8_t audio_output_description_len;
+    char     audio_output_description[VOCS_MAX_AUDIO_OUTPUT_DESCRIPTION_LENGTH];
+
+    btstack_packet_handler_t event_callback;
+
+    uint16_t connections_max_num;
+    vocs_server_connection_t * connections;
+} vocs_server_service_t;
+
+/* API_START */
 /**
  * @brief Init Volume Offset Control Service Server with ATT DB. Event emitted to the event callback of the vocs_server_connection_t struct:
  * - LEAUDIO_SUBEVENT_VOCS_SERVER_VOLUME_OFFSET
  * - LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_LOCATION
  * - LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_OUTPUT_DESCRIPTION
  * -
- * @param connection service storage
  */
-void volume_offset_control_service_server_init(vocs_server_connection_t * connection);
+void volume_offset_control_service_server_init(void);
+
+/**
+ * @brief Register individual VOCS Service
+ * @param service
+ * @param packet_handler
+ * @param connections_num
+ * @param connections array of vocs_server_connection_t for storage
+ * @param out_service_id
+ */
+void volume_offset_control_service_server_register_service(
+        vocs_server_service_t * service, btstack_packet_handler_t packet_handler,
+        uint16_t connections_num, vocs_server_connection_t * connections, uint16_t * out_service_id);
+
 
 /**
  * @brief Set volume offset of the VOCS service. If successful, all registered clients will be notified of change.
- * @param connection service
+ * @param vocs_cid service id
  * @param volume_offset 
  * @return status ERROR_CODE_SUCCESS if successful
  */
-uint8_t volume_offset_control_service_server_set_volume_offset(vocs_server_connection_t * connection, int16_t volume_offset);
+uint8_t volume_offset_control_service_server_set_volume_offset(uint16_t vocs_cid, int16_t volume_offset);
 
 /**
  * @brief Set audio location of the VOCS service. If successful, all registered clients will be notified of change.
- * @param connection service
+ * @param vocs_cid service id
  * @param audio_location see VOCS_AUDIO_LOCATION_* defines above
  * @return status ERROR_CODE_SUCCESS if successful
  */
-uint8_t volume_offset_control_service_server_set_audio_location(vocs_server_connection_t * connection, uint32_t audio_location);
+uint8_t volume_offset_control_service_server_set_audio_location(uint16_t vocs_cid, uint32_t audio_location);
 
 /**
  * @brief Set audio output description of the VOCS service. If successful, all registered clients will be notified of change.
- * @param connection service
+ * @param vocs_cid service id
  * @param audio_output_desc
  * @return status ERROR_CODE_SUCCESS if successful
  */
-void volume_offset_control_service_server_set_audio_output_description(vocs_server_connection_t * connection, const char * audio_output_desc);
+uint8_t volume_offset_control_service_server_set_audio_output_description(uint16_t vocs_cid, const char * audio_output_desc);
 
 /* API_END */
 
