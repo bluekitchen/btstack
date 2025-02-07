@@ -19643,12 +19643,12 @@ static inline uint8_t leaudio_subevent_vcs_client_write_done_get_att_status(cons
 }
 
 /**
- * @brief Get field con_handle from event LEAUDIO_SUBEVENT_VOCS_SERVER_CONNECTED
+ * @brief Get field vocs_cid from event LEAUDIO_SUBEVENT_VOCS_SERVER_CONNECTED
  * @param event packet
- * @return con_handle
+ * @return vocs_cid
  * @note: btstack_type H
  */
-static inline hci_con_handle_t leaudio_subevent_vocs_server_connected_get_con_handle(const uint8_t * event){
+static inline hci_con_handle_t leaudio_subevent_vocs_server_connected_get_vocs_cid(const uint8_t * event){
     return little_endian_read_16(event, 3);
 }
 /**
@@ -19662,12 +19662,21 @@ static inline uint8_t leaudio_subevent_vocs_server_connected_get_status(const ui
 }
 
 /**
+ * @brief Get field vocs_cid from event LEAUDIO_SUBEVENT_VOCS_SERVER_DISCONNECTED
+ * @param event packet
+ * @return vocs_cid
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_vocs_server_disconnected_get_vocs_cid(const uint8_t * event){
+    return event[2];
+}
+/**
  * @brief Get field con_handle from event LEAUDIO_SUBEVENT_VOCS_SERVER_DISCONNECTED
  * @param event packet
  * @return con_handle
- * @note: btstack_type H
+ * @note: btstack_type 2
  */
-static inline hci_con_handle_t leaudio_subevent_vocs_server_disconnected_get_con_handle(const uint8_t * event){
+static inline uint16_t leaudio_subevent_vocs_server_disconnected_get_con_handle(const uint8_t * event){
     return little_endian_read_16(event, 3);
 }
 
@@ -19681,13 +19690,13 @@ static inline hci_con_handle_t leaudio_subevent_vocs_server_volume_offset_get_co
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field index from event LEAUDIO_SUBEVENT_VOCS_SERVER_VOLUME_OFFSET
+ * @brief Get field vocs_cid from event LEAUDIO_SUBEVENT_VOCS_SERVER_VOLUME_OFFSET
  * @param event packet
- * @return index
- * @note: btstack_type 1
+ * @return vocs_cid
+ * @note: btstack_type 2
  */
-static inline uint8_t leaudio_subevent_vocs_server_volume_offset_get_index(const uint8_t * event){
-    return event[5];
+static inline uint16_t leaudio_subevent_vocs_server_volume_offset_get_vocs_cid(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 /**
  * @brief Get field volume_offset from event LEAUDIO_SUBEVENT_VOCS_SERVER_VOLUME_OFFSET
@@ -19696,7 +19705,7 @@ static inline uint8_t leaudio_subevent_vocs_server_volume_offset_get_index(const
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_vocs_server_volume_offset_get_volume_offset(const uint8_t * event){
-    return little_endian_read_16(event, 6);
+    return little_endian_read_16(event, 7);
 }
 
 /**
@@ -19709,13 +19718,13 @@ static inline hci_con_handle_t leaudio_subevent_vocs_server_audio_location_get_c
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field index from event LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_LOCATION
+ * @brief Get field vocs_cid from event LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_LOCATION
  * @param event packet
- * @return index
- * @note: btstack_type 1
+ * @return vocs_cid
+ * @note: btstack_type 2
  */
-static inline uint8_t leaudio_subevent_vocs_server_audio_location_get_index(const uint8_t * event){
-    return event[5];
+static inline uint16_t leaudio_subevent_vocs_server_audio_location_get_vocs_cid(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 /**
  * @brief Get field audio_location from event LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_LOCATION
@@ -19724,7 +19733,7 @@ static inline uint8_t leaudio_subevent_vocs_server_audio_location_get_index(cons
  * @note: btstack_type 4
  */
 static inline uint32_t leaudio_subevent_vocs_server_audio_location_get_audio_location(const uint8_t * event){
-    return little_endian_read_32(event, 6);
+    return little_endian_read_32(event, 7);
 }
 
 /**
@@ -19737,13 +19746,13 @@ static inline hci_con_handle_t leaudio_subevent_vocs_server_audio_output_descrip
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field index from event LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_OUTPUT_DESCRIPTION
+ * @brief Get field vocs_cid from event LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_OUTPUT_DESCRIPTION
  * @param event packet
- * @return index
- * @note: btstack_type 1
+ * @return vocs_cid
+ * @note: btstack_type 2
  */
-static inline uint8_t leaudio_subevent_vocs_server_audio_output_description_get_index(const uint8_t * event){
-    return event[5];
+static inline uint16_t leaudio_subevent_vocs_server_audio_output_description_get_vocs_cid(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 /**
  * @brief Get field description_len from event LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_OUTPUT_DESCRIPTION
@@ -19752,7 +19761,7 @@ static inline uint8_t leaudio_subevent_vocs_server_audio_output_description_get_
  * @note: btstack_type J
  */
 static inline uint8_t leaudio_subevent_vocs_server_audio_output_description_get_description_len(const uint8_t * event){
-    return event[6];
+    return event[7];
 }
 /**
  * @brief Get field description from event LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_OUTPUT_DESCRIPTION
@@ -19761,7 +19770,7 @@ static inline uint8_t leaudio_subevent_vocs_server_audio_output_description_get_
  * @note: btstack_type V
  */
 static inline const uint8_t * leaudio_subevent_vocs_server_audio_output_description_get_description(const uint8_t * event){
-    return &event[7];
+    return &event[8];
 }
 
 /**
