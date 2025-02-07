@@ -68,17 +68,6 @@ extern "C" {
 void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_state);
 
 /**
- * @brief Register AICS Service
- * @param service
- * @param packet_handler aics server event callback
- * @param connection_max_num
- * @param connections array of aics_server_connection_t for storage
- * @param out_service_id
- * @return status true if registered
- */
-bool microphone_control_service_server_register_aics_service(aics_server_service_t * service, btstack_packet_handler_t packet_handler, uint16_t connection_max_num, aics_server_connection_t * connections, uint16_t * out_service_id);
-
-/**
  * @brief Register packet_handle to receive updates of mute value from remote side via event:
  * - LEAUDIO_SUBEVENT_MICS_SERVER_MUTE
  * @param callback
@@ -90,30 +79,6 @@ void microphone_control_service_server_register_packet_handler(btstack_packet_ha
  * @param mute_state
  */
 void microphone_control_service_server_set_mute(gatt_microphone_control_mute_t mute_state);
-
-/**
- * @brief Set mute and gain mode, as well as gain setting of the AICS service identified by aics_index.
- * @param aics_cid
- * @param audio_input_state see aics_audio_input_state_t in audio_input_control_service_server.h
- * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range, or ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS if gain setting is out of valid range.
- */
-uint8_t microphone_control_service_server_set_audio_input_state_for_aics(uint16_t aics_cid, const aics_audio_input_state_t *audio_input_state);
-
-/**
- * @brief Set audio input description of the AICS service identified by aics_index.
- * @param aics_cid
- * @param audio_input_state see aics_audio_input_state_t in audio_input_control_service_server.h
- * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range.
- */
-uint8_t microphone_control_service_server_set_audio_input_description_for_aics(uint16_t aics_cid, const char * audio_input_desc);
-
-/**
- * @brief Set audio input status of the AICS service identified by aics_index.
- * @param aics_cid
- * @param audio_input_status see aics_audio_input_status_t in audio_input_control_service_server.h
- * @return status ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range.
- */
-uint8_t microphone_control_service_server_set_audio_input_status_for_aics(uint16_t aics_cid, aics_audio_input_status_t audio_input_status);
 
 /* API_END */
 
