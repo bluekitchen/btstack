@@ -71,11 +71,8 @@ extern "C" {
  * @param volume_setting        range [0,255]
  * @param mute                  see vcs_mute_t
  * @param volume_change_step
- * @param vocs_info_num
- * @param vocs_info
  */
-void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
-    uint8_t vocs_info_num, vocs_info_t * vocs_info);
+void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute);
 
 /**
  * @brief Register packet handler to receive updates of volume state and volume flags:
@@ -99,31 +96,6 @@ void volume_control_service_server_set_volume_state(uint8_t volume_setting, vcs_
  * @param volume_change_step    
  */
 void volume_control_service_server_set_volume_change_step(uint8_t volume_change_step);
-
-/**
- * @brief Set volume offset location of the VOCS service. If successful, all registered clients will be notified of change.
- * @param vocs service
- * @param volume_offset
- * @return ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range.
- */
-uint8_t volume_control_service_server_set_volume_offset_for_vocs(uint8_t vocs_index, int16_t volume_offset);
-
-/**
- * @brief Set audio location of the VOCS service. If successful, all registered clients will be notified of change.
- * @param vocs service
- * @param audio_location see VOCS_AUDIO_LOCATION_* defines in volume_offset_control_service_server.h
- * @return ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range.
- */
-uint8_t volume_control_service_server_set_audio_location_for_vocs(uint8_t vocs_index, uint32_t audio_location);
-
-/**
- * @brief Set audio output description of the VOCS service. If successful, all registered clients will be notified of change.
- * @param vocs service
- * @param audio_output_desc
- * @return ERROR_CODE_SUCCESS if successful, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if aics_index is out of range.
- */
-uint8_t volume_control_service_server_set_audio_output_description_for_vocs(uint8_t vocs_index, const char * audio_output_desc);
-
 
 /* API_END */
 
