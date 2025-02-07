@@ -99,10 +99,6 @@ static uint16_t   vcs_control_point_value_handle;
 
 static btstack_packet_handler_t vcs_server_event_callback;
 
-static vocs_server_connection_t vocs_services[VOCS_MAX_NUM_SERVICES];
-static uint8_t vocs_services_num;
-
-
 static void vcs_server_update_change_counter(void){
     vcs_volume_state_change_counter++;
 }
@@ -336,42 +332,7 @@ static void vcs_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
     }
 }
 
-static void vcs_server_init_included_vocs_services(uint16_t start_handle, uint16_t end_handle, uint8_t vocs_info_num, vocs_info_t * vocs_info){
-    vocs_services_num = 0;
-
-    // include and enumerate AICS services
-    while ((start_handle < end_handle) && (vocs_services_num < vocs_info_num)) {
-        uint16_t included_service_handle;
-        uint16_t included_service_start_handle;
-        uint16_t included_service_end_handle;
-
-        bool service_found = gatt_server_get_included_service_with_uuid16(start_handle, end_handle, 
-            ORG_BLUETOOTH_SERVICE_VOLUME_OFFSET_CONTROL,
-            &included_service_handle, &included_service_start_handle, &included_service_end_handle);
-
-        if (!service_found){
-            break;
-        }
-        log_info("Include VOCS service 0x%02x-0x%02x", included_service_start_handle, included_service_end_handle);
-
-        vocs_server_connection_t * service = &vocs_services[vocs_services_num];
-        service->start_handle = included_service_start_handle;
-        service->end_handle = included_service_end_handle;
-        service->index = vocs_services_num;
-        
-        service->info = &vocs_info[vocs_services_num];
-        service->audio_output_description_len = (uint8_t) strlen(vocs_info->audio_output_description);
-
-        volume_offset_control_service_server_init(service);
-        
-        start_handle = included_service_handle + 1;
-        vocs_services_num++;
-    }
-}
-
-void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
-    uint8_t vocs_info_num, vocs_info_t * vocs_info){
-
+void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute){
     vcs_server_reset_values();
 
     vcs_volume_state_volume_setting = volume_setting;
@@ -406,8 +367,6 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
     printf("    - (%d) 0x%04X  v-handle VOLUME_FLAGS\n", vcs_volume_flags_handle, vcs_volume_flags_handle);
     printf("    - (%d) 0x%04X cc-handle VOLUME_FLAGS\n", vcs_volume_flags_client_configuration_handle, vcs_volume_flags_client_configuration_handle);
 #endif
-
-    vcs_server_init_included_vocs_services(start_handle, end_handle, vocs_info_num, vocs_info);
 
     // register service with ATT Server
     volume_control_service.start_handle   = start_handle;
@@ -445,28 +404,4 @@ void volume_control_service_server_set_volume_state(uint8_t volume_setting, vcs_
 
 void volume_control_service_server_set_volume_change_step(uint8_t volume_change_step){
     vcs_volume_change_step_size = volume_change_step;
-}
-
-uint8_t volume_control_service_server_set_volume_offset_for_vocs(uint8_t voics_index, int16_t volume_offset){
-    if (voics_index >= vocs_services_num){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-    volume_offset_control_service_server_set_volume_offset(&vocs_services[voics_index], volume_offset);
-    return ERROR_CODE_SUCCESS;
-}
-
-uint8_t volume_control_service_server_set_audio_location_for_vocs(uint8_t vocs_index, uint32_t audio_location){
-    if (vocs_index >= vocs_services_num){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-    volume_offset_control_service_server_set_audio_location(&vocs_services[vocs_index], audio_location);
-    return ERROR_CODE_SUCCESS;
-}
-
-uint8_t volume_control_service_server_set_audio_output_description_for_vocs(uint8_t vocs_index, const char * audio_output_desc){
-    if (vocs_index >= vocs_services_num){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-    volume_offset_control_service_server_set_audio_output_description(&vocs_services[vocs_index], audio_output_desc);
-    return ERROR_CODE_SUCCESS;
 }
