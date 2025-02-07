@@ -625,6 +625,7 @@ void audio_input_control_service_server_register_service(
     memset(connections, 0, sizeof(aics_server_connection_t) * connections_num);
     for (i = 0; i < connections_num; i++){
         connections[i].con_handle = HCI_CON_HANDLE_INVALID;
+        connections[i].scheduled_tasks = 0;
     }
     service->connections_max_num = connections_num;
     service->connections = connections;
