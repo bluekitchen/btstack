@@ -683,23 +683,8 @@ uint8_t audio_input_control_service_server_set_audio_input_description(uint16_t 
     return ERROR_CODE_SUCCESS;
 }
 
-uint8_t audio_input_control_service_server_deregister(uint16_t aics_cid){
-    aics_server_service_t * service = aics_server_service_for_cid(aics_cid);
-    if (service == NULL){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-    btstack_linked_list_remove(&aics_services, (btstack_linked_item_t * )service);
-    // TODO cansel can send now
-    return ERROR_CODE_SUCCESS;
-}
 
 void audio_input_control_service_server_deinit(void){
-    // deregister listeners
     // empty list
-    btstack_linked_list_iterator_t it;
-    btstack_linked_list_iterator_init(&it, &aics_services);
-    while (btstack_linked_list_iterator_has_next(&it)){
-        aics_server_service_t * service = (aics_server_service_t*) btstack_linked_list_iterator_next(&it);
-        audio_input_control_service_server_deregister(service->service_id);
-    }
+    aics_services = NULL;
 }
