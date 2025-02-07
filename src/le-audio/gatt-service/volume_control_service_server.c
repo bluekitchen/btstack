@@ -424,7 +424,8 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
 }
 
 bool volume_control_service_server_register_aics_service(aics_server_service_t * service, btstack_packet_handler_t packet_handler, uint16_t connection_max_num, aics_server_connection_t * connections, uint16_t * out_service_id){
-    return audio_input_control_service_server_register_individual_service(service, packet_handler, connection_max_num, connections, out_service_id);
+    return audio_input_control_service_server_register_service(service, packet_handler, connection_max_num, connections,
+                                                               out_service_id);
 }
 
 void volume_control_service_server_register_packet_handler(btstack_packet_handler_t packet_handler){
@@ -455,19 +456,6 @@ void volume_control_service_server_set_volume_state(uint8_t volume_setting, vcs_
 void volume_control_service_server_set_volume_change_step(uint8_t volume_change_step){
     vcs_volume_change_step_size = volume_change_step;
 }
-
-uint8_t volume_control_service_server_set_audio_input_state_for_aics(uint8_t aics_cid, const aics_audio_input_state_t *audio_input_state){
-    return audio_input_control_service_server_set_audio_input_state(aics_cid, audio_input_state);
-}
-
-uint8_t volume_control_service_server_set_audio_input_description_for_aics(uint8_t aics_cid, const char * audio_input_desc){
-    return audio_input_control_service_server_set_audio_input_description(aics_cid, audio_input_desc);
-}
-
-uint8_t  volume_control_service_server_set_audio_input_status_for_aics(uint8_t aics_index, aics_audio_input_status_t audio_input_status){
-    return audio_input_control_service_server_set_audio_input_status(aics_index, audio_input_status);
-}
-
 
 uint8_t volume_control_service_server_set_volume_offset_for_vocs(uint8_t voics_index, int16_t volume_offset){
     if (voics_index >= vocs_services_num){
