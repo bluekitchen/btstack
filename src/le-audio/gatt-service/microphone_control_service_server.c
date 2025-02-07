@@ -168,7 +168,8 @@ void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_
 }
 
 bool microphone_control_service_server_register_aics_service(aics_server_service_t * service, btstack_packet_handler_t packet_handler, uint16_t connection_max_num, aics_server_connection_t * connections, uint16_t * out_service_id){
-    return audio_input_control_service_server_register_individual_service(service, packet_handler, connection_max_num, connections, out_service_id);
+    return audio_input_control_service_server_register_service(service, packet_handler, connection_max_num, connections,
+                                                               out_service_id);
 }
 
 void microphone_control_service_server_register_packet_handler(btstack_packet_handler_t packet_handler){
@@ -189,16 +190,4 @@ void microphone_control_service_server_set_mute(gatt_microphone_control_mute_t m
 		mics_server_mute_callback.context  = (void*) (uintptr_t) mics_server_con_handle;
 		att_server_register_can_send_now_callback(&mics_server_mute_callback, mics_server_con_handle);
 	}
-}
-
-uint8_t microphone_control_service_server_set_audio_input_state_for_aics(uint16_t aics_cid, const aics_audio_input_state_t *audio_input_state){
-    return audio_input_control_service_server_set_audio_input_state(aics_cid, audio_input_state);
-}
-
-uint8_t microphone_control_service_server_set_audio_input_description_for_aics(uint16_t aics_cid, const char * audio_input_desc){
-    return audio_input_control_service_server_set_audio_input_description(aics_cid, audio_input_desc);
-}
-
-uint8_t microphone_control_service_server_set_audio_input_status_for_aics(uint16_t aics_cid, aics_audio_input_status_t audio_input_status){
-    return audio_input_control_service_server_set_audio_input_status(aics_cid, audio_input_status);
 }
