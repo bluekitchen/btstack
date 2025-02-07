@@ -5732,41 +5732,41 @@ typedef SSIZE_T ssize_t;
 /**
  * @format 1H1
  * @param subevent_code
- * @param con_handle
+ * @param vocs_cid
  * @param status
 */
 #define LEAUDIO_SUBEVENT_VOCS_SERVER_CONNECTED                                        0x66u
 
 /**
- * @format 1H
- * @param subevent_code
+ * @format 12
+ * @param vocs_cid
  * @param con_handle
 */
 #define LEAUDIO_SUBEVENT_VOCS_SERVER_DISCONNECTED                                     0x67u
 
 /**
- * @format 1H12
+ * @format 1H22
  * @param subevent_code
  * @param con_handle
- * @param index
+ * @param vocs_cid
  * @param volume_offset
 */
 #define LEAUDIO_SUBEVENT_VOCS_SERVER_VOLUME_OFFSET                                    0x68u
 
 /**
- * @format 1H14
+ * @format 1H24
  * @param subevent_code
  * @param con_handle
- * @param index
+ * @param vocs_cid
  * @param audio_location
 */
 #define LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_LOCATION                                   0x69u
 
 /**
- * @format 1H1JV
+ * @format 1H2JV
  * @param subevent_code
  * @param con_handle
- * @param index
+ * @param vocs_cid
  * @param description_len
  * @param description 
 */
