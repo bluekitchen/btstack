@@ -65,7 +65,6 @@ struct aics_service;
 typedef struct {
     uint16_t  value_handle;
     uint16_t  client_configuration_handle;
-    uint16_t  client_configuration;
 } aics_characteristic_t;
 
 typedef struct {
@@ -85,12 +84,8 @@ typedef struct aics_service {
 
     // service
     att_service_handler_t service_handler;
-
-    // service
     uint16_t start_handle;
     uint16_t end_handle;
-
-//    uint8_t index;
     uint16_t service_id;
 
     aics_characteristic_t  characteristics[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS];
