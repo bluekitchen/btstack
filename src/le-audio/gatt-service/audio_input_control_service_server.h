@@ -153,7 +153,7 @@ uint8_t audio_input_control_service_server_set_audio_input_state(uint16_t aics_c
  * @param aics_cid
  * @param audio_input_status see aics_audio_input_status_t
  */
-uint8_t audio_input_control_service_server_set_audio_input_status(uint16_t aics_cid, const aics_audio_input_status_t audio_input_status);
+uint8_t audio_input_control_service_server_set_audio_input_status(uint16_t aics_cid, aics_audio_input_status_t audio_input_status);
 
 /**
  * @brief Set audio input description of the AICS service. If successful, all registered clients will be notified of change.

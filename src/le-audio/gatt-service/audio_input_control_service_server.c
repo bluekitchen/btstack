@@ -662,7 +662,7 @@ uint8_t audio_input_control_service_server_set_audio_input_state(uint16_t aics_c
     return ERROR_CODE_SUCCESS;
 }
 
-uint8_t audio_input_control_service_server_set_audio_input_status(uint16_t aics_cid, const aics_audio_input_status_t audio_input_status){
+uint8_t audio_input_control_service_server_set_audio_input_status(uint16_t aics_cid, aics_audio_input_status_t audio_input_status){
     aics_server_service_t * service = aics_server_service_for_cid(aics_cid);
     if (service == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
