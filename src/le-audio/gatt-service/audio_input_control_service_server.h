@@ -163,12 +163,6 @@ uint8_t audio_input_control_service_server_set_audio_input_status(uint16_t aics_
 uint8_t audio_input_control_service_server_set_audio_input_description(uint16_t aics_cid, const char * audio_input_desc);
 
 /**
- * @brief Deregister Audio Input Control Service
- * @param aics_cid
- */
-uint8_t audio_input_control_service_server_deregister(uint16_t aics_cid);
-
-/**
  * @brief De-init Audio Input Control Service Server
  */
 void audio_input_control_service_server_deinit(void);
