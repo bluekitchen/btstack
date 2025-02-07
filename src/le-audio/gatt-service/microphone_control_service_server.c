@@ -150,8 +150,6 @@ void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_
 
 	log_info("Found MICS service 0x%02x-0x%02x", start_handle, end_handle);
 
-    audio_input_control_service_server_init();
-
     log_info("MICS 0x%04X-0x%04X", start_handle, end_handle);
 #ifdef ENABLE_TESTING_SUPPORT
     printf("MICS 0x%04X-0x%04X (%d-%d)\n", start_handle, end_handle, start_handle, end_handle);
@@ -165,11 +163,6 @@ void microphone_control_service_server_init(gatt_microphone_control_mute_t mute_
 	microphone_control.read_callback  = &mics_server_read_callback;
 	microphone_control.write_callback = &mics_server_write_callback;
 	att_server_register_service_handler(&microphone_control);
-}
-
-bool microphone_control_service_server_register_aics_service(aics_server_service_t * service, btstack_packet_handler_t packet_handler, uint16_t connection_max_num, aics_server_connection_t * connections, uint16_t * out_service_id){
-    return audio_input_control_service_server_register_service(service, packet_handler, connection_max_num, connections,
-                                                               out_service_id);
 }
 
 void microphone_control_service_server_register_packet_handler(btstack_packet_handler_t packet_handler){
