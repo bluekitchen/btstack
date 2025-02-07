@@ -99,9 +99,6 @@ static uint16_t   vcs_control_point_value_handle;
 
 static btstack_packet_handler_t vcs_server_event_callback;
 
-//static aics_server_service_t * aics_services;
-static uint8_t aics_services_num;
-
 static vocs_server_connection_t vocs_services[VOCS_MAX_NUM_SERVICES];
 static uint8_t vocs_services_num;
 
@@ -410,8 +407,6 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
     printf("    - (%d) 0x%04X cc-handle VOLUME_FLAGS\n", vcs_volume_flags_client_configuration_handle, vcs_volume_flags_client_configuration_handle);
 #endif
 
-    aics_services_num = 0;
-
     vcs_server_init_included_vocs_services(start_handle, end_handle, vocs_info_num, vocs_info);
 
     // register service with ATT Server
@@ -421,11 +416,6 @@ void volume_control_service_server_init(uint8_t volume_setting, vcs_mute_t mute,
     volume_control_service.write_callback = &vcs_server_write_callback;
     volume_control_service.packet_handler = vcs_packet_handler;
     att_server_register_service_handler(&volume_control_service);
-}
-
-bool volume_control_service_server_register_aics_service(aics_server_service_t * service, btstack_packet_handler_t packet_handler, uint16_t connection_max_num, aics_server_connection_t * connections, uint16_t * out_service_id){
-    return audio_input_control_service_server_register_service(service, packet_handler, connection_max_num, connections,
-                                                               out_service_id);
 }
 
 void volume_control_service_server_register_packet_handler(btstack_packet_handler_t packet_handler){
