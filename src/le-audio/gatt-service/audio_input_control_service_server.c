@@ -564,7 +564,7 @@ static void aics_server_hci_event_packet_handler(uint8_t packet_type, uint16_t c
 void audio_input_control_service_server_init(void){
 }
 
-bool audio_input_control_service_server_register_individual_service(
+bool audio_input_control_service_server_register_service(
         aics_server_service_t * service, btstack_packet_handler_t packet_handler,
         uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id){
     btstack_assert(packet_handler);
