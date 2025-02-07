@@ -136,7 +136,7 @@ void audio_input_control_service_server_init(void);
  * @param out_service_id
  * @return true if service found, otherwise false
  */
-bool audio_input_control_service_server_register_individual_service(
+bool audio_input_control_service_server_register_service(
         aics_server_service_t * service, btstack_packet_handler_t packet_handler,
         uint16_t connections_num, aics_server_connection_t * connections, uint16_t * out_service_id);
 
@@ -158,7 +158,7 @@ uint8_t audio_input_control_service_server_set_audio_input_status(uint16_t aics_
 /**
  * @brief Set audio input description of the AICS service. If successful, all registered clients will be notified of change.
  * @param aics_cid
- * @param audio_input_desc
+ * @param audio_input_desc, max length AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH
  */
 uint8_t audio_input_control_service_server_set_audio_input_description(uint16_t aics_cid, const char * audio_input_desc);
 
