@@ -112,18 +112,6 @@ typedef struct {
     int8_t   gain_settings_maximum;
 } aics_gain_settings_properties_t;
 
-typedef struct {
-    aics_audio_input_state_t audio_input_state;
-    aics_gain_settings_properties_t gain_settings_properties;
-
-    aics_audio_input_type_t audio_input_type;
-    char * audio_input_description;
-
-    btstack_packet_handler_t packet_handler;
-} aics_info_t;
-
-
-
 #if defined __cplusplus
 }
 #endif
