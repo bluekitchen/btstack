@@ -21,36 +21,11 @@
 #include "bluetooth_gatt.h"
 
 #include "le-audio/gatt-service/microphone_control_service_server.h"
+#include "le-audio/gatt-service/audio_input_control_service_server.h"
 #include "microphone_control_service_server_test.h"
 #include "mock_att_server.h"
 
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
-
-static aics_info_t aics_info[] = {
-    {
-        {1, AICS_MUTE_MODE_NOT_MUTED, AICS_GAIN_MODE_AUTOMATIC},
-        {1, -10, 10},
-            AICS_AUDIO_INPUT_TYPE_MICROPHONE,
-        "audio_input_description1",
-        packet_handler
-    },
-    {
-        {2, AICS_MUTE_MODE_NOT_MUTED, AICS_GAIN_MODE_AUTOMATIC},
-        {1, -11, 11},
-            AICS_AUDIO_INPUT_TYPE_MICROPHONE,
-        "audio_input_description2",
-        packet_handler
-    },
-    {
-            {3, AICS_MUTE_MODE_NOT_MUTED, AICS_GAIN_MODE_MANUAL},
-            {2, -12, 12},
-            AICS_AUDIO_INPUT_TYPE_MICROPHONE,
-            "audio_input_description3",
-            packet_handler
-    }
-
-};
-static uint8_t aics_info_num = 3;
 
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
@@ -59,6 +34,11 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
     if (packet_type != HCI_EVENT_PACKET) return;
 }
+#define MICS_AICS_MAX_NUM_SERVICES 3
+#define MICS_AICS_MAX_NUM_CONNECTIONS 2
+static aics_server_service_t    mics_aics_services[MICS_AICS_MAX_NUM_SERVICES];
+static aics_server_connection_t mics_aics_connections[MICS_AICS_MAX_NUM_SERVICES * MICS_AICS_MAX_NUM_CONNECTIONS];
+static uint16_t mics_aics_cid[MICS_AICS_MAX_NUM_SERVICES] = {0, 0, 0};
 
 
 TEST_GROUP(MICROPHONE_CONTROL_SERVICE_SERVER){ 
@@ -74,7 +54,12 @@ TEST_GROUP(MICROPHONE_CONTROL_SERVICE_SERVER){
         mute_value_handle_client_configuration = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(0, 0xffff, ORG_BLUETOOTH_CHARACTERISTIC_MUTE);
 
         // setup battery service
-        microphone_control_service_server_init(GATT_MICROPHONE_CONTROL_MUTE_OFF, aics_info_num, aics_info);
+        audio_input_control_service_server_init();
+        audio_input_control_service_server_register_service(&mics_aics_services[0], packet_handler, MICS_AICS_MAX_NUM_CONNECTIONS, &mics_aics_connections[0], &mics_aics_cid[0]);
+        audio_input_control_service_server_register_service(&mics_aics_services[1], packet_handler, MICS_AICS_MAX_NUM_CONNECTIONS, &mics_aics_connections[MICS_AICS_MAX_NUM_CONNECTIONS], &mics_aics_cid[1]);
+        audio_input_control_service_server_register_service(&mics_aics_services[2], packet_handler, MICS_AICS_MAX_NUM_CONNECTIONS, &mics_aics_connections[2*MICS_AICS_MAX_NUM_CONNECTIONS], &mics_aics_cid[2]);
+
+        microphone_control_service_server_init(GATT_MICROPHONE_CONTROL_MUTE_OFF);
 
         service = mock_att_server_get_service();
         con_handle = 0x00;
