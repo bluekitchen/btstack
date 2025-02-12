@@ -42,9 +42,7 @@
 #include "ble/att_server.h"
 #include "bluetooth_gatt.h"
 #include "btstack_debug.h"
-#include "btstack_defines.h"
 #include "btstack_event.h"
-#include "btstack_util.h"
 
 #include "le-audio/le_audio_util.h"
 #include "le-audio/gatt-service/audio_stream_control_service_util.h"
@@ -88,6 +86,138 @@ static void dump_streamendpoint(ascs_server_connection_t * client, ascs_streamen
     printf("    - config          %d\n", streamendpoint->ase_characteristic_client_configuration);
 }
 #endif
+
+void audio_stream_control_service_server_metadata_using_mask_from_metadata_event(const uint8_t * packet, uint16_t packet_size, le_audio_metadata_t * out_metadata){
+    UNUSED(packet_size);
+    btstack_assert(out_metadata != NULL);
+    if (packet_size == 0){
+        return;
+    }
+
+    memset(out_metadata, 0, sizeof(le_audio_metadata_t));
+    out_metadata->metadata_mask = leaudio_subevent_ascs_server_metadata_get_metadata_mask(packet);
+
+    uint16_t metadata_type;
+    for (metadata_type = (uint16_t)LE_AUDIO_METADATA_TYPE_PREFERRED_AUDIO_CONTEXTS; metadata_type < (uint16_t) LE_AUDIO_METADATA_TYPE_RFU; metadata_type++){
+        if ((out_metadata->metadata_mask & (1 << metadata_type) ) != 0 ){
+
+            switch ((le_audio_metadata_type_t)metadata_type){
+                case LE_AUDIO_METADATA_TYPE_PREFERRED_AUDIO_CONTEXTS:
+                    out_metadata->preferred_audio_contexts_mask = leaudio_subevent_ascs_server_metadata_get_preferred_audio_contexts_mask(packet);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_STREAMING_AUDIO_CONTEXTS:
+                    out_metadata->streaming_audio_contexts_mask = leaudio_subevent_ascs_server_metadata_get_streaming_audio_contexts_mask(packet);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_PROGRAM_INFO:
+                    out_metadata->program_info_length = leaudio_subevent_ascs_server_metadata_get_program_info_length(packet);
+                    memcpy(out_metadata->program_info, leaudio_subevent_ascs_server_metadata_get_program_info(packet), out_metadata->program_info_length);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_LANGUAGE:
+                    out_metadata->language_code = leaudio_subevent_ascs_server_metadata_get_language_code(packet);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_CCID_LIST:
+                    out_metadata->ccids_num = leaudio_subevent_ascs_server_metadata_get_ccids_num(packet);
+                    memcpy(out_metadata->ccids, leaudio_subevent_ascs_server_metadata_get_ccids(packet), out_metadata->ccids_num);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_PARENTAL_RATING:
+                    out_metadata->parental_rating = (le_audio_parental_rating_t)leaudio_subevent_ascs_server_metadata_get_parental_rating(packet);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_PROGRAM_INFO_URI:
+                    out_metadata->program_info_uri_length = leaudio_subevent_ascs_server_metadata_get_program_info_uri_length(packet);
+                    memcpy(out_metadata->program_info_uri, leaudio_subevent_ascs_server_metadata_get_program_info_uri(packet), out_metadata->program_info_uri_length);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_MAPPED_EXTENDED_METADATA_BIT_POSITION:
+                    out_metadata->extended_metadata_type = leaudio_subevent_ascs_server_metadata_get_extended_metadata_type(packet);
+                    out_metadata->extended_metadata_length = leaudio_subevent_ascs_server_metadata_get_extended_metadata_value_length(packet);
+                    memcpy(out_metadata->extended_metadata, leaudio_subevent_ascs_server_metadata_get_extended_metadata_value(packet), out_metadata->extended_metadata_length);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_MAPPED_VENDOR_SPECIFIC_METADATA_BIT_POSITION:
+                    out_metadata->vendor_specific_company_id = leaudio_subevent_ascs_server_metadata_get_vendor_specific_metadata_type(packet);
+                    out_metadata->vendor_specific_metadata_length = leaudio_subevent_ascs_server_metadata_get_vendor_specific_metadata_value_length(packet);
+                    memcpy(out_metadata->vendor_specific_metadata, leaudio_subevent_ascs_server_metadata_get_vendor_specific_metadata_value(packet), out_metadata->vendor_specific_metadata_length);
+                    break;
+
+                default:
+                    btstack_assert(false);
+                    break;
+            }
+        }
+    }
+}
+
+void audio_stream_control_service_server_metadata_using_mask_from_enable_event(const uint8_t * packet, uint16_t packet_size, le_audio_metadata_t * out_metadata){
+    UNUSED(packet_size);
+    btstack_assert(out_metadata != NULL);
+    if (packet_size == 0){
+        return;
+    }
+
+    memset(out_metadata, 0, sizeof(le_audio_metadata_t));
+    out_metadata->metadata_mask = leaudio_subevent_ascs_server_metadata_get_metadata_mask(packet);
+
+    uint16_t metadata_type;
+    for (metadata_type = (uint16_t)LE_AUDIO_METADATA_TYPE_PREFERRED_AUDIO_CONTEXTS; metadata_type < (uint16_t) LE_AUDIO_METADATA_TYPE_RFU; metadata_type++){
+        if ((out_metadata->metadata_mask & (1 << metadata_type) ) != 0 ){
+
+            switch ((le_audio_metadata_type_t)metadata_type){
+                case LE_AUDIO_METADATA_TYPE_PREFERRED_AUDIO_CONTEXTS:
+                    out_metadata->preferred_audio_contexts_mask = leaudio_subevent_ascs_server_enable_get_preferred_audio_contexts_mask(packet);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_STREAMING_AUDIO_CONTEXTS:
+                    out_metadata->streaming_audio_contexts_mask = leaudio_subevent_ascs_server_enable_get_streaming_audio_contexts_mask(packet);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_PROGRAM_INFO:
+                    out_metadata->program_info_length = leaudio_subevent_ascs_server_enable_get_program_info_length(packet);
+                    memcpy(out_metadata->program_info, leaudio_subevent_ascs_server_enable_get_program_info(packet), out_metadata->program_info_length);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_LANGUAGE:
+                    out_metadata->language_code = leaudio_subevent_ascs_server_enable_get_language_code(packet);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_CCID_LIST:
+                    out_metadata->ccids_num = leaudio_subevent_ascs_server_enable_get_ccids_num(packet);
+                    memcpy(out_metadata->ccids, leaudio_subevent_ascs_server_enable_get_ccids(packet), out_metadata->ccids_num);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_PARENTAL_RATING:
+                    out_metadata->parental_rating = (le_audio_parental_rating_t)leaudio_subevent_ascs_server_enable_get_parental_rating(packet);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_PROGRAM_INFO_URI:
+                    out_metadata->program_info_uri_length = leaudio_subevent_ascs_server_enable_get_program_info_uri_length(packet);
+                    memcpy(out_metadata->program_info_uri, leaudio_subevent_ascs_server_enable_get_program_info_uri(packet), out_metadata->program_info_uri_length);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_MAPPED_EXTENDED_METADATA_BIT_POSITION:
+                    out_metadata->extended_metadata_type = leaudio_subevent_ascs_server_enable_get_extended_metadata_type(packet);
+                    out_metadata->extended_metadata_length = leaudio_subevent_ascs_server_enable_get_extended_metadata_value_length(packet);
+                    memcpy(out_metadata->extended_metadata, leaudio_subevent_ascs_server_enable_get_extended_metadata_value(packet), out_metadata->extended_metadata_length);
+                    break;
+
+                case LE_AUDIO_METADATA_TYPE_MAPPED_VENDOR_SPECIFIC_METADATA_BIT_POSITION:
+                    out_metadata->vendor_specific_company_id = leaudio_subevent_ascs_server_enable_get_vendor_specific_metadata_type(packet);
+                    out_metadata->vendor_specific_metadata_length = leaudio_subevent_ascs_server_enable_get_vendor_specific_metadata_value_length(packet);
+                    memcpy(out_metadata->vendor_specific_metadata, leaudio_subevent_ascs_server_enable_get_vendor_specific_metadata_value(packet), out_metadata->vendor_specific_metadata_length);
+                    break;
+
+                default:
+                    btstack_assert(false);
+                    break;
+            }
+        }
+    }
+}
 
 static uint8_t ascs_server_get_next_streamendpoint_chr_id(void){
     uint8_t next_streamendpoint_id;
@@ -364,14 +494,14 @@ static void ascs_server_emit_client_codec_configuration_request(hci_con_handle_t
     (*ascs_server_event_callback)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
-static void ascs_server_emit_client_qos_configuration_request(btstack_packet_handler_t ascs_server_event_callback, uint16_t con_identifier, uint8_t ase_id, ascs_state_t state, ascs_qos_configuration_t * qos_configuration){
+static void ascs_server_emit_client_qos_configuration_request(btstack_packet_handler_t event_callback, uint16_t con_identifier, uint8_t ase_id, ascs_state_t state, ascs_qos_configuration_t * qos_configuration){
     btstack_assert(ascs_server_event_callback != NULL);
-    ascs_util_emit_qos_configuration(ascs_server_event_callback, true, con_identifier, ase_id, state, qos_configuration);
+    ascs_util_emit_qos_configuration(event_callback, true, con_identifier, ase_id, state, qos_configuration);
 }
 
-static void ascs_server_emit_client_metadata_request(btstack_packet_handler_t ascs_server_event_callback, uint16_t con_identifier, uint8_t ase_id, ascs_state_t state, le_audio_metadata_t * metadata){
+static void ascs_server_emit_client_metadata_request(btstack_packet_handler_t event_callback, uint16_t con_identifier, uint8_t ase_id, ascs_state_t state, le_audio_metadata_t * metadata){
     btstack_assert(ascs_server_event_callback != NULL);
-    ascs_util_emit_metadata(ascs_server_event_callback, true, con_identifier, ase_id, state, metadata);
+    ascs_util_emit_metadata(event_callback, true, con_identifier, ase_id, state, metadata);
 }
 
 static uint16_t ascs_server_codec_configuration_serialize(ascs_codec_configuration_t * codec_configuration, uint8_t * buffer, uint16_t buffer_size){
