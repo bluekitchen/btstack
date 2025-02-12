@@ -91,6 +91,21 @@ typedef struct {
     ascs_control_point_operation_response_t response[ASCS_STREAMENDPOINTS_MAX_NUM];
 } ascs_server_connection_t;
 
+/**
+ * @brief Extract metadata using mask delivered via METADATA event.
+ * @param packet
+ * @param packet_size
+ * @param out_metadata
+ */
+void audio_stream_control_service_server_metadata_using_mask_from_metadata_event(const uint8_t * packet, uint16_t packet_size, le_audio_metadata_t * out_metadata);
+
+/**
+ * @brief Extract metadata using mask delivered via ENABLE event.
+ * @param packet
+ * @param packet_size
+ * @param out_metadata
+ */
+void audio_stream_control_service_server_metadata_using_mask_from_enable_event(const uint8_t * packet, uint16_t packet_size, le_audio_metadata_t * out_metadata);
 
 /**
  * @brief Init Audio Stream Control Service Server with ATT DB
