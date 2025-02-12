@@ -41,13 +41,9 @@
  * LE Audio Unicast Sink
  */
 
-
-#include "btstack_config.h"
-
 #include <stdint.h>
 #include <inttypes.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "ad_parser.h"
@@ -57,15 +53,8 @@
 #include "btstack_debug.h"
 #include "btstack_audio.h"
 #include "btstack_event.h"
-#include "btstack_run_loop.h"
-#include "btstack_ring_buffer.h"
 #include "btstack_stdin.h"
-#include "btstack_util.h"
-#include "gap.h"
-#include "hci.h"
-#include "hci_cmd.h"
 #include "btstack_lc3.h"
-#include "btstack_lc3_google.h"
 
 #include "le_audio_demo_util_sink.h"
 #include "le_audio_demo_util_source.h"
@@ -124,8 +113,6 @@ static uint8_t app_config;
 
 static enum {
     APP_W4_WORKING,
-    APP_W4_CIG_COMPLETE,
-    APP_W4_CIS_CREATED,
     APP_STREAMING,
     APP_IDLE,
 } app_state = APP_W4_WORKING;
@@ -266,7 +253,7 @@ static pacs_streamendpoint_t source_node;
 // loopback
 static void loopback_init();
 #ifdef ENABLE_MICROPHONE
-static void loopback_counter_store_samples(uint8_t *packet, uint16_t size);
+static void loopback_counter_store_samples(const uint8_t *packet, uint16_t size);
 #endif
 static int loopback_sink_count_send( hci_con_handle_t con_handle );
 static uint8_t loopback_in_cis_id;
@@ -502,7 +489,6 @@ static void stop_streaming(void){
     playback_active = false;
 }
 
-#define MAX_SET_SIZE 5
 static struct config {
     uint8_t set_size;
     uint8_t channel_id;
@@ -644,9 +630,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
         case HCI_EVENT_LE_META:
             switch(hci_event_le_meta_get_subevent_code(packet)) {
                 case HCI_SUBEVENT_LE_CIS_REQUEST: {
-                    hci_con_handle_t cis_handle = hci_subevent_le_cis_request_get_cis_connection_handle(packet);
-                    cis_con_handles[num_cis_requests++] = cis_handle;
-                    gap_cis_accept(cis_handle);
+                    hci_con_handle_t handle = hci_subevent_le_cis_request_get_cis_connection_handle(packet);
+                    cis_con_handles[num_cis_requests++] = handle;
+                    gap_cis_accept(handle);
                     break;
                 }
                 default:
@@ -754,7 +740,7 @@ static void loopback_init() {
     loopback_packet_sequence_number = 0;
 }
 
-static void loopback_counter_store_samples(uint8_t *packet, uint16_t size) {
+static void loopback_counter_store_samples(const uint8_t *packet, uint16_t size) {
     UNUSED(packet);
     UNUSED(size);
 }
@@ -993,7 +979,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             codec_configuration.preferred_presentation_delay_max_us = 0;
 
             // codec id:
-            codec_configuration.coding_format =  leaudio_subevent_ascs_server_codec_configuration_get_coding_format(packet);;
+            codec_configuration.coding_format =  leaudio_subevent_ascs_server_codec_configuration_get_coding_format(packet);
             codec_configuration.company_id = leaudio_subevent_ascs_server_codec_configuration_get_company_id(packet);
             codec_configuration.vendor_specific_codec_id = leaudio_subevent_ascs_server_codec_configuration_get_vendor_specific_codec_id(packet);
 
@@ -1327,7 +1313,7 @@ int btstack_main(int argc, const char * argv[]){
     audio_stream_control_service_server_register_packet_handler(&ascs_server_packet_handler);
 
     // VCS Server
-    volume_control_service_server_init(255, VCS_MUTE_OFF, 0, NULL, 0, NULL);
+    volume_control_service_server_init(255, VCS_MUTE_OFF);
     volume_control_service_server_register_packet_handler(vcs_server_packet_handler);
 
 #ifdef ENABLE_CSIS_SERVER
