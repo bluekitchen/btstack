@@ -1072,14 +1072,16 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
                 printf("ASCS: adding ase_id %u to list of ASEs that will send Receiver Ready\n", ase_id);
                 ascs_server_ready_sink_ase_ids[ascs_server_num_ready_sink_ases++] = ase_id;
             }
-            le_audio_util_metadata_using_mask_from_enable_event(packet, size, &ascs_server_audio_metadata);
+            audio_stream_control_service_server_metadata_using_mask_from_enable_event(packet, size,
+                                                                                      &ascs_server_audio_metadata);
             audio_stream_control_service_server_streamendpoint_enable(con_handle, ase_id, &ascs_server_audio_metadata);
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_METADATA:
             con_handle = leaudio_subevent_ascs_server_metadata_get_con_handle(packet);
             ase_id = leaudio_subevent_ascs_server_metadata_get_ase_id(packet);
             printf("ASCS: METADATA_RECEIVED ase_id %d\n", ase_id);
-            le_audio_util_metadata_using_mask_from_metadata_event(packet, size, &ascs_server_audio_metadata);
+            audio_stream_control_service_server_metadata_using_mask_from_metadata_event(packet, size,
+                                                                                        &ascs_server_audio_metadata);
             audio_stream_control_service_server_streamendpoint_metadata_update(con_handle, ase_id, &ascs_server_audio_metadata);
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_START_READY:
