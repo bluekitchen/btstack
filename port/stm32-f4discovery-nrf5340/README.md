@@ -73,4 +73,12 @@ Signal direction as seen from the STM32F4.
 | RX        | PD9  | in        |
 | RTS       | PD12 | out       |
 | CTS       | PD11 | in        |
+|-----------|------|-----------|
 | Time Sync | PA1  | in        |
+|-----------|------|-----------|
+| I2S3_CK   | PC10 | out       |
+| I2S3_SD   | PC12 | out       |
+| I2S3_WS   | PA4  | out       |
+| I2S3_MCK  | PC7  | out       |
+|-----------|------|-----------|
+
