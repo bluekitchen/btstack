@@ -41,81 +41,56 @@
  * LE Audio Unicast Sink
  */
 
-#include <stdint.h>
-#include <inttypes.h>
-#include <stdio.h>
-#include <string.h>
+#include <btstack.h>
 
+#include <stdio.h>
+#include <inttypes.h>
 #include "ad_parser.h"
-#include "bluetooth_company_id.h"
-#include "bluetooth_data_types.h"
-#include "bluetooth_gatt.h"
-#include "btstack_debug.h"
-#include "btstack_audio.h"
-#include "btstack_event.h"
-#include "btstack_stdin.h"
-#include "btstack_lc3.h"
 
 #include "le_audio_demo_util_sink.h"
 #include "le_audio_demo_util_source.h"
 
 #include "le_audio_unicast_headset.h"
 
-#include "le-audio/gatt-service/audio_stream_control_service_server.h"
-#include "ble/att_server.h"
-#include "ble/sm.h"
-#include "l2cap.h"
-#include "le-audio/le_audio_util.h"
-#include "le-audio/gatt-service/published_audio_capabilities_service_server.h"
-#include "le-audio/gatt-service/volume_control_service_server.h"
-#include "le-audio/gatt-service/media_control_service_client.h"
-#include "le-audio/gatt-service/coordinated_set_identification_service_server.h"
-
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 #include <hal_audio.h>
 #endif
 
+// Features
 #define ENABLE_MCS_CLIENT
 #define ENABLE_MICROPHONE
 #define ENABLE_CSIS_SERVER
 
-//#define DEBUG_PLC
-#ifdef DEBUG_PLC
-#define printf_plc(...) printf(__VA_ARGS__)
-#else
-#define printf_plc(...)  (void)(0);
-#endif
+// GMAP Testing only
+// #define ENABLE_LOOPBACK_MODE
 
 // max config
 #define MAX_CHANNELS 2
-#define MAX_SAMPLES_PER_FRAME 480
 
-// playback
-#define MAX_NUM_LC3_FRAMES   15
-#define MAX_BYTES_PER_SAMPLE 4
-#define PLAYBACK_BUFFER_SIZE (MAX_NUM_LC3_FRAMES * MAX_SAMPLES_PER_FRAME * MAX_BYTES_PER_SAMPLE)
-
-// analysis
-#define PACKET_PREFIX_LEN 10
-
-#define ANSI_COLOR_RED     "\x1b[31m"
-#define ANSI_COLOR_GREEN   "\x1b[32m"
-#define ANSI_COLOR_YELLOW  "\x1b[33m"
-#define ANSI_COLOR_BLUE    "\x1b[34m"
-#define ANSI_COLOR_MAGENTA "\x1b[35m"
-#define ANSI_COLOR_CYAN    "\x1b[36m"
-#define ANSI_COLOR_RESET   "\x1b[0m"
-
+// prototypes
 static void show_usage(void);
+static void pacs_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
+// globals
 static const char * channel_names[] =  { "Stereo", "Mono Front Left", "Mono Front Right", "Mono Front Center", "Mono Back Left", "Mono Back Right" };
-static uint8_t app_config;
 
-static enum {
-    APP_W4_WORKING,
-    APP_STREAMING,
-    APP_IDLE,
-} app_state = APP_W4_WORKING;
+// Advertisement
+static le_extended_advertising_parameters_t extended_params = {
+    .advertising_event_properties = 1,  // connectable
+    .primary_advertising_interval_min = 160,    // 100 ms
+    .primary_advertising_interval_max = 192,    // 120 ms
+    .primary_advertising_channel_map = 7,
+    .own_address_type = BD_ADDR_TYPE_LE_PUBLIC,
+    .peer_address_type = 0,
+    .peer_address =  { 0 },
+    .advertising_filter_policy = 0,
+    .advertising_tx_power = 10, // 10 dBm
+    .primary_advertising_phy = 1, // LE 1M PHY
+    .secondary_advertising_max_skip = 0,
+    .secondary_advertising_phy = 1, // LE 1M PHY
+    .advertising_sid = 0,
+    .scan_request_notification_enable = 0,
+};
 
 #define APP_AD_FLAGS 0x06
 static uint8_t adv_data[] = {
@@ -134,6 +109,10 @@ static uint8_t adv_data[] = {
     // name
     8, BLUETOOTH_DATA_TYPE_COMPLETE_LOCAL_NAME, 'H', 'e', 'a', 'd', 's', 'e', 't'
 };
+
+
+static le_advertising_set_t le_advertising_set;
+static uint8_t adv_handle = 0;
 
 static pacs_record_t sink_pac_records[] = {
     // sink_record_0
@@ -203,6 +182,14 @@ static pacs_record_t source_pac_records[] = {
 static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_SINE;
 #endif
 
+static enum {
+    APP_W4_WORKING,
+    APP_STREAMING,
+    APP_IDLE,
+} app_state = APP_W4_WORKING;
+
+static uint8_t app_config;
+
 //
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
@@ -251,9 +238,11 @@ static pacs_streamendpoint_t source_node;
 #endif
 
 // loopback
+#ifdef ENABLE_LOOPBACK_MODE
 static void loopback_init();
 #ifdef ENABLE_MICROPHONE
 static void loopback_counter_store_samples(const uint8_t *packet, uint16_t size);
+static void looback_single_packet_handler(btstack_timer_source_t * ts);
 #endif
 static int loopback_sink_count_send( hci_con_handle_t con_handle );
 static uint8_t loopback_in_cis_id;
@@ -262,7 +251,7 @@ static hci_con_handle_t loopback_in_cis_handle;
 static hci_con_handle_t loopback_out_cis_handle;
 static uint16_t loopback_packet_sequence_number = 0;
 static btstack_timer_source_t loopback_single_packet_timer;
-
+#endif
 
 // CSIS Server
 #ifdef ENABLE_CSIS_SERVER
@@ -292,14 +281,15 @@ static uint8_t ascs_server_current_ase_id;
 static uint8_t ascs_server_num_ready_sink_ases;
 static uint8_t ascs_server_ready_sink_ase_ids[5];
 
-#ifdef ENABLE_MCS_CLIENT
 // MCS Client Handler
+#ifdef ENABLE_MCS_CLIENT
 #define MCS_CHARACTERISTICS_COUNT 30
 static uint16_t mcs_cid;
 static mcs_client_connection_t mcs_client_connection;
 static gatt_service_client_characteristic_t mcs_client_characteristics[MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS];
 #endif
 
+// Bluetooth Audio Timesync
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 #define ISO_TIME_SYNC_PERIOD_MS 100
 static btstack_timer_source_t iso_time_sync_timer;
@@ -309,31 +299,33 @@ static btstack_timer_source_t iso_time_sync_timer;
 static hci_cmd_t hci_iso_time_sync = {
     HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC, "1"
 };
-
 #endif
 
-static void pacs_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
-
-static le_extended_advertising_parameters_t extended_params = {
-        .advertising_event_properties = 1,  // connectable
-        .primary_advertising_interval_min = 160,    // 100 ms
-        .primary_advertising_interval_max = 192,    // 120 ms
-        .primary_advertising_channel_map = 7,
-        .own_address_type = BD_ADDR_TYPE_LE_PUBLIC,
-        .peer_address_type = 0,
-        .peer_address =  { 0 },
-        .advertising_filter_policy = 0,
-        .advertising_tx_power = 10, // 10 dBm
-        .primary_advertising_phy = 1, // LE 1M PHY
-        .secondary_advertising_max_skip = 0,
-        .secondary_advertising_phy = 1, // LE 1M PHY
-        .advertising_sid = 0,
-        .scan_request_notification_enable = 0,
-};
-static le_advertising_set_t le_advertising_set;
-static uint8_t adv_handle = 0;
-
 static bool ui_wait_for_configuration;
+
+static struct config {
+    uint8_t set_size;
+    uint8_t channel_id;
+} speaker_configurations[] = {
+    { 1, 0 },
+    { 1, 1 },
+    { 2, 1 },
+    { 2, 2 },
+    { 3, 1 },
+    { 3, 2 },
+    { 3, 3 },
+    { 4, 1 },
+    { 4, 2 },
+    { 4, 3 },
+    { 4, 4 },
+    { 5, 1 },
+    { 5, 2 },
+    { 5, 3 },
+    { 5, 4 },
+    { 5, 5 },
+};
+static const uint8_t configuration_count = sizeof(speaker_configurations) / sizeof(struct config);
+
 
 static le_audio_role_t ascs_server_get_role_for_cid(uint8_t ase_cid){
     uint8_t i;
@@ -456,6 +448,8 @@ static void enter_streaming(void){
         }
     }
     playback_active = true;
+
+#ifdef ENABLE_LOOPBACK_MODE
     // init loopback
     loopback_init();
 
@@ -480,6 +474,7 @@ static void enter_streaming(void){
         }
     }
 #endif
+#endif
 }
 
 static void stop_streaming(void){
@@ -489,46 +484,18 @@ static void stop_streaming(void){
     playback_active = false;
 }
 
-static struct config {
-    uint8_t set_size;
-    uint8_t channel_id;
-} configurations[] = {
-    { 1, 0 },
-    { 1, 1 },
-    { 2, 1 },
-    { 2, 2 },
-    { 3, 1 },
-    { 3, 2 },
-    { 3, 3 },
-    { 4, 1 },
-    { 4, 2 },
-    { 4, 3 },
-    { 4, 4 },
-    { 5, 1 },
-    { 5, 2 },
-    { 5, 3 },
-    { 5, 4 },
-    { 5, 5 },
-};
-static const uint8_t configuration_count = sizeof(configurations) / sizeof(struct config);
-
 static void list_configurations(void){
     printf("\n");
     printf("Please select speaker configuration:\n");
     uint8_t option;
     for (option = 0 ; option < configuration_count; option++) {
-        printf("%c => %u speakers - %s\n", 'a' + option, configurations[option].set_size,
-               channel_names[configurations[option].channel_id]);
+        printf("%c => %u speakers - %s\n", 'a' + option, speaker_configurations[option].set_size,
+               channel_names[speaker_configurations[option].channel_id]);
     }
     printf("\n");
 }
 
-static void looback_single_packet_handler(btstack_timer_source_t * ts) {
-    UNUSED(ts);
-    hci_request_cis_can_send_now_events(loopback_out_cis_handle);
-}
-
-static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
 
@@ -537,8 +504,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
     hci_con_handle_t acl_handle;
     bool complete;
     unsigned int i;
-    const uint8_t * return_params;
-    uint16_t packet_sequence_number;
 
     if (packet_type != HCI_EVENT_PACKET) return;
 
@@ -571,23 +536,28 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             }
             break;
         case HCI_EVENT_COMMAND_COMPLETE:
-            return_params = hci_event_command_complete_get_return_parameters(packet);
             switch (hci_event_command_complete_get_command_opcode(packet)) {
+#ifdef ENABLE_LOOPBACK_MODE
                 case HCI_OPCODE_HCI_LE_READ_ISO_TX_SYNC:
-                    cis_handle = little_endian_read_16(return_params, 1);
-                    packet_sequence_number = little_endian_read_16(return_params, 3);
-                    // we sent READ ISO TX after sending a packet. We expect it to return the packet sequence number
-                    // of the previously sent packet, so we'll use this number + 1 as the new outgoing sequence number
-                    for (i=0;i<num_cis;i++) {
-                        if (cis_handle == cis_con_handles[i]) {
-                            log_info("our seq %u, tx seq %u", loopback_packet_sequence_number, packet_sequence_number);
-                            loopback_packet_sequence_number = packet_sequence_number + 1;
+                    {
+                        const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
+                        cis_handle = little_endian_read_16(return_params, 1);
+                        uint16_t packet_sequence_number = little_endian_read_16(return_params, 3);
+                        // we sent READ ISO TX after sending a packet. We expect it to return the packet sequence number
+                        // of the previously sent packet, so we'll use this number + 1 as the new outgoing sequence number
+                        for (i=0;i<num_cis;i++) {
+                            if (cis_handle == cis_con_handles[i]) {
+                                log_info("our seq %u, tx seq %u", loopback_packet_sequence_number, packet_sequence_number);
+                                loopback_packet_sequence_number = packet_sequence_number + 1;
+                            }
                         }
                     }
                     break;
+#endif
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
                 case HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC:
                     {
+                        const uint8_t * return_params= = hci_event_command_complete_get_return_parameters(packet);
                         uint32_t sync_time_us = little_endian_read_32(return_params, 1);
                         uint32_t local_time_us = hal_audio_external_trigger_get_time_us();
                         int32_t  time_offset_us = btstack_time_delta(sync_time_us, local_time_us);
@@ -644,6 +614,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 cis_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
                 log_info("ISO can send now %04x", cis_handle);
                 switch(headset_mode) {
+#ifdef ENABLE_LOOPBACK_MODE
                     case BTSTACK_CODEC_ID_LOOPBACK:
                         loopback_sink_count_send( cis_handle );
                         btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
@@ -655,6 +626,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         cis_read_tx_time[0] = true;
                         hci_request_cis_can_send_now_events(cis_handle);
                         break;
+#endif
                     default:
                         le_audio_demo_util_source_send(0, cis_handle);
                         le_audio_demo_util_source_generate_iso_frame(audio_source);
@@ -681,6 +653,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                             iso_interval_1250us = gap_subevent_cis_created_get_iso_interval_1250us(packet);
                             burst_number        = gap_subevent_cis_created_get_burst_number_c_to_p(packet);
                             flush_timeout       = gap_subevent_cis_created_get_flush_timeout_c_to_p(packet);
+#ifdef ENABLE_LOOPBACK_MODE
                             // track cis handle for loopback
                             uint8_t cis_id = gap_subevent_cis_created_get_cis_id(packet);
                             if (loopback_in_cis_id == cis_id){
@@ -689,6 +662,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                             if (loopback_out_cis_id == cis_id){
                                 loopback_out_cis_handle = cis_handle;
                             }
+#endif
                         }
                     }
                     // check for complete
@@ -701,6 +675,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         printf("- ISO Interval:  %u\n", iso_interval_1250us * 1250);
                         printf("- Burst Number:  %u\n", burst_number);
                         printf("- Flush Timeout: %u\n", flush_timeout);
+#ifdef ENABLE_LOOPBACK_MODE
                         switch (headset_mode) {
                             case BTSTACK_CODEC_ID_COUNTER:
                                 printf("- Loopback In:  CIS ID %u with handle 0x%04x\n", loopback_in_cis_id,  loopback_in_cis_handle);
@@ -709,6 +684,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                             default:
                                 break;
                         }
+#endif
                         for (i=0;i<ascs_server_num_ready_sink_ases;i++){
                             uint8_t ase_id = ascs_server_ready_sink_ase_ids[i];
                             printf("ASCS Server: Send Receiver Start Ready for ASE ID %u\n", ase_id);
@@ -735,9 +711,15 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 }
 
 // loopback support (8_1 uses 26 octets per frame)
-#define LOOPBACK_PATTERN_LEN         16
+#ifdef ENABLE_LOOPBACK_MODE
+
 static void loopback_init() {
     loopback_packet_sequence_number = 0;
+}
+
+static void looback_single_packet_handler(btstack_timer_source_t * ts) {
+    UNUSED(ts);
+    hci_request_cis_can_send_now_events(loopback_out_cis_handle);
 }
 
 static void loopback_counter_store_samples(const uint8_t *packet, uint16_t size) {
@@ -770,6 +752,7 @@ static int loopback_sink_count_send( hci_con_handle_t con_handle ) {
     hci_send_iso_packet_buffer(offset);
     return 0;
 }
+#endif
 
 static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t *packet, uint16_t size){
     UNUSED(packet_type);
@@ -784,6 +767,7 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t 
     uint8_t stream_index = (con_handle == cis_con_handles[0]) ? 0 : 1;
 
     switch(headset_mode) {
+#ifdef ENABLE_LOOPBACK_MODE
         case BTSTACK_CODEC_ID_COUNTER:
 #ifdef ENABLE_MICROPHONE
             if (con_handle == loopback_in_cis_handle){
@@ -793,6 +777,7 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t 
             le_audio_demo_util_sink_count(stream_index, packet, size);
 #endif
            break;
+#endif
         default:
             le_audio_demo_util_sink_receive(stream_index, packet, size);
             break;
@@ -943,7 +928,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             status =     leaudio_subevent_ascs_server_connected_get_status(packet);
             printf("ASCS Server: connected, con_handle 0x%04x, status 0x%02x\n", con_handle, status);
 #ifdef ENABLE_MCS_CLIENT
-            if (configurations[app_config].channel_id < 2){
+            if (speaker_configurations[app_config].channel_id < 2){
                 mcs_client_connect(con_handle);
             } else {
                 printf("MCS: Only left/stereo speaker connect to MCS Server -> don't connect\n");
@@ -951,10 +936,12 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
 #endif
             ascs_server_num_ready_sink_ases = 0;
             num_cis = 0;
+#ifdef ENABLE_LOOPBACK_MODE
             loopback_in_cis_id = 0xff;
             loopback_out_cis_id = 0xff;
             loopback_in_cis_handle = HCI_CON_HANDLE_INVALID;
             loopback_out_cis_handle = HCI_CON_HANDLE_INVALID;
+#endif
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_DISCONNECTED:
             con_handle = leaudio_subevent_ascs_server_disconnected_get_con_handle(packet);
@@ -1039,6 +1026,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
 
             printf("ASCS: QOS_CONFIGURATION_RECEIVED ase_id, CIS #%u %d\n", ase_id, qos_configuration.cis_id );
 
+#ifdef ENABLE_LOOPBACK_MODE
             // select ASE for loopback
             if (ascs_server_get_role_for_cid(ase_id) == LE_AUDIO_ROLE_SINK){
                 printf("Using CIS ID %u as loopback in\n", qos_configuration.cis_id);
@@ -1047,6 +1035,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
                 printf("Using CIS ID %u as loopback out\n", qos_configuration.cis_id);
                 loopback_out_cis_id = qos_configuration.cis_id;
             }
+#endif
 
             // Add CIS ID to list
             for (i=0;i<num_cis;i++){
@@ -1133,8 +1122,8 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
 static void app_configure(uint8_t option) {
 
     app_config = option;
-    uint8_t set_size = configurations[app_config].set_size;
-    uint8_t channel_id = configurations[app_config].channel_id;
+    uint8_t set_size = speaker_configurations[app_config].set_size;
+    uint8_t channel_id = speaker_configurations[app_config].channel_id;
 
     printf("Configuration: set size %u, channel %s\n", set_size, channel_names[channel_id]);
 
@@ -1189,8 +1178,8 @@ static void app_configure(uint8_t option) {
 
 static void show_usage(void){
     printf("\n--- LE Audio Unicast Headset Console ---\n");
-    uint8_t set_size = configurations[app_config].set_size;
-    uint8_t channel_id = configurations[app_config].channel_id;
+    uint8_t set_size = speaker_configurations[app_config].set_size;
+    uint8_t channel_id = speaker_configurations[app_config].channel_id;
     printf("Configuration: set size %u, channel %s\n", set_size, channel_names[channel_id]);
 #ifdef ENABLE_MCS_CLIENT
     if (mcs_cid != 0){
@@ -1300,14 +1289,14 @@ int btstack_main(int argc, const char * argv[]){
     gatt_service_client_init();
 
     // register for HCI events
-    hci_event_callback_registration.callback = &packet_handler;
+    hci_event_callback_registration.callback = &gap_packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
 
     // register for ISO Packet
     hci_register_iso_packet_handler(&iso_packet_handler);
 
     // register for SM events
-    sm_event_callback_registration.callback = &packet_handler;
+    sm_event_callback_registration.callback = &gap_packet_handler;
     sm_add_event_handler(&sm_event_callback_registration);
 
     // ASCS Server
