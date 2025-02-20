@@ -557,7 +557,7 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
                 case HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC:
                     {
-                        const uint8_t * return_params= = hci_event_command_complete_get_return_parameters(packet);
+                        const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
                         uint32_t sync_time_us = little_endian_read_32(return_params, 1);
                         uint32_t local_time_us = hal_audio_external_trigger_get_time_us();
                         int32_t  time_offset_us = btstack_time_delta(sync_time_us, local_time_us);
