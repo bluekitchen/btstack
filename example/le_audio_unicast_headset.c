@@ -114,6 +114,20 @@ static uint8_t adv_data[] = {
 static le_advertising_set_t le_advertising_set;
 static uint8_t adv_handle = 0;
 
+// CSIS Server - calculate RSI for advertisement
+#ifdef ENABLE_CSIS_SERVER
+#define CSIS_NUM_CLIENTS 1
+static csis_server_connection_t csis_coordinators[CSIS_NUM_CLIENTS];
+// TODO: random SIRK used for BTstack examples, each consumer device need a unique SIRK
+static uint8_t sirk[] = {
+        0x83, 0x8E, 0x68, 0x05, 0x53, 0xF1, 0x41, 0x5A,
+        0xA2, 0x65, 0xBB, 0xAF, 0xC6, 0xEA, 0x03, 0xB8
+};
+static bool rsi_ready;
+static uint8_t rsi[6];
+#endif
+
+// PACS Server - Start
 static pacs_record_t sink_pac_records[] = {
     // sink_record_0
     {
@@ -182,6 +196,12 @@ static pacs_record_t source_pac_records[] = {
 static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_SINE;
 #endif
 
+static pacs_streamendpoint_t sink_node;
+#ifdef ENABLE_MICROPHONE
+static pacs_streamendpoint_t source_node;
+#endif
+// PACS Server - End
+
 static enum {
     APP_W4_WORKING,
     APP_STREAMING,
@@ -231,12 +251,6 @@ static bool     playback_active;
 // ui / automation
 static bool advertising_requested;
 
-// PACS Server
-static pacs_streamendpoint_t sink_node;
-#ifdef ENABLE_MICROPHONE
-static pacs_streamendpoint_t source_node;
-#endif
-
 // loopback
 #ifdef ENABLE_LOOPBACK_MODE
 static void loopback_init();
@@ -253,33 +267,23 @@ static uint16_t loopback_packet_sequence_number = 0;
 static btstack_timer_source_t loopback_single_packet_timer;
 #endif
 
-// CSIS Server
-#ifdef ENABLE_CSIS_SERVER
-#define CSIS_NUM_CLIENTS 1
-static csis_server_connection_t csis_coordinators[CSIS_NUM_CLIENTS];
-// TODO: random SIRK used for BTstack examples, each consumer device need a unique SIRK
-static uint8_t sirk[] = {
-    0x83, 0x8E, 0x68, 0x05, 0x53, 0xF1, 0x41, 0x5A,
-    0xA2, 0x65, 0xBB, 0xAF, 0xC6, 0xEA, 0x03, 0xB8
-};
-static bool rsi_ready;
-static uint8_t rsi[6];
-#endif
 
-// ASCS Server
-#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 5
-#define ASCS_NUM_CLIENTS 3
+// ASCS Server - storage for stream configuration: Codec, QoS, CIS
+#define ASCS_NUM_STREAMENDPOINTS 2
+#define ASCS_NUM_CLIENTS 1
+#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS (ASCS_NUM_STREAMENDPOINTS * ASCS_NUM_CLIENTS)
 
 static ascs_streamendpoint_characteristic_t ascs_streamendpoint_characteristics[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
 static ascs_server_connection_t ascs_clients[ASCS_NUM_CLIENTS];
-static btstack_timer_source_t  ascs_server_released_timer;
-static le_audio_metadata_t     ascs_server_audio_metadata;
 
+// ASCS application vars
 static hci_con_handle_t ascs_server_current_client_con_handle;
+
+static uint8_t ascs_server_ready_sink_ase_ids[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
+static uint8_t ascs_server_num_ready_sink_ases;
 static uint8_t ascs_server_current_ase_id;
 
-static uint8_t ascs_server_num_ready_sink_ases;
-static uint8_t ascs_server_ready_sink_ase_ids[5];
+static btstack_timer_source_t  ascs_server_released_timer;
 
 // MCS Client Handler
 #ifdef ENABLE_MCS_CLIENT
@@ -924,6 +928,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
     uint8_t ase_id;
     uint8_t num_channels;
     uint8_t i;
+    le_audio_metadata_t     ascs_server_audio_metadata;
 
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
         case LEAUDIO_SUBEVENT_ASCS_SERVER_CONNECTED:
