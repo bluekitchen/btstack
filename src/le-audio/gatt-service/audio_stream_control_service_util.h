@@ -168,6 +168,12 @@ typedef struct {
 
 typedef struct {
     uint8_t  ase_id;
+    uint8_t  response_code;
+    uint8_t  reason;
+} ascs_control_point_operation_response_t;
+
+typedef struct {
+    uint8_t  ase_id;
     le_audio_role_t role;
 
     uint16_t ase_characteristic_value_handle;
@@ -194,14 +200,11 @@ typedef struct {
     // ASE value changed indicates that server 
     bool ase_characteristic_value_changed_w2_notify;
 
+    ascs_control_point_operation_response_t response;
+    bool response_ready;
+
     gatt_client_notification_t notification_listener;  
 } ascs_streamendpoint_t;
-
-typedef struct {
-    uint8_t  ase_id;
-    uint8_t  response_code;
-    uint8_t  reason;
-} ascs_control_point_operation_response_t;
 
 char * ascs_util_ase_state2str(ascs_state_t state);
 

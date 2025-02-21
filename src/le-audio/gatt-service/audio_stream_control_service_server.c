@@ -1419,8 +1419,8 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
 }
 
 static void ascs_server_streamenpoint_init(
-    const uint8_t streamendpoint_characteristics_num, ascs_streamendpoint_characteristic_t * streamendpoint_characteristics, 
-    uint16_t start_handle, uint16_t end_handle, le_audio_role_t role){
+        uint8_t streamendpoint_characteristics_num, ascs_streamendpoint_characteristic_t * streamendpoint_characteristics,
+        uint16_t start_handle, uint16_t end_handle, le_audio_role_t role){
 
     uint16_t chr_uuid16 = ORG_BLUETOOTH_CHARACTERISTIC_SINK_ASE;
     if (role == LE_AUDIO_ROLE_SOURCE){
@@ -1458,11 +1458,13 @@ static void ascs_server_streamenpoint_init(
     }
 }
 
-void audio_stream_control_service_server_init(
-        const uint8_t streamendpoint_characteristics_num, ascs_streamendpoint_characteristic_t * streamendpoint_characteristics,
-        const uint8_t clients_num, ascs_server_connection_t * clients){
+void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_connection_t *clients,
+                                              uint8_t streamendpoint_characteristics_num,
+                                              ascs_streamendpoint_characteristic_t *streamendpoint_characteristics,
+                                              uint8_t streamendpoints_num, ascs_streamendpoint_t *streamendpoints) {
 
     btstack_assert(streamendpoint_characteristics_num != 0);
+    btstack_assert(streamendpoints_num >= streamendpoint_characteristics_num * clients_num);
     btstack_assert(clients_num != 0);
 
     // set globals
@@ -1487,15 +1489,11 @@ void audio_stream_control_service_server_init(
     ascs_clients_num = clients_num;
     ascs_clients = clients;
     memset(ascs_clients, 0, sizeof(ascs_server_connection_t) * ascs_clients_num);
+
     uint8_t i;
     for (i = 0; i < ascs_clients_num; i++){
-        uint8_t j;
-        for (j = 0; j < streamendpoint_characteristics_num; j++){
-            ascs_clients[i].streamendpoints[j].state = ASCS_STATE_IDLE;
-            ascs_clients[i].streamendpoints[j].ase_characteristic = &streamendpoint_characteristics[j];
-            btstack_assert(ascs_clients[i].streamendpoints[j].ase_characteristic != NULL);
-        }
-        ascs_clients[i].con_handle = HCI_CON_HANDLE_INVALID;
+        ascs_clients[i].streamendpoints = &streamendpoints[i * streamendpoint_characteristics_num];
+        ascs_server_reset_client_streamendpoints(&ascs_clients[i]);
     }
 
     ascs_ase_control_point_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, ORG_BLUETOOTH_CHARACTERISTIC_ASE_CONTROL_POINT);;
