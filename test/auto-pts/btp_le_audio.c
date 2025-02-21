@@ -79,11 +79,13 @@ static le_audio_metadata_t ascs_metadata;
 
 
 // ASCS Server
-#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 5
-#define ASCS_NUM_CLIENTS 3
+#define ASCS_NUM_CLIENTS 1
+#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 2
+#define ASCS_NUM_STREAMENDPOINTS (ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS * ASCS_NUM_CLIENTS)
 
 static ascs_streamendpoint_characteristic_t ascs_streamendpoint_characteristics[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
 static ascs_server_connection_t ascs_clients[ASCS_NUM_CLIENTS];
+static ascs_streamendpoint_t ascs_streamendpoints[ASCS_NUM_STREAMENDPOINTS];
 
 
 // PACS Client
@@ -1277,7 +1279,11 @@ void btp_le_audio_init(void){
     published_audio_capabilities_service_server_register_packet_handler(&pacs_server_packet_handler);
 
     // ASCS Server
-    audio_stream_control_service_server_init(ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS, ascs_streamendpoint_characteristics, ASCS_NUM_CLIENTS, ascs_clients);
+    audio_stream_control_service_server_init(
+            ASCS_NUM_CLIENTS, ascs_clients, 
+            ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS, ascs_streamendpoint_characteristics,
+            ASCS_NUM_STREAMENDPOINTS, ascs_streamendpoints);
+    
     audio_stream_control_service_server_register_packet_handler(&ascs_server_packet_handler);
 
     // CIS
