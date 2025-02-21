@@ -1221,12 +1221,8 @@ static void try_transition_to_streaming() {
             break;
     }
 
-    for (i=0; i < cig_params.num_cis; i++) {
-        if (cig_params.cis_params[i].max_sdu_c_to_p > 0) {
-            printf("Streaming: request to send CIS #%u\n", i);
-            hci_request_cis_can_send_now_events(cis_con_handles[i]);
-        }
-    }
+    printf("Streaming: request to send to CIG\n");
+    hci_request_cis_can_send_now_events(cis_con_handles[0]);
 }
 
 static void gateway_disconnect(void){
@@ -1765,12 +1761,10 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                             case AUDIO_SOURCE_COUNTER:
                                 loopback_source_count_send(cis_con_handle);
                                 cis_read_tx_time[i] = true;
-                                hci_request_cis_can_send_now_events(cis_con_handle);
                                 break;
                             case AUDIO_SOURCE_LOOPBACK:
                                 if( loopback_sink_count_send(cis_con_handle) == 0 ) {
                                     cis_read_tx_time[i] = true;
-                                    hci_request_cis_can_send_now_events(cis_con_handle);
                                 }
                                 break;
                             default:
@@ -1785,10 +1779,12 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                                     }
                                 }
                                 cis_read_tx_time[i] = true;
-                                hci_request_cis_can_send_now_events(cis_con_handle);
                                 break;
                         }
                     }
+                }
+                if (hci_event_cis_can_send_now_get_group_complete(packet)) {
+                    hci_request_cis_can_send_now_events(cis_con_handle);
                 }
             }
             break;
