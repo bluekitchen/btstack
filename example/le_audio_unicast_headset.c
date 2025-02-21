@@ -613,6 +613,7 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
             if (app_state == APP_STREAMING){
                 cis_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
                 log_info("ISO can send now %04x", cis_handle);
+                bool request_to_send = hci_event_cis_can_send_now_get_group_complete(packet) != 0;
                 switch(headset_mode) {
 #ifdef ENABLE_LOOPBACK_MODE
                     case BTSTACK_CODEC_ID_LOOPBACK:
@@ -620,18 +621,20 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                         btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
                         btstack_run_loop_set_timer(&loopback_single_packet_timer, 50);
                         btstack_run_loop_add_timer(&loopback_single_packet_timer);
+                        request_to_send = false;
                         break;
                     case BTSTACK_CODEC_ID_COUNTER:
                         loopback_sink_count_send( cis_handle );
                         cis_read_tx_time[0] = true;
-                        hci_request_cis_can_send_now_events(cis_handle);
                         break;
 #endif
                     default:
                         le_audio_demo_util_source_send(0, cis_handle);
                         le_audio_demo_util_source_generate_iso_frame(audio_source);
-                        hci_request_cis_can_send_now_events(cis_handle);
                         break;
+                }
+                if (request_to_send) {
+                    hci_request_cis_can_send_now_events(cis_handle);
                 }
             }
             break;
