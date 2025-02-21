@@ -72,7 +72,7 @@ typedef enum {
 
 typedef struct {
     hci_con_handle_t con_handle;
-    ascs_streamendpoint_t streamendpoints[ASCS_STREAMENDPOINTS_MAX_NUM];
+    ascs_streamendpoint_t * streamendpoints;
 
     ascs_server_connection_state_t state;
 
@@ -108,11 +108,19 @@ void audio_stream_control_service_server_metadata_using_mask_from_metadata_event
 void audio_stream_control_service_server_metadata_using_mask_from_enable_event(const uint8_t * packet, uint16_t packet_size, le_audio_metadata_t * out_metadata);
 
 /**
- * @brief Init Audio Stream Control Service Server with ATT DB
- */
-void audio_stream_control_service_server_init(
-        const uint8_t streamendpoint_characteristics_num, ascs_streamendpoint_characteristic_t * streamendpoint_characteristics,
-        const uint8_t clients_num, ascs_server_connection_t * clients);
+  * @brief Init Audio Stream Control Service Server with ATT DB
+  *
+  * @param clients_num
+  * @param clients
+  * @param streamendpoint_characteristics_num
+  * @param streamendpoint_characteristics
+  * @param streamendpoints_num view on a characteristic holding state per client, must be equal to clients_num * streamendpoint_characteristics_num
+  * @param streamendpoints
+  */
+void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_connection_t *clients,
+                                              uint8_t streamendpoint_characteristics_num,
+                                              ascs_streamendpoint_characteristic_t *streamendpoint_characteristics,
+                                              uint8_t streamendpoints_num, ascs_streamendpoint_t *streamendpoints);
 
 /**
  * @brief Register packet handler to receive events:
