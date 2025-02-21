@@ -269,17 +269,19 @@ static btstack_timer_source_t loopback_single_packet_timer;
 
 
 // ASCS Server - storage for stream configuration: Codec, QoS, CIS
-#define ASCS_NUM_STREAMENDPOINTS 2
+
 #define ASCS_NUM_CLIENTS 1
-#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS (ASCS_NUM_STREAMENDPOINTS * ASCS_NUM_CLIENTS)
+#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 2
+#define ASCS_NUM_STREAMENDPOINTS (ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS * ASCS_NUM_CLIENTS)
 
 static ascs_streamendpoint_characteristic_t ascs_streamendpoint_characteristics[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
 static ascs_server_connection_t ascs_clients[ASCS_NUM_CLIENTS];
+static ascs_streamendpoint_t ascs_streamendpoints[ASCS_NUM_STREAMENDPOINTS];
 
 // ASCS application vars
 static hci_con_handle_t ascs_server_current_client_con_handle;
 
-static uint8_t ascs_server_ready_sink_ase_ids[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
+static uint8_t ascs_server_ready_sink_ase_ids[ASCS_NUM_STREAMENDPOINTS];
 static uint8_t ascs_server_num_ready_sink_ases;
 static uint8_t ascs_server_current_ase_id;
 
@@ -1308,7 +1310,10 @@ int btstack_main(int argc, const char * argv[]){
     sm_add_event_handler(&sm_event_callback_registration);
 
     // ASCS Server
-    audio_stream_control_service_server_init(ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS, ascs_streamendpoint_characteristics, ASCS_NUM_CLIENTS, ascs_clients);
+    audio_stream_control_service_server_init(
+            ASCS_NUM_CLIENTS, ascs_clients, 
+            ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS, ascs_streamendpoint_characteristics,
+            ASCS_NUM_STREAMENDPOINTS, ascs_streamendpoints);
     audio_stream_control_service_server_register_packet_handler(&ascs_server_packet_handler);
 
     // VCS Server
