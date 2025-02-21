@@ -327,11 +327,13 @@ static uint8_t source_id = 0;
 static uint8_t ase_id = 0;
 
 // ASCS
-#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 5
-#define ASCS_NUM_CLIENTS 3
+#define ASCS_NUM_CLIENTS 1
+#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 2
+#define ASCS_NUM_STREAMENDPOINTS (ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS * ASCS_NUM_CLIENTS)
 
 static ascs_streamendpoint_characteristic_t ascs_streamendpoint_characteristics[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
 static ascs_server_connection_t ascs_clients[ASCS_NUM_CLIENTS];
+static ascs_streamendpoint_t ascs_streamendpoints[ASCS_NUM_STREAMENDPOINTS];
 
 // PSPX_sirk
 static uint8_t sirk[] = {
@@ -976,7 +978,11 @@ int btstack_main(void)
     broadcast_audio_scan_service_server_register_packet_handler(&bass_server_packet_handler);
 
     // setup ASCS
-    audio_stream_control_service_server_init(ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS, ascs_streamendpoint_characteristics, ASCS_NUM_CLIENTS, ascs_clients);
+    audio_stream_control_service_server_init(            
+            ASCS_NUM_CLIENTS, ascs_clients, 
+            ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS, ascs_streamendpoint_characteristics,
+            ASCS_NUM_STREAMENDPOINTS, ascs_streamendpoints);
+
     audio_stream_control_service_server_register_packet_handler(&ascs_server_packet_handler);
 
     // setup CSIS
