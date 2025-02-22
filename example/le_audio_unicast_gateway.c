@@ -2031,6 +2031,10 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
             if (server != NULL){
                 printf("PACS Client %u: %s PAC Record\n", server->server_id,
                        leaudio_subevent_pacs_client_pack_record_get_le_audio_role(packet) == LE_AUDIO_ROLE_SINK ? "Sink" : "Source");
+                printf("              codec %02x company_id %04x vendor codec id %04x\n",
+                    leaudio_subevent_pacs_client_pack_record_get_coding_format(packet),
+                    leaudio_subevent_pacs_client_pack_record_get_company_id(packet),
+                    leaudio_subevent_pacs_client_pack_record_get_vendor_specific_codec_id(packet));
                 printf("              supported_sampling_frequencies_mask 0x%04x\n", leaudio_subevent_pacs_client_pack_record_get_supported_sampling_frequencies_mask(packet));
                 printf("              supported_frame_durations_mask      0x%04x\n", leaudio_subevent_pacs_client_pack_record_get_supported_frame_durations_mask(packet));
                 printf("              supported_audio_channel_counts_mask 0x%04x\n", leaudio_subevent_pacs_client_pack_record_get_supported_audio_channel_counts_mask(packet));
