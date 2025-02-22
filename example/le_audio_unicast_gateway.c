@@ -1754,7 +1754,6 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
         case HCI_EVENT_CIS_CAN_SEND_NOW:
             if (app_state == APP_STREAMING){
                 cis_con_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
-                log_info("ISO can send now %04x", cis_con_handle);
                 for (i=0;i<cig_params.num_cis;i++){
                     if (cis_con_handle == cis_con_handles[i]){
                         switch( audio_source ) {
