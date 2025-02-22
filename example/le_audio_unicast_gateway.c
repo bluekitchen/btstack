@@ -720,10 +720,18 @@ static void run_for_server(server_t * server){
             gap_connect(server->remote_addr, server->remote_type);
             break;
         case SERVER_ENCRYPTED:
-            // connect to CSIS
-            printf("CSIS Client %u: connect\n", server->server_id);
-            server->server_state = SERVER_W4_CSIS_CONNECTED;
-            status = coordinated_set_identification_service_client_connect(&server->csis_connection, server->acl_con_handle, &server->csis_cid);
+            if ((audio_config == NULL) || (audio_config->dev_count > 1)) {
+                // connect to CSIS
+                printf("CSIS Client %u: connect\n", server->server_id);
+                server->server_state = SERVER_W4_CSIS_CONNECTED;
+                status = coordinated_set_identification_service_client_connect(&server->csis_connection, server->acl_con_handle, &server->csis_cid);
+            } else {
+                // skip CSIS queries
+                printf("Skipping CSIS queries\n");
+                server->server_state = SERVER_CSIS_QUERY_COMPLETED;
+                // TODO: avoid recursion here
+                app_run();
+            }
             break;
         case SERVER_VCS_W2_CONNECT:
             // connect to PACS
