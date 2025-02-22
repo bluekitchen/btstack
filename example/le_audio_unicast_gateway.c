@@ -795,6 +795,10 @@ static void run_for_server(server_t * server){
                 ascs_codec_configuration_request.specific_codec_configuration.codec_frame_blocks_per_sdu = 1;
             }
 
+            printf("ASCS Client %u: CONFIGURE_CODEC - ase_id %u, audio channel allocation 0x%02x\n",
+                   server->server_id, ase_id,
+                   ascs_codec_configuration_request.specific_codec_configuration.audio_channel_allocation_mask);
+
             status = audio_stream_control_service_client_streamendpoint_configure_codec(server->ascs_cid, ase_id, &ascs_codec_configuration_request);
             server->server_state = SERVER_ASCS_W4_CODEC_CONFIGURED;
             btstack_assert(status == ERROR_CODE_SUCCESS);
@@ -810,8 +814,8 @@ static void run_for_server(server_t * server){
                                                                                               speaker_stream_config.presentation_delay_ms);
                 btstack_assert(status == ERROR_CODE_SUCCESS);
 
-                printf("ASCS_CONFIGURE_QOS ase_id %u, cig_id %u / cis %u, interval %" PRIu32 ", framing %u, sdu_size %u, retrans %u, latency %u\n",
-                       ase_id, cig_id, cis_id,
+                printf("ASCS Client %u: CONFIGURE_QOS ase_id %u, cig_id %u / cis %u, interval %" PRIu32 ", framing %u, sdu_size %u, retrans %u, latency %u\n",
+                       server->server_id, ase_id, cig_id, cis_id,
                        ascs_qos_configuration.sdu_interval, ascs_qos_configuration.framing,
                        ascs_qos_configuration.max_sdu, ascs_qos_configuration.retransmission_number,
                        ascs_qos_configuration.max_transport_latency_ms);
@@ -1179,7 +1183,7 @@ static void try_transition_to_streaming() {
         bool all_streaming = true;
         uint8_t j;
         for (j = 0; j < server->ascs_selected_ases_num; j++) {
-            printf("- Server %u, ASE ID %u, streaming %u\n", i, server->ascs_ase_cis_ids[j], server->ascs_ase_streaming[j]);
+            printf("- Server %u, ASE ID %u, streaming %u\n", i, server->ascs_ase_ids[j], server->ascs_ase_streaming[j]);
             if (server->ascs_ase_streaming[j] == false) {
                 all_streaming = false;
             }
