@@ -285,6 +285,7 @@ typedef struct {
     uint16_t pacs_available_contexts_source;
     uint32_t pacs_audio_locations_sink;
     uint32_t pacs_audio_locations_source;
+    uint32_t pacs_max_audio_channels_sink;
 
     // ascs
     ascs_client_connection_t ascs_connection;
@@ -2058,6 +2059,12 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                 printf("              supported_octets_per_frame_max_num  %4u\n", leaudio_subevent_pacs_client_pack_record_get_supported_octets_per_frame_max_num(packet));
                 printf("              supported_max_codec_frames_per_sdu  %4u\n", leaudio_subevent_pacs_client_pack_record_get_supported_max_codec_frames_per_sdu(packet));
                 printf("              ccids_num                           %4u\n", leaudio_subevent_pacs_client_pack_record_get_ccids_num(packet));
+
+                // track (max) number of audio channels of a Sink ASE
+                if (leaudio_subevent_pacs_client_pack_record_get_le_audio_role(packet) == LE_AUDIO_ROLE_SINK){
+                    uint8_t max_audio_channels = count_set_bits_uint32(leaudio_subevent_pacs_client_pack_record_get_supported_audio_channel_counts_mask(packet));
+                    server->pacs_max_audio_channels_sink = btstack_max(server->pacs_max_audio_channels_sink , max_audio_channels);
+                }
             }
             break;
         case LEAUDIO_SUBEVENT_PACS_CLIENT_PACK_RECORD_DONE:
