@@ -432,6 +432,7 @@ static const audio_config_t audio_configs[] = {
     {    "ac1", 1, 1, {1}, {0},  {CIS_UNI} },
     {    "ac2", 1, 1, {0}, {1},  {CIS_UNI} },
     {    "ac3", 1, 1, {1}, {1},  {CIS_BID} },
+    {    "ac4", 1, 1, {2}, {0},  {CIS_UNI} },
     {    "ac5", 1, 1, {2},  {1}, {CIS_BID} },
     {   "ac6i", 2, 1, {1, 1}, {0, 0},{CIS_UNI, CIS_UNI} },
     {  "ac6ii", 2, 2, {1, 1}, {0, 0},{CIS_UNI, CIS_UNI} },
