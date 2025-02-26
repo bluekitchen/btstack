@@ -52,8 +52,9 @@ extern "C" {
 #endif
 
 #define ASCS_ASE_ID_INVALID                                                         0x00
-#define ASCS_STREAMENDPOINTS_MAX_NUM 5
-#define ASCS_CLIENTS_MAX_NUM 5
+#define ASCS_INVALID_RESPONSES_MAX_NUM                                                 3
+#define ASCS_STREAMENDPOINTS_MAX_NUM                                                  10
+
 #define ASCS_STREAMENDPOINT_STATE_MAX_SIZE 5
 
 #define ASCS_ERROR_CODE_SUCCESS                                                     0x00
@@ -167,9 +168,9 @@ typedef struct {
 // controlled by each client, although in some cases the Server can autonomously change the state of an ASE.
 
 typedef struct {
-    uint8_t  ase_id;
     uint8_t  response_code;
     uint8_t  reason;
+    bool     available;
 } ascs_control_point_operation_response_t;
 
 typedef struct {
@@ -201,7 +202,6 @@ typedef struct {
     bool ase_characteristic_value_changed_w2_notify;
 
     ascs_control_point_operation_response_t response;
-    bool response_ready;
 
     gatt_client_notification_t notification_listener;  
 } ascs_streamendpoint_t;
