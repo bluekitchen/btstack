@@ -39,7 +39,6 @@
 
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
 
@@ -56,7 +55,6 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 static uint16_t att_read_callback(hci_con_handle_t con_handle, uint16_t att_handle, uint16_t offset, uint8_t * buffer, uint16_t buffer_size);
 static int att_write_callback(hci_con_handle_t con_handle, uint16_t att_handle, uint16_t transaction_mode, uint16_t offset, uint8_t *buffer, uint16_t buffer_size);
 
-static int  le_notification_enabled;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
 static le_audio_metadata_t     ascs_server_audio_metadata;
@@ -112,6 +110,7 @@ static le_extended_advertising_parameters_t extended_params = {
 
 static void setup_advertising(void) {
     bd_addr_t random_address = { 0xC1, 0x01, 0x01, 0x01, 0x01, 0x01 };
+    printf("Adv. using random address: %s\n", bd_addr_to_str(random_address));
     gap_extended_advertising_setup(&le_advertising_set, &extended_params, &adv_handle);
     gap_extended_advertising_set_adv_data(adv_handle, sizeof(adv_data), adv_data);
     gap_extended_advertising_set_random_address(adv_handle, random_address);
@@ -328,7 +327,7 @@ static uint8_t ase_id = 0;
 
 // ASCS
 #define ASCS_NUM_CLIENTS 1
-#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 2
+#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 4
 #define ASCS_NUM_STREAMENDPOINTS (ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS * ASCS_NUM_CLIENTS)
 
 static ascs_streamendpoint_characteristic_t ascs_streamendpoint_characteristics[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
@@ -396,13 +395,8 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
        case HCI_EVENT_DISCONNECTION_COMPLETE:
             bap_app_server_con_handle = HCI_CON_HANDLE_INVALID;
             bap_app_server_state      = BAP_APP_SERVER_STATE_IDLE;
-
-            le_notification_enabled = 0;
-
             printf("BAP Server: Disconnected from %s\n", bd_addr_to_str(bap_app_client_addr));
-
             gap_extended_advertising_start(adv_handle, 0, 0);
-
             break;
 
        default:
@@ -562,7 +556,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             ase_id = leaudio_subevent_ascs_server_disable_get_ase_id(packet);
             con_handle = leaudio_subevent_ascs_server_disable_get_con_handle(packet);
             printf("ASCS: ENABLE ase_id %d\n", ase_id);
-            le_audio_util_metadata_using_mask_from_enable_event(packet, size, &ascs_server_audio_metadata);
+            audio_stream_control_service_server_metadata_using_mask_from_enable_event(packet, size, &ascs_server_audio_metadata);
             audio_stream_control_service_server_streamendpoint_enable(con_handle, ase_id, &ascs_server_audio_metadata);
             break;
 
@@ -570,7 +564,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             ase_id = leaudio_subevent_ascs_server_metadata_get_ase_id(packet);
             con_handle = leaudio_subevent_ascs_server_metadata_get_con_handle(packet);
             printf("ASCS: METADATA_RECEIVED ase_id %d\n", ase_id);
-            le_audio_util_metadata_using_mask_from_metadata_event(packet, size, &ascs_server_audio_metadata);
+            audio_stream_control_service_server_metadata_using_mask_from_enable_event(packet, size, &ascs_server_audio_metadata);
             audio_stream_control_service_server_streamendpoint_enable(con_handle, ase_id, &ascs_server_audio_metadata);
             break;
             
@@ -658,7 +652,7 @@ static void csis_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
 
         case LEAUDIO_SUBEVENT_CSIS_SERVER_DISCONNECTED:
             con_handle = leaudio_subevent_csis_server_disconnected_get_con_handle(packet);
-            printf("CSIS Server: RELEASED\n");
+            printf("CSIS Server: RELEASED 0x%04x\n", con_handle);
             break;
 
         default:
@@ -999,6 +993,8 @@ int btstack_main(void)
     gap_periodic_advertising_sync_transfer_set_default_parameters(2, 0, 0x2000, 0);
 
     btstack_stdin_setup(stdin_process);
+    printf("Setup advertising\n");
+    setup_advertising();
 
     // turn on!
 	hci_power_control(HCI_POWER_ON);
