@@ -1564,6 +1564,7 @@ void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_c
         }
     }
 
+#ifdef ENABLE_TESTING_SUPPORT
     // dump clients and streamendpoints
     for (i = 0; i < ascs_clients_num; i++){
         printf("Client-%d: ", i);
@@ -1574,6 +1575,7 @@ void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_c
         }
         printf("\n");
     }
+#endif
 
     // register service with ATT Server
     audio_stream_control_service.start_handle   = start_handle;
