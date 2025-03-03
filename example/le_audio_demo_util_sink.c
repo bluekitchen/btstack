@@ -62,6 +62,7 @@
 
 // ANSI Colors
 #define ANSI_COLOR_RED     "\e[31m"
+#define ANSI_COLOR_RESET   "\e[0m"
 
 #define MAX_CHANNELS 2
 #define MAX_SAMPLES_PER_FRAME 480
@@ -91,6 +92,8 @@ typedef struct {
     uint8_t      pcm_buffer_index;
     // decoded pcm samples
     int16_t      pcm_buffer_samples[MAX_SAMPLES_PER_FRAME];
+    // index of next sample to play (generic playback only
+    uint16_t     pcm_buffer_next_sample;
 } lc3_data_t;
 static lc3_data_t lc3_data[MAX_CHANNELS];
 
@@ -185,8 +188,6 @@ static uint8_t le_audio_demo_util_sink_ringbuffer_available(uint8_t channel) {
 static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context){
     btstack_assert(context != NULL);
 
-#define REUSE_PCM_DATA_TO_SAVE_CYCLES
-
     for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++) {
         // reset values for channel
         uint32_t playback_start_time_us = context->timestamp;
@@ -211,25 +212,12 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
 
             // decode packet if not already decoded with stride = 1 (one channel)
             if (lc3_data[channel].pcm_buffer_index != index) {
-
-#ifdef REUSE_PCM_DATA_TO_SAVE_CYCLES
-                bool decode_channel = channel == 0;
-#else
-                bool decode_channel = true;
-#endif
-                if (decode_channel) {
-                    uint8_t tmp_BEC_detect;
-                    (void) lc3_decoder->decode_signed_16(decoder_contexts[channel], lc3_data[channel].lc3_packets[index].lc3_frame,
-                        lc3_data[channel].lc3_packets[index].BFI,
-                        lc3_data[channel].pcm_buffer_samples,
-                        1,
-                        &tmp_BEC_detect);
-                } else {
-                    btstack_assert(channel == 1);
-                    // cheat: use pcm from left channel instead of decoding right channel data
-                    memcpy(lc3_data[1].pcm_buffer_samples, lc3_data[0].pcm_buffer_samples, le_audio_demo_sink_num_samples_per_frame * BYTES_PER_SAMPLE);
-                }
-
+                uint8_t tmp_BEC_detect;
+                (void) lc3_decoder->decode_signed_16(decoder_contexts[channel], lc3_data[channel].lc3_packets[index].lc3_frame,
+                    lc3_data[channel].lc3_packets[index].BFI,
+                    lc3_data[channel].pcm_buffer_samples,
+                    1,
+                    &tmp_BEC_detect);
                 lc3_data[channel].pcm_buffer_index = index;
             }
 
@@ -301,19 +289,55 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
             printf("Playback started\n");
             playback_active = true;
         }
-    } else {
-        // while (1)
-        //  copy samples from buffer
-        //  if not enough
-        //      if have lc3 frames decode next frame
-        //      else abort and stop playback
-        // printf(ANSI_COLOR_RED"Playback underrun\n"ANSI_COLOR_RESET);
+    }
+
+    if (playback_active == true) {
+        while (num_samples > 0) {
+            // if no samples available but lc3 frames available, decode next one
+            if (lc3_data[0].pcm_buffer_index == 0xff) {
+                if (le_audio_demo_util_sink_ringbuffer_empty(0)) {
+                    break;
+                }
+                // decode lc3 frame
+                for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++) {
+                    uint8_t index = lc3_data[channel].read_index;
+                    lc3_data[channel].read_index = le_audio_demo_util_ringbuffer_next(index);
+                    uint8_t tmp_BEC_detect;
+                    (void) lc3_decoder->decode_signed_16(decoder_contexts[channel], lc3_data[channel].lc3_packets[index].lc3_frame,
+                        lc3_data[channel].lc3_packets[index].BFI,
+                        lc3_data[channel].pcm_buffer_samples,
+                    1,
+                        &tmp_BEC_detect);
+                    lc3_data[channel].pcm_buffer_index = index;
+                    lc3_data[channel].pcm_buffer_next_sample = 0;
+                }
+            }
+
+            // copy samples
+            uint16_t samples_ready = le_audio_demo_sink_num_samples_per_frame - lc3_data[0].pcm_buffer_next_sample;
+            uint16_t samples_to_copy = btstack_min(samples_ready, num_samples);
+            for (uint16_t i = 0; i < samples_to_copy; i++){
+                for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++) {
+                    *buffer++ = lc3_data[channel].pcm_buffer_samples[lc3_data[channel].pcm_buffer_next_sample++];
+                }
+            }
+            num_samples -= samples_to_copy;
+
+            // discard buffer if all samples have been copied
+            if (lc3_data[0].pcm_buffer_next_sample == le_audio_demo_sink_num_samples_per_frame) {
+                lc3_data[0].pcm_buffer_index = 0xff;
+            }
+        }
     }
 
     // silence buffer
     if (num_samples > 0) {
         uint32_t bytes_needed = num_samples * le_audio_demo_sink_num_channels * BYTES_PER_SAMPLE;
         memset(buffer, 0, bytes_needed);
+        if (playback_active == true) {
+            printf(ANSI_COLOR_RED "Playback underrun\n" ANSI_COLOR_RESET);
+            playback_active = false;
+        }
     }
 }
 
@@ -420,7 +444,7 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     wav_writer_open(le_audio_demo_sink_filename_wav, le_audio_demo_sink_num_channels, le_audio_demo_sink_sampling_frequency_hz);
 #endif
 
-    for (uint8_t channel = 0; channel <= le_audio_demo_sink_num_channels_per_stream; channel++) {
+    for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++) {
         le_audio_demo_util_sink_ringbuffer_init(channel);
     }
 
