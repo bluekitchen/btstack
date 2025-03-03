@@ -619,8 +619,6 @@ static uint16_t ascs_server_read_callback(hci_con_handle_t con_handle, uint16_t 
             return att_read_callback_handle_little_endian_16(streamendpoint->ase_characteristic_client_configuration, offset, buffer, buffer_size);
         }
     }
-    // reset connection if no attribute handle was associated with it
-    connection->con_handle = HCI_CON_HANDLE_INVALID;
     return 0;
 }
 
