@@ -51,18 +51,17 @@
 #include "btstack_audio.h"
 #include "btstack_lc3_google.h"
 #include "btstack_lc3plus_fraunhofer.h"
-
-#include "btstack_sample_rate_compensation.h"
 #include "btstack_resample.h"
-#include "btstack_fsm.h"
-
-#include "hxcmod.h"
-#include "mods/mod.h"
+#include "btstack_sample_rate_compensation.h"
 
 #include "btstack_ring_buffer.h"
+
 #ifdef HAVE_POSIX_FILE_IO
 #include "wav_util.h"
 #endif
+
+// ANSI Colors
+#define ANSI_COLOR_RED     "\e[31m"
 
 #define MAX_CHANNELS 2
 #define MAX_SAMPLES_PER_FRAME 480
@@ -137,9 +136,18 @@ static btstack_lc3plus_fraunhofer_decoder_t fraunhofer_decoder_contexts[MAX_CHAN
 #endif
 static void * decoder_contexts[MAX_CHANNELS];
 
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+#define ENABLE_ACCURATE_PLAYBACK
+#endif
+
 // accurate playback
 static uint32_t le_audio_demo_util_sink_presentation_delay_us;
 static int32_t  le_audio_demo_util_sink_time_offset_us;
+
+// generic playback
+#define PLAYBACK_START_MS (30)
+static uint16_t              playback_start_threshold_frames;
+static bool                  playback_active;
 
 static void le_audio_demo_util_sink_ringbuffer_init(uint8_t channel) {
     lc3_data[channel].read_index = 0;
@@ -159,7 +167,21 @@ static bool le_audio_demo_util_sink_ringbuffer_full(uint8_t channel) {
     return le_audio_demo_util_ringbuffer_next(lc3_data[channel].write_index + 1) == lc3_data[channel].read_index;
 }
 
+static uint8_t le_audio_demo_util_sink_ringbuffer_available(uint8_t channel) {
+    if (le_audio_demo_util_sink_ringbuffer_full(channel)) {
+        return MAX_NUM_LC3_FRAMES-1;
+    } else {
+        if (lc3_data[channel].write_index >= lc3_data[channel].read_index) {
+            return lc3_data[channel].write_index - lc3_data[channel].read_index;
+        } else {
+            return MAX_NUM_LC3_FRAMES + lc3_data[channel].read_index - lc3_data[channel].write_index;
+        }
+    }
+}
 
+#ifdef ENABLE_ACCURATE_PLAYBACK
+
+// With external trigger, we can convert LE ISO timestamps to local time and provide sample accurate playback
 static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context){
     btstack_assert(context != NULL);
 
@@ -264,12 +286,49 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
     }
 }
 
+
+#else
+
+// Without external trigger, we start playback after a minimum number of frames have been received and
+// use sample rate compensation to control playback speed
+static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context) {
+    UNUSED(context);
+    samples_played += num_samples;
+
+    if( playback_active == false ) {
+        if( le_audio_demo_util_sink_ringbuffer_available(0) >= playback_start_threshold_frames ) {
+            log_info("Playback started");
+            printf("Playback started\n");
+            playback_active = true;
+        }
+    } else {
+        // while (1)
+        //  copy samples from buffer
+        //  if not enough
+        //      if have lc3 frames decode next frame
+        //      else abort and stop playback
+        // printf(ANSI_COLOR_RED"Playback underrun\n"ANSI_COLOR_RESET);
+    }
+
+    // silence buffer
+    if (num_samples > 0) {
+        uint32_t bytes_needed = num_samples * le_audio_demo_sink_num_channels * BYTES_PER_SAMPLE;
+        memset(buffer, 0, bytes_needed);
+    }
+}
+
+#endif
+
 static void le_audio_demo_util_sink_store_packet(uint8_t stream_index, uint32_t sdu_sync_ref_us, const uint8_t * data, uint16_t len) {
 
+#ifdef ENABLE_ACCURATE_PLAYBACK
     uint32_t start_time_us = sdu_sync_ref_us + le_audio_demo_util_sink_presentation_delay_us - le_audio_demo_util_sink_time_offset_us;
     uint32_t duration_us = le_audio_demo_sink_frame_duration == BTSTACK_LC3_FRAME_DURATION_10000US ? 10000 : 7500;
     uint32_t end_time_us = start_time_us + duration_us;
     UNUSED(end_time_us);
+#else
+    UNUSED(sdu_sync_ref_us);
+#endif
 
     uint8_t BFI = len != le_audio_demo_sink_octets_per_frame * le_audio_demo_sink_num_channels_per_stream;
     for (uint8_t i = 0 ; i < le_audio_demo_sink_num_channels_per_stream ; i++){
@@ -280,8 +339,10 @@ static void le_audio_demo_util_sink_store_packet(uint8_t stream_index, uint32_t 
 
         uint8_t index = lc3_data[effective_channel].write_index;
         lc3_packet_t * packet = &lc3_data[effective_channel].lc3_packets[index];
+#ifdef ENABLE_ACCURATE_PLAYBACK
         packet->start_time_us  = start_time_us;
         packet->duration_us    = duration_us;
+#endif
         packet->BFI = BFI;
         if (BFI == 0) {
             // valid data
@@ -362,6 +423,15 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     for (uint8_t channel = 0; channel <= le_audio_demo_sink_num_channels_per_stream; channel++) {
         le_audio_demo_util_sink_ringbuffer_init(channel);
     }
+
+#ifndef ENABLE_ACCURATE_PLAYBACK
+    // calc start threshold in frames for PLAYBACK_START_MS
+    if (frame_duration == BTSTACK_LC3_FRAME_DURATION_10000US) {
+        playback_start_threshold_frames = PLAYBACK_START_MS * 1000 / 10000;
+    } else {
+        playback_start_threshold_frames = PLAYBACK_START_MS * 1000 /  7500;
+    }
+#endif
 
     // start playback
     const btstack_audio_sink_t * sink = btstack_audio_sink_get_instance();
