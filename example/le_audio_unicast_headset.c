@@ -598,6 +598,8 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     break;
             }
             break;
+
+#ifdef ENABLE_MICROPHONE
         case HCI_EVENT_CIS_CAN_SEND_NOW:
             if (app_state == APP_STREAMING){
                 cis_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
@@ -627,6 +629,8 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                 }
             }
             break;
+#endif
+
         case HCI_EVENT_META_GAP:
             switch (hci_event_gap_meta_get_subevent_code(packet)){
                 case GAP_SUBEVENT_LE_CONNECTION_COMPLETE:
