@@ -1557,11 +1557,11 @@ void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_c
     memset(ascs_clients, 0, sizeof(ascs_server_connection_t) * ascs_clients_num);
     for (i = 0; i < ascs_clients_num; i++){
         ascs_clients[i].streamendpoints = &streamendpoints[i * streamendpoint_characteristics_num];
-        ascs_server_reset_client_streamendpoints(&ascs_clients[i]);
         uint8_t j;
         for (j = 0; j < ascs_streamendpoint_chr_num; j++){
             ascs_clients[i].streamendpoints[j].ase_characteristic = &ascs_streamendpoint_characteristics[j];
         }
+        ascs_server_reset_client(&ascs_clients[i]);
     }
 
 #ifdef ENABLE_TESTING_SUPPORT
