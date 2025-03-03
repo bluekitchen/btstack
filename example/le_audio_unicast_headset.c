@@ -271,7 +271,7 @@ static btstack_timer_source_t loopback_single_packet_timer;
 // ASCS Server - storage for stream configuration: Codec, QoS, CIS
 
 #define ASCS_NUM_CLIENTS 1
-#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 2
+#define ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS 4
 #define ASCS_NUM_STREAMENDPOINTS (ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS * ASCS_NUM_CLIENTS)
 
 static ascs_streamendpoint_characteristic_t ascs_streamendpoint_characteristics[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
