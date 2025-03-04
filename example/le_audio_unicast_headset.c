@@ -332,17 +332,6 @@ static struct config {
 static const uint8_t configuration_count = sizeof(speaker_configurations) / sizeof(struct config);
 
 
-static le_audio_role_t ascs_server_get_role_for_cid(uint8_t ase_cid){
-    uint8_t i;
-    for (i=0;i<ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS;i++){
-        if (ascs_streamendpoint_characteristics[i].ase_id == ase_cid){
-            return ascs_streamendpoint_characteristics[i].role;
-        }
-    }
-    btstack_unreachable();
-    return 0;
-}
-
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 static bool iso_time_sync_trigger_requested;
 static void iso_time_sync_send(void) {
@@ -980,7 +969,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             codec_configuration.company_id = leaudio_subevent_ascs_server_codec_configuration_get_company_id(packet);
             codec_configuration.vendor_specific_codec_id = leaudio_subevent_ascs_server_codec_configuration_get_vendor_specific_codec_id(packet);
 
-            // use codec fromat & company id to indicate headest mode in vendor specific codec id
+            // use codec format & company id to indicate headest mode in vendor specific codec id
             if( (codec_configuration.coding_format == HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC) && (codec_configuration.company_id == BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH)) {
                 headset_mode = codec_configuration.vendor_specific_codec_id;
             }
@@ -1007,12 +996,18 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             }
 
             // same codec configuration, but individual number of channels per ASE
-            if (ascs_server_get_role_for_cid(ase_id) == LE_AUDIO_ROLE_SINK){
-                sink_octets_per_frame = codec_configuration.specific_codec_configuration.octets_per_codec_frame;
-                sink_num_channels = num_channels;
-            } else {
-                source_octets_per_frame = codec_configuration.specific_codec_configuration.octets_per_codec_frame;
-                source_num_channels = num_channels;
+            switch (audio_stream_control_service_server_get_role_for_ase_id(ase_id)){
+                case LE_AUDIO_ROLE_SINK:
+                    sink_octets_per_frame = codec_configuration.specific_codec_configuration.octets_per_codec_frame;
+                    sink_num_channels = num_channels;
+                    break;
+                case LE_AUDIO_ROLE_SOURCE:
+                    source_octets_per_frame = codec_configuration.specific_codec_configuration.octets_per_codec_frame;
+                    source_num_channels = num_channels;
+                    break;
+                default:
+                    printf("Unexpected role: %d\n", audio_stream_control_service_server_get_role_for_ase_id(ase_id));
+                    return;
             }
 
             if (codec_configuration.specific_codec_configuration.codec_configuration_mask & (1 <<LE_AUDIO_CODEC_CONFIGURATION_TYPE_OCTETS_PER_CODEC_FRAME)){
@@ -1066,8 +1061,8 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
         case LEAUDIO_SUBEVENT_ASCS_SERVER_ENABLE:
             ase_id = leaudio_subevent_ascs_server_disable_get_ase_id(packet);
             con_handle = leaudio_subevent_ascs_server_disable_get_con_handle(packet);
-            printf("ASCS: ENABLE ase_id %d, role %u\n", ase_id, ascs_server_get_role_for_cid(ase_id));
-            if (ascs_server_get_role_for_cid(ase_id) == LE_AUDIO_ROLE_SINK){
+            printf("ASCS: ENABLE ase_id %d, role %u\n", ase_id, audio_stream_control_service_server_get_role_for_ase_id(ase_id));
+            if (audio_stream_control_service_server_get_role_for_ase_id(ase_id) == LE_AUDIO_ROLE_SINK){
                 printf("ASCS: adding ase_id %u to list of ASEs that will send Receiver Ready\n", ase_id);
                 ascs_server_ready_sink_ase_ids[ascs_server_num_ready_sink_ases++] = ase_id;
             }
