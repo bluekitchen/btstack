@@ -952,10 +952,10 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
         case LEAUDIO_SUBEVENT_ASCS_SERVER_CODEC_CONFIGURATION:
             ase_id = leaudio_subevent_ascs_server_codec_configuration_get_ase_id(packet);
             con_handle = leaudio_subevent_ascs_server_codec_configuration_get_con_handle(packet);
+            leaudio_subevent_ascs_server_codec_configuration_get_configuration((const uint8_t *) packet, size, &codec_configuration);
 
             // use framing for 441
-            codec_configuration.framing = leaudio_subevent_ascs_server_codec_configuration_get_sampling_frequency_index(packet) == LE_AUDIO_CODEC_SAMPLING_FREQUENCY_INDEX_44100_HZ ? 1 : 0;
-
+            codec_configuration.framing = codec_configuration.specific_codec_configuration.sampling_frequency_index == LE_AUDIO_CODEC_SAMPLING_FREQUENCY_INDEX_44100_HZ ? 1 : 0;
             codec_configuration.preferred_phy = LE_AUDIO_SERVER_PHY_MASK_NO_PREFERENCE;
             codec_configuration.preferred_retransmission_number = 0;
             codec_configuration.max_transport_latency_ms = 0x0FA0;
@@ -964,26 +964,14 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             codec_configuration.preferred_presentation_delay_min_us = 0;
             codec_configuration.preferred_presentation_delay_max_us = 0;
 
-            // codec id:
-            codec_configuration.coding_format =  leaudio_subevent_ascs_server_codec_configuration_get_coding_format(packet);
-            codec_configuration.company_id = leaudio_subevent_ascs_server_codec_configuration_get_company_id(packet);
-            codec_configuration.vendor_specific_codec_id = leaudio_subevent_ascs_server_codec_configuration_get_vendor_specific_codec_id(packet);
-
             // use codec format & company id to indicate headest mode in vendor specific codec id
             if( (codec_configuration.coding_format == HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC) && (codec_configuration.company_id == BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH)) {
                 headset_mode = codec_configuration.vendor_specific_codec_id;
             }
 
-            codec_configuration.specific_codec_configuration.codec_configuration_mask = leaudio_subevent_ascs_server_codec_configuration_get_specific_codec_configuration_mask(packet);
-            codec_configuration.specific_codec_configuration.sampling_frequency_index = leaudio_subevent_ascs_server_codec_configuration_get_sampling_frequency_index(packet);
-            codec_configuration.specific_codec_configuration.frame_duration_index = leaudio_subevent_ascs_server_codec_configuration_get_frame_duration_index(packet);
-            codec_configuration.specific_codec_configuration.audio_channel_allocation_mask = leaudio_subevent_ascs_server_codec_configuration_get_audio_channel_allocation_mask(packet);
-            codec_configuration.specific_codec_configuration.octets_per_codec_frame = leaudio_subevent_ascs_server_codec_configuration_get_octets_per_frame(packet);
-            codec_configuration.specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_server_codec_configuration_get_frame_blocks_per_sdu(packet);
-
             // store in existing state
             num_channels = 1;
-            sampling_frequency_hz = le_audio_get_sampling_frequency_hz(codec_configuration.specific_codec_configuration.sampling_frequency_index );
+            sampling_frequency_hz = le_audio_get_sampling_frequency_hz(codec_configuration.specific_codec_configuration.sampling_frequency_index);
             frame_duration = le_audio_util_get_btstack_lc3_frame_duration(codec_configuration.specific_codec_configuration.frame_duration_index);
 
             printf("ASCS: CODEC_CONFIGURATION_RECEIVED ase_id %d, codec_configuration_mask %02x, con_handle 0x%04x, headset mode %s\n", ase_id,
@@ -1018,16 +1006,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
         case LEAUDIO_SUBEVENT_ASCS_SERVER_QOS_CONFIGURATION:
             ase_id = leaudio_subevent_ascs_server_qos_configuration_get_ase_id(packet);
             con_handle = leaudio_subevent_ascs_server_qos_configuration_get_con_handle(packet);
-
-            qos_configuration.cig_id = leaudio_subevent_ascs_server_qos_configuration_get_cig_id(packet);
-            qos_configuration.cis_id = leaudio_subevent_ascs_server_qos_configuration_get_cis_id(packet);
-            qos_configuration.sdu_interval = leaudio_subevent_ascs_server_qos_configuration_get_sdu_interval(packet);
-            qos_configuration.framing = leaudio_subevent_ascs_server_qos_configuration_get_framing(packet);
-            qos_configuration.phy = leaudio_subevent_ascs_server_qos_configuration_get_phy(packet);
-            qos_configuration.max_sdu = leaudio_subevent_ascs_server_qos_configuration_get_max_sdu(packet);
-            qos_configuration.retransmission_number = leaudio_subevent_ascs_server_qos_configuration_get_retransmission_number(packet);
-            qos_configuration.max_transport_latency_ms = leaudio_subevent_ascs_server_qos_configuration_get_max_transport_latency(packet);
-            qos_configuration.presentation_delay_us = leaudio_subevent_ascs_server_qos_configuration_get_presentation_delay_us(packet);
+            leaudio_subevent_ascs_server_qos_configuration_get_configuration((const uint8_t *) packet, size, &qos_configuration);
 
             printf("ASCS: QOS_CONFIGURATION_RECEIVED ase_id, CIS #%u %d\n", ase_id, qos_configuration.cis_id );
 
