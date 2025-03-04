@@ -167,7 +167,7 @@ static inline bool le_audio_demo_util_sink_ringbuffer_empty(uint8_t channel) {
 }
 
 static bool le_audio_demo_util_sink_ringbuffer_full(uint8_t channel) {
-    return le_audio_demo_util_ringbuffer_next(lc3_data[channel].write_index + 1) == lc3_data[channel].read_index;
+    return le_audio_demo_util_ringbuffer_next(lc3_data[channel].write_index) == lc3_data[channel].read_index;
 }
 
 static uint8_t le_audio_demo_util_sink_ringbuffer_available(uint8_t channel) {
