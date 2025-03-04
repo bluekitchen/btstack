@@ -285,8 +285,6 @@ static uint8_t ascs_server_ready_sink_ase_ids[ASCS_NUM_STREAMENDPOINTS];
 static uint8_t ascs_server_num_ready_sink_ases;
 static uint8_t ascs_server_current_ase_id;
 
-static btstack_timer_source_t  ascs_server_released_timer;
-
 // MCS Client Handler
 #ifdef ENABLE_MCS_CLIENT
 static uint16_t mcs_cid;
@@ -898,13 +896,6 @@ void mcs_client_disconnect(hci_con_handle_t con_handle) {
 }
 #endif
 
-// ANCS Server Handler
-static void ascs_server_released_timer_handler(btstack_timer_source_t * ts){
-    UNUSED(ts);
-    printf("ASCS Server Released triggered by timer\n");
-    audio_stream_control_service_server_streamendpoint_released(ascs_server_current_client_con_handle, ascs_server_current_ase_id, true);
-}
-
 static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
@@ -1085,13 +1076,6 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             audio_stream_control_service_server_streamendpoint_release(ascs_server_current_client_con_handle, ascs_server_current_ase_id);
 
             stop_streaming();
-
-            // Client request: Release. Accept (enter Releasing State), and trigger Releasing
-            // TODO: find better approach
-            btstack_run_loop_remove_timer(&ascs_server_released_timer);
-            btstack_run_loop_set_timer_handler(&ascs_server_released_timer, &ascs_server_released_timer_handler);
-            btstack_run_loop_set_timer(&ascs_server_released_timer, 100);
-            btstack_run_loop_add_timer(&ascs_server_released_timer);
             // stop playback
             playback_active = false;
             break;
