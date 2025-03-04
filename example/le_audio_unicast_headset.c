@@ -699,7 +699,7 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                             printf("ASCS Server: Send Receiver Start Ready for ASE ID %u\n", ase_id);
                             audio_stream_control_service_server_streamendpoint_receiver_start_ready(acl_handle, ase_id);
                         }
-                        ascs_server_ready_sink_ase_ids = 0;
+                        ascs_server_num_ready_sink_ases = 0;
                         
                         // ready
                         app_state = APP_STREAMING;
