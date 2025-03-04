@@ -279,6 +279,10 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
     UNUSED(context);
     samples_played += num_samples;
 
+    log_info("Playback: %u samples, active %u, lc3 frames available %u (write %2u, read %2u)",
+        num_samples, playback_active, le_audio_demo_util_sink_ringbuffer_available(0),
+        lc3_data[0].write_index, lc3_data[0].read_index);
+
     if( playback_active == false ) {
         if( le_audio_demo_util_sink_ringbuffer_available(0) >= playback_start_threshold_frames ) {
             log_info("Playback started");
@@ -287,7 +291,7 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
         }
     }
 
-    if (playback_active == true) {
+    if (playback_active) {
         while (num_samples > 0) {
             // if no samples available but lc3 frames available, decode next one
             if (lc3_data[0].pcm_buffer_index == 0xff) {
@@ -374,6 +378,8 @@ static void le_audio_demo_util_sink_store_packet(uint8_t stream_index, uint32_t 
             // printf("Store %u empty buffer %u for %" PRIu32 " us - %" PRIu32 " us\n", effective_channel, index, packet->start_time_us, end_time_us);
         }
         lc3_data[effective_channel].write_index = le_audio_demo_util_ringbuffer_next(index);
+        log_info("Store: lc3 frames available %u (write %2u, read %2u)", le_audio_demo_util_sink_ringbuffer_available(0),
+            lc3_data[0].write_index, lc3_data[0].read_index);
     }
 }
 
@@ -451,6 +457,7 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     } else {
         playback_start_threshold_frames = PLAYBACK_START_MS * 1000 /  7500;
     }
+    printf("Playback start threshold: %u frames\n", playback_start_threshold_frames);
 #endif
 
     // start playback
