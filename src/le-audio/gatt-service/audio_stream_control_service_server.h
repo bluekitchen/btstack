@@ -272,6 +272,22 @@ void audio_stream_control_service_server_set_available_audio_contexts(
 le_audio_role_t audio_stream_control_service_server_get_role_for_ase_id(uint8_t ase_cid);
 
 /**
+ * Get ASCS Client codec configuration from LEAUDIO_SUBEVENT_ASCS_SERVER_CODEC_CONFIGURATION event
+ * @param con_handle
+ * @param ase_id
+ * @param out_codec_configuration
+ */
+void leaudio_subevent_ascs_server_codec_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_codec_configuration_t * out_codec_configuration);
+
+/**
+ * Get ASCS Client QoS configuration from LEAUDIO_SUBEVENT_ASCS_SERVER_QOS_CONFIGURATION event
+ * @param packet
+ * @param size
+ * @param out_qos_configuration
+ */
+void leaudio_subevent_ascs_server_qos_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_qos_configuration_t * out_qos_configuration);
+
+/**
  * @brief Deinit Audio Stream Control Service Server
  */
 void audio_stream_control_service_server_deinit(void);
