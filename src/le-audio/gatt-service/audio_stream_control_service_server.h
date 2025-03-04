@@ -265,6 +265,13 @@ void audio_stream_control_service_server_set_available_audio_contexts(
         uint16_t available_source_audio_contexts_mask);
 
 /**
+ * Get streamendpoint role
+ * @param ase_cid
+ * @return LE_AUDIO_ROLE_INVALID if ase_cid not found, otherwise LE_AUDIO_ROLE_SINK or LE_AUDIO_ROLE_SOURCE
+ */
+le_audio_role_t audio_stream_control_service_server_get_role_for_ase_id(uint8_t ase_cid);
+
+/**
  * @brief Deinit Audio Stream Control Service Server
  */
 void audio_stream_control_service_server_deinit(void);
