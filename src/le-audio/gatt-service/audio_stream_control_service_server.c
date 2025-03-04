@@ -1847,6 +1847,39 @@ void audio_stream_control_service_server_set_available_audio_contexts(
     ascs_source_available_audio_contexts_mask = available_source_audio_contexts_bitmap;
 }
 
+void leaudio_subevent_ascs_server_qos_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_qos_configuration_t * out_qos_configuration){
+    UNUSED(size);
+    btstack_assert(out_qos_configuration != NULL);
+    out_qos_configuration->cig_id = leaudio_subevent_ascs_server_qos_configuration_get_cig_id(packet);
+    out_qos_configuration->cis_id = leaudio_subevent_ascs_server_qos_configuration_get_cis_id(packet);
+    out_qos_configuration->sdu_interval = leaudio_subevent_ascs_server_qos_configuration_get_sdu_interval(packet);
+    out_qos_configuration->framing = leaudio_subevent_ascs_server_qos_configuration_get_framing(packet);
+    out_qos_configuration->phy = leaudio_subevent_ascs_server_qos_configuration_get_phy(packet);
+    out_qos_configuration->max_sdu = leaudio_subevent_ascs_server_qos_configuration_get_max_sdu(packet);
+    out_qos_configuration->retransmission_number = leaudio_subevent_ascs_server_qos_configuration_get_retransmission_number(packet);
+    out_qos_configuration->max_transport_latency_ms = leaudio_subevent_ascs_server_qos_configuration_get_max_transport_latency(packet);
+    out_qos_configuration->presentation_delay_us = leaudio_subevent_ascs_server_qos_configuration_get_presentation_delay_us(packet);
+}
+
+void leaudio_subevent_ascs_server_codec_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_codec_configuration_t * out_codec_configuration){
+    UNUSED(size);
+    btstack_assert(out_codec_configuration != NULL);
+
+    out_codec_configuration->target_latency = leaudio_subevent_ascs_server_codec_configuration_get_target_latency(packet);
+    out_codec_configuration->target_phy = leaudio_subevent_ascs_server_codec_configuration_get_target_phy(packet);
+
+    out_codec_configuration->coding_format =  leaudio_subevent_ascs_server_codec_configuration_get_coding_format(packet);
+    out_codec_configuration->company_id = leaudio_subevent_ascs_server_codec_configuration_get_company_id(packet);
+    out_codec_configuration->vendor_specific_codec_id = leaudio_subevent_ascs_server_codec_configuration_get_vendor_specific_codec_id(packet);
+
+    out_codec_configuration->specific_codec_configuration.codec_configuration_mask = leaudio_subevent_ascs_server_codec_configuration_get_specific_codec_configuration_mask(packet);
+    out_codec_configuration->specific_codec_configuration.sampling_frequency_index = leaudio_subevent_ascs_server_codec_configuration_get_sampling_frequency_index(packet);
+    out_codec_configuration->specific_codec_configuration.frame_duration_index = leaudio_subevent_ascs_server_codec_configuration_get_frame_duration_index(packet);
+    out_codec_configuration->specific_codec_configuration.audio_channel_allocation_mask = leaudio_subevent_ascs_server_codec_configuration_get_audio_channel_allocation_mask(packet);
+    out_codec_configuration->specific_codec_configuration.octets_per_codec_frame = leaudio_subevent_ascs_server_codec_configuration_get_octets_per_frame(packet);
+    out_codec_configuration->specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_server_codec_configuration_get_frame_blocks_per_sdu(packet);
+}
+
 void audio_stream_control_service_server_deinit(void){
     ascs_server_event_callback = NULL;
 }
