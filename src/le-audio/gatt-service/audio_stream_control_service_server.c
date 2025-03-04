@@ -1589,6 +1589,16 @@ void audio_stream_control_service_server_register_packet_handler(btstack_packet_
     ascs_server_event_callback = packet_handler;
 }
 
+le_audio_role_t audio_stream_control_service_server_get_role_for_ase_id(uint8_t ase_id){
+    uint8_t i;
+    for (i = 0; i < ascs_streamendpoint_chr_num; i++){
+        if (ascs_streamendpoint_characteristics[i].ase_id == ase_id){
+            return ascs_streamendpoint_characteristics[i].role;
+        }
+    }
+    return LE_AUDIO_ROLE_INVALID;
+}
+
 void audio_stream_control_service_server_register_qos_configuration_request_callback(
                                                                                      void (*audio_stream_control_service_server_respond_qos_config_request)(
                                                                                              hci_con_handle_t con_handle, uint8_t ase_id, const ascs_qos_configuration_t * qos_config,
