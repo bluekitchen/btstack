@@ -382,9 +382,9 @@ static void le_audio_demo_util_sink_store_packet(uint8_t stream_index, uint32_t 
             // printf("Store %u empty buffer %u for %" PRIu32 " us - %" PRIu32 " us\n", effective_channel, index, packet->start_time_us, end_time_us);
         }
         lc3_data[effective_channel].write_index = le_audio_demo_util_ringbuffer_next(index);
-        log_info("Store: lc3 frames available %u (write %2u, read %2u)", le_audio_demo_util_sink_ringbuffer_available(0),
-            lc3_data[0].write_index, lc3_data[0].read_index);
     }
+    log_info("Store: lc3 frames available %u (write %2u, read %2u)", le_audio_demo_util_sink_ringbuffer_available(0),
+        lc3_data[0].write_index, lc3_data[0].read_index);
 }
 
 void le_audio_demo_util_sink_enable_lc3plus(bool enable){
