@@ -91,6 +91,8 @@ typedef struct {
     uint8_t       invalid_response_code; // reserved for ASCS_ERROR_CODE_INVALID_LENGTH and ASCS_ERROR_CODE_UNSUPPORTED_OPCODE
     uint8_t       invalid_ase_ids_num;
     uint8_t       invalid_ase_ids[ASCS_STREAMENDPOINTS_MAX_NUM];
+
+    btstack_timer_source_t  released_timer;
 } ascs_server_connection_t;
 
 /**
