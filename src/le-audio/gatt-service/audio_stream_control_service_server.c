@@ -1731,6 +1731,27 @@ void audio_stream_control_service_server_streamendpoint_receiver_stop_ready(hci_
     ascs_server_streamendpoint_schedule_value_changed_task(client, streamendpoint);
 }
 
+
+// ANCS Server Handler
+static void ascs_server_released_timer_handler(btstack_timer_source_t * ts){
+    hci_con_handle_t con_handle= (uint16_t)(uintptr_t) btstack_run_loop_get_timer_context(ts);
+    ascs_server_connection_t * client = ascs_server_get_remote_client_for_con_handle(con_handle);
+
+    if (client == NULL){
+        return;
+    }
+    uint8_t i;
+    for (i = 0; i < ascs_streamendpoint_chr_num; i++){
+        ascs_streamendpoint_t * streamendpoint = &client->streamendpoints[i];
+        if (streamendpoint == NULL){
+            continue;
+        }
+        if (streamendpoint->state == ASCS_STATE_RELEASING){
+            audio_stream_control_service_server_streamendpoint_released(client->con_handle, streamendpoint->ase_characteristic->ase_id, true);
+        }
+    }
+}
+
 void audio_stream_control_service_server_streamendpoint_release(hci_con_handle_t con_handle, uint8_t ase_id){
     ascs_server_connection_t  * client;
     ascs_streamendpoint_t * streamendpoint;
@@ -1739,6 +1760,13 @@ void audio_stream_control_service_server_streamendpoint_release(hci_con_handle_t
         return;
     }
     ascs_server_streamendpoint_schedule_value_changed_task(client, streamendpoint);
+    // Client request: Release. Accept (enter Releasing State), and trigger Releasing
+
+    btstack_run_loop_remove_timer(&client->released_timer);
+    btstack_run_loop_set_timer_handler(&client->released_timer, &ascs_server_released_timer_handler);
+    btstack_run_loop_set_timer_context(&client->released_timer, (void *)(uintptr_t)con_handle);
+    btstack_run_loop_set_timer(&client->released_timer, 100);
+    btstack_run_loop_add_timer(&client->released_timer);
 }
 
 void audio_stream_control_service_server_streamendpoint_released(hci_con_handle_t con_handle, uint8_t ase_id, bool caching){
