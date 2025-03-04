@@ -123,6 +123,15 @@ typedef struct {
 } ascs_specific_codec_configuration_t;
 
 typedef struct {
+    // ASCS Client requests codec config values, phy and latency
+    uint8_t target_latency;
+    uint8_t target_phy;
+    hci_audio_coding_format_t coding_format;
+    uint16_t company_id;
+    uint16_t vendor_specific_codec_id;
+    ascs_specific_codec_configuration_t specific_codec_configuration;
+
+    // ASCS Server returns these values in CONFIGURED state
     uint8_t  framing;                                   // see LEA_UNFRAMED_ISOAL_PDUS_* in le_audio.h
     uint8_t  preferred_phy;                             // see LEA_PHY_* in le_audio.h
     uint8_t  preferred_retransmission_number;           // 0x00-0xFF
@@ -131,12 +140,6 @@ typedef struct {
     uint32_t presentation_delay_max_us;                 // 3 byte, microsec
     uint32_t preferred_presentation_delay_min_us;       // 3 byte, microsec, 0x00 - no preference
     uint32_t preferred_presentation_delay_max_us;       // 3 byte, microsec, 0x00 - no preference
-
-    hci_audio_coding_format_t coding_format;
-    uint16_t company_id;
-    uint16_t vendor_specific_codec_id;
-
-    ascs_specific_codec_configuration_t specific_codec_configuration;
 } ascs_codec_configuration_t;
 
 typedef struct {
