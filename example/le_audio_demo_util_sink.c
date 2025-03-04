@@ -359,6 +359,10 @@ static void le_audio_demo_util_sink_store_packet(uint8_t stream_index, uint32_t 
         // unify one stream with two channels and two streams with one channel
         uint8_t effective_channel = stream_index + i;
         btstack_assert(effective_channel <= MAX_CHANNELS);
+        if (le_audio_demo_util_sink_ringbuffer_full(effective_channel)) {
+            log_info("Drop LC3 frame, ringbuffer full\n");
+            lc3_data[effective_channel].read_index = le_audio_demo_util_ringbuffer_next(lc3_data[effective_channel].read_index);
+        }
         btstack_assert(le_audio_demo_util_sink_ringbuffer_full(effective_channel) == false);
 
         uint8_t index = lc3_data[effective_channel].write_index;
