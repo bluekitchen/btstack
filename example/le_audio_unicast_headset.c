@@ -289,7 +289,6 @@ static btstack_timer_source_t  ascs_server_released_timer;
 
 // MCS Client Handler
 #ifdef ENABLE_MCS_CLIENT
-#define MCS_CHARACTERISTICS_COUNT 30
 static uint16_t mcs_cid;
 static mcs_client_connection_t mcs_client_connection;
 static gatt_service_client_characteristic_t mcs_client_characteristics[MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS];
@@ -895,7 +894,7 @@ void mcs_client_connect(hci_con_handle_t con_handle){
     if (mcs_cid == 0) {
         printf("MCS Client: connect\n");
         media_control_service_client_connect_generic_player(con_handle, mcs_client_packet_handler,
-            &mcs_client_connection, mcs_client_characteristics, MCS_CHARACTERISTICS_COUNT, &mcs_cid);
+            &mcs_client_connection, mcs_client_characteristics, MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS, &mcs_cid);
     }
 }
 
