@@ -78,6 +78,8 @@ static uint16_t ascs_ase_control_point_client_configuration_handle;
 static uint16_t ascs_sink_available_audio_contexts_mask;
 static uint16_t ascs_source_available_audio_contexts_mask;
 
+static uint16_t ascs_autonomous_operation_bitmap;
+
 #ifdef ENABLE_TESTING_SUPPORT
 static void dump_streamendpoint(ascs_server_connection_t * client, ascs_streamendpoint_t * streamendpoint){
     printf("Streamendpoint (con_handle 0x%02x): \n", client->con_handle);
@@ -1514,6 +1516,7 @@ void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_c
     // set globals
     ascs_sink_available_audio_contexts_mask   = LE_AUDIO_CONTEXT_MASK_ANY;
     ascs_source_available_audio_contexts_mask = LE_AUDIO_CONTEXT_MASK_ANY;
+    ascs_autonomous_operation_bitmap = ASCS_AUTONOMOUS_OPERATION_ALL;
 
     // get service handle range
     uint16_t start_handle = 0;
@@ -1908,6 +1911,11 @@ void leaudio_subevent_ascs_server_codec_configuration_get_configuration(const ui
     out_codec_configuration->specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_server_codec_configuration_get_frame_blocks_per_sdu(packet);
 }
 
+void audio_stream_control_service_server_set_autonomous_operation_bitmap(uint16_t autonomous_operation_bitmap){
+    ascs_autonomous_operation_bitmap = autonomous_operation_bitmap;
+}
+
 void audio_stream_control_service_server_deinit(void){
+    ascs_autonomous_operation_bitmap = ASCS_AUTONOMOUS_OPERATION_ALL;
     ascs_server_event_callback = NULL;
 }
