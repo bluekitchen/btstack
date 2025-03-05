@@ -84,12 +84,11 @@ static uint8_t adv_data[] = {
 
 const uint8_t adv_data_len = sizeof(adv_data);
 
-static ascs_codec_configuration_t ascs_codec_configuration = {
+static ascs_server_codec_configuration_t ascs_codec_configuration = {
     0x01, 0x00, 0x00, 0x0FA0,
     0x000005, 0x00FFAA, 0x000000, 0x000000,
-    HCI_AUDIO_CODING_FORMAT_LC3, 0x0000, 0x0000,
-    {   0x1E,
-        0x03, 0x01, 0x00000001, 0x0028, 0x00
+    {HCI_AUDIO_CODING_FORMAT_LC3, 0x0000, 0x0000,
+     {0x1E,0x03, 0x01, 0x00000001, 0x0028, 0x00}
     }
 };
 

@@ -178,7 +178,7 @@ static bass_source_data_t source_data1 = {
     
 };
 
-static ascs_client_codec_configuration_request_t ascs_codec_configuration_request;
+static ascs_client_codec_configuration_t ascs_codec_configuration_request;
 static ascs_codec_configuration_t ascs_codec_configuration;
 static ascs_qos_configuration_t   ascs_qos_configuration;
 static le_audio_metadata_t        ascs_metadata;
