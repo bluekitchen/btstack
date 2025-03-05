@@ -55,6 +55,18 @@ extern "C" {
 #define ASCS_SERVER_WRITE_LONG_MAX 100
 #endif
 
+//#define ASCS_AUTONOMOUS_OPERATION_CODEC_CONFIGURATION     0x0001
+#define ASCS_AUTONOMOUS_OPERATION_QOS_CONFIGURATION       0x0002
+#define ASCS_AUTONOMOUS_OPERATION_ENABLE                  0x0004
+#define ASCS_AUTONOMOUS_OPERATION_METADATA                0x0008
+#define ASCS_AUTONOMOUS_OPERATION_START_READY             0x0010
+#define ASCS_AUTONOMOUS_OPERATION_STOP_READY              0x0020
+#define ASCS_AUTONOMOUS_OPERATION_DISABLE                 0x0040
+#define ASCS_AUTONOMOUS_OPERATION_RELEASE                 0x0080
+#define ASCS_AUTONOMOUS_OPERATION_RELEASING               0x0100
+#define ASCS_AUTONOMOUS_OPERATION_RELEASED                0x0200
+#define ASCS_AUTONOMOUS_OPERATION_ALL                     0x03FF
+
 /* API_START */
 
 /**
@@ -288,6 +300,13 @@ void leaudio_subevent_ascs_server_codec_configuration_get_configuration(const ui
  * @param out_qos_configuration
  */
 void leaudio_subevent_ascs_server_qos_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_qos_configuration_t * out_qos_configuration);
+
+/**
+ * Set which operations will be answered automatically.
+ * @note Default value is all (ASCS_AUTONOMOUS_OPERATION_ALL)
+ * @param autonomous_operation_bitmap Default value is all (ASCS_AUTONOMOUS_OPERATION_ALL)
+ */
+void audio_stream_control_service_server_set_autonomous_operation_bitmap(uint16_t autonomous_operation_bitmap);
 
 /**
  * @brief Deinit Audio Stream Control Service Server
