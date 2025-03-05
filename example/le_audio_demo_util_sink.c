@@ -60,6 +60,9 @@
 #include "wav_util.h"
 #endif
 
+// Features
+#define ENABLE_SAMPLERATE_COMPENSATION
+
 // ANSI Colors
 #define ANSI_COLOR_RED     "\e[31m"
 #define ANSI_COLOR_RESET   "\e[0m"
@@ -71,6 +74,16 @@
 // playback
 #define MAX_NUM_LC3_FRAMES   (20)
 #define BYTES_PER_SAMPLE 2
+
+// sample rate compensation & resampler
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+// limit resampler to 10% more samples
+#define SAMPLERATE_COMPENSATION_MAX_FACTOR 0x11999
+#define MAX_PCM_BUFFER_SAMPLES ((MAX_SAMPLES_PER_FRAME * SAMPLERATE_COMPENSATION_MAX_FACTOR / 0x10000) + 1)
+#else
+#define MAX_PCM_BUFFER_SAMPLES MAX_SAMPLES_PER_FRAME
+#endif
+
 
 // per channel data
 typedef struct {
@@ -91,9 +104,14 @@ typedef struct {
     // index of buffer that has been decoded in pcm_samples, or, 0xff
     uint8_t      pcm_buffer_index;
     // decoded pcm samples
-    int16_t      pcm_buffer_samples[MAX_SAMPLES_PER_FRAME];
+    int16_t      pcm_buffer_samples[MAX_PCM_BUFFER_SAMPLES];
+    uint16_t     pcm_buffer_samples_total;
     // index of next sample to play (generic playback only
     uint16_t     pcm_buffer_next_sample;
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+    // resampler
+    btstack_resample_t resampler;
+#endif
 } lc3_data_t;
 static lc3_data_t lc3_data[MAX_CHANNELS];
 
@@ -141,6 +159,12 @@ static void * decoder_contexts[MAX_CHANNELS];
 
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 #define ENABLE_ACCURATE_PLAYBACK
+#endif
+
+// sample rate compensation & resample buffer
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+static btstack_sample_rate_compensation_t sample_rate_compensation;
+static int16_t resample_buffer[MAX_SAMPLES_PER_FRAME];
 #endif
 
 // accurate playback
@@ -303,18 +327,29 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
                     uint8_t index = lc3_data[channel].read_index;
                     lc3_data[channel].read_index = le_audio_demo_util_ringbuffer_next(index);
                     uint8_t tmp_BEC_detect;
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+                    int16_t * pcm_output = resample_buffer;
+#else
+                    int16_t * pcm_output = lc3_data[channel].pcm_buffer_samples;
+#endif
                     (void) lc3_decoder->decode_signed_16(decoder_contexts[channel], lc3_data[channel].lc3_packets[index].lc3_frame,
                         lc3_data[channel].lc3_packets[index].BFI,
-                        lc3_data[channel].pcm_buffer_samples,
+                        pcm_output,
                     1,
                         &tmp_BEC_detect);
                     lc3_data[channel].pcm_buffer_index = index;
                     lc3_data[channel].pcm_buffer_next_sample = 0;
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+                    uint16_t pcm_samples_total = btstack_resample_block(&lc3_data[channel].resampler, pcm_output, le_audio_demo_sink_num_samples_per_frame, lc3_data[channel].pcm_buffer_samples);
+#else
+                    uint16_t pcm_samples_total = le_audio_demo_sink_num_samples_per_frame;
+#endif
+                    lc3_data[channel].pcm_buffer_samples_total = pcm_samples_total;
                 }
             }
 
             // copy samples
-            uint16_t samples_ready = le_audio_demo_sink_num_samples_per_frame - lc3_data[0].pcm_buffer_next_sample;
+            uint16_t samples_ready = lc3_data[0].pcm_buffer_samples_total - lc3_data[0].pcm_buffer_next_sample;
             uint16_t samples_to_copy = btstack_min(samples_ready, num_samples);
             for (uint16_t i = 0; i < samples_to_copy; i++){
                 for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++) {
@@ -324,7 +359,7 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
             num_samples -= samples_to_copy;
 
             // discard buffer if all samples have been copied
-            if (lc3_data[0].pcm_buffer_next_sample == le_audio_demo_sink_num_samples_per_frame) {
+            if (lc3_data[0].pcm_buffer_next_sample == lc3_data[0].pcm_buffer_samples_total) {
                 lc3_data[0].pcm_buffer_index = 0xff;
             }
         }
@@ -467,6 +502,14 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     // start playback
     const btstack_audio_sink_t * sink = btstack_audio_sink_get_instance();
     if (sink != NULL){
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+        // setup sample rate compensation & resampler
+        btstack_sample_rate_compensation_reset( &sample_rate_compensation, btstack_run_loop_get_time_ms() );
+        for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++){
+            btstack_resample_init(&lc3_data[channel].resampler, 1);
+        }
+#endif
+        // setup audio sink and start stream
         sink->init(le_audio_demo_sink_num_channels, le_audio_demo_sink_sampling_frequency_hz, le_audio_connection_sink_playback);
         sink->set_volume(70);
         sink->start_stream();
