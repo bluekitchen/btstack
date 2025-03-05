@@ -346,9 +346,9 @@ typedef struct {
 static mcs_media_player_t generic_media_player;
 
 // ascs client
-static ascs_client_codec_configuration_request_t ascs_codec_configuration_request;
+static ascs_client_codec_configuration_t ascs_codec_configuration_request;
 static le_audio_metadata_t ascs_metadata;
-static ascs_codec_configuration_t codec_configuration;
+static ascs_server_codec_configuration_t codec_configuration;
 
 static le_audio_cig_t        cig;
 static le_audio_cig_params_t cig_params;
@@ -769,46 +769,46 @@ static void run_for_server(server_t * server){
             ascs_codec_configuration_request.target_latency = LE_AUDIO_CLIENT_TARGET_LATENCY_LOW_LATENCY;
             ascs_codec_configuration_request.target_phy = LE_AUDIO_CLIENT_TARGET_PHY_BALANCED;
 
-            ascs_codec_configuration_request.coding_format = HCI_AUDIO_CODING_FORMAT_LC3;
-            ascs_codec_configuration_request.company_id = 0;
-            ascs_codec_configuration_request.vendor_specific_codec_id = 0;
-            ascs_codec_configuration_request.specific_codec_configuration.codec_configuration_mask = 0x3e;
+            ascs_codec_configuration_request.codec_configuration.coding_format = HCI_AUDIO_CODING_FORMAT_LC3;
+            ascs_codec_configuration_request.codec_configuration.company_id = 0;
+            ascs_codec_configuration_request.codec_configuration.vendor_specific_codec_id = 0;
+            ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.codec_configuration_mask = 0x3e;
 
             switch (audio_source) {
                 case AUDIO_SOURCE_COUNTER:
-                    ascs_codec_configuration_request.coding_format = HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC;
-                    ascs_codec_configuration_request.company_id = BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH;
-                    ascs_codec_configuration_request.vendor_specific_codec_id = BTSTACK_CODEC_ID_COUNTER;
+                    ascs_codec_configuration_request.codec_configuration.coding_format = HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC;
+                    ascs_codec_configuration_request.codec_configuration.company_id = BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH;
+                    ascs_codec_configuration_request.codec_configuration.vendor_specific_codec_id = BTSTACK_CODEC_ID_COUNTER;
                     break;
                 case AUDIO_SOURCE_LOOPBACK:
-                    ascs_codec_configuration_request.coding_format = HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC;
-                    ascs_codec_configuration_request.company_id = BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH;
-                    ascs_codec_configuration_request.vendor_specific_codec_id = BTSTACK_CODEC_ID_LOOPBACK;
+                    ascs_codec_configuration_request.codec_configuration.coding_format = HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC;
+                    ascs_codec_configuration_request.codec_configuration.company_id = BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH;
+                    ascs_codec_configuration_request.codec_configuration.vendor_specific_codec_id = BTSTACK_CODEC_ID_LOOPBACK;
                     break;
                 default:
                     break;
             }
 
-            ascs_codec_configuration_request.specific_codec_configuration.frame_duration_index =
+            ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.frame_duration_index =
                 microphone_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ?
                 LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US : LE_AUDIO_CODEC_FRAME_DURATION_INDEX_10000US;
-            ascs_codec_configuration_request.specific_codec_configuration.codec_frame_blocks_per_sdu = 1;
+            ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.codec_frame_blocks_per_sdu = 1;
 
             if (server->ascs_ase_roles[server->ascs_operation_ase_index] == LE_AUDIO_ROLE_SOURCE) {
                 // Microphone config
-                ascs_codec_configuration_request.specific_codec_configuration.audio_channel_allocation_mask = 1;
-                ascs_codec_configuration_request.specific_codec_configuration.sampling_frequency_index = microphone_stream_config.sampling_frequency_index;
-                ascs_codec_configuration_request.specific_codec_configuration.octets_per_codec_frame = microphone_stream_config.octets_per_frame;
+                ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask = 1;
+                ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.sampling_frequency_index = microphone_stream_config.sampling_frequency_index;
+                ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.octets_per_codec_frame = microphone_stream_config.octets_per_frame;
             } else {
                 // Speaker config
-                ascs_codec_configuration_request.specific_codec_configuration.audio_channel_allocation_mask = server->ascs_ase_audio_locations_sink[server->ascs_operation_ase_index];
-                ascs_codec_configuration_request.specific_codec_configuration.sampling_frequency_index = speaker_stream_config.sampling_frequency_index;
-                ascs_codec_configuration_request.specific_codec_configuration.octets_per_codec_frame = speaker_stream_config.octets_per_frame;
+                ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask = server->ascs_ase_audio_locations_sink[server->ascs_operation_ase_index];
+                ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.sampling_frequency_index = speaker_stream_config.sampling_frequency_index;
+                ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.octets_per_codec_frame = speaker_stream_config.octets_per_frame;
             }
 
             printf("ASCS Client %u: CONFIGURE_CODEC - ase_id %u, audio channel allocation 0x%02x\n",
                    server->server_id, ase_id,
-                   ascs_codec_configuration_request.specific_codec_configuration.audio_channel_allocation_mask);
+                   ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask);
 
             status = audio_stream_control_service_client_streamendpoint_configure_codec(server->ascs_cid, ase_id, &ascs_codec_configuration_request);
             server->server_state = SERVER_ASCS_W4_CODEC_CONFIGURED;
@@ -1654,7 +1654,7 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
         case HCI_EVENT_COMMAND_COMPLETE:
             if ((hci_event_command_complete_get_command_opcode(packet)) == HCI_OPCODE_HCI_LE_READ_ISO_TX_SYNC) {
                 const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
-                uint8_t status = return_params[0];
+                status = return_params[0];
                 if (status == ERROR_CODE_SUCCESS) {
                     hci_con_handle_t handle = little_endian_read_16(return_params, 1);
                     uint16_t packet_sequence_number = little_endian_read_16(return_params, 3);
@@ -2559,16 +2559,16 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
             ase_id = leaudio_subevent_ascs_client_codec_configuration_get_ase_id(packet);
             if (server != NULL){
                 // codec id:
-                codec_configuration.coding_format =  leaudio_subevent_ascs_client_codec_configuration_get_coding_format(packet);;
-                codec_configuration.company_id = leaudio_subevent_ascs_client_codec_configuration_get_company_id(packet);
-                codec_configuration.vendor_specific_codec_id = leaudio_subevent_ascs_client_codec_configuration_get_vendor_specific_codec_id(packet);
+                codec_configuration.codec_configuration.coding_format =  leaudio_subevent_ascs_client_codec_configuration_get_coding_format(packet);;
+                codec_configuration.codec_configuration.company_id = leaudio_subevent_ascs_client_codec_configuration_get_company_id(packet);
+                codec_configuration.codec_configuration.vendor_specific_codec_id = leaudio_subevent_ascs_client_codec_configuration_get_vendor_specific_codec_id(packet);
 
-                codec_configuration.specific_codec_configuration.codec_configuration_mask = leaudio_subevent_ascs_client_codec_configuration_get_specific_codec_configuration_mask(packet);
-                codec_configuration.specific_codec_configuration.sampling_frequency_index = leaudio_subevent_ascs_client_codec_configuration_get_sampling_frequency_index(packet);
-                codec_configuration.specific_codec_configuration.frame_duration_index = leaudio_subevent_ascs_client_codec_configuration_get_frame_duration_index(packet);
-                codec_configuration.specific_codec_configuration.audio_channel_allocation_mask = leaudio_subevent_ascs_client_codec_configuration_get_audio_channel_allocation_mask(packet);
-                codec_configuration.specific_codec_configuration.octets_per_codec_frame = leaudio_subevent_ascs_client_codec_configuration_get_octets_per_frame(packet);
-                codec_configuration.specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_client_codec_configuration_get_frame_blocks_per_sdu(packet);
+                codec_configuration.codec_configuration.specific_codec_configuration.codec_configuration_mask = leaudio_subevent_ascs_client_codec_configuration_get_specific_codec_configuration_mask(packet);
+                codec_configuration.codec_configuration.specific_codec_configuration.sampling_frequency_index = leaudio_subevent_ascs_client_codec_configuration_get_sampling_frequency_index(packet);
+                codec_configuration.codec_configuration.specific_codec_configuration.frame_duration_index = leaudio_subevent_ascs_client_codec_configuration_get_frame_duration_index(packet);
+                codec_configuration.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask = leaudio_subevent_ascs_client_codec_configuration_get_audio_channel_allocation_mask(packet);
+                codec_configuration.codec_configuration.specific_codec_configuration.octets_per_codec_frame = leaudio_subevent_ascs_client_codec_configuration_get_octets_per_frame(packet);
+                codec_configuration.codec_configuration.specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_client_codec_configuration_get_frame_blocks_per_sdu(packet);
                 printf("ASCS Client %u: CODEC CONFIGURATION - ase_id %d,\n", server->server_id, ase_id);
             }
             break;
