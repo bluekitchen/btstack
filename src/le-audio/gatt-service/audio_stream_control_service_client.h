@@ -118,7 +118,7 @@ typedef struct {
 
     // used for write requests
     btstack_context_callback_registration_t gatt_client_query_request;
-    const ascs_client_codec_configuration_request_t * codec_configuration;
+    const ascs_client_codec_configuration_t * codec_configuration;
     const ascs_qos_configuration_t   * qos_configuration;
     const le_audio_metadata_t        * metadata;
     ascs_opcode_t              command_opcode;
@@ -218,7 +218,7 @@ uint8_t audio_stream_control_service_client_read_streamendpoint(uint16_t ascs_ci
  *                - ERROR_CODE_CONTROLLER_BUSY    if there is ongoing write or read
  *                - ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE if stream endpoint index excesses the number of stored elements
  */
-uint8_t audio_stream_control_service_client_streamendpoint_configure_codec(uint16_t ascs_cid, uint8_t ase_id, const ascs_client_codec_configuration_request_t *codec_configuration);
+uint8_t audio_stream_control_service_client_streamendpoint_configure_codec(uint16_t ascs_cid, uint8_t ase_id, const ascs_client_codec_configuration_t *codec_configuration);
 
 /**
  * @brief Request a CIS configuration preference with the server and assign identifiers to the CIS. 
