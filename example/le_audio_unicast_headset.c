@@ -1028,60 +1028,21 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
 
             audio_stream_control_service_server_streamendpoint_configure_qos(con_handle, ase_id, &qos_configuration);
             break;
+
         case LEAUDIO_SUBEVENT_ASCS_SERVER_ENABLE:
             ase_id = leaudio_subevent_ascs_server_disable_get_ase_id(packet);
-            con_handle = leaudio_subevent_ascs_server_disable_get_con_handle(packet);
-            printf("ASCS: ENABLE ase_id %d, role %u\n", ase_id, audio_stream_control_service_server_get_role_for_ase_id(ase_id));
             if (audio_stream_control_service_server_get_role_for_ase_id(ase_id) == LE_AUDIO_ROLE_SINK){
                 printf("ASCS: adding ase_id %u to list of ASEs that will send Receiver Ready\n", ase_id);
                 ascs_server_ready_sink_ase_ids[ascs_server_num_ready_sink_ases++] = ase_id;
             }
-            audio_stream_control_service_server_metadata_using_mask_from_enable_event(packet, size,
-                                                                                      &ascs_server_audio_metadata);
-            audio_stream_control_service_server_streamendpoint_enable(con_handle, ase_id, &ascs_server_audio_metadata);
             break;
-        case LEAUDIO_SUBEVENT_ASCS_SERVER_METADATA:
-            con_handle = leaudio_subevent_ascs_server_metadata_get_con_handle(packet);
-            ase_id = leaudio_subevent_ascs_server_metadata_get_ase_id(packet);
-            printf("ASCS: METADATA_RECEIVED ase_id %d\n", ase_id);
-            audio_stream_control_service_server_metadata_using_mask_from_metadata_event(packet, size,
-                                                                                        &ascs_server_audio_metadata);
-            audio_stream_control_service_server_streamendpoint_metadata_update(con_handle, ase_id, &ascs_server_audio_metadata);
-            break;
-        case LEAUDIO_SUBEVENT_ASCS_SERVER_START_READY:
-            ase_id = leaudio_subevent_ascs_server_start_ready_get_ase_id(packet);
-            con_handle = leaudio_subevent_ascs_server_start_ready_get_con_handle(packet);
-            printf("ASCS: START_READY ase_id %d\n", ase_id);
-            audio_stream_control_service_server_streamendpoint_receiver_start_ready(con_handle, ase_id);
-            break;
-        case LEAUDIO_SUBEVENT_ASCS_SERVER_STOP_READY:
-            ase_id = leaudio_subevent_ascs_server_stop_ready_get_ase_id(packet);
-            con_handle = leaudio_subevent_ascs_server_stop_ready_get_con_handle(packet);
-            printf("ASCS: STOP_READY ase_id %d\n", ase_id);
-            audio_stream_control_service_server_streamendpoint_receiver_stop_ready(con_handle, ase_id);
-            break;
-        case LEAUDIO_SUBEVENT_ASCS_SERVER_DISABLE:
-            ase_id = leaudio_subevent_ascs_server_disable_get_ase_id(packet);
-            con_handle = leaudio_subevent_ascs_server_disable_get_con_handle(packet);
-            printf("ASCS: DISABLING ase_id %d\n", ase_id);
-            audio_stream_control_service_server_streamendpoint_disable(con_handle, ase_id);
-            break;
-        case LEAUDIO_SUBEVENT_ASCS_SERVER_RELEASE:
-            ase_id = leaudio_subevent_ascs_server_release_get_ase_id(packet);
-            con_handle = leaudio_subevent_ascs_server_release_get_con_handle(packet);
-            printf("ASCS: RELEASE ase_id %d\n", ase_id);
-            audio_stream_control_service_server_streamendpoint_release(con_handle, ase_id);
 
+        case LEAUDIO_SUBEVENT_ASCS_SERVER_RELEASE:
             stop_streaming();
             // stop playback
             playback_active = false;
             break;
-        case LEAUDIO_SUBEVENT_ASCS_SERVER_RELEASED:
-            ase_id = leaudio_subevent_ascs_server_released_get_ase_id(packet);
-            con_handle = leaudio_subevent_ascs_server_released_get_con_handle(packet);
-            printf("ASCS: RELEASED ase_id %d\n", ase_id);
-            audio_stream_control_service_server_streamendpoint_released(con_handle, ase_id, true);
-            break;
+
         default:
             break;
     }
