@@ -404,7 +404,7 @@ static bool ascs_client_register_notification(ascs_client_connection_t * connect
 }
 
 static uint16_t asce_client_codec_configuration_request_serialize(
-        const ascs_client_codec_configuration_request_t *codec_configuration, uint8_t * value, uint16_t value_size){
+        const ascs_client_codec_configuration_t *codec_configuration, uint8_t * value, uint16_t value_size){
     btstack_assert(value_size > 6);
 
     uint16_t pos = 0;
@@ -412,14 +412,14 @@ static uint16_t asce_client_codec_configuration_request_serialize(
     value[pos++] = (uint8_t)codec_configuration->target_latency;
     value[pos++] = (uint8_t)codec_configuration->target_phy;
     
-    value[pos++] = (uint8_t)codec_configuration->coding_format;
-    little_endian_store_16(value, pos, codec_configuration->company_id);
+    value[pos++] = (uint8_t)codec_configuration->codec_configuration.coding_format;
+    little_endian_store_16(value, pos, codec_configuration->codec_configuration.company_id);
     pos += 2;
-    little_endian_store_16(value, pos, codec_configuration->vendor_specific_codec_id);
+    little_endian_store_16(value, pos, codec_configuration->codec_configuration.vendor_specific_codec_id);
     pos += 2;
 
     pos += ascs_util_specific_codec_configuration_serialize_to_tlv(
-            &codec_configuration->specific_codec_configuration, &value[pos], value_size - pos);
+            &codec_configuration->codec_configuration.specific_codec_configuration, &value[pos], value_size - pos);
 
     return pos;
 }
@@ -876,7 +876,7 @@ static void ascs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 static void ascs_client_streamendpoint_reset(ascs_streamendpoint_t * streamendpoint){
     streamendpoint->ase_characteristic_value_changed_w2_notify = false;
     streamendpoint->ase_characteristic_client_configuration = 0;
-    memset(&streamendpoint->codec_configuration, 0, sizeof(ascs_codec_configuration_t));
+    memset(&streamendpoint->codec_configuration, 0, sizeof(ascs_server_codec_configuration_t));
     memset(&streamendpoint->qos_configuration, 0, sizeof(ascs_qos_configuration_t));
     memset(&streamendpoint->metadata, 0, sizeof(le_audio_metadata_t));
     
@@ -957,7 +957,7 @@ uint8_t audio_stream_control_service_client_read_streamendpoint(uint16_t ascs_ci
     return ERROR_CODE_SUCCESS;
 }
 
-uint8_t audio_stream_control_service_client_streamendpoint_configure_codec(uint16_t ascs_cid, uint8_t ase_id, const ascs_client_codec_configuration_request_t *codec_configuration){
+uint8_t audio_stream_control_service_client_streamendpoint_configure_codec(uint16_t ascs_cid, uint8_t ase_id, const ascs_client_codec_configuration_t *codec_configuration){
     ascs_client_connection_t * connection = NULL;
     uint8_t status = ascs_client_connection_for_parameters_ready(ascs_cid, true, &connection);
     if (status != ERROR_CODE_SUCCESS){

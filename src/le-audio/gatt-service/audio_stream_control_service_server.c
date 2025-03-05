@@ -60,7 +60,7 @@ static att_service_handler_t    audio_stream_control_service;
 static  btstack_packet_handler_t ascs_server_event_callback;
 
 void (*ascs_server_qos_config_callback)  (hci_con_handle_t con_handle, uint8_t ase_id, const ascs_qos_configuration_t * qos_config_request, uint8_t * out_response_code, uint8_t * out_reason);
-void (*ascs_server_codec_config_callback)(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_client_codec_configuration_request_t * codec_config_request, uint8_t * out_response_code, uint8_t * out_reason);
+void (*ascs_server_codec_config_callback)(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_client_codec_configuration_t * codec_config_request, uint8_t * out_response_code, uint8_t * out_reason);
 
 static ascs_streamendpoint_characteristic_t * ascs_streamendpoint_characteristics;
 static uint8_t  ascs_streamendpoint_chr_num = 0;
@@ -252,7 +252,7 @@ static void ascs_server_reset_client_streamendpoints(ascs_server_connection_t * 
     for (i = 0; i < ascs_streamendpoint_chr_num; i++){
         ascs_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
         streamendpoint->state = ASCS_STATE_IDLE;
-        memset(&streamendpoint->codec_configuration, 0, sizeof(ascs_codec_configuration_t));
+        memset(&streamendpoint->codec_configuration, 0, sizeof(ascs_server_codec_configuration_t));
         memset(&streamendpoint->qos_configuration, 0, sizeof(ascs_qos_configuration_t));
         memset(&streamendpoint->metadata, 0, sizeof(le_audio_metadata_t));
         streamendpoint->ase_characteristic_value_changed_w2_notify = false;
@@ -513,7 +513,7 @@ static void ascs_server_emit_client_request(hci_con_handle_t con_handle, uint8_t
     (*ascs_server_event_callback)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
-static void ascs_server_emit_client_codec_configuration_request(hci_con_handle_t con_handle, uint8_t ase_id, ascs_client_codec_configuration_request_t * codec_configuration_request){
+static void ascs_server_emit_client_codec_configuration_request(hci_con_handle_t con_handle, uint8_t ase_id, ascs_client_codec_configuration_t * codec_configuration_request){
     btstack_assert(ascs_server_event_callback != NULL);
     
     uint8_t event[23];
@@ -526,13 +526,13 @@ static void ascs_server_emit_client_codec_configuration_request(hci_con_handle_t
     event[pos++] = ase_id;
     event[pos++] = (uint8_t)codec_configuration_request->target_latency;
     event[pos++] = (uint8_t)codec_configuration_request->target_phy;
-    event[pos++] = (uint8_t)codec_configuration_request->coding_format;
-    little_endian_store_16(event, pos, codec_configuration_request->company_id);
+    event[pos++] = (uint8_t)codec_configuration_request->codec_configuration.coding_format;
+    little_endian_store_16(event, pos, codec_configuration_request->codec_configuration.company_id);
     pos += 2;
-    little_endian_store_16(event, pos, codec_configuration_request->vendor_specific_codec_id);
+    little_endian_store_16(event, pos, codec_configuration_request->codec_configuration.vendor_specific_codec_id);
     pos += 2;
 
-    pos += ascs_util_specific_codec_configuration_serialize(&codec_configuration_request->specific_codec_configuration,
+    pos += ascs_util_specific_codec_configuration_serialize(&codec_configuration_request->codec_configuration.specific_codec_configuration,
                                                             &event[pos], sizeof(event) - pos);
     (*ascs_server_event_callback)(HCI_EVENT_PACKET, 0, event, pos);
 }
@@ -547,13 +547,13 @@ static void ascs_server_emit_client_metadata_request(btstack_packet_handler_t ev
     ascs_util_emit_metadata(event_callback, true, con_identifier, ase_id, state, metadata);
 }
 
-static uint16_t ascs_server_codec_configuration_serialize(ascs_codec_configuration_t * codec_configuration, uint8_t * buffer, uint16_t buffer_size){
+static uint16_t ascs_server_codec_configuration_serialize(ascs_server_codec_configuration_t * codec_configuration, uint8_t * buffer, uint16_t buffer_size){
     btstack_assert(buffer_size > 22);
     uint16_t pos = 0;
 
     pos += ascs_util_codec_configuration_serialize(codec_configuration, buffer, buffer_size);
     pos += ascs_util_specific_codec_configuration_serialize_to_tlv(
-            &codec_configuration->specific_codec_configuration, &buffer[pos], buffer_size - pos);
+            &codec_configuration->codec_configuration.specific_codec_configuration, &buffer[pos], buffer_size - pos);
     return pos;
 }
 
@@ -798,7 +798,7 @@ static bool ascs_server_control_point_operation_has_valid_length(ascs_opcode_t o
     return (pos == buffer_size);
 }
 
-static void ascs_server_control_point_operation_prepare_response_for_codec_configuration(ascs_streamendpoint_t * streamendpoint, ascs_client_codec_configuration_request_t codec_config){
+static void ascs_server_control_point_operation_prepare_response_for_codec_configuration(ascs_streamendpoint_t * streamendpoint, ascs_client_codec_configuration_t codec_config){
     if (!ascs_server_streamendpoint_can_transit_to_state(streamendpoint, ASCS_OPCODE_CONFIG_CODEC, ASCS_STATE_CODEC_CONFIGURED)){
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_ASE_STATE_MACHINE_TRANSITION, 0);
         return;
@@ -816,21 +816,21 @@ static void ascs_server_control_point_operation_prepare_response_for_codec_confi
         return;
     }
 
-    if (codec_config.coding_format >= HCI_AUDIO_CODING_FORMAT_RFU &&
-        codec_config.coding_format !=  HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC){
+    if (codec_config.codec_configuration.coding_format >= HCI_AUDIO_CODING_FORMAT_RFU &&
+        codec_config.codec_configuration.coding_format !=  HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC){
 		log_debug("Coding Format");
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_CONFIGURATION_PARAMETER_VALUE, ASCS_REJECT_REASON_CODEC_ID);
         return;
     }
 
-    switch (codec_config.coding_format){
+    switch (codec_config.codec_configuration.coding_format){
         case HCI_AUDIO_CODING_FORMAT_LC3:
-            if (codec_config.company_id != 0){
+            if (codec_config.codec_configuration.company_id != 0){
 				log_debug("Company ID");
                 ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_CONFIGURATION_PARAMETER_VALUE, ASCS_REJECT_REASON_CODEC_ID);
                 return;
             }
-            if (codec_config.vendor_specific_codec_id != 0){
+            if (codec_config.codec_configuration.vendor_specific_codec_id != 0){
 				log_debug("Vendor Specific Codec ID");
                 ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_CONFIGURATION_PARAMETER_VALUE, ASCS_REJECT_REASON_CODEC_ID);
                 return;
@@ -846,7 +846,7 @@ static void ascs_server_control_point_operation_prepare_response_for_codec_confi
 
     uint8_t codec_config_type;
     uint8_t reject_reason = 0;
-    ascs_specific_codec_configuration_t * specific_codec_config = &codec_config.specific_codec_configuration;
+    ascs_specific_codec_configuration_t * specific_codec_config = &codec_config.codec_configuration.specific_codec_configuration;
 
     for (codec_config_type = (uint8_t)LE_AUDIO_CODEC_CONFIGURATION_TYPE_SAMPLING_FREQUENCY; (codec_config_type < (uint8_t) LE_AUDIO_CODEC_CONFIGURATION_TYPE_RFU) && (reject_reason==0); codec_config_type++){
         if ((specific_codec_config->codec_configuration_mask & (1 << codec_config_type) ) != 0 ){
@@ -1113,7 +1113,7 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
     // - first read is used to form answer for control point operation - sent via notification
     // - second read is used to inform server on ASEs that changed values, which could in turn trigger
     // notification on value changed
-    ascs_client_codec_configuration_request_t codec_config_request;
+    ascs_client_codec_configuration_t codec_config_request;
     ascs_qos_configuration_t          qos_config;
     le_audio_metadata_t               metadata_config;
     memset(&metadata_config, 0, sizeof(le_audio_metadata_t));
@@ -1639,7 +1639,7 @@ void audio_stream_control_service_server_register_qos_configuration_request_call
 
 void audio_stream_control_service_server_register_codec_configuration_request_callback(
                                                                                   void (*audio_stream_control_service_server_respond_codec_config_request)(
-                                                                                          hci_con_handle_t con_handle, uint8_t ase_id, const ascs_client_codec_configuration_request_t * codec_config,
+                                                                                          hci_con_handle_t con_handle, uint8_t ase_id, const ascs_client_codec_configuration_t * codec_config,
                                                                                           uint8_t * out_response_code, uint8_t * out_reason)) {
     ascs_server_codec_config_callback = audio_stream_control_service_server_respond_codec_config_request;
 }
@@ -1682,14 +1682,14 @@ static bool ascs_server_streamendpoint_transit_to_state(hci_con_handle_t con_han
     return true;
 }
 
-void audio_stream_control_service_server_streamendpoint_configure_codec(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_codec_configuration_t *codec_configuration){
+void audio_stream_control_service_server_streamendpoint_configure_codec(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_server_codec_configuration_t *codec_configuration){
     ascs_server_connection_t  * client;
     ascs_streamendpoint_t * streamendpoint;
     if (!ascs_server_streamendpoint_transit_to_state(con_handle, ase_id, ASCS_OPCODE_CONFIG_CODEC, ASCS_STATE_CODEC_CONFIGURED, &client, &streamendpoint)){
         return;
     }
 
-    memcpy(&streamendpoint->codec_configuration, codec_configuration, sizeof(ascs_codec_configuration_t));
+    memcpy(&streamendpoint->codec_configuration, codec_configuration, sizeof(ascs_server_codec_configuration_t));
     ascs_server_streamendpoint_schedule_value_changed_task(client, streamendpoint);
 }
 
@@ -1922,23 +1922,23 @@ void leaudio_subevent_ascs_server_qos_configuration_get_configuration(const uint
     out_qos_configuration->presentation_delay_us = leaudio_subevent_ascs_server_qos_configuration_get_presentation_delay_us(packet);
 }
 
-void leaudio_subevent_ascs_server_codec_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_codec_configuration_t * out_codec_configuration){
+void leaudio_subevent_ascs_server_codec_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_codec_configuration_request_t * out_codec_configuration){
     UNUSED(size);
     btstack_assert(out_codec_configuration != NULL);
 
     out_codec_configuration->target_latency = leaudio_subevent_ascs_server_codec_configuration_get_target_latency(packet);
     out_codec_configuration->target_phy = leaudio_subevent_ascs_server_codec_configuration_get_target_phy(packet);
 
-    out_codec_configuration->coding_format =  leaudio_subevent_ascs_server_codec_configuration_get_coding_format(packet);
-    out_codec_configuration->company_id = leaudio_subevent_ascs_server_codec_configuration_get_company_id(packet);
-    out_codec_configuration->vendor_specific_codec_id = leaudio_subevent_ascs_server_codec_configuration_get_vendor_specific_codec_id(packet);
+    out_codec_configuration->codec_configuration.coding_format =  leaudio_subevent_ascs_server_codec_configuration_get_coding_format(packet);
+    out_codec_configuration->codec_configuration.company_id = leaudio_subevent_ascs_server_codec_configuration_get_company_id(packet);
+    out_codec_configuration->codec_configuration.vendor_specific_codec_id = leaudio_subevent_ascs_server_codec_configuration_get_vendor_specific_codec_id(packet);
 
-    out_codec_configuration->specific_codec_configuration.codec_configuration_mask = leaudio_subevent_ascs_server_codec_configuration_get_specific_codec_configuration_mask(packet);
-    out_codec_configuration->specific_codec_configuration.sampling_frequency_index = leaudio_subevent_ascs_server_codec_configuration_get_sampling_frequency_index(packet);
-    out_codec_configuration->specific_codec_configuration.frame_duration_index = leaudio_subevent_ascs_server_codec_configuration_get_frame_duration_index(packet);
-    out_codec_configuration->specific_codec_configuration.audio_channel_allocation_mask = leaudio_subevent_ascs_server_codec_configuration_get_audio_channel_allocation_mask(packet);
-    out_codec_configuration->specific_codec_configuration.octets_per_codec_frame = leaudio_subevent_ascs_server_codec_configuration_get_octets_per_frame(packet);
-    out_codec_configuration->specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_server_codec_configuration_get_frame_blocks_per_sdu(packet);
+    out_codec_configuration->codec_configuration.specific_codec_configuration.codec_configuration_mask = leaudio_subevent_ascs_server_codec_configuration_get_specific_codec_configuration_mask(packet);
+    out_codec_configuration->codec_configuration.specific_codec_configuration.sampling_frequency_index = leaudio_subevent_ascs_server_codec_configuration_get_sampling_frequency_index(packet);
+    out_codec_configuration->codec_configuration.specific_codec_configuration.frame_duration_index = leaudio_subevent_ascs_server_codec_configuration_get_frame_duration_index(packet);
+    out_codec_configuration->codec_configuration.specific_codec_configuration.audio_channel_allocation_mask = leaudio_subevent_ascs_server_codec_configuration_get_audio_channel_allocation_mask(packet);
+    out_codec_configuration->codec_configuration.specific_codec_configuration.octets_per_codec_frame = leaudio_subevent_ascs_server_codec_configuration_get_octets_per_frame(packet);
+    out_codec_configuration->codec_configuration.specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_server_codec_configuration_get_frame_blocks_per_sdu(packet);
 }
 
 void audio_stream_control_service_server_set_autonomous_operation_bitmap(uint16_t autonomous_operation_bitmap){
