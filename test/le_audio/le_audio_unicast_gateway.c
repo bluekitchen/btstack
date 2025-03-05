@@ -57,8 +57,6 @@
 #include "hci.h"
 #include "btstack_lc3.h"
 #include "btstack_lc3_google.h"
-#include "le_audio_demo_util_source.h"
-#include "le_audio_demo_util_sink.h"
 
 // max config
 #define MAX_CHANNELS 2
