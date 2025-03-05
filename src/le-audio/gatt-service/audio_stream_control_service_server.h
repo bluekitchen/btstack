@@ -161,7 +161,7 @@ void audio_stream_control_service_server_register_packet_handler(btstack_packet_
  */
 void audio_stream_control_service_server_register_codec_configuration_request_callback(
         void (*callback)(hci_con_handle_t con_handle,
-                uint8_t ase_id, const ascs_client_codec_configuration_request_t * codec_config_request, uint8_t * out_response_code, uint8_t * out_reason));
+                         uint8_t ase_id, const ascs_client_codec_configuration_t * codec_config_request, uint8_t * out_response_code, uint8_t * out_reason));
 
 /**
  * Register callback to validate the codec configuration request.
@@ -177,7 +177,7 @@ void audio_stream_control_service_server_register_qos_configuration_request_call
  * @param ase_id
  * @param codec_configuration
  */
-void audio_stream_control_service_server_streamendpoint_configure_codec(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_codec_configuration_t *codec_configuration);
+void audio_stream_control_service_server_streamendpoint_configure_codec(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_server_codec_configuration_t *codec_configuration);
 
 /**
  * @brief Configure QoS.
@@ -291,7 +291,7 @@ le_audio_role_t audio_stream_control_service_server_get_role_for_ase_id(uint8_t 
  * @param ase_id
  * @param out_codec_configuration
  */
-void leaudio_subevent_ascs_server_codec_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_codec_configuration_t * out_codec_configuration);
+void leaudio_subevent_ascs_server_codec_configuration_get_configuration(const uint8_t * packet, uint16_t size, ascs_codec_configuration_request_t * out_codec_configuration);
 
 /**
  * Get ASCS Client QoS configuration from LEAUDIO_SUBEVENT_ASCS_SERVER_QOS_CONFIGURATION event
