@@ -60,11 +60,12 @@
 #include "wav_util.h"
 #endif
 
-// Features
+// Featuresa
 #define ENABLE_SAMPLERATE_COMPENSATION
 
 // ANSI Colors
 #define ANSI_COLOR_RED     "\e[31m"
+#define ANSI_COLOR_YELLOW  "\e[33m"
 #define ANSI_COLOR_RESET   "\e[0m"
 
 #define MAX_CHANNELS 2
@@ -142,10 +143,9 @@ static uint8_t  le_audio_demo_sink_flush_timeout;
 static uint8_t  le_audio_demo_sink_pre_transmission_offset;
 
 // PLC
-static uint32_t le_audio_demo_sink_lc3_frames;
 static uint32_t samples_received;
 static uint32_t samples_played;
-static uint32_t samples_dropped;
+static uint16_t packets_lost;
 
 // lc3 decoder
 static bool le_audio_demo_lc3plus_decoder_requested = false;
@@ -163,8 +163,12 @@ static void * decoder_contexts[MAX_CHANNELS];
 
 // sample rate compensation & resample buffer
 #ifdef ENABLE_SAMPLERATE_COMPENSATION
+static int16_t  resample_buffer[MAX_SAMPLES_PER_FRAME];
+static uint32_t resample_factor;
 static btstack_sample_rate_compensation_t sample_rate_compensation;
-static int16_t resample_buffer[MAX_SAMPLES_PER_FRAME];
+static uint32_t playback_sample_rate;
+static uint32_t iso_receive_start_ms;
+static bool sample_rate_compensation_started;
 #endif
 
 // accurate playback
@@ -345,6 +349,10 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
                     uint16_t pcm_samples_total = le_audio_demo_sink_num_samples_per_frame;
 #endif
                     lc3_data[channel].pcm_buffer_samples_total = pcm_samples_total;
+                    if (tmp_BEC_detect || (lc3_data[channel].lc3_packets[index].BFI == 1)) {
+                        packets_lost++;
+                        // printf( ANSI_COLOR_YELLOW "predict audio channel %u\n" ANSI_COLOR_RESET, channel);
+                    }
                 }
             }
 
@@ -466,8 +474,6 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     le_audio_demo_sink_num_channels = le_audio_demo_sink_num_streams * le_audio_demo_sink_num_channels_per_stream;
     btstack_assert((le_audio_demo_sink_num_channels == 1) || (le_audio_demo_sink_num_channels == 2));
 
-    le_audio_demo_sink_lc3_frames = 0;
-
     le_audio_demo_sink_num_samples_per_frame = btstack_lc3_samples_per_frame(le_audio_demo_sink_sampling_frequency_hz, le_audio_demo_sink_frame_duration);
 
     // switch to lc3plus if requested and possible
@@ -502,18 +508,32 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     // start playback
     const btstack_audio_sink_t * sink = btstack_audio_sink_get_instance();
     if (sink != NULL){
+        // setup audio sink
+        sink->init(le_audio_demo_sink_num_channels, le_audio_demo_sink_sampling_frequency_hz, le_audio_connection_sink_playback);
+        sink->set_volume(70);
+
 #ifdef ENABLE_SAMPLERATE_COMPENSATION
-        // setup sample rate compensation & resampler
-        btstack_sample_rate_compensation_reset( &sample_rate_compensation, btstack_run_loop_get_time_ms() );
+        // setup resampler
         for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++){
             btstack_resample_init(&lc3_data[channel].resampler, 1);
         }
+        // cache playback sample rate
+        playback_sample_rate = sink->get_samplerate();
+        // ignore first second
+        iso_receive_start_ms = 0;
+        sample_rate_compensation_started = false;
 #endif
-        // setup audio sink and start stream
-        sink->init(le_audio_demo_sink_num_channels, le_audio_demo_sink_sampling_frequency_hz, le_audio_connection_sink_playback);
-        sink->set_volume(70);
+
+        // start playback
         sink->start_stream();
     }
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+    else {
+        // cache playback sample rate
+        playback_sample_rate = le_audio_demo_sink_sampling_frequency_hz;
+    }
+#endif
+
 }
 
 void le_audio_demo_util_sink_configure_unicast(uint8_t num_streams, uint8_t num_channels_per_stream, uint32_t sampling_frequency_hz,
@@ -571,22 +591,47 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
     UNUSED(con_handle);
     UNUSED(pb_flag);
     UNUSED(iso_load_len);
-    UNUSED(iso_sdu_length);
     UNUSED(packet_status_flag);
-    UNUSED(sdu_sync_ref_us);
     UNUSED(packet_sequence_number);
 
     // store in ring buffer
     le_audio_demo_util_sink_store_packet(stream_index, sdu_sync_ref_us, &packet[offset], iso_sdu_length);
 
-    le_audio_demo_sink_lc3_frames++;
+    samples_received += le_audio_demo_sink_num_samples_per_frame;
 
-    if (samples_received >= 10 * le_audio_demo_sink_sampling_frequency_hz){
-        printf("LC3 Frames: %4" PRIu32 " - samples received %5" PRIu32 ", played %5" PRIu32 ", dropped %5" PRIu32 "\n", le_audio_demo_sink_lc3_frames, samples_received, samples_played, samples_dropped);
+    int report_interval_s = 3;
+    if (samples_received >= report_interval_s * le_audio_demo_sink_sampling_frequency_hz){
+        int packet_loss_per_second = packets_lost / report_interval_s;
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+        printf("Packet loss %2u per second, LC3 frames queued %u, resample factor %f. Samples: received %5"PRIu32 " - played %5" PRIu32 "\n",
+            packet_loss_per_second, le_audio_demo_util_sink_ringbuffer_available(0), Q16_TO_FLOAT(resample_factor), samples_received, samples_played);
+#else
+        printf("Packets loss %2u (per second Queued LC3 frames %u. Samples received %5 "PRIu32 ", samples played %5" PRIu32 "\n",
+            packet_loss_per_second,  le_audio_demo_util_sink_ringbuffer_available(0), samples_received, samples_played);
+#endif
         samples_received = 0;
-        samples_dropped  =  0;
         samples_played = 0;
+        packets_lost = 0;
     }
+
+#ifdef ENABLE_SAMPLERATE_COMPENSATION
+    uint32_t time_ms = btstack_run_loop_get_time_ms();
+    if (sample_rate_compensation_started == false) {
+        if (iso_receive_start_ms == 0) {
+            // 1 - set start time
+            iso_receive_start_ms = time_ms;
+        } else {
+            // 2 - wait for one second
+            if (btstack_time_delta(time_ms, iso_receive_start_ms) > 1000) {
+                // 3 - start sample rate compensation
+                sample_rate_compensation_started = true;
+                btstack_sample_rate_compensation_init(&sample_rate_compensation, time_ms, playback_sample_rate, FLOAT_TO_Q15(1.f));
+            }
+        }
+    } else {
+        resample_factor = btstack_sample_rate_compensation_update(&sample_rate_compensation, time_ms, le_audio_demo_sink_num_samples_per_frame, playback_sample_rate);
+    }
+#endif
 }
 
 void le_audio_demo_util_sink_init(const char * filename_wav){
