@@ -161,7 +161,7 @@ uint16_t ascs_util_specific_codec_configuration_parse(const uint8_t * buffer, ui
     return pos;
 }
 
-uint16_t ascs_util_codec_configuration_parse(const uint8_t * buffer, uint8_t buffer_size, ascs_codec_configuration_t * codec_configuration){
+uint16_t ascs_util_codec_configuration_parse(const uint8_t * buffer, uint8_t buffer_size, ascs_server_codec_configuration_t * codec_configuration){
     btstack_assert(buffer_size > 22);
 
     uint16_t pos = 0;
@@ -179,33 +179,33 @@ uint16_t ascs_util_codec_configuration_parse(const uint8_t * buffer, uint8_t buf
     codec_configuration->preferred_presentation_delay_max_us = little_endian_read_24(buffer, pos);
     pos += 3;
 
-    codec_configuration->coding_format = buffer[pos++];
-    codec_configuration->company_id = little_endian_read_16(buffer, pos);
+    codec_configuration->codec_configuration.coding_format = buffer[pos++];
+    codec_configuration->codec_configuration.company_id = little_endian_read_16(buffer, pos);
     pos += 2;
-    codec_configuration->vendor_specific_codec_id = little_endian_read_16(buffer, pos);
+    codec_configuration->codec_configuration.vendor_specific_codec_id = little_endian_read_16(buffer, pos);
     pos += 2;
 
     
     pos += ascs_util_specific_codec_configuration_parse(&buffer[pos], buffer_size - pos,
-                                                        &codec_configuration->specific_codec_configuration);
+                                                        &codec_configuration->codec_configuration.specific_codec_configuration);
     return pos;
 }
 
-uint16_t ascs_util_codec_configuration_request_parse(const uint8_t *buffer, uint8_t buffer_size, ascs_client_codec_configuration_request_t * codec_config_request){
+uint16_t ascs_util_codec_configuration_request_parse(const uint8_t *buffer, uint8_t buffer_size, ascs_client_codec_configuration_t * codec_config_request){
     btstack_assert(buffer_size > 8);
 
     uint16_t offset = 0;
-    memset(codec_config_request, 0, sizeof(ascs_client_codec_configuration_request_t));
+    memset(codec_config_request, 0, sizeof(ascs_client_codec_configuration_t));
     codec_config_request->target_latency = (le_audio_client_target_latency_t)buffer[offset++];
     codec_config_request->target_phy = (le_audio_client_target_phy_t)buffer[offset++];
-    codec_config_request->coding_format = (hci_audio_coding_format_t)buffer[offset++];
-    codec_config_request->company_id = little_endian_read_16(buffer, offset);
+    codec_config_request->codec_configuration.coding_format = (hci_audio_coding_format_t)buffer[offset++];
+    codec_config_request->codec_configuration.company_id = little_endian_read_16(buffer, offset);
     offset += 2;
-    codec_config_request->vendor_specific_codec_id = little_endian_read_16(buffer, offset);
+    codec_config_request->codec_configuration.vendor_specific_codec_id = little_endian_read_16(buffer, offset);
     offset += 2;
     
     offset += ascs_util_specific_codec_configuration_parse(&buffer[offset], buffer_size - offset,
-                                                           &codec_config_request->specific_codec_configuration);
+                                                           &codec_config_request->codec_configuration.specific_codec_configuration);
     return offset;
 }
 
@@ -284,7 +284,7 @@ uint16_t ascs_util_specific_codec_configuration_serialize(
     return pos;
 }
 
-uint16_t ascs_util_codec_configuration_serialize(const ascs_codec_configuration_t *codec_configuration, uint8_t * event, uint16_t event_size){
+uint16_t ascs_util_codec_configuration_serialize(const ascs_server_codec_configuration_t *codec_configuration, uint8_t * event, uint16_t event_size){
     btstack_assert(event_size > 22);
     uint16_t pos = 0;
 
@@ -304,10 +304,10 @@ uint16_t ascs_util_codec_configuration_serialize(const ascs_codec_configuration_
     little_endian_store_24(event, pos, codec_configuration->preferred_presentation_delay_max_us);
     pos += 3;
 
-    event[pos++] = (uint8_t)codec_configuration->coding_format;
-    little_endian_store_16(event, pos, codec_configuration->company_id);
+    event[pos++] = (uint8_t)codec_configuration->codec_configuration.coding_format;
+    little_endian_store_16(event, pos, codec_configuration->codec_configuration.company_id);
     pos += 2;
-    little_endian_store_16(event, pos, codec_configuration->vendor_specific_codec_id);
+    little_endian_store_16(event, pos, codec_configuration->codec_configuration.vendor_specific_codec_id);
     pos += 2;
     return pos;
 }
@@ -350,7 +350,7 @@ uint16_t asce_util_metadata_serialize(const le_audio_metadata_t *metadata, uint8
     return pos;
 }
 
-void ascs_util_emit_codec_configuration(btstack_packet_handler_t ascs_event_callback, bool client_request, uint16_t con_identifier, uint8_t ase_id, ascs_state_t state, const ascs_codec_configuration_t *codec_configuration){
+void ascs_util_emit_codec_configuration(btstack_packet_handler_t ascs_event_callback, bool client_request, uint16_t con_identifier, uint8_t ase_id, ascs_state_t state, const ascs_server_codec_configuration_t *codec_configuration){
     UNUSED( state );
 
     btstack_assert(ascs_event_callback != NULL);
@@ -368,7 +368,7 @@ void ascs_util_emit_codec_configuration(btstack_packet_handler_t ascs_event_call
     pos += 2;
     event[pos++] = ase_id;
     pos += ascs_util_codec_configuration_serialize(codec_configuration, &event[pos], sizeof(event) - pos);
-    pos += ascs_util_specific_codec_configuration_serialize(&codec_configuration->specific_codec_configuration, &event[pos], sizeof(event) - pos);
+    pos += ascs_util_specific_codec_configuration_serialize(&codec_configuration->codec_configuration.specific_codec_configuration, &event[pos], sizeof(event) - pos);
     (*ascs_event_callback)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
