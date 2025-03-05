@@ -1207,6 +1207,10 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
                 streamendpoint = ascs_server_get_streamendpoint_for_ase_id(connection, ase_id);
                 if (ascs_server_request_successfully_processed(streamendpoint)){
                     ascs_util_emit_client_enable_request(ascs_server_event_callback, con_handle, ase_id, streamendpoint->state, &metadata_config);
+                    log_info("ASCS: ENABLE ase_id %d, role %u", ase_id, streamendpoint->ase_characteristic->role);
+                    if ((ascs_autonomous_operation_bitmap & ASCS_AUTONOMOUS_OPERATION_ENABLE) != 0u){
+                        audio_stream_control_service_server_streamendpoint_enable(con_handle, ase_id, &metadata_config);
+                    }
                 }
             }
             break;
@@ -1229,6 +1233,10 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
                 streamendpoint = ascs_server_get_streamendpoint_for_ase_id(connection, ase_id);
                 if (ascs_server_request_successfully_processed(streamendpoint)){
                     ascs_server_emit_client_request(con_handle, ase_id, LEAUDIO_SUBEVENT_ASCS_SERVER_START_READY);
+                    log_info("ASCS: START_READY ase_id %d, role %u", ase_id, streamendpoint->ase_characteristic->role);
+                    if ((ascs_autonomous_operation_bitmap & ASCS_AUTONOMOUS_OPERATION_START_READY) != 0u){
+                        audio_stream_control_service_server_streamendpoint_receiver_start_ready(con_handle, ase_id);
+                    }
                 }
             }
             break;
@@ -1252,6 +1260,10 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
                 ascs_server_control_point_operation_prepare_response_for_target_state(streamendpoint, connection->response_opcode, ASCS_STATE_DISABLING);
                 if (ascs_server_request_successfully_processed(streamendpoint)){
                     ascs_server_emit_client_request(con_handle, ase_id, LEAUDIO_SUBEVENT_ASCS_SERVER_DISABLE);
+                    log_info("ASCS: DISABLE ase_id %d, role %u", ase_id, streamendpoint->ase_characteristic->role);
+                    if ((ascs_autonomous_operation_bitmap & ASCS_AUTONOMOUS_OPERATION_DISABLE) != 0u){
+                        audio_stream_control_service_server_streamendpoint_disable(con_handle, ase_id);
+                    }
                 }
             }
             break;
@@ -1274,6 +1286,10 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
                 streamendpoint = ascs_server_get_streamendpoint_for_ase_id(connection, ase_id);
                 if (ascs_server_request_successfully_processed(streamendpoint)){
                     ascs_server_emit_client_request(con_handle, ase_id, LEAUDIO_SUBEVENT_ASCS_SERVER_STOP_READY);
+                    log_info("ASCS: STOP_READY ase_id %d, role %u", ase_id, streamendpoint->ase_characteristic->role);
+                    if ((ascs_autonomous_operation_bitmap & ASCS_AUTONOMOUS_OPERATION_STOP_READY) != 0u){
+                        audio_stream_control_service_server_streamendpoint_receiver_stop_ready(con_handle, ase_id);
+                    }
                 }
             }
             break;
@@ -1298,6 +1314,10 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
                 streamendpoint = ascs_server_get_streamendpoint_for_ase_id(connection, ase_id);
                 if (ascs_server_request_successfully_processed(streamendpoint)){
                     ascs_server_emit_client_metadata_request(ascs_server_event_callback, con_handle, ase_id, streamendpoint->state, &metadata_config);
+                    log_info("ASCS: METADATA ase_id %d, role %u", ase_id, streamendpoint->ase_characteristic->role);
+                    if ((ascs_autonomous_operation_bitmap & ASCS_AUTONOMOUS_OPERATION_METADATA) != 0u){
+                        audio_stream_control_service_server_streamendpoint_metadata_update(con_handle, ase_id, &metadata_config);
+                    }
                 }
             }
             break;
@@ -1320,6 +1340,10 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
                 streamendpoint = ascs_server_get_streamendpoint_for_ase_id(connection, ase_id);
                 if (ascs_server_request_successfully_processed(streamendpoint)){
                     ascs_server_emit_client_request(con_handle, ase_id, LEAUDIO_SUBEVENT_ASCS_SERVER_RELEASE);
+                    log_info("ASCS: RELEASE ase_id %d, role %u", ase_id, streamendpoint->ase_characteristic->role);
+                    if ((ascs_autonomous_operation_bitmap & ASCS_AUTONOMOUS_OPERATION_RELEASE) != 0u){
+                        audio_stream_control_service_server_streamendpoint_release(con_handle, ase_id);
+                    }
                 }
             }
             break;
@@ -1342,6 +1366,10 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
                 streamendpoint = ascs_server_get_streamendpoint_for_ase_id(connection, ase_id);
                 if (ascs_server_request_successfully_processed(streamendpoint)){
                     ascs_server_emit_client_request(con_handle, ase_id, LEAUDIO_SUBEVENT_ASCS_SERVER_RELEASED);
+                    log_info("ASCS: RELEASED ase_id %d, role %u", ase_id, streamendpoint->ase_characteristic->role);
+                    if ((ascs_autonomous_operation_bitmap & ASCS_AUTONOMOUS_OPERATION_RELEASED) != 0u){
+                        audio_stream_control_service_server_streamendpoint_released(con_handle, ase_id, true);
+                    }
                 }
             }
             break;
@@ -1763,13 +1791,15 @@ void audio_stream_control_service_server_streamendpoint_release(hci_con_handle_t
         return;
     }
     ascs_server_streamendpoint_schedule_value_changed_task(client, streamendpoint);
-    // Client request: Release. Accept (enter Releasing State), and trigger Releasing
 
-    btstack_run_loop_remove_timer(&client->released_timer);
-    btstack_run_loop_set_timer_handler(&client->released_timer, &ascs_server_released_timer_handler);
-    btstack_run_loop_set_timer_context(&client->released_timer, (void *)(uintptr_t)con_handle);
-    btstack_run_loop_set_timer(&client->released_timer, 100);
-    btstack_run_loop_add_timer(&client->released_timer);
+    if ((ascs_autonomous_operation_bitmap & ASCS_AUTONOMOUS_OPERATION_RELEASING) != 0u) {
+        // Trigger released op
+        btstack_run_loop_remove_timer(&client->released_timer);
+        btstack_run_loop_set_timer_handler(&client->released_timer, &ascs_server_released_timer_handler);
+        btstack_run_loop_set_timer_context(&client->released_timer, (void *) (uintptr_t) con_handle);
+        btstack_run_loop_set_timer(&client->released_timer, 100);
+        btstack_run_loop_add_timer(&client->released_timer);
+    }
 }
 
 void audio_stream_control_service_server_streamendpoint_released(hci_con_handle_t con_handle, uint8_t ase_id, bool caching){
