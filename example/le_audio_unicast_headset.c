@@ -279,11 +279,8 @@ static ascs_server_connection_t ascs_clients[ASCS_NUM_CLIENTS];
 static ascs_streamendpoint_t ascs_streamendpoints[ASCS_NUM_STREAMENDPOINTS];
 
 // ASCS application vars
-static hci_con_handle_t ascs_server_current_client_con_handle;
-
 static uint8_t ascs_server_ready_sink_ase_ids[ASCS_NUM_STREAMENDPOINTS];
 static uint8_t ascs_server_num_ready_sink_ases;
-static uint8_t ascs_server_current_ase_id;
 
 // MCS Client Handler
 #ifdef ENABLE_MCS_CLIENT
@@ -1070,10 +1067,10 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             audio_stream_control_service_server_streamendpoint_disable(con_handle, ase_id);
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_RELEASE:
-            ascs_server_current_ase_id            = leaudio_subevent_ascs_server_release_get_ase_id(packet);
-            ascs_server_current_client_con_handle = leaudio_subevent_ascs_server_release_get_con_handle(packet);
-            printf("ASCS: RELEASE ase_id %d\n", ascs_server_current_ase_id);
-            audio_stream_control_service_server_streamendpoint_release(ascs_server_current_client_con_handle, ascs_server_current_ase_id);
+            ase_id = leaudio_subevent_ascs_server_release_get_ase_id(packet);
+            con_handle = leaudio_subevent_ascs_server_release_get_con_handle(packet);
+            printf("ASCS: RELEASE ase_id %d\n", ase_id);
+            audio_stream_control_service_server_streamendpoint_release(con_handle, ase_id);
 
             stop_streaming();
             // stop playback
