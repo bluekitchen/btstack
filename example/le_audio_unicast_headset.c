@@ -953,7 +953,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             memcpy(&server_codec_configuration.codec_configuration, &client_codec_configuration.codec_configuration, sizeof(ascs_codec_configuration_t));
             server_codec_configuration.framing = server_codec_configuration.codec_configuration.specific_codec_configuration.sampling_frequency_index == LE_AUDIO_CODEC_SAMPLING_FREQUENCY_INDEX_44100_HZ ? 1 : 0;
             server_codec_configuration.preferred_phy = LE_AUDIO_SERVER_PHY_MASK_NO_PREFERENCE;
-            server_codec_configuration.preferred_retransmission_number = 0;
+            server_codec_configuration.preferred_retransmission_number = 13;
             server_codec_configuration.max_transport_latency_ms = 0x0FA0;
             server_codec_configuration.presentation_delay_min_us = 0x0000;
             server_codec_configuration.presentation_delay_max_us = 0xFFAA;
