@@ -2571,6 +2571,14 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 } else {
                     cig_params.max_transport_latency_p_to_c = max_transport_latency_ms;
                 }
+                // set retransmission number
+                uint8_t preferred_retransmission_number = leaudio_subevent_ascs_client_codec_configuration_get_preferred_retransmission_number(packet);
+                uint8_t cis_id = server->ascs_ase_cis_ids[server->ascs_operation_ase_index];
+                if (server->ascs_ase_roles[server->ascs_operation_ase_index] == LE_AUDIO_ROLE_SINK) {
+                    cig_params.cis_params[cis_id].rtn_c_to_p = preferred_retransmission_number;
+                } else {
+                    cig_params.cis_params[cis_id].rtn_p_to_c = preferred_retransmission_number;
+                }
 #endif
 
                 printf("ASCS Client %u: CODEC CONFIGURATION - ase_id %d,\n", server->server_id, ase_id);
