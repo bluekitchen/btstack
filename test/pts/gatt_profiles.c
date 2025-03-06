@@ -77,45 +77,30 @@ static gatt_microphone_control_mute_t mics_mute = GATT_MICROPHONE_CONTROL_MUTE_O
 static vcs_mute_t  vcs_volume_state_mute = VCS_MUTE_OFF;
 static uint8_t vcs_volume_state_setting = 2;
 
-static aics_info_t aics_info[] = {
-    {
-        {1, AICS_MUTE_MODE_NOT_MUTED, AICS_GAIN_MODE_AUTOMATIC},
-        {1, -10, 10},
-            AICS_AUDIO_INPUT_TYPE_MICROPHONE,
-        "audio_input_description1",
-        packet_handler
-    },
-    {
-        {2, AICS_MUTE_MODE_NOT_MUTED, AICS_GAIN_MODE_AUTOMATIC},
-        {1, -11, 11},
-            AICS_AUDIO_INPUT_TYPE_MICROPHONE,
-        "audio_input_description2",
-        packet_handler
-    },
-    {
-            {3, AICS_MUTE_MODE_NOT_MUTED, AICS_GAIN_MODE_MANUAL},
-            {2, -12, 12},
-            AICS_AUDIO_INPUT_TYPE_MICROPHONE,
-            "audio_input_description3",
-            packet_handler
-    }
+#define VCS_AICS_MAX_NUM_SERVICES 2
+#define VCS_AICS_MAX_NUM_CONNECTIONS 4
+static aics_server_service_t    vcs_aics_services[VCS_AICS_MAX_NUM_SERVICES];
+static aics_server_connection_t vcs_aics_connections[VCS_AICS_MAX_NUM_SERVICES * VCS_AICS_MAX_NUM_CONNECTIONS];
 
-};
-static uint8_t aics_info_num = 3;
+#define VCS_VOCS_MAX_NUM_SERVICES 1
+#define VCS_VOCS_MAX_NUM_CONNECTIONS 4
+static vocs_server_service_t    vcs_vocs_services[VCS_VOCS_MAX_NUM_SERVICES];
+static vocs_server_connection_t vcs_vocs_connections[VCS_VOCS_MAX_NUM_SERVICES * VCS_VOCS_MAX_NUM_CONNECTIONS];
 
-static vocs_info_t vocs_info[] = {
-        {
-                10, LE_AUDIO_LOCATION_MASK_FRONT_RIGHT,
-                "ao_description1",
-                packet_handler
-        },
-        {
-                20, LE_AUDIO_LOCATION_MASK_FRONT_LEFT,
-                "ao_description2",
-                packet_handler
-        }
-};
-static uint8_t vocs_info_num = 2;
+#define MICS_AICS_MAX_NUM_SERVICES 2
+#define MICS_AICS_MAX_NUM_CONNECTIONS 4
+static aics_server_service_t    mics_aics_services[MICS_AICS_MAX_NUM_SERVICES];
+static aics_server_connection_t mics_aics_connections[MICS_AICS_MAX_NUM_SERVICES * MICS_AICS_MAX_NUM_CONNECTIONS];
+
+
+static uint16_t mics_aics_cid[MICS_AICS_MAX_NUM_SERVICES] = {0, 0};
+static uint16_t vcs_aics_cid[VCS_AICS_MAX_NUM_SERVICES]   = {0, 0};
+static uint16_t vcs_vocs_cid[VCS_VOCS_MAX_NUM_SERVICES]   = {0};
+
+static uint8_t mics_aics_cid_index = 0;
+//static uint8_t vcs_aics_cid_index = 0;
+static uint8_t vcs_vocs_cid_index = 0;
+
 
 #ifdef ENABLE_GATT_OVER_CLASSIC
 #include "classic/gatt_sdp.h"
@@ -171,32 +156,32 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 case LEAUDIO_SUBEVENT_AICS_SERVER_MUTE_MODE:
                     switch ((aics_mute_mode_t)leaudio_subevent_aics_server_mute_mode_get_state(packet)){
                         case AICS_MUTE_MODE_NOT_MUTED:
-                            printf("AICS[%d]: mute mode NOT_MUTED\n", leaudio_subevent_aics_server_mute_mode_get_index(packet));
+                            printf("AICS[%d]: mute mode NOT_MUTED\n", leaudio_subevent_aics_server_mute_mode_get_service_id(packet));
                             break;
                         case AICS_MUTE_MODE_MUTED:
-                            printf("AICS[%d]: mute mode MUTED\n", leaudio_subevent_aics_server_mute_mode_get_index(packet));
+                            printf("AICS[%d]: mute mode MUTED\n", leaudio_subevent_aics_server_mute_mode_get_service_id(packet));
                             break;
                         case AICS_MUTE_MODE_DISABLED:
-                            printf("AICS[%d]: mute mode DISABLED\n", leaudio_subevent_aics_server_mute_mode_get_index(packet));
+                            printf("AICS[%d]: mute mode DISABLED\n", leaudio_subevent_aics_server_mute_mode_get_service_id(packet));
                             break;
                         default:
                             break;
-                    } 
+                    }
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_MODE:
                     switch ((aics_gain_mode_t)leaudio_subevent_aics_server_gain_mode_get_state(packet)) {
                         case AICS_GAIN_MODE_MANUAL:
-                            printf("AICS[%d]: gain mode MANUAL\n", leaudio_subevent_aics_server_gain_mode_get_index(packet));
+                            printf("AICS[%d]: gain mode MANUAL\n", leaudio_subevent_aics_server_gain_mode_get_service_id(packet));
                             break;
                         case AICS_GAIN_MODE_AUTOMATIC:
-                            printf("AICS[%d]: gain mode AUTOMATIC\n", leaudio_subevent_aics_server_gain_mode_get_index(packet));
+                            printf("AICS[%d]: gain mode AUTOMATIC\n", leaudio_subevent_aics_server_gain_mode_get_service_id(packet));
                             break;
                         case AICS_GAIN_MODE_MANUAL_ONLY:
-                            printf("AICS[%d]: gain mode MANUAL_ONLY\n", leaudio_subevent_aics_server_gain_mode_get_index(packet));
+                            printf("AICS[%d]: gain mode MANUAL_ONLY\n", leaudio_subevent_aics_server_gain_mode_get_service_id(packet));
                             break;
                         case AICS_GAIN_MODE_AUTOMATIC_ONLY:
-                            printf("AICS[%d]: gain mode AUTOMATIC_ONLY\n", leaudio_subevent_aics_server_gain_mode_get_index(packet));
+                            printf("AICS[%d]: gain mode AUTOMATIC_ONLY\n", leaudio_subevent_aics_server_gain_mode_get_service_id(packet));
                             break;
                         default:
                             break;
@@ -204,7 +189,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     break;
                 
                 case LEAUDIO_SUBEVENT_AICS_SERVER_GAIN_CHANGED:
-                    printf("AICS: gain for AICS %d changed to %ddB\n", leaudio_subevent_aics_server_gain_changed_get_index(packet), leaudio_subevent_aics_server_gain_changed_get_gain_db(packet));
+                    printf("AICS: gain for AICS %d changed to %ddB\n", leaudio_subevent_aics_server_gain_changed_get_service_id(packet), leaudio_subevent_aics_server_gain_changed_get_gain_db(packet));
                     break;
 
                 default:
@@ -349,39 +334,39 @@ static void stdin_process(char c){
 
         case 'q':
             printf("AICS: disable mute of AICS[0]\n");
-            aics_info[0].audio_input_state.mute_mode = AICS_MUTE_MODE_DISABLED;
-            microphone_control_service_server_set_audio_input_state_for_aics(0, &aics_info[0].audio_input_state);
+            mics_aics_services[mics_aics_cid_index].audio_input_state.mute_mode = AICS_MUTE_MODE_DISABLED;
+            audio_input_control_service_server_set_audio_input_state(mics_aics_cid[mics_aics_cid_index], &mics_aics_services[mics_aics_cid_index].audio_input_state);
             break;
 
         case 'd':
             printf("AICS: set MUTED of AICS[0]\n");
-            aics_info[0].audio_input_state.mute_mode = AICS_MUTE_MODE_MUTED;
-            microphone_control_service_server_set_audio_input_state_for_aics(0, &aics_info[0].audio_input_state);
+            mics_aics_services[mics_aics_cid_index].audio_input_state.mute_mode = AICS_MUTE_MODE_MUTED;
+            audio_input_control_service_server_set_audio_input_state(mics_aics_cid[mics_aics_cid_index], &mics_aics_services[mics_aics_cid_index].audio_input_state);
             break;
         case 'D':
             printf("AICS: set NOT_MUTED of AICS[0]\n");
-            aics_info[0].audio_input_state.mute_mode = AICS_MUTE_MODE_NOT_MUTED;
-            microphone_control_service_server_set_audio_input_state_for_aics(0, &aics_info[0].audio_input_state);
+            mics_aics_services[mics_aics_cid_index].audio_input_state.mute_mode = AICS_MUTE_MODE_NOT_MUTED;
+            audio_input_control_service_server_set_audio_input_state(mics_aics_cid[mics_aics_cid_index], &mics_aics_services[mics_aics_cid_index].audio_input_state);
             break;
         case 'g':
             printf("AICS: set AUTOMATIC gain mode of AICS[0]\n");
-            aics_info[0].audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC;
-            microphone_control_service_server_set_audio_input_state_for_aics(0, &aics_info[0].audio_input_state);
+            mics_aics_services[mics_aics_cid_index].audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC;
+            audio_input_control_service_server_set_audio_input_state(mics_aics_cid[mics_aics_cid_index], &mics_aics_services[mics_aics_cid_index].audio_input_state);
             break;
         case 'G':
             printf("AICS: set MANUAL gain mode of AICS[0]\n");
-            aics_info[0].audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL;
-            microphone_control_service_server_set_audio_input_state_for_aics(0, &aics_info[0].audio_input_state);
+            mics_aics_services[mics_aics_cid_index].audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL;
+            audio_input_control_service_server_set_audio_input_state(mics_aics_cid[mics_aics_cid_index], &mics_aics_services[mics_aics_cid_index].audio_input_state);
             break;
         case 'f':
             printf("AICS: set AUTOMATIC gain mode of AICS[0]\n");
-            aics_info[0].audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC_ONLY;
-            microphone_control_service_server_set_audio_input_state_for_aics(0, &aics_info[0].audio_input_state);
+            mics_aics_services[mics_aics_cid_index].audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC_ONLY;
+            audio_input_control_service_server_set_audio_input_state(mics_aics_cid[mics_aics_cid_index], &mics_aics_services[mics_aics_cid_index].audio_input_state);
             break;
         case 'F':
             printf("AICS: set MANUAL gain mode of AICS[0]\n");
-            aics_info[0].audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL_ONLY;
-            microphone_control_service_server_set_audio_input_state_for_aics(0, &aics_info[0].audio_input_state);
+            mics_aics_services[mics_aics_cid_index].audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL_ONLY;
+            audio_input_control_service_server_set_audio_input_state(mics_aics_cid[mics_aics_cid_index], &mics_aics_services[mics_aics_cid_index].audio_input_state);
             break;
         case 'p':{
             printf("AICS: set audio input desc of AICS[0]\n");
@@ -389,16 +374,16 @@ static void stdin_process(char c){
             static uint8_t str_update = 0;
             str_update++;
             snprintf(str, sizeof(str), "Microphone %d", str_update);
-            microphone_control_service_server_set_audio_input_description_for_aics(0, (const char*)str);
+            audio_input_control_service_server_set_audio_input_description(mics_aics_cid[mics_aics_cid_index], (const char*)str);
             break;
         }
         case 'o':
             printf("VOCS: set audio location of VOCS[0]\n");
-            volume_control_service_server_set_audio_location_for_vocs(0, LE_AUDIO_LOCATION_MASK_FRONT_CENTER );
+            volume_offset_control_service_server_set_audio_location(vcs_vocs_cid[vcs_vocs_cid_index], LE_AUDIO_LOCATION_MASK_FRONT_CENTER );
             break;
         case 'O':
             printf("VOCS: set audio output desc of VOCS[0]\n");
-            volume_control_service_server_set_audio_output_description_for_vocs(0, "ao_desc3");
+            volume_offset_control_service_server_set_audio_output_description(vcs_vocs_cid[vcs_vocs_cid_index], "ao_desc3");
             break;
 
         case 'v':
@@ -475,14 +460,22 @@ int btstack_main(void)
     bond_management_service_server_init(0xFFFF);
     bond_management_service_server_set_authorisation_string("000000000000");
 
-    mics_mute = GATT_MICROPHONE_CONTROL_MUTE_OFF;
-    
-    microphone_control_service_server_init(mics_mute, aics_info_num, aics_info);
+    // Used with VCS
+    volume_offset_control_service_server_register_service(&vcs_vocs_services[0], packet_handler, VCS_VOCS_MAX_NUM_CONNECTIONS, &vcs_vocs_connections[0], &vcs_vocs_cid[0]);
+    audio_input_control_service_server_register_service(&vcs_aics_services[0],   packet_handler, VCS_AICS_MAX_NUM_CONNECTIONS, &vcs_aics_connections[0], &vcs_aics_cid[0]);
+    audio_input_control_service_server_register_service(&vcs_aics_services[1],   packet_handler, VCS_AICS_MAX_NUM_CONNECTIONS, &vcs_aics_connections[1], &vcs_aics_cid[1]);
 
+    // Used with MICS
+    audio_input_control_service_server_register_service(&mics_aics_services[0], packet_handler, MICS_AICS_MAX_NUM_CONNECTIONS, &mics_aics_connections[0], &mics_aics_cid[0]);
+    audio_input_control_service_server_register_service(&mics_aics_services[1], packet_handler, MICS_AICS_MAX_NUM_CONNECTIONS, &mics_aics_connections[1], &mics_aics_cid[1]);
+
+    volume_control_service_server_init(vcs_volume_state_setting, vcs_volume_state_mute);
+    volume_control_service_server_register_packet_handler(&packet_handler);
+
+    mics_mute = GATT_MICROPHONE_CONTROL_MUTE_OFF;
+    microphone_control_service_server_init(mics_mute);
     microphone_control_service_server_register_packet_handler(&packet_handler);
 
-    volume_control_service_server_init(vcs_volume_state_setting , vcs_volume_state_mute, aics_info_num, aics_info, vocs_info_num, vocs_info);
-    
     // setup advertisements
     uint16_t adv_int_min = 0x0030;
     uint16_t adv_int_max = 0x0030;
