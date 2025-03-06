@@ -113,7 +113,7 @@ static uint16_t hid_host_cid = 0;
 static hci_con_handle_t hid_host_con_handle = HCI_CON_HANDLE_INVALID;
 static bool hid_host_descriptor_available = false;
 
-static hid_protocol_mode_t hid_host_protocol_mode = HID_PROTOCOL_MODE_REPORT_WITH_FALLBACK_TO_BOOT;
+static hid_protocol_mode_t hid_host_protocol_mode = HID_PROTOCOL_MODE_REPORT;
 
 // SDP
 static uint8_t hid_descriptor[MAX_ATTRIBUTE_VALUE_SIZE];
