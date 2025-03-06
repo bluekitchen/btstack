@@ -84,6 +84,8 @@
 // test configuration
 // #define READ_TX_ISO_TIME
 
+#define USE_HEADSET_QOS_CONFIGURATION
+
 // max config
 #define MAX_NUM_CIS 5
 #define MAX_NUM_SERVERS 5
@@ -303,7 +305,7 @@ typedef struct {
     uint8_t  ascs_ase_roles[ASCS_CLIENT_NUM_STREAMENDPOINTS];
     bool     ascs_ase_streaming[ASCS_CLIENT_NUM_STREAMENDPOINTS];
     uint8_t  ascs_ase_cis_ids[ASCS_CLIENT_NUM_STREAMENDPOINTS];
-    uint32_t  ascs_ase_audio_locations_sink[ASCS_CLIENT_NUM_STREAMENDPOINTS];
+    uint32_t ascs_ase_audio_locations_sink[ASCS_CLIENT_NUM_STREAMENDPOINTS];
 
     uint8_t  ascs_selected_ases_num;
     bool     ascs_have_sink_ase;
@@ -367,16 +369,6 @@ static ascs_qos_configuration_t ascs_qos_configuration;
 
 // sink configuration
 static uint8_t num_servers = 1;
-
-// lc3 codec config
-//static uint32_t sampling_frequency_hz;
-//static btstack_lc3_frame_duration_t frame_duration;
-//static uint16_t octets_per_frame;
-//static uint8_t  num_channels = 1;
-
-//static unsigned max_transport_latency = 75;
-//static unsigned retransmissions       = 13;
-//static unsigned presentation_delay    = 40000;
 
 typedef struct {
     const char *set_name;
@@ -971,6 +963,7 @@ static void setup_cig_params_main(uint8_t num_cis){
     cig_params.worst_case_sca = 0; // 251 ppm to 500 ppm
     cig_params.packing = 0;        // sequential
     cig_params.framing = 0;
+    // set cig max transport latencies from config, will be combined with headset values
     cig_params.max_transport_latency_c_to_p = speaker_stream_config.max_transport_latency_ms;
     cig_params.max_transport_latency_p_to_c = microphone_stream_config.max_transport_latency_ms;
 }
@@ -1072,12 +1065,12 @@ static void assign_ases_and_setup_cig_params(void){
                 uint8_t sink_ase_id = server->ascs_sink_ase_ids[server->ascs_num_sink_ases_used++];
                 printf("ASCS Client %u: Use ASE ID %u as audio sink with audio locations %x on CIS ID #%u\n", server->server_id, sink_ase_id, sink_channel_allocation, i);
                 server->ascs_have_sink_ase = true;
-                server->ascs_ase_ids[server->ascs_selected_ases_num] = sink_ase_id;
-                server->ascs_ase_roles[server->ascs_selected_ases_num] = LE_AUDIO_ROLE_SINK;
-                server->ascs_ase_cis_ids[server->ascs_selected_ases_num] = i;
-                server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
-                server->ascs_ase_audio_locations_sink[server->ascs_selected_ases_num] = sink_channel_allocation;
-                server->ascs_selected_ases_num++;
+                uint8_t ase_index = server->ascs_selected_ases_num++;
+                server->ascs_ase_ids[ase_index] = sink_ase_id;
+                server->ascs_ase_roles[ase_index] = LE_AUDIO_ROLE_SINK;
+                server->ascs_ase_cis_ids[ase_index] = i;
+                server->ascs_ase_streaming[ase_index] = false;
+                server->ascs_ase_audio_locations_sink[ase_index] = sink_channel_allocation;
                 loopback_out_cis_id = i;
             } else {
                 printf("ASCS Client %u: No sink audio locations available\n", server->server_id);
@@ -1090,13 +1083,13 @@ static void assign_ases_and_setup_cig_params(void){
                 btstack_assert(false);
             }
             uint8_t source_ase_id = server->ascs_source_ase_ids[server->ascs_num_source_ases_used++];
-            server->ascs_have_source_ase = true;
             printf("ASCS Client %u: Use ASE ID %u as audio source on CIS ID #%u\n", server->server_id, source_ase_id, i);
-            server->ascs_ase_ids[server->ascs_selected_ases_num] = source_ase_id;
-            server->ascs_ase_roles[server->ascs_selected_ases_num] = LE_AUDIO_ROLE_SOURCE;
-            server->ascs_ase_cis_ids[server->ascs_selected_ases_num] = i;
-            server->ascs_ase_streaming[server->ascs_selected_ases_num] = false;
-            server->ascs_selected_ases_num++;
+            server->ascs_have_source_ase = true;
+            uint8_t ase_index = server->ascs_selected_ases_num++;
+            server->ascs_ase_ids[ase_index] = source_ase_id;
+            server->ascs_ase_roles[ase_index] = LE_AUDIO_ROLE_SOURCE;
+            server->ascs_ase_cis_ids[ase_index] = i;
+            server->ascs_ase_streaming[ase_index] = false;
             loopback_in_cis_id = i;
         }
 
@@ -2569,6 +2562,17 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 codec_configuration.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask = leaudio_subevent_ascs_client_codec_configuration_get_audio_channel_allocation_mask(packet);
                 codec_configuration.codec_configuration.specific_codec_configuration.octets_per_codec_frame = leaudio_subevent_ascs_client_codec_configuration_get_octets_per_frame(packet);
                 codec_configuration.codec_configuration.specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_client_codec_configuration_get_frame_blocks_per_sdu(packet);
+
+#ifdef USE_HEADSET_QOS_CONFIGURATION
+                // set CIG max transport latency
+                uint16_t max_transport_latency_ms = leaudio_subevent_ascs_client_codec_configuration_get_max_transport_latency(packet);
+                if (server->ascs_ase_roles[server->ascs_operation_ase_index] == LE_AUDIO_ROLE_SINK) {
+                    cig_params.max_transport_latency_c_to_p = max_transport_latency_ms;
+                } else {
+                    cig_params.max_transport_latency_p_to_c = max_transport_latency_ms;
+                }
+#endif
+
                 printf("ASCS Client %u: CODEC CONFIGURATION - ase_id %d,\n", server->server_id, ase_id);
                 printf("- framing %u\n", leaudio_subevent_ascs_client_codec_configuration_get_framing(packet));
                 printf("- preferred_phy %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_phy(packet));
