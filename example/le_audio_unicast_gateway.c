@@ -2570,6 +2570,14 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 codec_configuration.codec_configuration.specific_codec_configuration.octets_per_codec_frame = leaudio_subevent_ascs_client_codec_configuration_get_octets_per_frame(packet);
                 codec_configuration.codec_configuration.specific_codec_configuration.codec_frame_blocks_per_sdu = leaudio_subevent_ascs_client_codec_configuration_get_frame_blocks_per_sdu(packet);
                 printf("ASCS Client %u: CODEC CONFIGURATION - ase_id %d,\n", server->server_id, ase_id);
+                printf("- framing %u\n", leaudio_subevent_ascs_client_codec_configuration_get_framing(packet));
+                printf("- preferred_phy %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_phy(packet));
+                printf("- preferred_retransmission_number %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_retransmission_number(packet));
+                printf("- max_transport_latency_ms %u\n", leaudio_subevent_ascs_client_codec_configuration_get_max_transport_latency(packet));
+                printf("- presentation_delay_min_us %u\n", leaudio_subevent_ascs_client_codec_configuration_get_presentation_delay_min(packet));
+                printf("- presentation_delay_max_us %u\n", leaudio_subevent_ascs_client_codec_configuration_get_presentation_delay_max(packet));
+                printf("- preferred_presentation_delay_min_us %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_presentation_delay_min(packet));
+                printf("- preferred_presentation_delay_max_us %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_presentation_delay_max(packet));
             }
             break;
 
