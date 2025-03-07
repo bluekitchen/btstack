@@ -53,7 +53,7 @@
 - PBAP/PCE/PDF/BV-01-I: a, g (just wait)
 - PBAP/PCE/PDF/BV-02-I: a, g, (wait), t
 - PBAP/PCE/PDF/BV-04-I: a, g, t
-- PBAP/PCE/PDF/BV-06-I: a, g, x
+- PBAP/PCE/PDF/BV-06-I: a, z, g, x
 
 - PBAP/PCE/SSM/BV-01-C: a
 - PBAP/PCE/SSM/BV-02-C: a, t
