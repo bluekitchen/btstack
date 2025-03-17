@@ -120,6 +120,13 @@ void le_audio_demo_util_sink_set_presentation_delay(uint32_t presentation_delay_
 void le_audio_demo_util_sink_set_time_offset(int32_t time_offset_us);
 
 /**
+ * @brief Process time synchronization event
+ * @param bluetooth_time_us of event on Bluetooth Controller
+ * @param local_time_us of event on Bluetooth Host
+ */
+void le_audio_demo_util_sink_process_sync_event(uint32_t bluetooth_time_us, uint32_t local_time_us);
+
+/**
  * @brief Close sink: close wav file, stop playbacl
  */
 void le_audio_demo_util_sink_close(void);
