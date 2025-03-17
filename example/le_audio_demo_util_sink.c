@@ -163,7 +163,10 @@ static void * decoder_contexts[MAX_CHANNELS];
 
 // sample rate compensation & resample buffer
 #ifdef ENABLE_SAMPLERATE_COMPENSATION
+// TODO: not used with accurate playback yet
+#ifndef ENABLE_ACCURATE_PLAYBACK
 static int16_t  resample_buffer[MAX_SAMPLES_PER_FRAME];
+#endif
 static uint32_t resample_factor;
 static btstack_sample_rate_compensation_t sample_rate_compensation;
 static uint32_t playback_sample_rate;
@@ -176,9 +179,11 @@ static uint32_t le_audio_demo_util_sink_presentation_delay_us;
 static int32_t  le_audio_demo_util_sink_time_offset_us;
 
 // generic playback
+#ifndef ENABLE_ACCURATE_PLAYBACK
 #define PLAYBACK_START_MS (30)
 static uint16_t              playback_start_threshold_frames;
 static bool                  playback_active;
+#endif
 
 static void le_audio_demo_util_sink_ringbuffer_init(uint8_t channel) {
     lc3_data[channel].read_index = 0;
