@@ -59,10 +59,12 @@
 #include "btstack_lc3.h"
 #include "btstack_lc3_google.h"
 #include "le-audio/le_audio_base_builder.h"
+#include "le-audio/broadcast_audio_uri_builder.h"
 
 #include "hxcmod.h"
 #include "mods/mod.h"
 #include "le_audio_demo_util_source.h"
+#include "qrcodegen.h"
 
 // Interoperability with Nordic LE Audio demo
 //#define NRF5340_BROADCAST_MODE
@@ -313,6 +315,114 @@ static void print_config(void) {
            encryption ? " (encrypted)" : "");
 }
 
+// QR stuff
+#define OUTPUT_UTF8
+#define xOUTPUT_INVERT
+#define OUTPUT_BORDER (4)
+
+#ifdef OUTPUT_ANSI
+// Prints the given QR Code to the console.
+static void printQr(const uint8_t qrcode[]) {
+    int size = qrcodegen_getSize(qrcode);
+    int border = OUTPUT_BORDER;
+    const char *white = "\e[47m";
+    const char *black = "\e[40m";
+    const char *reset = "\e[0m";
+    const char *full = "  ";
+    for (int y = -border; y < size + border; y++) {
+        fputs(white, stdout);
+        bool current_color = true;
+        for (int x = -border; x < size + border; x++) {
+            bool pixel = qrcodegen_getModule(qrcode, x, y);
+#ifdef OUTPUT_INVERT
+            pixel = !pixel;
+#endif
+            if( pixel && !current_color ) {
+                fputs( white, stdout );
+            } else if( !pixel && current_color ) {
+                fputs( black, stdout );
+            }
+            current_color = pixel;
+            fputs(full, stdout);
+        }
+        fputs(reset, stdout);
+        fputs("\n", stdout);
+    }
+    fputs("\n", stdout);
+}
+#endif
+#ifdef OUTPUT_UTF8
+// Prints the given QR Code to the console.
+static void printQr(const uint8_t qrcode[]) {
+    int size = qrcodegen_getSize(qrcode);
+    int border = OUTPUT_BORDER;
+#if 0
+    const char *white = "\e[40;37;1m";
+    const char *black = "\e[40m";
+    const char *reset = "\e[0m";
+#else
+    const char *white = "";
+//    const char *black = "";
+    const char *reset = "";
+#endif
+    const char *empty = " ";
+    const char *lowhalf = "\342\226\204";
+    const char *uphalf  = "\342\226\200";
+    const char *full    = "\342\226\210";
+    for (int y = -border; y < size + border; y += 2) {
+        fputs(white, stdout);
+        for (int x = -border; x < size + border; x++) {
+            bool pixelHigh = qrcodegen_getModule(qrcode, x, y);
+            bool pixelLow = qrcodegen_getModule(qrcode, x, y+1);
+#ifdef OUTPUT_INVERT
+            pixelHigh = !pixelHigh;
+            pixelLow = !pixelLow;
+#endif
+            if( !pixelHigh && !pixelLow ) {
+                fputs( empty, stdout );
+            } else if( !pixelHigh && pixelLow ) {
+                fputs( lowhalf, stdout );
+            } else if( pixelHigh && !pixelLow ) {
+                fputs( uphalf, stdout );
+            } else {
+                fputs( full, stdout );
+            }
+        }
+        fputs(reset, stdout);
+        fputs("\n", stdout);
+    }
+    fputs("\n", stdout);
+}
+#endif
+
+static void build_and_show_broadcast_uri() {
+    broadcast_audio_uri_builder_t uri;
+    char uri_buffer[256];
+
+    broadcast_audio_uri_builder_init(&uri, uri_buffer, sizeof(uri_buffer));
+    broadcast_audio_uri_builder_append_broadcast_name(&uri, "Hockey");
+    broadcast_audio_uri_builder_append_standard_quality(&uri, true);
+    broadcast_audio_uri_builder_append_advertiser_address_type(&uri, BD_ADDR_TYPE_LE_PUBLIC);
+    broadcast_audio_uri_builder_append_advertiser_address(&uri, (uint8_t*)"\xAA\xBB\xCC\x00\x11\x22");
+    broadcast_audio_uri_builder_append_advertising_sid(&uri, 1);
+    broadcast_audio_uri_builder_append_broadcast_id(&uri, 0xDE51E9);
+    broadcast_audio_uri_builder_append_pa_interval(&uri, 0xFFFF);
+    broadcast_audio_uri_builder_append_num_subgroups(&uri, 1);
+    broadcast_audio_uri_builder_append_bis_sync(&uri, 1);
+    static const char *astring= "data1;data2";
+    broadcast_audio_uri_builder_append_vendor_specific(&uri, 0x3456, (uint8_t*)astring, strlen(astring));
+    broadcast_audio_uri_builder_finalize(&uri);
+    printf("%s\n", uri_buffer );
+
+    uint8_t qrcode[qrcodegen_BUFFER_LEN_MAX];
+    uint8_t tempBuffer[qrcodegen_BUFFER_LEN_MAX];
+    bool ok = qrcodegen_encodeText((char*)uri_buffer, tempBuffer, qrcode,
+            qrcodegen_Ecc_HIGH, qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, true);
+    if (ok) {
+        printQr(qrcode);
+    }
+}
+
 static void setup_advertising() {
     bd_addr_t local_addr;
     gap_local_bd_addr(local_addr);
@@ -330,6 +440,8 @@ static void setup_advertising() {
     gap_periodic_advertising_set_data(adv_handle, period_adv_data_len, period_adv_data);
     gap_periodic_advertising_start(adv_handle, 0);
     gap_extended_advertising_start(adv_handle, 0, 0);
+
+    build_and_show_broadcast_uri();
 }
 
 static void setup_big(void){
@@ -831,6 +943,8 @@ int btstack_main(int argc, char * argv[]){
 
     // setup audio processing
     le_audio_demo_util_source_init();
+
+    build_and_show_broadcast_uri();
 
     // turn on!
     hci_power_control(HCI_POWER_ON);
