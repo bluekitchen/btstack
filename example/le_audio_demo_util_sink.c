@@ -664,10 +664,6 @@ void le_audio_demo_util_sink_set_presentation_delay(uint32_t presentation_delay_
     le_audio_demo_util_sink_presentation_delay_us = presentation_delay_us;
 }
 
-void le_audio_demo_util_sink_set_time_offset(int32_t time_offset_us) {
-    le_audio_demo_util_sink_time_offset_us = time_offset_us;
-}
-
 void le_audio_demo_util_sink_process_sync_event(uint32_t bluetooth_time_us, uint32_t local_time_us) {
     le_audio_demo_util_sink_time_offset_us = btstack_time_delta(bluetooth_time_us, local_time_us);
     log_info("ISO timestamp %010"PRIu32" us, local timestamp %010" PRIu32 " => offset %10" PRIi32" us\n",
