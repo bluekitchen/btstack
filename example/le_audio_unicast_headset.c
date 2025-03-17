@@ -547,12 +547,9 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                 case HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC:
                     {
                         const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
-                        uint32_t sync_time_us = little_endian_read_32(return_params, 1);
+                        uint32_t bluetooth_time_us = little_endian_read_32(return_params, 1);
                         uint32_t local_time_us = hal_audio_external_trigger_get_time_us();
-                        int32_t  time_offset_us = btstack_time_delta(sync_time_us, local_time_us);
-                        log_info("ISO timestamp %010"PRIu32" us, local timestamp %010" PRIu32 " => offset %10" PRIi32" us\n",
-                            sync_time_us, local_time_us, btstack_time_delta(sync_time_us, local_time_us));
-                        le_audio_demo_util_sink_set_time_offset(time_offset_us);
+                        le_audio_demo_util_sink_process_sync_event(bluetooth_time_us, local_time_us);
                     }
                     break;
 #endif
