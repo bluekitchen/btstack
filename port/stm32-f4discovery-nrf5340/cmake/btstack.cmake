@@ -26,6 +26,7 @@ list(APPEND INCLUDES_PATH 3rd-party/hxcmod-player)
 list(APPEND INCLUDES_PATH 3rd-party/hxcmod-player/mod)
 list(APPEND INCLUDES_PATH 3rd-party/lwip/core/src/include)
 list(APPEND INCLUDES_PATH 3rd-party/lwip/dhcp-server)
+list(APPEND INCLUDES_PATH 3rd-party/qr-code-generator)
 list(APPEND INCLUDES_PATH 3rd-party/rijndael)
 list(APPEND INCLUDES_PATH 3rd-party/segger-rtt)
 list(APPEND INCLUDES_PATH 3rd-party/yxml)
@@ -54,6 +55,7 @@ file(GLOB SOURCES_UECC           "${BTSTACK_ROOT}/3rd-party/micro-ecc/uECC.c")
 file(GLOB SOURCES_YXML           "${BTSTACK_ROOT}/3rd-party/yxml/yxml.c")
 file(GLOB SOURCES_HXCMOD         "${BTSTACK_ROOT}/3rd-party/hxcmod-player/*.c"  "${BTSTACK_ROOT}/3rd-party/hxcmod-player/mods/*.c")
 file(GLOB SOURCES_RIJNDAEL       "${BTSTACK_ROOT}/3rd-party/rijndael/rijndael.c")
+file(GLOB SOURCES_QRENCODER      "${BTSTACK_ROOT}/3rd-party/qr-code-generator/qrcodegen.c")
 file(GLOB SOURCES_EMBEDDED       "${BTSTACK_ROOT}/platform/embedded/*.c")
 file(GLOB SOURCES_CHIPSET_ZEPHYR "${BTSTACK_ROOT}/chipset/zephyr/*.c")
 file(GLOB SOURCES_LC3_GOOGLE     "${BTSTACK_ROOT}/3rd-party/lc3-google/src/*.c")
@@ -114,6 +116,7 @@ set(SOURCES
     ${SOURCES_YXML}
     ${SOURCES_BLUEDROID}
     ${SOURCES_EMBEDDED}
+    ${SOURCES_QRENCODER}
     ${SOURCES_RIJNDAEL}
     ${SOURCES_LC3_GOOGLE}
     ${SOURCES_SRC}
