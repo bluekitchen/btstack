@@ -356,7 +356,7 @@ static void a2dp_demo_hexcmod_configure_sample_rate(int sample_rate){
     media_tracker.samples_ready = 0;
     hxcmod_unload(&mod_context);
     hxcmod_setcfg(&mod_context, current_sample_rate, 1, 1);
-    hxcmod_load(&mod_context, (void *) &mod_data, mod_len);
+    hxcmod_load(&mod_context, (void *)default_mod_title->data, default_mod_title->len);
 }
 
 static void a2dp_demo_send_media_packet(void){
@@ -920,7 +920,7 @@ static void show_usage(void){
 
     printf("x      - start streaming sine\n");
     if (hxcmod_initialized){
-        printf("z      - start streaming '%s'\n", mod_name);
+        printf("z      - start streaming '%s'\n", default_mod_title->name);
     }
     printf("p      - pause streaming\n");
     printf("w      - reconfigure stream for 44100 Hz\n");
