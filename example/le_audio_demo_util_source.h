@@ -40,10 +40,21 @@
 #include "bluetooth.h"
 #include "btstack_bool.h"
 #include "btstack_lc3.h"
+#include "btstack_audio.h"
+
+#include "btstack_lc3_google.h"
+#include "btstack_lc3plus_fraunhofer.h"
+
+#include "hxcmod.h"
 
 #if defined __cplusplus
 extern "C" {
 #endif
+
+#define LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS 5
+#define DEMO_SINE_MAX_SAMPLES_AT_48KHZ 185
+#define MAX_SAMPLES_PER_10MS_FRAME 480
+#define MAX_LC3_FRAME_BYTES   155
 
 typedef enum {
     AUDIO_SOURCE_COUNTER,
@@ -52,43 +63,85 @@ typedef enum {
     AUDIO_SOURCE_MODPLAYER,
     AUDIO_SOURCE_RECORDING,
     AUDIO_SOURCE_LOOPBACK,
-} le_audio_demo_source_generator;
+} le_audio_demo_source_type_e;
+
+typedef struct {
+    const btstack_lc3_encoder_t * encoder;
+    btstack_lc3_encoder_google_t  contexts[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
+} lc3_codec_t;
+
+typedef struct {
+    uint16_t samples[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
+    uint16_t phases[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
+    int16_t  table[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS * DEMO_SINE_MAX_SAMPLES_AT_48KHZ];
+} sine_generator_t;
+
+typedef struct {
+    bool                 initialized;
+    modcontext           context;
+    tracker_buffer_state trkbuf;
+} mod_generator_t;
+
+typedef struct {
+    le_audio_demo_source_type_e type;
+    lc3_codec_t codec;
+    btstack_audio_source_t const *audio_source;
+    sine_generator_t sine;
+    mod_generator_t mod;
+    uint16_t octets_per_frame;
+    uint16_t packet_sequence_numbers[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
+    uint8_t  iso_frame_counter;
+    uint8_t  iso_payload[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS * MAX_LC3_FRAME_BYTES];
+    int16_t  pcm[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS * MAX_SAMPLES_PER_10MS_FRAME];
+
+    uint32_t sampling_frequency_hz;
+    btstack_lc3_frame_duration_t frame_duration;
+    uint8_t  num_channels;
+    uint8_t  num_streams;
+    uint8_t  num_channels_per_stream;
+    uint16_t num_samples_per_frame;
+} le_audio_demo_source_generator_t;
 
 /**
  * @brief Init source functionality
+ * @param gen generator context to initialize
  */
-void le_audio_demo_util_source_init(void);
+void le_audio_demo_util_source_init(le_audio_demo_source_generator_t *gen);
 
 /**
  * @brief Configure audio source
  *        Supported num_streams x num_channels_per_stream configurations: 1 x 1, 1 x 2, 2 x 1
+ * @param gen generator context
  * @param num_streams
  * @param num_channels_per_stream
  * @param sampling_frequency_hz
  * @param frame_duration
  * @param octets_per_frame
  */
-void le_audio_demo_util_source_configure(uint8_t num_streams, uint8_t num_channels_per_stream, uint32_t sampling_frequency_hz,
-                                         btstack_lc3_frame_duration_t frame_duration, uint16_t octets_per_frame);
+void le_audio_demo_util_source_configure(le_audio_demo_source_generator_t *gen, uint8_t num_streams, uint8_t num_channels_per_stream,
+                                         uint32_t sampling_frequency_hz, btstack_lc3_frame_duration_t frame_duration, uint16_t octets_per_frame);
 /**
  * @brief Generate audio and encode as ISO frame
+ * @param gen generator context
  * @param channel
  * @param generator
  */
 
-void le_audio_demo_util_source_generate_iso_frame(le_audio_demo_source_generator generator);
+void le_audio_demo_util_source_generate_iso_frame(le_audio_demo_source_generator_t* gen, le_audio_demo_source_type_e generator);
 
 /**
  * @brief Send prepared ISO packet
+ * @param gen generator context
  * @param stream_index
  * @param con_handle
  */
-void le_audio_demo_util_source_send(uint8_t stream_index, hci_con_handle_t con_handle);
+void le_audio_demo_util_source_send(le_audio_demo_source_generator_t* gen, uint8_t stream_index, hci_con_handle_t con_handle);
 
 /**
  * @brief Close source
+ * @param gen generator context
  */
-void le_audio_demo_util_source_close(void);
+void le_audio_demo_util_source_close(le_audio_demo_source_generator_t *gen);
 
 #if defined __cplusplus
 }
