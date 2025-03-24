@@ -81,6 +81,8 @@
 #include "le_audio_unicast_gateway.h"
 #include "le_audio_demo_util_sink.h"
 
+static le_audio_demo_source_generator_t iso_gen;
+
 // test configuration
 // #define READ_TX_ISO_TIME
 
@@ -447,7 +449,7 @@ static uint8_t menu_sampling_frequency;
 static uint8_t menu_variant;
 
 // audio producer
-static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_MODPLAYER;
+static le_audio_demo_source_type_e audio_source = AUDIO_SOURCE_MODPLAYER;
 static uint32_t loopback_disconnect_time_ms = 10000;
 static btstack_timer_source_t loopback_disconnect_timer;
 static void loopback_init();
@@ -684,12 +686,12 @@ static void configure_audio_stream(void) {
     printf(" - num_streams                            %d\n", num_streams);
     printf(" - num_channels_per_stream                %d\n", num_channels_per_stream);
     printf(" - speaker_stream_config.octets_per_frame %d\n", speaker_stream_config.octets_per_frame);
-    le_audio_demo_util_source_configure(
+    le_audio_demo_util_source_configure( &iso_gen,
             num_streams, num_channels_per_stream,
             speaker_stream_config.sampling_frequency_hz,
             speaker_stream_config.frame_duration,
             speaker_stream_config.octets_per_frame);
-    le_audio_demo_util_source_generate_iso_frame(audio_source);
+    le_audio_demo_util_source_generate_iso_frame(&iso_gen, audio_source);
 
     // init sink
     if (!enable_microphone) {
@@ -1814,13 +1816,13 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                                 break;
                             default:
                                 // allow to send
-                                le_audio_demo_util_source_send(i, cis_con_handle);
+                                le_audio_demo_util_source_send(&iso_gen, i, cis_con_handle);
                                 // TODO: replace this quick fix
                                 if (i == cig_params.num_cis-1) {
                                     if (generic_media_player.media_state == MCS_MEDIA_STATE_PAUSED){
-                                        le_audio_demo_util_source_generate_iso_frame(AUDIO_SOURCE_SILENCE);
+                                        le_audio_demo_util_source_generate_iso_frame(&iso_gen, AUDIO_SOURCE_SILENCE);
                                     } else {
-                                        le_audio_demo_util_source_generate_iso_frame(audio_source);
+                                        le_audio_demo_util_source_generate_iso_frame(&iso_gen, audio_source);
                                     }
                                 }
                                 cis_read_tx_time[i] = true;
@@ -3093,7 +3095,7 @@ int btstack_main(int argc, char * const *argv){
     volume_offset_control_service_client_init(); // required by vcs client
 
     // setup audio processing
-    le_audio_demo_util_source_init();
+    le_audio_demo_util_source_init(&iso_gen);
 #ifdef INPUT_DEVICE_NAME
     btstack_audio_portaudio_source_set_device(INPUT_DEVICE_NAME);
 #endif

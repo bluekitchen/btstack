@@ -66,6 +66,8 @@
 #include "le_audio_demo_util_source.h"
 #include "qrcodegen.h"
 
+static le_audio_demo_source_generator_t iso_gen;
+
 // Interoperability with Nordic LE Audio demo
 //#define NRF5340_BROADCAST_MODE
 
@@ -157,9 +159,9 @@ static uint8_t broadcast_code [] = {0x01, 0x02, 0x68, 0x05, 0x53, 0xF1, 0x41, 0x
 
 // audio producer
 #ifdef COUNT_MODE
-static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_COUNTER;
+static le_audio_demo_source_type_e audio_source = AUDIO_SOURCE_COUNTER;
 #else
-static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_MODPLAYER;
+static le_audio_demo_source_type_e audio_source = AUDIO_SOURCE_MODPLAYER;
 #endif
 
 static enum {
@@ -490,9 +492,9 @@ static void start_broadcast() {
 
     number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
 
-    le_audio_demo_util_source_configure(num_bis, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
+    le_audio_demo_util_source_configure(&iso_gen, num_bis, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
     if (audio_source != AUDIO_SOURCE_LOOPBACK) {
-        le_audio_demo_util_source_generate_iso_frame(audio_source);
+        le_audio_demo_util_source_generate_iso_frame(&iso_gen, audio_source);
     }
 
     // setup base
@@ -665,7 +667,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     loopback_source_count_send(bis_con_handles[bis_index]);
                     break;
                 default:
-                    le_audio_demo_util_source_send(bis_index, bis_con_handles[bis_index]);
+                    le_audio_demo_util_source_send(&iso_gen, bis_index, bis_con_handles[bis_index]);
                     break;
             }
             bis_index++;
@@ -678,7 +680,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     btstack_run_loop_set_timer(&loopback_single_packet_timer, 50);
                     btstack_run_loop_add_timer(&loopback_single_packet_timer);
                 } else {
-                    le_audio_demo_util_source_generate_iso_frame(audio_source);
+                    le_audio_demo_util_source_generate_iso_frame(&iso_gen, audio_source);
                     hci_request_bis_can_send_now_events(big_params.big_handle);
                 }
             }
@@ -941,7 +943,7 @@ int btstack_main(int argc, char * argv[]){
     hci_add_event_handler(&hci_event_callback_registration);
 
     // setup audio processing
-    le_audio_demo_util_source_init();
+    le_audio_demo_util_source_init(&iso_gen);
 
     // queue upt to 2 iso packets
     hci_set_num_iso_packets_to_queue(2);
