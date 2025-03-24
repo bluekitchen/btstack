@@ -49,7 +49,6 @@
 #include "btstack_ring_buffer.h"
 
 #include "hci.h"
-#include "mods/mod.h"
 
 // live recording
 #define RECORDING_PREBUFFER__MS          20
@@ -137,7 +136,18 @@ static void le_audio_demo_source_setup_mod_player(le_audio_demo_source_generator
     }
     hxcmod_unload(&me->context);
     hxcmod_setcfg(&me->context, gen->sampling_frequency_hz, 1, 1);
-    hxcmod_load(&me->context, (void *) &mod_data, mod_len);
+    hxcmod_load(&me->context, (void*)default_mod_title->data, default_mod_title->len);
+}
+
+void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen, mod_title_t *title){
+    mod_generator_t *me = &gen->mod;
+    if (!me->initialized) {
+        me->initialized = hxcmod_init(&me->context);
+        btstack_assert(me->initialized != 0);
+    }
+    hxcmod_unload(&me->context);
+    hxcmod_setcfg(&me->context, gen->sampling_frequency_hz, 1, 1);
+    hxcmod_load(&me->context, (void *)title->data, title->len);
 }
 
 static void le_audio_demo_source_setup_sine_generator(le_audio_demo_source_generator_t *gen){

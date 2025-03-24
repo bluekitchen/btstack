@@ -46,6 +46,7 @@
 #include "btstack_lc3plus_fraunhofer.h"
 
 #include "hxcmod.h"
+#include "mods/mod.h"
 
 #if defined __cplusplus
 extern "C" {
@@ -120,13 +121,20 @@ void le_audio_demo_util_source_init(le_audio_demo_source_generator_t *gen);
  */
 void le_audio_demo_util_source_configure(le_audio_demo_source_generator_t *gen, uint8_t num_streams, uint8_t num_channels_per_stream,
                                          uint32_t sampling_frequency_hz, btstack_lc3_frame_duration_t frame_duration, uint16_t octets_per_frame);
+
+/**
+ * @brief Change MOD player song
+ * @param gen generator context
+ * @param title
+ */
+void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen, mod_title_t *title);
+
 /**
  * @brief Generate audio and encode as ISO frame
  * @param gen generator context
  * @param channel
  * @param generator
  */
-
 void le_audio_demo_util_source_generate_iso_frame(le_audio_demo_source_generator_t* gen, le_audio_demo_source_type_e generator);
 
 /**
