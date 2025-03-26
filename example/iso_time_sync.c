@@ -99,7 +99,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 #else
                 static uint32_t last_sync_time_us = 0;
                 // show delta to last sync in us
-                printf("BTstack %010"PRIu32" ms: ISO timestamp %010"PRIu32" us, delta %10"PRIi32" us\n", btstack_run_loop_get_time_ms(), sync_time_us, sync_time_us - last_sync_time_us);
+                printf("BTstack %010"PRIu32" ms: ISO timestamp %010"PRIu32" us, delta %10"PRIi32" us\n", btstack_time_ms, sync_time_us, sync_time_us - last_sync_time_us);
                 last_sync_time_us = sync_time_us;
 #endif
             }
