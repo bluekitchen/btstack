@@ -169,6 +169,7 @@ static uint8_t          broadcast_code[16];
 static btstack_timer_source_t broadcast_sink_pa_sync_timer;
 
 // BIG Sync
+static uint8_t selected_subgroup = 0;
 static uint8_t channel_map = 0xff;
 static le_audio_big_sync_t        big_sync_storage;
 static le_audio_big_sync_params_t big_sync_params;
@@ -226,8 +227,12 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
     printf("- num subgroups: %u\n", num_subgroups);
     uint8_t i;
     for (i=0;i<num_subgroups;i++){
+        bool active_subgroup = i == selected_subgroup;
         // Level 2: Subgroup Level
-        printf("  - Subgroup %u\n", i);
+        printf("  - Subgroup %u %s\n", i, active_subgroup ? "(selected)" : "(ignored)");
+        if (active_subgroup == false) {
+            continue;
+        }
         num_bis = le_audio_base_parser_subgroup_get_num_bis(&parser);
         printf("    - num bis[%u]: %u\n", i, num_bis);
         uint8_t codec_specific_configuration_length = le_audio_base_parser_subgroup_get_codec_specific_configuration_length(&parser);
@@ -622,12 +627,13 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
 static void show_usage(void){
     printf("\n--- LE Audio Broadcast Sink Test Console ---\n");
-    printf("1-%u: select single BIS channel\n", MAX_NR_BIS);
-    printf("s - start scanning\n");
+    printf("a-f: select subgroup and start scanning\n");
+    // printf("1-%u: select single BIS channel\n", MAX_NR_BIS);
+    // printf("s - start scanning\n");
 #ifdef HAVE_LC3PLUS
     printf("q - use LC3plus decoder if 10 ms ISO interval is used\n");
 #endif
-    printf("e - set broadcast code to 0x11111111111111111111111111111111\n");
+    printf("z - set broadcast code to 0x11111111111111111111111111111111\n");
     printf("t - terminate BIS streams\n");
     printf("---\n");
 }
@@ -635,6 +641,18 @@ static void show_usage(void){
 static void stdin_process(char c){
     uint8_t channel;
     switch (c){
+        case 'a':
+        case 'b':
+        case 'c':
+        case 'd':
+        case 'e':
+        case 'f':
+            if (app_state != APP_IDLE) break;
+            selected_subgroup = c - 'a';
+            printf("Synchronize to BIG Subgroup #%u\n", selected_subgroup);
+            standalone_mode = true;
+            start_scanning();
+        break;
         case '1':
         case '2':
         case '3':
@@ -642,14 +660,14 @@ static void stdin_process(char c){
         case '5':
             channel = c - '0';
             channel_map = 1 << channel;
-            printf("Synchronize to channel %u\n", channel);
+            printf("Synchronize to BIS index #%u\n", channel);
             break;
         case 's':
             if (app_state != APP_IDLE) break;
             standalone_mode = true;
             start_scanning();
             break;
-        case 'e':
+        case 'z':
             printf("Set broadcast code to 0x11111111111111111111111111111111\n");
             memset(broadcast_code, 0x11, 16);
             have_broadcast_code = true;
