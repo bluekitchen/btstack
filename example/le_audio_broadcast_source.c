@@ -482,6 +482,14 @@ static void measurement_disconnect_handler(btstack_timer_source_t * ts){
     stop_broadcast();
 }
 
+#define U16_TO_BYTES(v) (v)&0xFF, ((v)>>8)&0xFF
+#define U32_TO_BYTES(v) U16_TO_BYTES((v)&0xFFFF), U16_TO_BYTES(((v)>>16)&0xFFFF)
+#define LANG_TO_BYTES(v) v[2], v[1], v[0]
+
+#define AUDIO_LOCATION_FL 0x00000001
+#define AUDIO_LOCATION_FR 0x00000002
+#define CONTEXT_TYPE_MEDIA  0x0004
+
 static void start_broadcast() {
     // use values from table
     sampling_frequency_hz = codec_configurations[menu_sampling_frequency].samplingrate_hz;
@@ -496,34 +504,49 @@ static void start_broadcast() {
     }
 
     // setup base
-    uint8_t codec_id[] = { 0x06, 0x00, 0x00, 0x00, 0x00 };
+    uint8_t codec_id[] = { 0x06, 0x00, 0x00, 0x00, 0x00 }; // LC3
     uint8_t subgroup_codec_specific_configuration[] = {
-            0x02, 0x01, 0x01,
-            0x02, 0x02, 0x01,
-            0x03, 0x04, 0x1E, 0x00,
+            0x02, 0x01 /* Sampling_Frequency       */, codec_configurations[menu_sampling_frequency].samplingrate_index,
+            0x02, 0x02 /* Frame_Duration           */, (frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US) ? 0 : 1, // 00 - 7.5ms, 01 - 10ms
+            0x03, 0x04 /* Octets_Per_Codec_Frame‌   */, U16_TO_BYTES(octets_per_frame),
     };
-    subgroup_codec_specific_configuration[2] = codec_configurations[menu_sampling_frequency].samplingrate_index;
-    subgroup_codec_specific_configuration[5] =  (frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US) ? 0 : 1;;
-    uint8_t subgroup_metadata[] = {
-            0x03, 0x02, 0x04, 0x00, // Metadata[i]
+    uint8_t subgroup_metadataA[] = {
+            0x03, 0x02 /* Streaming_Audio_Contexts‌ */, U16_TO_BYTES(CONTEXT_TYPE_MEDIA),
+            0x04, 0x04 /* Language                 */, LANG_TO_BYTES("deu"),
     };
-    little_endian_store_16(subgroup_codec_specific_configuration, 8, octets_per_frame);
+    uint8_t subgroup_metadataB[] = {
+            0x03, 0x02 /* Streaming_Audio_Contexts‌ */, U16_TO_BYTES(CONTEXT_TYPE_MEDIA),
+            0x04, 0x04 /* Language                 */, LANG_TO_BYTES("eng"),
+    };
+
     uint8_t bis_codec_specific_configuration_1[] = {
-            0x05, 0x03, 0x01, 0x00, 0x00, 0x00
+            0x05, 0x03 /* Audio_Channel_Allocation */, U32_TO_BYTES(AUDIO_LOCATION_FL)
     };
     uint8_t bis_codec_specific_configuration_2[] = {
-            0x05, 0x03, 0x02, 0x00, 0x00, 0x00
+            0x05, 0x03 /* Audio_Channel_Allocation */, U32_TO_BYTES(AUDIO_LOCATION_FR)
     };
     le_audio_base_builder_t builder;
-    le_audio_base_builder_init(&builder, period_adv_data, sizeof(period_adv_data), 20000);
+    le_audio_base_builder_init(&builder, period_adv_data, sizeof(period_adv_data), 40000);
+
     le_audio_base_builder_add_subgroup(&builder, codec_id,
                                        sizeof(subgroup_codec_specific_configuration),
                                        subgroup_codec_specific_configuration,
-                                       sizeof(subgroup_metadata), subgroup_metadata);
+                                       sizeof(subgroup_metadataA), subgroup_metadataA);
     le_audio_base_builder_add_bis(&builder, 1, sizeof(bis_codec_specific_configuration_1),
                                   bis_codec_specific_configuration_1);
     if (num_bis == 2){
         le_audio_base_builder_add_bis(&builder, 2, sizeof(bis_codec_specific_configuration_2),
+                                      bis_codec_specific_configuration_2);
+    }
+
+    le_audio_base_builder_add_subgroup(&builder, codec_id,
+                                       sizeof(subgroup_codec_specific_configuration),
+                                       subgroup_codec_specific_configuration,
+                                       sizeof(subgroup_metadataB), subgroup_metadataB);
+    le_audio_base_builder_add_bis(&builder, 3, sizeof(bis_codec_specific_configuration_1),
+                                  bis_codec_specific_configuration_1);
+    if (num_bis == 2){
+        le_audio_base_builder_add_bis(&builder, 4, sizeof(bis_codec_specific_configuration_2),
                                       bis_codec_specific_configuration_2);
     }
     period_adv_data_len = le_audio_base_builder_get_ad_data_size(&builder);
