@@ -231,6 +231,7 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
         // Level 2: Subgroup Level
         printf("  - Subgroup %u %s\n", i, active_subgroup ? "(selected)" : "(ignored)");
         if (active_subgroup == false) {
+            le_audio_base_parser_subgroup_next(&parser);
             continue;
         }
         num_bis = le_audio_base_parser_subgroup_get_num_bis(&parser);
@@ -328,16 +329,23 @@ static void enter_create_big_sync(void){
     big_sync_params.mse = 0;
     big_sync_params.big_sync_timeout_10ms = 100;
     big_sync_params.num_bis = 0;
-    uint8_t i;
-    printf("BIG Create Sync for BIS: ");
-    for (i=0;i<num_bis;i++){
-        uint8_t bis_index = i + 1;
-        if ((channel_map & (1 << bis_index)) != 0){
-            big_sync_params.bis_indices[big_sync_params.num_bis++] = bis_index;
-            printf("%u ", bis_index);
-        }
-    }
-    printf("\n");
+//    uint8_t i;
+    printf("num_bis: %d\n", num_bis);
+//    printf("BIG Create Sync for BIS: ");
+//    for (i=0;i<num_bis;i++){
+//        uint8_t bis_index = i + 1;
+//        if ((channel_map & (1 << bis_index)) != 0){
+//            big_sync_params.bis_indices[big_sync_params.num_bis++] = bis_index;
+//            printf("%u ", bis_index);
+//        }
+//    }
+//    printf("\n");
+//    big_sync_params.num_bis = 0;
+//    big_sync_params.bis_indices[big_sync_params.num_bis++] = 1;
+//    big_sync_params.bis_indices[big_sync_params.num_bis++] = 2;
+
+    big_sync_params.num_bis = 0;
+    big_sync_params.bis_indices[big_sync_params.num_bis++] = 3;
 
     // init audio sink
     uint16_t iso_interval_1250us = frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? 6 : 8;
