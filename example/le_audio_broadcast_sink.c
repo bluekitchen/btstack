@@ -170,7 +170,6 @@ static btstack_timer_source_t broadcast_sink_pa_sync_timer;
 
 // BIG Sync
 static uint8_t selected_subgroup = 0;
-static uint8_t channel_map = 0xff;
 static le_audio_big_sync_t        big_sync_storage;
 static le_audio_big_sync_params_t big_sync_params;
 
@@ -224,6 +223,7 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
     uint8_t num_subgroups = le_audio_base_parser_get_num_subgroups(&parser);
     // Cache in new source struct
     bass_source_new.subgroups_num = num_subgroups;
+    bis_sync_mask = 0;
     printf("- num subgroups: %u\n", num_subgroups);
     uint8_t i;
     for (i=0;i<num_subgroups;i++){
@@ -329,23 +329,18 @@ static void enter_create_big_sync(void){
     big_sync_params.mse = 0;
     big_sync_params.big_sync_timeout_10ms = 100;
     big_sync_params.num_bis = 0;
-//    uint8_t i;
+    uint8_t i;
     printf("num_bis: %d\n", num_bis);
-//    printf("BIG Create Sync for BIS: ");
-//    for (i=0;i<num_bis;i++){
-//        uint8_t bis_index = i + 1;
-//        if ((channel_map & (1 << bis_index)) != 0){
-//            big_sync_params.bis_indices[big_sync_params.num_bis++] = bis_index;
-//            printf("%u ", bis_index);
-//        }
-//    }
-//    printf("\n");
-//    big_sync_params.num_bis = 0;
-//    big_sync_params.bis_indices[big_sync_params.num_bis++] = 1;
-//    big_sync_params.bis_indices[big_sync_params.num_bis++] = 2;
-
-    big_sync_params.num_bis = 0;
-    big_sync_params.bis_indices[big_sync_params.num_bis++] = 3;
+    printf("BIG Create Sync for BIS: ");
+    // bis_sync_mask of BASS uses bit 0 for bis index #1
+    for (i=0;i<30;i++){
+        if ((bis_sync_mask & (1 << i)) != 0){
+            uint8_t bis_index = i + 1;
+            big_sync_params.bis_indices[big_sync_params.num_bis++] = i + 1;
+            printf("%u ", bis_index);
+        }
+    }
+    printf("\n");
 
     // init audio sink
     uint16_t iso_interval_1250us = frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? 6 : 8;
@@ -647,7 +642,6 @@ static void show_usage(void){
 }
 
 static void stdin_process(char c){
-    uint8_t channel;
     switch (c){
         case 'a':
         case 'b':
@@ -660,15 +654,6 @@ static void stdin_process(char c){
             printf("Synchronize to BIG Subgroup #%u\n", selected_subgroup);
             standalone_mode = true;
             start_scanning();
-        break;
-        case '1':
-        case '2':
-        case '3':
-        case '4':
-        case '5':
-            channel = c - '0';
-            channel_map = 1 << channel;
-            printf("Synchronize to BIS index #%u\n", channel);
             break;
         case 's':
             if (app_state != APP_IDLE) break;
