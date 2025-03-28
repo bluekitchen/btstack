@@ -752,11 +752,13 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             bis_index = hci_event_bis_can_send_now_get_bis_index(packet);
             le_audio_demo_source_generator_t *gen;
             int channels = 0;
+            uint8_t stream_index = 0;
             for(int i=0;i<MAX_NR_BIS;++i) {
                 gen = &iso_gen[i];
+                // calculate stream index relativ to generator
+                stream_index = bis_index - channels;
                 channels += gen->num_channels;
                 if( bis_index < channels ) {
-                    printf("gen[%d] %d %d\n", i, channels, bis_index);
                     break;
                 }
             }
@@ -765,7 +767,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     loopback_source_count_send(bis_con_handles[bis_index]);
                     break;
                 default:
-                    le_audio_demo_util_source_send(gen, bis_index, bis_con_handles[bis_index]);
+                    le_audio_demo_util_source_send(gen, stream_index, bis_con_handles[bis_index]);
                     break;
             }
             if ((bis_index+1) == channels ){
