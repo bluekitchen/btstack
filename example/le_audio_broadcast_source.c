@@ -661,7 +661,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
         case HCI_EVENT_BIS_CAN_SEND_NOW:
             bis_index = hci_event_bis_can_send_now_get_bis_index(packet);
             switch (audio_source) {
-                case AUDIO_SOURCE_COUNTER:
                 case AUDIO_SOURCE_LOOPBACK:
                     loopback_source_count_send(bis_con_handles[bis_index]);
                     break;
@@ -672,7 +671,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             bis_index++;
             if (bis_index == num_bis){
                 // HCI LE Read TX ISO Sync does not work on NCS 2.7 or 2.7
-                bis_read_tx_time[0] = true;
+                // bis_read_tx_time[0] = true;
                 // we use timer to send individual packets
                 if (audio_source == AUDIO_SOURCE_LOOPBACK) {
                     btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
@@ -944,7 +943,8 @@ int btstack_main(int argc, char * argv[]){
     // setup audio processing
     le_audio_demo_util_source_init();
 
-    build_and_show_broadcast_uri();
+    // queue upt to 2 iso packets
+    hci_set_num_iso_packets_to_queue(2);
 
     // turn on!
     hci_power_control(HCI_POWER_ON);
