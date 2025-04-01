@@ -330,7 +330,6 @@ static void enter_create_big_sync(void){
     big_sync_params.big_sync_timeout_10ms = 100;
     big_sync_params.num_bis = 0;
     uint8_t i;
-    printf("num_bis: %d\n", num_bis);
     printf("BIG Create Sync for BIS: ");
     // bis_sync_mask of BASS uses bit 0 for bis index #1
     for (i=0;i<30;i++){
