@@ -134,6 +134,7 @@ static bool bis_read_tx_time[MAX_NUM_BIS];
 static le_audio_big_t big_storage;
 static le_audio_big_params_t big_params;
 static bd_addr_t local_addr;
+static uint8_t local_addr_type;
 
 // time stamping
 #ifdef COUNT_MODE
@@ -407,38 +408,49 @@ static void build_and_show_broadcast_uri() {
     broadcast_audio_uri_builder_t uri;
     char uri_buffer[256];
 
-    broadcast_audio_uri_builder_init(&uri, uri_buffer, sizeof(uri_buffer));
-    broadcast_audio_uri_builder_append_broadcast_name(&uri, "Hockey");
-    broadcast_audio_uri_builder_append_standard_quality(&uri, true);
-    broadcast_audio_uri_builder_append_advertiser_address_type(&uri, extended_params.own_address_type);
-    broadcast_audio_uri_builder_append_advertiser_address(&uri, local_addr);
-//    broadcast_audio_uri_builder_append_advertising_sid(&uri, 1);
-//    broadcast_audio_uri_builder_append_broadcast_id(&uri, 0xDE51E9);
-//    broadcast_audio_uri_builder_append_pa_interval(&uri, 0xFFFF);
-//    broadcast_audio_uri_builder_append_num_subgroups(&uri, 1);
-//    broadcast_audio_uri_builder_append_bis_sync(&uri, 1);
-    broadcast_audio_uri_builder_finalize(&uri);
-    printf("%s\n", uri_buffer );
+    for( int i=0, bis_index=0, bis_count=num_bis; bis_count>0; ++i ) {
+        le_audio_demo_source_generator_t *gen = &iso_gen[i];
+        uint8_t channels = gen->num_channels;
+        const mod_title_t *title = &mod_titles[i];
 
-    uint8_t qrcode[qrcodegen_BUFFER_LEN_MAX];
-    uint8_t tempBuffer[qrcodegen_BUFFER_LEN_MAX];
-    bool ok = qrcodegen_encodeText((char*)uri_buffer, tempBuffer, qrcode,
-            qrcodegen_Ecc_HIGH, qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, true);
-    if (ok) {
-        printQr(qrcode);
+        broadcast_audio_uri_builder_init(&uri, uri_buffer, sizeof(uri_buffer));
+        broadcast_audio_uri_builder_append_broadcast_name(&uri, title->name);
+        broadcast_audio_uri_builder_append_standard_quality(&uri, true);
+        broadcast_audio_uri_builder_append_advertiser_address_type(&uri, local_addr_type);
+        broadcast_audio_uri_builder_append_advertiser_address(&uri, local_addr);
+//        broadcast_audio_uri_builder_append_advertising_sid(&uri, 1);
+//        broadcast_audio_uri_builder_append_broadcast_id(&uri, 0xDE51E9);
+//        broadcast_audio_uri_builder_append_pa_interval(&uri, 0xFFFF);
+//        broadcast_audio_uri_builder_append_num_subgroups(&uri, 1);
+
+        uint32_t bis_mask = 0;
+        for( int j=0; j<channels; ++j ) {
+            bis_mask |= (UINT32_C(1)<<(bis_index+j));
+        }
+        broadcast_audio_uri_builder_append_bis_sync(&uri, bis_mask);
+
+        broadcast_audio_uri_builder_finalize(&uri);
+        printf("%s\n", uri_buffer );
+
+        uint8_t qrcode[qrcodegen_BUFFER_LEN_MAX];
+        uint8_t tempBuffer[qrcodegen_BUFFER_LEN_MAX];
+        bool ok = qrcodegen_encodeText((char*)uri_buffer, tempBuffer, qrcode,
+                qrcodegen_Ecc_HIGH, qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, true);
+        if (ok) {
+            printQr(qrcode);
+        }
+        bis_count -= channels;
+        bis_index += channels;
     }
 }
 
 static void setup_advertising() {
-    gap_local_bd_addr(local_addr);
-    bool local_address_invalid = btstack_is_null_bd_addr( local_addr );
-    if( local_address_invalid ) {
-        extended_params.own_address_type = BD_ADDR_TYPE_LE_RANDOM;
-    }
+    gap_le_get_own_address(&local_addr_type, local_addr);
+
+    extended_params.own_address_type = BD_ADDR_TYPE_LE_RANDOM;
+    extended_params.own_address_type = local_addr_type;
     gap_extended_advertising_setup(&le_advertising_set, &extended_params, &adv_handle);
-    if( local_address_invalid ) {
-        bd_addr_t random_address = { 0xC1, 0x01, 0x01, 0x01, 0x01, 0x01 };
-        memcpy( local_addr, random_address, sizeof(bd_addr_t));
+    if( local_addr_type == BD_ADDR_TYPE_LE_RANDOM ) {
         gap_extended_advertising_set_random_address( adv_handle, local_addr );
     }
     gap_extended_advertising_set_adv_data(adv_handle, sizeof(extended_adv_data), extended_adv_data);
@@ -521,10 +533,10 @@ static void start_broadcast() {
     frame_duration        = codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration;
 
     number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
-    for( int i=0, bis_count=num_bis, stereo_streams=num_stereo_streams; bis_count>0; ++i ) {
-        uint8_t channels = (stereo_streams > 0)?2:1;
-        printf("gen[%d]( %d ) ", i, channels);
+    for( int i=0, bis_count=num_bis, stereo_stream=num_stereo_streams; bis_count>0; ++i ) {
         le_audio_demo_source_generator_t *gen = &iso_gen[i];
+        uint8_t channels = (stereo_stream>0)?2:1;
+        printf("gen[%d]( %d ) ", i, channels);
         le_audio_demo_util_source_configure(gen, channels, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
         if (audio_source == AUDIO_SOURCE_MODPLAYER) {
             const mod_title_t *title = (mod_title_t*)&mod_titles[i];
@@ -535,8 +547,8 @@ static void start_broadcast() {
         if (audio_source != AUDIO_SOURCE_LOOPBACK) {
             le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
         }
-        if( stereo_streams > 0 ) {
-            --stereo_streams;
+        if( stereo_stream > 0 ) {
+            --stereo_stream;
         }
         bis_count -= channels;
     }
@@ -607,21 +619,8 @@ static void start_broadcast() {
             --bis_count; ++bis_index;
         }
     }
-//    le_audio_base_builder_add_subgroup(&builder, codec_id,
-//                                       sizeof(subgroup_codec_specific_configuration),
-//                                       subgroup_codec_specific_configuration,
-//                                       sizeof(subgroup_metadataB), subgroup_metadataB);
-//    le_audio_base_builder_add_bis(&builder, 3, sizeof(bis_codec_specific_configuration_1),
-//                                  bis_codec_specific_configuration_1);
-//    if (num_bis == 2){
-//        le_audio_base_builder_add_bis(&builder, 4, sizeof(bis_codec_specific_configuration_2),
-//                                      bis_codec_specific_configuration_2);
-//    }
     period_adv_data_len = le_audio_base_builder_get_ad_data_size(&builder);
-    for(int i=0; i<period_adv_data_len; ++i) {
-        printf("%02x, ", period_adv_data[i]);
-    }
-    printf("\n");
+
     // setup extended and periodic advertising
     setup_advertising();
 
@@ -757,7 +756,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             le_audio_demo_source_generator_t *gen;
             int channels = 0;
             uint8_t stream_index = 0;
-            for(int i=0;i<MAX_NR_BIS;++i) {
+            for(int i=0;i<num_bis;++i) {
                 gen = &iso_gen[i];
                 // calculate stream index relative to generator
                 stream_index = bis_index - channels;
@@ -828,8 +827,8 @@ static void stdin_process(char c){
             num_mono_streams++;
             num_bis++;
             if (num_bis > MAX_NUM_BIS){
-                num_bis = 1;
-                num_mono_streams = 1;
+                num_bis = 0;
+                num_mono_streams = 0;
             }
             print_config();
             break;
