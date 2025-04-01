@@ -71,7 +71,7 @@
 //#define NRF5340_BROADCAST_MODE
 
 // max config
-#define MAX_NUM_BIS 5
+#define MAX_NUM_BIS 4
 #define MAX_SAMPLES_PER_FRAME 480
 #define MAX_LC3_FRAME_BYTES   155
 
@@ -133,6 +133,7 @@ static bool bis_read_tx_time[MAX_NUM_BIS];
 
 static le_audio_big_t big_storage;
 static le_audio_big_params_t big_params;
+static bd_addr_t local_addr;
 
 // time stamping
 #ifdef COUNT_MODE
@@ -148,8 +149,10 @@ static uint16_t sampling_frequency_hz;
 static btstack_lc3_frame_duration_t frame_duration;
 static uint16_t number_samples_per_frame;
 static uint16_t octets_per_frame;
-//static uint8_t num_stereo_streams;
-static uint8_t num_bis = 1;
+
+static uint8_t num_stereo_streams = 0;
+static uint8_t num_mono_streams   = 1;
+static uint8_t num_bis            = 1;
 
 // codec menu
 static uint8_t menu_sampling_frequency;
@@ -308,6 +311,7 @@ static btstack_timer_source_t loopback_single_packet_timer;
 static void show_usage(void);
 
 static void print_config(void) {
+    printf("Stereo streams: %2d Mono streams: %2d\n", num_stereo_streams, num_mono_streams);
     static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", "Loopback (test)"};
     printf("Config '%s_%u': %u, %s ms, %u octets - %s%s\n",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].name,
@@ -406,15 +410,13 @@ static void build_and_show_broadcast_uri() {
     broadcast_audio_uri_builder_init(&uri, uri_buffer, sizeof(uri_buffer));
     broadcast_audio_uri_builder_append_broadcast_name(&uri, "Hockey");
     broadcast_audio_uri_builder_append_standard_quality(&uri, true);
-    broadcast_audio_uri_builder_append_advertiser_address_type(&uri, BD_ADDR_TYPE_LE_PUBLIC);
-    broadcast_audio_uri_builder_append_advertiser_address(&uri, (uint8_t*)"\xAA\xBB\xCC\x00\x11\x22");
-    broadcast_audio_uri_builder_append_advertising_sid(&uri, 1);
-    broadcast_audio_uri_builder_append_broadcast_id(&uri, 0xDE51E9);
-    broadcast_audio_uri_builder_append_pa_interval(&uri, 0xFFFF);
-    broadcast_audio_uri_builder_append_num_subgroups(&uri, 1);
-    broadcast_audio_uri_builder_append_bis_sync(&uri, 1);
-    static const char *astring= "data1;data2";
-    broadcast_audio_uri_builder_append_vendor_specific(&uri, 0x3456, (uint8_t*)astring, strlen(astring));
+    broadcast_audio_uri_builder_append_advertiser_address_type(&uri, extended_params.own_address_type);
+    broadcast_audio_uri_builder_append_advertiser_address(&uri, local_addr);
+//    broadcast_audio_uri_builder_append_advertising_sid(&uri, 1);
+//    broadcast_audio_uri_builder_append_broadcast_id(&uri, 0xDE51E9);
+//    broadcast_audio_uri_builder_append_pa_interval(&uri, 0xFFFF);
+//    broadcast_audio_uri_builder_append_num_subgroups(&uri, 1);
+//    broadcast_audio_uri_builder_append_bis_sync(&uri, 1);
     broadcast_audio_uri_builder_finalize(&uri);
     printf("%s\n", uri_buffer );
 
@@ -428,7 +430,6 @@ static void build_and_show_broadcast_uri() {
 }
 
 static void setup_advertising() {
-    bd_addr_t local_addr;
     gap_local_bd_addr(local_addr);
     bool local_address_invalid = btstack_is_null_bd_addr( local_addr );
     if( local_address_invalid ) {
@@ -437,7 +438,8 @@ static void setup_advertising() {
     gap_extended_advertising_setup(&le_advertising_set, &extended_params, &adv_handle);
     if( local_address_invalid ) {
         bd_addr_t random_address = { 0xC1, 0x01, 0x01, 0x01, 0x01, 0x01 };
-        gap_extended_advertising_set_random_address( adv_handle, random_address );
+        memcpy( local_addr, random_address, sizeof(bd_addr_t));
+        gap_extended_advertising_set_random_address( adv_handle, local_addr );
     }
     gap_extended_advertising_set_adv_data(adv_handle, sizeof(extended_adv_data), extended_adv_data);
     gap_periodic_advertising_set_params(adv_handle, &periodic_params);
@@ -519,20 +521,22 @@ static void start_broadcast() {
     frame_duration        = codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration;
 
     number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
-
-    for( int i=0, bis_count=num_bis; bis_count>0; ++i ) {
-        uint8_t channels = (bis_count >= 2)?2:1;
-        printf("gen[%d]( %d )\n", i, channels);
+    for( int i=0, bis_count=num_bis, stereo_streams=num_stereo_streams; bis_count>0; ++i ) {
+        uint8_t channels = (stereo_streams > 0)?2:1;
+        printf("gen[%d]( %d ) ", i, channels);
         le_audio_demo_source_generator_t *gen = &iso_gen[i];
         le_audio_demo_util_source_configure(gen, channels, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
         if (audio_source == AUDIO_SOURCE_MODPLAYER) {
             mod_title_t *title = (mod_title_t*)&titles[i];
-            printf("loading mod title: \"%s\"\n", title->name);
+            printf("mod title: \"%s\"", title->name);
             le_audio_demo_source_mod_player_load(gen, title);
         }
-        printf("sampling_frequency_hz %d\n", gen->sampling_frequency_hz);
+        printf(" %dHz\n", gen->sampling_frequency_hz);
         if (audio_source != AUDIO_SOURCE_LOOPBACK) {
             le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
+        }
+        if( stereo_streams > 0 ) {
+            --stereo_streams;
         }
         bis_count -= channels;
     }
@@ -584,7 +588,7 @@ static void start_broadcast() {
     le_audio_base_builder_t builder;
     le_audio_base_builder_init(&builder, period_adv_data, sizeof(period_adv_data), 40000);
 
-    for(int bis_count=num_bis, bis_index=1;bis_count>0;) {
+    for(int bis_count=num_bis, bis_index=1, stereo_streams=num_stereo_streams; bis_count>0;) {
         uint8_t peer_stream_index = bis_index-1;
         printf("add subgroup\n");
         le_audio_base_builder_add_subgroup(&builder, codec_id,
@@ -595,13 +599,13 @@ static void start_broadcast() {
         le_audio_base_builder_add_bis(&builder, bis_index, sizeof(bis_codec_specific_configuration_1),
                 bis_codec_specific_configuration_1);
         --bis_count; ++bis_index;
-        if( bis_count == 0 ) {
-            break;
+        if( stereo_streams > 0) {
+            --stereo_streams;
+            printf("add bis %d\n", bis_index);
+            le_audio_base_builder_add_bis(&builder, bis_index, sizeof(bis_codec_specific_configuration_2),
+                    bis_codec_specific_configuration_2);
+            --bis_count; ++bis_index;
         }
-        printf("add bis %d\n", bis_index);
-        le_audio_base_builder_add_bis(&builder, bis_index, sizeof(bis_codec_specific_configuration_2),
-                bis_codec_specific_configuration_2);
-        --bis_count; ++bis_index;
     }
 //    le_audio_base_builder_add_subgroup(&builder, codec_id,
 //                                       sizeof(subgroup_codec_specific_configuration),
@@ -755,7 +759,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             uint8_t stream_index = 0;
             for(int i=0;i<MAX_NR_BIS;++i) {
                 gen = &iso_gen[i];
-                // calculate stream index relativ to generator
+                // calculate stream index relative to generator
                 stream_index = bis_index - channels;
                 channels += gen->num_channels;
                 if( bis_index < channels ) {
@@ -804,7 +808,8 @@ static void show_usage(void){
     printf("\n--- LE Audio Broadcast Source Test Console ---\n");
     print_config();
     printf("---\n");
-    printf("c - toggle channels\n");
+    printf("m - add mono subgroup\n");
+    printf("r - add stereo subgroup\n");
     printf("e - toggle encryption\n");
     printf("f - next sampling frequency\n");
     printf("v - next codec variant\n");
@@ -815,14 +820,29 @@ static void show_usage(void){
 }
 static void stdin_process(char c){
     switch (c){
-        case 'c':
+        case 'm':
             if (app_state != APP_IDLE){
                 printf("Codec configuration can only be changed in idle state\n");
                 break;
             }
+            num_mono_streams++;
             num_bis++;
             if (num_bis > MAX_NUM_BIS){
                 num_bis = 1;
+                num_mono_streams = 1;
+            }
+            print_config();
+            break;
+        case 'r':
+            if (app_state != APP_IDLE){
+                printf("Codec configuration can only be changed in idle state\n");
+                break;
+            }
+            num_stereo_streams++;
+            num_bis += 2;
+            if (num_bis > MAX_NUM_BIS){
+                num_bis = num_mono_streams;
+                num_stereo_streams = 0;
             }
             print_config();
             break;
@@ -1008,7 +1028,6 @@ int btstack_main(int argc, char * argv[]){
                 break;
             case 'c':
                 set_codec_config(  optarg );
-                break;
                 break;
             case 'e':
                 set_qos_config( optarg );
