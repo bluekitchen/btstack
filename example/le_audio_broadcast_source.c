@@ -1,5 +1,5 @@
 /*
- * Copyr    ight (C) 2022 BlueKitchen GmbH
+ * Copyright (C) 2022 BlueKitchen GmbH
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -447,7 +447,6 @@ static void build_and_show_broadcast_uri() {
 static void setup_advertising() {
     gap_le_get_own_address(&local_addr_type, local_addr);
 
-    extended_params.own_address_type = BD_ADDR_TYPE_LE_RANDOM;
     extended_params.own_address_type = local_addr_type;
     gap_extended_advertising_setup(&le_advertising_set, &extended_params, &adv_handle);
     if( local_addr_type == BD_ADDR_TYPE_LE_RANDOM ) {
@@ -1026,7 +1025,7 @@ int btstack_main(int argc, char * argv[]){
                 set_audio_config( optarg );
                 break;
             case 'c':
-                set_codec_config(  optarg );
+                set_codec_config( optarg );
                 break;
             case 'e':
                 set_qos_config( optarg );
