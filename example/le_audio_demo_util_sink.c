@@ -145,7 +145,8 @@ static uint8_t  le_audio_demo_sink_pre_transmission_offset;
 // PLC
 static uint32_t samples_received;
 static uint32_t samples_played;
-static uint16_t packets_lost;
+static uint16_t frames_lost;
+static uint16_t frames_total;
 
 // lc3 decoder
 static bool le_audio_demo_lc3plus_decoder_requested = false;
@@ -355,9 +356,10 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
 #endif
                     lc3_data[channel].pcm_buffer_samples_total = pcm_samples_total;
                     if (tmp_BEC_detect || (lc3_data[channel].lc3_packets[index].BFI == 1)) {
-                        packets_lost++;
+                        frames_lost++;
                         // printf( ANSI_COLOR_YELLOW "predict audio channel %u\n" ANSI_COLOR_RESET, channel);
                     }
+                    frames_total++;
                 }
             }
 
@@ -606,17 +608,18 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
 
     int report_interval_s = 3;
     if (samples_received >= report_interval_s * le_audio_demo_sink_sampling_frequency_hz){
-        int packet_loss_per_second = packets_lost / report_interval_s;
+        int packet_loss_percentage = frames_lost * 100 / frames_total;
 #ifdef ENABLE_SAMPLERATE_COMPENSATION
-        printf("Packet loss %2u per second, LC3 frames queued %u, resample factor %f. Samples: received %5"PRIu32 " - played %5" PRIu32 "\n",
-            packet_loss_per_second, le_audio_demo_util_sink_ringbuffer_available(0), Q16_TO_FLOAT(resample_factor), samples_received, samples_played);
+        printf("Frames lost %2u %%, LC3 frames queued %u, resample factor %f. Samples: received %5"PRIu32 " - played %5" PRIu32 "\n",
+            packet_loss_percentage, le_audio_demo_util_sink_ringbuffer_available(0), Q16_TO_FLOAT(resample_factor), samples_received, samples_played);
 #else
-        printf("Packets loss %2u (per second Queued LC3 frames %u. Samples received %5 "PRIu32 ", samples played %5" PRIu32 "\n",
-            packet_loss_per_second,  le_audio_demo_util_sink_ringbuffer_available(0), samples_received, samples_played);
+        printf("Frames lost %2u %%, LC3 frames queued %u. Samples received %5 "PRIu32 ", samples played %5" PRIu32 "\n",
+            packet_loss_percentage,  le_audio_demo_util_sink_ringbuffer_available(0), samples_received, samples_played);
 #endif
         samples_received = 0;
         samples_played = 0;
-        packets_lost = 0;
+        frames_lost = 0;
+        frames_total = 0;
     }
 
 #ifdef ENABLE_SAMPLERATE_COMPENSATION
