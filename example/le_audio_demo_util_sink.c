@@ -512,6 +512,9 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     printf("Playback start threshold: %u frames\n", playback_start_threshold_frames);
 #endif
 
+    samples_received = 0;
+    samples_played = 0;
+
     // start playback
     const btstack_audio_sink_t * sink = btstack_audio_sink_get_instance();
     if (sink != NULL){
