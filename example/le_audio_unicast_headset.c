@@ -997,6 +997,9 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             }
 
             audio_stream_control_service_server_streamendpoint_configure_codec(con_handle, ase_id, &server_codec_configuration);
+
+            // reset CIS requests
+            num_cis_requests = 0;
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_QOS_CONFIGURATION:
             ase_id = leaudio_subevent_ascs_server_qos_configuration_get_ase_id(packet);
