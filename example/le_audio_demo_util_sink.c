@@ -465,6 +465,13 @@ static void setup_lc3_decoder(bool use_lc3plus_decoder){
     btstack_assert(le_audio_demo_sink_num_samples_per_frame <= MAX_SAMPLES_PER_FRAME);
 }
 
+static void reset_counters(void) {
+    samples_received = 0;
+    samples_played = 0;
+    frames_lost = 0;
+    frames_total = 0;
+}
+
 void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_channels_per_stream,
                                                uint32_t sampling_frequency_hz,
                                                btstack_lc3_frame_duration_t frame_duration, uint16_t octets_per_frame,
@@ -512,8 +519,7 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     printf("Playback start threshold: %u frames\n", playback_start_threshold_frames);
 #endif
 
-    samples_received = 0;
-    samples_played = 0;
+    reset_counters();
 
     // start playback
     const btstack_audio_sink_t * sink = btstack_audio_sink_get_instance();
@@ -619,10 +625,7 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
         printf("Frames lost %2u %%, LC3 frames queued %u. Samples received %5 "PRIu32 ", samples played %5" PRIu32 "\n",
             packet_loss_percentage,  le_audio_demo_util_sink_ringbuffer_available(0), samples_received, samples_played);
 #endif
-        samples_received = 0;
-        samples_played = 0;
-        frames_lost = 0;
-        frames_total = 0;
+        reset_counters();
     }
 
 #ifdef ENABLE_SAMPLERATE_COMPENSATION
