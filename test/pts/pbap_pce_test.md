@@ -33,7 +33,7 @@
  
 - PBAP/PCE/PBB/BV-01-C: a, r
 - PBAP/PCE/PBB/BV-02-C: a, r, h
-- PBAP/PCE/PBB/BV-03-C: a, r, h
+- PBAP/PCE/PBB/BV-03-C: a, r, D
 - PBAP/PCE/PBB/BV-05-C: a, v, L
 - PBAP/PCE/PBB/BV-41-C: a  - a, r, v, h,   i, h,  o, h,  m, h,  c, h,  s, h,  f, h, 
                                 R,  e, h,  i, h,  o, h,  m, h,  c, h
