@@ -68,7 +68,7 @@ static bd_addr_t    remote_addr;
 // iPhone 12 Mini "DC:52:85:B4:AD:2B"
 // PTS "001BDC080AA5"
 // PTS "00:1B:DC:08:E2:72"
-static  char * remote_addr_string = "00:1B:DC:08:E2:5c";
+static  char * remote_addr_string = "00:1B:DC:08:E2:72";
 static char * phone_number = "PTS";
 
 static const char * pb_name   = "pb";
@@ -135,7 +135,8 @@ static void show_usage(void){
     printf("c - select phonebook '%s'\n", cch_name);
     printf("s - select phonebook '%s'\n", spd_name);
 
-    printf("d - get size of    '%s'\n",             phonebook_path);
+    printf("d - get size of    '%s' using PullPhonebook\n",    phonebook_path);
+    printf("D - get size of    '%s' using PullvCardListing\n", phonebook_name);
     printf("g - pull phonebook '%s'\n",             phonebook_path);
     printf("h - pull vCard listing '%s'\n",         phonebook_name);
     printf("l - get vCard '0.vcf'\n");
@@ -164,6 +165,10 @@ static void stdin_process(char c){
         case 'd':
             printf("[+] Get size of phonebook '%s'\n", phonebook_path);
             pbap_get_phonebook_size(pbap_cid, phonebook_path);
+            break;
+        case 'D':
+            printf("[+] Get size of phonebook '%s'\n", phonebook_name);
+            pbap_get_vcard_listing_size(pbap_cid, phonebook_name);
             break;
         case 'g':
             printf("[+] Pull phonebook '%s'\n", phonebook_path);
