@@ -142,8 +142,8 @@ HFP/AG/ACC/BV-11-I: c, b, b, C, Z
 HFP/AG/ACC/BI-12-I: c, b, b, C, Z
 HFP/AG/ACC/BI-13-I: c, b, C, Z
 HFP/AG/ACC/BI-14-I: c, b, C, Z
-HFP/AG/ACC/BV-15-I: c, b, C, Z
-HFP/AG/ACC/BV-16-I: c, C, t
+HFP/AG/ACC/BV-15-C: c, b, C, Z
+HFP/AG/ACC/BV-16-C: a, B, t   // NOTE set IXIT/TSPX_iut_Synchronous_Connection_method to "Without a call setup" value
 HFP/AG/ACC/BV-17-I: c, C, t
 
 HFP/AG/ACC/BV-18-I: HFP_NEW - c, C, t
