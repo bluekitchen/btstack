@@ -163,7 +163,7 @@ HFP/HF/DIS/BV-02-I: rm /tmp/btstack*.tlv, (wait)
 
 HFP/HF/SDP/BV-01-I: rm /tmp/btstack*.tlv, (wait 30sec), f
 HFP/HF/SDP/BV-02-C: (wait)
-HFP/HF/SDP/BV-03-C: rm /tmp/btstack*.tlv, (wait), a
+HFP/HF/SDP/BV-03-C: rm /tmp/btstack*.tlv, (wait), t, a
 
 HFP/HF/IIA/BV-04-I: D
 
