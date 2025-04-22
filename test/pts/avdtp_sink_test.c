@@ -156,7 +156,7 @@ typedef struct {
 // minijambox:  static const char * device_addr_string = "00:21:3C:AC:F7:38";
 // head phones: static const char * device_addr_string = "00:18:09:28:50:18";
 // bt dongle:   static const char * device_addr_string = "00:15:83:5F:9D:46";
-static const char * device_addr_string = "DC:A6:32:62:1C:DD";
+static const char * device_addr_string = "00:1B:DC:08:E2:72";
 static bd_addr_t device_addr;
 
 static uint8_t  sdp_avdtp_sink_service_buffer[150];
@@ -1019,11 +1019,11 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 #if HAVE_APTX
                 aptx_configuration.reconfigure = a2dp_subevent_signaling_media_codec_other_configuration_get_reconfigure(packet);
                 aptx_configuration.sampling_frequency = media_info[6] & 0xF0;
-                aptx_configuration.channels_num = media_info[6] & 0x0F;
+                aptx_configuration.num_channels = media_info[6] & 0x0F;
                 aptx_configuration.sampling_frequency = convert_aptx_sampling_frequency(aptx_configuration.sampling_frequency);
-                aptx_configuration.num_channels = convert_aptx_num_channels(aptx_configuration.channels_num);
+                aptx_configuration.num_channels = convert_aptx_num_channels(aptx_configuration.num_channels);
                 printf("A2DP Source: Received APTX configuration! Sampling frequency: %d, channel mode: %d channels: %d\n",
-                        aptx_configuration.sampling_frequency, aptx_configuration.channels_num, aptx_configuration.num_channels);
+                        aptx_configuration.sampling_frequency, aptx_configuration.num_channels, aptx_configuration.num_channels);
                 aptx_handle = aptx_init(0);
                 playback_configuration.num_channels = aptx_configuration.num_channels;
                 playback_configuration.sampling_frequency = aptx_configuration.sampling_frequency;
@@ -1032,11 +1032,11 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 #if HAVE_APTX
                 aptxhd_configuration.reconfigure = a2dp_subevent_signaling_media_codec_other_configuration_get_reconfigure(packet);
                 aptxhd_configuration.sampling_frequency = media_info[6] & 0xF0;
-                aptxhd_configuration.channels_num = media_info[6] & 0x0F;
+                aptxhd_configuration.num_channels = media_info[6] & 0x0F;
                 aptxhd_configuration.sampling_frequency = convert_aptx_sampling_frequency(aptxhd_configuration.sampling_frequency);
-                aptxhd_configuration.num_channels = convert_aptx_num_channels(aptxhd_configuration.channels_num);
+                aptxhd_configuration.num_channels = convert_aptx_num_channels(aptxhd_configuration.num_channels);
                 printf("A2DP Source: Received APTX HD configuration! Sampling frequency: %d, channel mode: %d channels: %d\n",
-                        aptxhd_configuration.sampling_frequency, aptxhd_configuration.channels_num, aptxhd_configuration.num_channels);
+                        aptxhd_configuration.sampling_frequency, aptxhd_configuration.num_channels, aptxhd_configuration.num_channels);
                 aptx_handle = aptx_init(1);
                 playback_configuration.num_channels = aptxhd_configuration.num_channels;
                 playback_configuration.sampling_frequency = aptxhd_configuration.sampling_frequency;
@@ -1045,11 +1045,11 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 #ifdef HAVE_LDAC_DECODER
                 ldac_configuration.reconfigure = a2dp_subevent_signaling_media_codec_other_configuration_get_reconfigure(packet);
                 ldac_configuration.sampling_frequency = media_info[6];
-                ldac_configuration.channels_num = media_info[7];
+                ldac_configuration.num_channels = media_info[7];
                 ldac_configuration.sampling_frequency = convert_ldac_sampling_frequency(ldac_configuration.sampling_frequency);
-                ldac_configuration.num_channels = convert_ldac_num_channels(ldac_configuration.channels_num);
+                ldac_configuration.num_channels = convert_ldac_num_channels(ldac_configuration.num_channels);
                 printf("A2DP Source: Received LDAC configuration! Sampling frequency: %d, channel mode: %d channels: %d\n",
-                        ldac_configuration.sampling_frequency, ldac_configuration.channels_num, ldac_configuration.num_channels);
+                        ldac_configuration.sampling_frequency, ldac_configuration.num_channels, ldac_configuration.num_channels);
                 ldacdecInit(&ldac_handle);
                 playback_configuration.num_channels = ldac_configuration.num_channels;
                 playback_configuration.sampling_frequency = ldac_configuration.sampling_frequency;
