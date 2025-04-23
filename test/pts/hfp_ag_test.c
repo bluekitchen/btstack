@@ -58,6 +58,8 @@
 
 #include "btstack.h"
 #include "sco_demo_util.h"
+#include "pts_addr.h"
+
 #ifdef HAVE_BTSTACK_STDIN
 #include "btstack_stdin.h"
 #endif
@@ -67,7 +69,6 @@ const uint8_t    rfcomm_channel_nr = 1;
 const char hfp_ag_service_name[] = "HFP AG Demo";
 
 static bd_addr_t device_addr;
-static const char * device_addr_string = "00:1B:DC:08:E2:5C";
 
 // configuration
 static uint8_t codecs[] = {HFP_CODEC_CVSD,
@@ -712,7 +713,7 @@ int btstack_main(int argc, const char * argv[]){
     hfp_ag_register_packet_handler(&packet_handler);
 
     // parse humand readable Bluetooth address
-    sscanf_bd_addr(device_addr_string, device_addr);
+    sscanf_bd_addr(pts_addr_string, device_addr);
 
 #ifdef HAVE_BTSTACK_STDIN
     btstack_stdin_setup(stdin_process);

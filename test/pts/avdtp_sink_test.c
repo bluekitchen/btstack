@@ -47,6 +47,7 @@
 
 #include "btstack.h"
 #include "wav_util.h"
+#include "pts_addr.h"
 
 #ifdef HAVE_AAC_FDK
 #include <fdk-aac/aacdecoder_lib.h>
@@ -149,14 +150,6 @@ typedef struct {
     uint32_t sampling_frequency;
 } playback_configuration_t;
 
-// REMOTE Device
-// mac 2011:    static const char * device_addr_string = "04:0C:CE:E4:85:D3";
-// mac 2013:    static const char * device_addr_string = "84:38:35:65:d1:15";
-// phone 2013:  static const char * device_addr_string = "D8:BB:2C:DF:F0:F2";
-// minijambox:  static const char * device_addr_string = "00:21:3C:AC:F7:38";
-// head phones: static const char * device_addr_string = "00:18:09:28:50:18";
-// bt dongle:   static const char * device_addr_string = "00:15:83:5F:9D:46";
-static const char * device_addr_string = "00:1B:DC:08:E2:72";
 static bd_addr_t device_addr;
 
 static uint8_t  sdp_avdtp_sink_service_buffer[150];
@@ -1276,7 +1269,7 @@ static void show_usage(void){
     printf(", LC3plus");
 #endif
     printf("\n");
-    printf("c      - create connection to addr %s\n", device_addr_string);
+    printf("c      - create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("d      - discover stream endpoints\n");
     printf("g      - get capabilities\n");
     printf("a      - get all capabilities\n");
@@ -1312,7 +1305,7 @@ static void stdin_process(char cmd){
     is_cmd_triggered_locally = 1;
     switch (cmd){
         case 'c':
-            printf("Establish AVDTP Sink connection to %s\n", device_addr_string);
+            printf("Establish AVDTP Sink connection to %s\n", bd_addr_to_str(device_addr));
             status = avdtp_sink_connect(device_addr, &avdtp_cid);
             break;
         case 'C':
@@ -1320,7 +1313,7 @@ static void stdin_process(char cmd){
             status = avdtp_sink_disconnect(avdtp_cid);
             break;
         case 'd':
-            printf("Discover stream endpoints of %s\n", device_addr_string);
+            printf("Discover stream endpoints of %s\n", bd_addr_to_str(device_addr));
             first_remote_seid = 0;
             num_remote_seids  = 0;
             status = avdtp_sink_discover_stream_endpoints(avdtp_cid);
@@ -1589,7 +1582,7 @@ int btstack_main(int argc, const char * argv[]){
     gap_set_class_of_device(0x200408);
 
     // parse human readable Bluetooth address
-    sscanf_bd_addr(device_addr_string, device_addr);
+    sscanf_bd_addr(pts_addr_string, device_addr);
     btstack_stdin_setup(stdin_process);
 
     // turn on!
