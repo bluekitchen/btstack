@@ -45,6 +45,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "btstack.h"
+#include "pts_addr.h"
 
 #ifdef HAVE_AAC_FDK
 #include <fdk-aac/aacenc_lib.h>
@@ -162,7 +163,6 @@ typedef struct {
 // BT dongle:   static const char * device_addr_string = "00:15:83:5F:9D:46";
 // BT dongle:   static const char * device_addr_string = "00:1A:7D:DA:71:0A";
 
-static const char * device_addr_string = "00:1B:DC:08:E2:5C";
 #endif
 
 typedef struct {
@@ -1621,11 +1621,11 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 #ifdef HAVE_LDAC_ENCODER
                 ldac_configuration.reconfigure = a2dp_subevent_signaling_media_codec_other_configuration_get_reconfigure(packet);
                 ldac_configuration.sampling_frequency = codec_info[6];
-                ldac_configuration.channels_num = codec_info[7];
+                ldac_configuration.num_channels = codec_info[7];
                 ldac_configuration.sampling_frequency = convert_ldac_sampling_frequency(ldac_configuration.sampling_frequency);
-                ldac_configuration.num_channels = convert_ldac_num_channels(ldac_configuration.channels_num);
+                ldac_configuration.num_channels = convert_ldac_num_channels(ldac_configuration.num_channels);
                 printf("A2DP Source: Received LDAC configuration! Sampling frequency: %d, channel mode: %d channels: %d\n",
-                        ldac_configuration.sampling_frequency, ldac_configuration.channels_num, ldac_configuration.num_channels);
+                        ldac_configuration.sampling_frequency, ldac_configuration.num_channels, ldac_configuration.num_channels);
 
                 handleLDAC = ldacBT_get_handle();
                 if (handleLDAC == NULL) {
@@ -1635,7 +1635,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 
                 // init ldac encoder
                 int mtu = 679; // minimal required mtu
-                if (ldacBT_init_handle_encode(handleLDAC, mtu, LDACBT_EQMID_SQ, ldac_configuration.channels_num,
+                if (ldacBT_init_handle_encode(handleLDAC, mtu, LDACBT_EQMID_SQ, ldac_configuration.num_channels,
                             LDACBT_SMPL_FMT_S16, ldac_configuration.sampling_frequency) == -1) {
                     printf("Couldn't initialize LDAC encoder: %d\n", ldacBT_get_error_code(handleLDAC));
                     break;
@@ -1647,22 +1647,22 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             } else if (vendor_id == A2DP_CODEC_VENDOR_ID_APT_LTD && codec_id == A2DP_APT_LTD_CODEC_APTX) {
                 aptx_configuration.reconfigure = a2dp_subevent_signaling_media_codec_other_configuration_get_reconfigure(packet);
                 aptx_configuration.sampling_frequency = codec_info[6] & 0xF0;
-                aptx_configuration.channels_num = codec_info[6] & 0x0F;
+                aptx_configuration.num_channels = codec_info[6] & 0x0F;
                 aptx_configuration.sampling_frequency = convert_aptx_sampling_frequency(aptx_configuration.sampling_frequency);
-                aptx_configuration.num_channels = convert_aptx_num_channels(aptx_configuration.channels_num);
+                aptx_configuration.num_channels = convert_aptx_num_channels(aptx_configuration.num_channels);
                 printf("A2DP Source: Received APTX configuration! Sampling frequency: %d, channel mode: %d channels: %d\n",
-                        aptx_configuration.sampling_frequency, aptx_configuration.channels_num, aptx_configuration.num_channels);
+                        aptx_configuration.sampling_frequency, aptx_configuration.num_channels, aptx_configuration.num_channels);
 
                 aptx_handle = aptx_init(0);
                 current_sample_rate = aptx_configuration.sampling_frequency;
             } else if (vendor_id == A2DP_CODEC_VENDOR_ID_QUALCOMM && codec_id == A2DP_QUALCOMM_CODEC_APTX_HD) {
                 aptxhd_configuration.reconfigure = a2dp_subevent_signaling_media_codec_other_configuration_get_reconfigure(packet);
                 aptxhd_configuration.sampling_frequency = codec_info[6] & 0xF0;
-                aptxhd_configuration.channels_num = codec_info[6] & 0x0F;
+                aptxhd_configuration.num_channels = codec_info[6] & 0x0F;
                 aptxhd_configuration.sampling_frequency = convert_aptx_sampling_frequency(aptxhd_configuration.sampling_frequency);
-                aptxhd_configuration.num_channels = convert_aptx_num_channels(aptxhd_configuration.channels_num);
+                aptxhd_configuration.num_channels = convert_aptx_num_channels(aptxhd_configuration.num_channels);
                 printf("A2DP Source: Received APTX HD configuration! Sampling frequency: %d, channel mode: %d channels: %d\n",
-                        aptxhd_configuration.sampling_frequency, aptxhd_configuration.channels_num, aptxhd_configuration.num_channels);
+                        aptxhd_configuration.sampling_frequency, aptxhd_configuration.num_channels, aptxhd_configuration.num_channels);
 
                 aptx_handle = aptx_init(1);
                 current_sample_rate = aptxhd_configuration.sampling_frequency;
@@ -1793,7 +1793,7 @@ static void show_usage(void){
     bd_addr_t      iut_address;
     gap_local_bd_addr(iut_address);
     printf("\n--- Bluetooth AVDTP SOURCE Test Console %s ---\n", bd_addr_to_str(iut_address));
-    printf("c      - create connection to addr %s\n", device_addr_string);
+    printf("c      - create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("C      - disconnect\n");
     printf("d      - discover stream endpoints\n");
     printf("z      - select remote endpoint\n");
@@ -1876,7 +1876,7 @@ static void stdin_process(char cmd){
 
     switch (cmd){
         case 'c':
-            printf("Establish AVDTP Source connection to %s\n", device_addr_string);
+            printf("Establish AVDTP Source connection to %s\n", bd_addr_to_str(device_addr));
             status = avdtp_source_connect(device_addr, &media_tracker.avdtp_cid);
             break;
         case 'C':
@@ -1884,7 +1884,7 @@ static void stdin_process(char cmd){
             status = avdtp_source_disconnect(media_tracker.avdtp_cid);
             break;
         case 'd':
-            printf("Discover stream endpoints of %s\n", device_addr_string);
+            printf("Discover stream endpoints of %s\n", bd_addr_to_str(device_addr));
             num_remote_seps = 0;
             selected_remote_sep_index = 0;
             status = avdtp_source_discover_stream_endpoints(media_tracker.avdtp_cid);
@@ -2180,7 +2180,7 @@ int btstack_main(int argc, const char * argv[]){
 
 #ifdef HAVE_BTSTACK_STDIN
     // parse human readable Bluetooth address
-    sscanf_bd_addr(device_addr_string, device_addr);
+    sscanf_bd_addr(pts_addr_string, device_addr);
     btstack_stdin_setup(stdin_process);
 #endif
 
