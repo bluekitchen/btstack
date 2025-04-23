@@ -60,6 +60,10 @@
 #include <btstack_chipset_bcm.h>
 #endif
 
+#ifdef ENABLE_LC3_OFFLOAD_REALTEK
+#include <btstack_chipset_realtek.h>
+#endif
+
 // Features
 #define ENABLE_MCS_CLIENT
 // #define ENABLE_MICROPHONE
@@ -607,7 +611,21 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     // set config
                     gap_cis_set_codec_configuration(cis_handle, 1, &le_audio_offload_config);
 #endif
-                    gap_cis_accept(cis_handle);
+#ifdef ENABLE_LC3_OFFLOAD_REALTEK
+                        static le_audio_offload_config_t le_audio_offload_config = {
+                            .delay_us = 15000,
+                            .data_path_id = 0x01,
+                            .coding_format = HCI_AUDIO_CODING_FORMAT_LC3,
+                            .company_id = 0,
+                            .vendor_specific_codec_id = 0,
+                        };
+                        le_audio_offload_config.config_len = btstack_chipset_realtek_create_lc3_offloading_config(le_audio_offload_config.config_data,
+                            sizeof(le_audio_offload_config.config_data),
+                            sampling_frequency_hz, frame_duration, sink_channel_allocation, sink_octets_per_frame);
+                        // set config
+                        gap_cis_set_codec_configuration(cis_handle, 1, &le_audio_offload_config);
+#endif
+                        gap_cis_accept(cis_handle);
                     break;
                 }
                 default:
