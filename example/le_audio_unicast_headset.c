@@ -239,6 +239,7 @@ static uint16_t sink_octets_per_frame;
 static uint16_t source_octets_per_frame;
 static uint8_t  sink_num_channels;
 static uint8_t  source_num_channels;
+static uint32_t sink_channel_allocation;
 
 // analysis / counter mode
 static uint16_t headset_mode = BTSTACK_CODEC_ID_NONE;
@@ -927,6 +928,7 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
     ascs_qos_configuration_t   qos_configuration;
     uint8_t ase_id;
     uint8_t num_channels;
+    uint32_t channel_allocation;
     uint8_t i;
 
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
@@ -989,8 +991,10 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
                    server_codec_configuration.codec_configuration.specific_codec_configuration.codec_configuration_mask, con_handle, headset_mode_name[headset_mode]);
 
             num_channels = 1;
+            channel_allocation = 1;
             if (server_codec_configuration.codec_configuration.specific_codec_configuration.codec_configuration_mask & (1 << LE_AUDIO_CODEC_CONFIGURATION_TYPE_AUDIO_CHANNEL_ALLOCATION)){
-                if (server_codec_configuration.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask == 3){
+                channel_allocation = server_codec_configuration.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask;
+                if (channel_allocation == 3){
                     num_channels = 2;
                 }
                 printf("- channel allocation: 0x%02" PRIx32 " -> %u channels\n", server_codec_configuration.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask, num_channels);
@@ -1001,8 +1005,9 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
                 // same codec configuration, but individual number of channels per ASE
                 switch (audio_stream_control_service_server_get_role_for_ase_id(ase_id)){
                     case LE_AUDIO_ROLE_SINK:
-                        sink_octets_per_frame = server_codec_configuration.codec_configuration.specific_codec_configuration.octets_per_codec_frame;
-                        sink_num_channels = num_channels;
+                        sink_octets_per_frame   = server_codec_configuration.codec_configuration.specific_codec_configuration.octets_per_codec_frame;
+                        sink_num_channels       = num_channels;
+                        sink_channel_allocation = channel_allocation;
                         break;
                     case LE_AUDIO_ROLE_SOURCE:
                         source_octets_per_frame = server_codec_configuration.codec_configuration.specific_codec_configuration.octets_per_codec_frame;
