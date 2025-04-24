@@ -921,11 +921,11 @@ static void ascs_control_point_operation_prepare_response_for_qos_configuration(
         return;
     }
 
-    if (qos_config.framing != streamendpoint->codec_configuration.framing){
+    if (qos_config.framing > 1){
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_CONFIGURATION_PARAMETER_VALUE, ASCS_REJECT_REASON_FRAMING);
         return;
     }
-    
+
     if (qos_config.phy > LE_AUDIO_SERVER_PHY_MASK_CODED) {
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_CONFIGURATION_PARAMETER_VALUE, ASCS_REJECT_REASON_PHY);
         return;
