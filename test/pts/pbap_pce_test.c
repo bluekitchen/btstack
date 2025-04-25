@@ -58,17 +58,11 @@
 #include "btstack_debug.h"
 #include "classic/sdp_server.h"
 #include "classic/pbap_server.h"
+#include "pts_addr.h"
 
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static bd_addr_t    remote_addr;
-// MBP2016 "F4-0F-24-3B-1B-E1"
-// Nexus 7 "30-85-A9-54-2E-78"
-// iPhone SE "BC:EC:5D:E6:15:03"
-// iPhone 12 Mini "DC:52:85:B4:AD:2B"
-// PTS "001BDC080AA5"
-// PTS "00:1B:DC:08:E2:72"
-static  char * remote_addr_string = "00:1B:DC:08:E2:72";
 static char * phone_number = "PTS";
 
 static const char * pb_name   = "pb";
@@ -399,9 +393,11 @@ int btstack_main(int argc, const char * argv[]){
     pbap_client_create_sdp_record(service_buffer, sdp_create_service_record_handle(), "Phonebook Access PCE");
     sdp_register_service(service_buffer);
 
-    sscanf_bd_addr(remote_addr_string, remote_addr);
+    sscanf_bd_addr(pts_addr_string, remote_addr);
 
     select_phonebook(pb_name);
+
+    phonebook_name = "telecom/pb";
 
     btstack_stdin_setup(stdin_process);
 
