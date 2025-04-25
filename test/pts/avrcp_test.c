@@ -49,6 +49,7 @@
 
 #include "btstack.h"
 #include "btstack_stdin_pts.h"
+#include "pts_addr.h"
 
 #define AVRCP_BROWSING_ENABLED
 
@@ -61,8 +62,6 @@
 #endif
 
 #ifdef HAVE_BTSTACK_STDIN
-// static const char * device_addr_string = "00:1B:DC:08:E2:5C";
-static const char * device_addr_string = "00:1B:DC:08:E2:72"; // pts v5.0
 
 #endif
 static bd_addr_t device_addr;
@@ -3088,8 +3087,8 @@ int btstack_main(int argc, const char * argv[]){
     browsing_state = AVRCP_BROWSING_STATE_IDLE;
 
     // parse human readable Bluetooth address
-    sscanf_bd_addr(device_addr_string, device_addr);
-    sscanf_bd_addr(device_addr_string, device_addr_browsing);
+    sscanf_bd_addr(pts_addr_string, device_addr);
+    sscanf_bd_addr(pts_addr_string, device_addr_browsing);
     btstack_stdin_pts_setup(stdin_process);
 
     // turn on!
