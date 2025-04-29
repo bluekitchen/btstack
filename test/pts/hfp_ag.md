@@ -115,7 +115,7 @@ HFP/AG/RHH/BV-01-I: c, w, X, t
 HFP/AG/RHH/BV-02-I: a, c,  X, t
 HFP/AG/RHH/BV-03-I: a, c, w, X, t
 HFP/AG/RHH/BV-04-I: c, w, a, b, C, t 
-HFP/AG/RHH/BV-05-I: c, w, a, x, b, C, t 
+HFP/AG/RHH/BV-05-I: c, w, a, x, C, t 
 (when we accept call, do we need to establish audio connection automatically?)
 HFP/AG/RHH/BV-06-I: c, w, a, t
 HFP/AG/RHH/BV-07-I: c, w, a, X, t
