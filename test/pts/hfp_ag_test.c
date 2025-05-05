@@ -202,6 +202,7 @@ static void show_usage(void){
     printf("7 - aAVR Msg Processing Input\n");
     printf("8 - aAVR Msg Processing Input\n");
     printf("9 - eAVR Msg Processing Input\n");
+    printf("! - eAVR Msg Processing Input\n");
     printf("* - eAVR Msg, Status ready_for_input\n");
     printf("@ - eAVR Msg, Status ready_for_input\n");
 
@@ -363,7 +364,7 @@ static void stdin_process(char cmd){
         
         case '6':{
             hfp_voice_recognition_message_t msg = {
-                    0xAB13, 0, 1, "test"
+                    0xAB13, 0, 1, "test", 4
             };
             printf("aAVR Msg, Status ready_for_input\n");
             hfp_ag_enhanced_voice_recognition_send_message(acl_handle, HFP_VOICE_RECOGNITION_STATE_AG_READY_TO_ACCEPT_AUDIO_INPUT, msg);
@@ -373,7 +374,7 @@ static void stdin_process(char cmd){
         case '7':{
             // changed type, change iD
             hfp_voice_recognition_message_t msg = {
-                    0xAB14, 1, 1, "test"
+                    0xAB14, 1, 1, "test", 4
             };
             printf("aAVR Msg Processing Input\n");
             hfp_ag_enhanced_voice_recognition_send_message(acl_handle, HFP_VOICE_RECOGNITION_STATE_AG_IS_PROCESSING_AUDIO_INPUT, msg);
@@ -383,7 +384,7 @@ static void stdin_process(char cmd){
         case '8':{
             // replace op, leave id and type
             hfp_voice_recognition_message_t msg = {
-                    0xAB13, 0, 2, "test"
+                    0xAB13, 0, 2, "test", 4
             };
             printf("aAVR Msg Processing Input\n");
             hfp_ag_enhanced_voice_recognition_send_message(acl_handle, HFP_VOICE_RECOGNITION_STATE_AG_IS_PROCESSING_AUDIO_INPUT, msg);
@@ -393,7 +394,7 @@ static void stdin_process(char cmd){
         case '9':{
             // replace op, leave id and type
             hfp_voice_recognition_message_t msg = {
-                    0xAB13, 0, 3, "test"
+                    0xAB13, 0, 3, "test", 4
             };
             printf("aAVR Msg Processing Input\n");
             hfp_ag_enhanced_voice_recognition_send_message(acl_handle, HFP_VOICE_RECOGNITION_STATE_AG_IS_PROCESSING_AUDIO_INPUT, msg);
@@ -415,6 +416,14 @@ static void stdin_process(char cmd){
             };
             printf("aAVR Msg, Status ready_for_input\n");
             hfp_ag_enhanced_voice_recognition_send_message(acl_handle, HFP_VOICE_RECOGNITION_STATE_AG_READY_TO_ACCEPT_AUDIO_INPUT, msg);
+            break;
+        }
+        case '!':{
+            hfp_voice_recognition_message_t msg = {
+                    0xAB13, 0, 1, "test", 4
+            };
+            printf("aAVR Msg, Status ready_for_input\n");
+            hfp_ag_enhanced_voice_recognition_send_message(acl_handle, HFP_VOICE_RECOGNITION_STATE_AG_IS_PROCESSING_AUDIO_INPUT, msg);
             break;
         }
 
