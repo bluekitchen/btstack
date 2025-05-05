@@ -527,28 +527,16 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
 
                         case HFP_SUBEVENT_VOICE_RECOGNITION_ACTIVATED:
                             status = hfp_subevent_voice_recognition_activated_get_status(event);
-                            if (status != ERROR_CODE_SUCCESS){
-                                printf("Voice Recognition Activate command failed\n");
-                                break;
-                            }
+                            report_status(status, "ACTIVATE Voice Recognition");
 
-                            switch (hfp_subevent_voice_recognition_activated_get_enhanced(event)){
-                                case 0:
-                                    printf("\nVoice recognition ACTVATED\n\n");
-                                    break;
-                                default:
-                                    printf("\nEnhanced voice recognition ACTVATED\n\n");
-                                    break;
+                            if (hfp_subevent_voice_recognition_activated_get_enhanced(event) > 0){
+                               printf("\nEnhanced voice recognition supported\n\n");
                             }
                             break;
 
                         case HFP_SUBEVENT_VOICE_RECOGNITION_DEACTIVATED:
                             status = hfp_subevent_voice_recognition_deactivated_get_status(event);
-                            if (status != ERROR_CODE_SUCCESS){
-                                printf("Voice Recognition Deactivate command failed, status 0x%02x\n", status);
-                                break;
-                            }
-                            printf("\nVoice Recognition DEACTIVATED\n\n");
+                            report_status(status, "DEACTIVATE Voice Recognition");
                             break;
 
                         case HFP_SUBEVENT_ENHANCED_VOICE_RECOGNITION_ACTIVATED:
