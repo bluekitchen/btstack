@@ -36,9 +36,10 @@
  */
 
 #define BTSTACK_FILE__ "opp_server.c"
- 
+
 #include "btstack_config.h"
 
+#include <inttypes.h>
 #include <stdint.h>
 #include <string.h>
 #include <stdio.h>
@@ -472,7 +473,7 @@ static void opp_server_parser_callback_get(void * user_data, uint8_t header_id, 
             break;
         case OBEX_HEADER_LENGTH:
             opp_server->request.length = big_endian_read_32 (data_buffer, 0);
-            log_info ("length of data: %d\n", opp_server->request.length);
+            log_info ("length of data: %" PRIu32 "\n", opp_server->request.length);
             break;
         default:
             log_info ("received unhandled OPP header type %d\n", header_id);
