@@ -39,6 +39,7 @@
 
 #include "btstack_config.h"
 
+#include <inttypes.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -640,7 +641,7 @@ static void map_server_parser_callback(void* user_data, uint8_t header_id, uint1
         log_debug("OBEX_HEADER_CONNECTION_ID: total_len:%u, data_offset:%u, data_len:%u", total_len, data_offset, data_len);
         if (obex_parser_header_store(mas->obex_header_buffer, sizeof(mas->obex_header_buffer), total_len, data_offset, data_buffer, data_len) == OBEX_PARSER_HEADER_COMPLETE) {
             mas->request.hdr.ConnectionID = big_endian_read_32(mas->obex_header_buffer, 0);
-            log_info("OBEX_HEADER_CONNECTION_ID:%x", mas->request.hdr.ConnectionID);
+            log_info("OBEX_HEADER_CONNECTION_ID:%" PRIx32 "", mas->request.hdr.ConnectionID);
         }
         break;
     case OBEX_HEADER_NAME:
