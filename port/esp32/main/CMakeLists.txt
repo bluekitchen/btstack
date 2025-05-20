@@ -24,8 +24,10 @@ if( NOT EXISTS "${GATT_PATH}" )
 endif()
 
 idf_component_register(
-    SRCS "main.c" "${EXAMPLE_SOURCE}"
-    REQUIRES btstack esp_phy bt esp_driver_gpio esp_driver_i2s)
+    SRCS "main.c" "lvgl_port.cpp" "lvgl_v8_port.cpp" "bk_logo_square-lvgl8-big-endian.c" "${EXAMPLE_SOURCE}"
+    INCLUDE_DIRS "."
+    REQUIRES btstack esp_phy bt esp_driver_gpio esp_driver_i2s #esp_driver_spi esp_lcd
+)
 
 include(BTstackUtils)
 
@@ -38,6 +40,8 @@ else()
     message(${BUILD_MESSAGE})
 endif()
 message("===\n")
+
+set(SRCS)
 
 # add example utils as needed
 set(SCO_EXAMPLES hfp_ag_demo hfp_hf_demo hsp_ag_demo hsp_hs_demo )
