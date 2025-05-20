@@ -1,0 +1,6 @@
+dependencies:
+  idf: '>=4.4'
+  lvgl/lvgl: ^8
+  bluekitchen/esp32_display_panel:
+    git: https://github.com/bluekitchen/ESP32_Display_Panel.git
+    version: demo
