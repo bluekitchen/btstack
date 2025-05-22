@@ -65,7 +65,15 @@ set(src_dirs
     ${IDF_PATH}/components/lwip/lwip/src/apps/http
     .)
 
-set( exclude_srcs )
+set( exclude_srcs
+    ${BTSTACK_ROOT}/platform/embedded/btstack_audio_embedded.c
+    ${BTSTACK_ROOT}/platform/embedded/btstack_run_loop_embedded.c
+    ${BTSTACK_ROOT}/platform/embedded/btstack_stdin_embedded.c
+    ${BTSTACK_ROOT}/platform/embedded/btstack_tlv_flash_bank.c
+    ${BTSTACK_ROOT}/platform/embedded/hci_dump_embedded_stdout.c
+    ${BTSTACK_ROOT}/platform/embedded/hci_dump_segger_rtt_binary.c
+    ${BTSTACK_ROOT}/platform/embedded/hci_dump_segger_rtt_stdout.c
+)
 if(${CONFIG_BTSTACK_AUDIO})
     if("${IDF_VERSION_MAJOR}.${IDF_VERSION_MINOR}" VERSION_GREATER_EQUAL "5.0")
         list(APPEND exclude_srcs "btstack_audio_esp32_v4.c")
@@ -75,6 +83,8 @@ if(${CONFIG_BTSTACK_AUDIO})
 else()
     list(APPEND exclude_srcs "btstack_audio_esp32_v4.c" "btstack_audio_esp32_v5.c")
 endif()
+
+message("${exclude_srcs}")
 
 if(CONFIG_ESP_HOSTED_ENABLE_BT_BLUEDROID)
     list(APPEND exclude_srcs "btstack_transport_vhci.c")
