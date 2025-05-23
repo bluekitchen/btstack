@@ -617,7 +617,10 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
 
     int report_interval_s = 3;
     if (samples_received >= report_interval_s * le_audio_demo_sink_sampling_frequency_hz){
-        int packet_loss_percentage = frames_lost * 100 / frames_total;
+        int packet_loss_percentage = 0;
+        if (frames_total > 0) {
+            packet_loss_percentage = frames_lost * 100 / frames_total;
+        }
 #ifdef ENABLE_SAMPLERATE_COMPENSATION
         printf("Frames lost %2u %%, LC3 frames queued %u, resample factor %f. Samples: received %5"PRIu32 " - played %5" PRIu32 "\n",
             packet_loss_percentage, le_audio_demo_util_sink_ringbuffer_available(0), Q16_TO_FLOAT(resample_factor), samples_received, samples_played);
