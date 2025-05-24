@@ -179,9 +179,6 @@ static btstack_lc3_frame_duration_t frame_duration;
 static uint16_t octets_per_frame;
 static uint8_t  num_bis;
 
-// analysis / counter mode
-static bool counter_mode = true;
-
 static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size){
     UNUSED(size);
     // nRF534_audio quirk - no BASE in periodic advertisement
@@ -349,7 +346,11 @@ static void enter_create_big_sync(void){
 
     // start sync
     app_state = APP_W4_BIG_SYNC_ESTABLISHED;
-    gap_big_sync_create(&big_sync_storage, &big_sync_params);
+    uint8_t status = gap_big_sync_create(&big_sync_storage, &big_sync_params);
+    if (status != ERROR_CODE_SUCCESS) {
+        printf("BIG Create Sync failed, status 0x%02x\n", status);
+        app_state = APP_IDLE;
+    }
 }
 
 static void start_scanning() {
@@ -565,21 +566,10 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     break;
                 case HCI_SUBEVENT_LE_BIG_SYNC_LOST:
                     printf("BIG Sync Lost\n");
-                    {
-                        const btstack_audio_sink_t * sink = btstack_audio_sink_get_instance();
-                        if (sink != NULL) {
-                            sink->stop_stream();
-                            sink->close();
-                        }
-                    }
-                    if (counter_mode){
-                        // shut down
-                        printf("EXIT\n");
-                        btstack_run_loop_trigger_exit();
-                    } else {
-                        // start over
-                        if (!standalone_mode) break;
-                    }
+                    stop_pa_sync();
+                    // start over
+                    app_state = APP_IDLE;
+                    start_scanning();
                     break;
                 default:
                     break;
