@@ -65,6 +65,8 @@
 #include "wav_util.h"
 #endif
 
+#include <inttypes.h>
+
 #include "btstack_lc3plus_fraunhofer.h"
 
 // max config
@@ -216,7 +218,7 @@ static const int16_t sine_int16[] = {
 static void show_usage(void);
 
 static void print_config(void) {
-    printf("Config '%s_%u': %u, %s ms, %u octets - %s, drop frame interval %u, decoder %s\n",
+    printf("Config '%s_%u': %" PRIu32 ", %s ms, %u octets - %s, drop frame interval %u, decoder %s\n",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].name,
            num_bis,
            codec_configurations[menu_sampling_frequency].samplingrate_hz,
@@ -236,7 +238,7 @@ static void setup_lc3_encoder(void){
     }
     number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
     btstack_assert(number_samples_per_frame <= MAX_SAMPLES_PER_FRAME);
-    printf("LC3 Encoder config: %u hz, frame duration %s ms, num samples %u, num octets %u\n",
+    printf("LC3 Encoder config: %" PRIu32 " hz, frame duration %s ms, num samples %u, num octets %u\n",
            sampling_frequency_hz, frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
            number_samples_per_frame, octets_per_frame);
 }
@@ -271,7 +273,7 @@ static void setup_mod_player(void){
     }
     hxcmod_unload(&mod_context);
     hxcmod_setcfg(&mod_context, sampling_frequency_hz, 1, 1);
-    hxcmod_load(&mod_context, (void *) &mod_data, mod_len);
+    hxcmod_load(&mod_context, (void *)default_mod_title->data, default_mod_title->len);
 }
 
 static void generate_audio(void){
@@ -322,7 +324,7 @@ static void test_encoder(){
     uint32_t decoder_ms = 0;
     plc_frame_counter = 0;
 
-    printf("Encoding and decoding %u seconds of audio...\n", audio_duration_in_seconds);
+    printf("Encoding and decoding %" PRIu32 " seconds of audio...\n", audio_duration_in_seconds);
     while (generated_samples < total_samples){
 
         // generate audio
@@ -359,9 +361,9 @@ static void test_encoder(){
         encoder_ms += block_encoded_ms   - block_generated_ms;
         decoder_ms += block_decoded_ms   - block_encoded_ms;
     }
-    printf("Player:  time %5u ms, duty cycle %3u %%\n", player_ms,  player_ms  / audio_duration_in_seconds / 10);
-    printf("Encoder: time %5u ms, duty cycle %3u %%\n", encoder_ms, encoder_ms / audio_duration_in_seconds / 10);
-    printf("Decoder: time %5u ms, duty cycle %3u %%\n", decoder_ms, decoder_ms / audio_duration_in_seconds / 10);
+    printf("Player:  time %5" PRIu32 " ms, duty cycle %3" PRIu32" %%\n", player_ms,  player_ms  / audio_duration_in_seconds / 10);
+    printf("Encoder: time %5" PRIu32 " ms, duty cycle %3" PRIu32" %%\n", encoder_ms, encoder_ms / audio_duration_in_seconds / 10);
+    printf("Decoder: time %5" PRIu32 " ms, duty cycle %3" PRIu32" %%\n", decoder_ms, decoder_ms / audio_duration_in_seconds / 10);
 
 #ifdef HAVE_POSIX_FILE_IO
     wav_writer_close();
