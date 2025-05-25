@@ -668,6 +668,7 @@ void le_audio_demo_util_sink_close(void){
     const btstack_audio_sink_t * sink = btstack_audio_sink_get_instance();
     if (sink != NULL){
         sink->stop_stream();
+        sink->close();
     }
     le_audio_demo_util_sink_state = LE_AUDIO_SINK_INIT;
 }
