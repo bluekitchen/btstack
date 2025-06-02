@@ -91,14 +91,14 @@ PTS Dongle:
 - L2CAP/ERM/BV-02: e
 - L2CAP/ERM/BV-03: e
 - L2CAP/ERM/BV-05: e, s, s
-- L2CAP/ERM/BV-06: e, s, s
+- L2CAP/ERM/BV-06: e, ss
 - L2CAP/ERM/BV-07: e, b
 - L2CAP/ERM/BV-08: e, s
 - L2CAP/ERM/BV-09: e
 - L2CAP/ERM/BV-10: e, s
 - L2CAP/ERM/BV-11: e, s, t
 - L2CAP/ERM/BV-12: e, s, d, t
-- L2CAP/ERM/BV-13: e, ssss - NOTE: PTS 8.9 only asks for a single I-Frame, but expects 4
+- L2CAP/ERM/BV-13: e, ss
 - L2CAP/ERM/BV-14: e, ssss
 - L2CAP/ERM/BV-15: e, ssss - NOTE: PTS 8.9 only asks for a single I-Frame, but expects 4
 - L2CAP/ERM/BV-16: e
@@ -106,7 +106,7 @@ PTS Dongle:
 - L2CAP/ERM/BV-18: e, s
 - L2CAP/ERM/BV-19: e, s
 - L2CAP/ERM/BV-20: e, s
-- L2CAP/ERM/BV-22: e, b, YES, B
+- L2CAP/ERM/BV-22: e, YES, b, B
 - L2CAP/ERM/BV-23: e, S, S, S
 - L2CAP/ERM/BI-01: e
 - L2CAP/ERM/BI-02: e
