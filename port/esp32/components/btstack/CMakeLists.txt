@@ -59,7 +59,7 @@ set(src_dirs
     ${BTSTACK_ROOT}/src/le-audio/gatt-service
     ${BTSTACK_ROOT}/src/mesh
     ${BTSTACK_ROOT}/src
-#    ${BTSTACK_ROOT}/platform/embedded
+    ${BTSTACK_ROOT}/platform/embedded
     ${BTSTACK_ROOT}/platform/freertos
     ${BTSTACK_ROOT}/platform/lwip
     ${IDF_PATH}/components/lwip/lwip/src/apps/http
@@ -106,4 +106,3 @@ idf_component_register(
     PRIV_REQUIRES "${priv_requires}"
     REQUIRES btstack_config
 )
-
