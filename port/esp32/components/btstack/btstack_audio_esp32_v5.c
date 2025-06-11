@@ -49,10 +49,14 @@
 #include "btstack_audio.h"
 #include "btstack_run_loop.h"
 
+#include "hal_audio.h"
+
 #include "freertos/FreeRTOS.h"
-#include "freertos/queue.h"
 
 #include "driver/gpio.h"
+#include "driver/mcpwm_cap.h"
+#include "driver/mcpwm_types.h"
+#include "driver/pulse_cnt.h"
 #include "driver/i2s_std.h"
 #include "esp_log.h"
 
@@ -60,14 +64,23 @@
 #include <stdatomic.h>
 #include <string.h>
 
+#include "hal/mcpwm_hal.h"
+#include "hal/mcpwm_ll.h"
+#include "hal/pcnt_hal.h"
+#include "hal/pcnt_ll.h"
+
 #define LOG_TAG "AUDIO"
 
 #ifdef CONFIG_I2S_ISR_IRAM_SAFE
 #error CONFIG_I2S_ISR_IRAM_SAFE not supported
 #endif
 
-i2s_chan_handle_t tx_handle = NULL;
-i2s_chan_handle_t rx_handle = NULL;
+// we use MCPWM to timestamp GPIO event as well as accurate playback
+// accurate playback support is activated if HCI ISO Timestamps are enabled
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+#define ENABLE_ACCURATE_PLAYBACK
+#define ENABLE_MCPWM
+#endif
 
 #ifdef CONFIG_ESP_LYRAT_V4_3_BOARD
 #include "driver/i2c.h"
@@ -120,12 +133,15 @@ i2s_chan_handle_t rx_handle = NULL;
 
 #define BTSTACK_AUDIO_I2S_NUM  (I2S_NUM_0)
 
-#define DRIVER_ISR_INTERVAL_MS          10 // dma interrupt cycle time in ms
+#define DRIVER_BUFFER_SIZE_MS           10
 #define DMA_BUFFER_COUNT                 6
 #define BYTES_PER_SAMPLE_STEREO          4
 
 // one DMA buffer for max sample rate
-#define MAX_DMA_BUFFER_SAMPLES (48000 * 2 * DRIVER_ISR_INTERVAL_MS/ 1000)
+#define MAX_DMA_BUFFER_SAMPLES (48000 * 2 * DRIVER_BUFFER_SIZE_MS/ 1000)
+
+// trigger time/pulse measurement before end of I2S buffer
+#define PNCT_WATCHPOINT_SAMPLES_BEFORE_END 4
 
 typedef enum {
     BTSTACK_AUDIO_ESP32_OFF = 0,
@@ -133,10 +149,25 @@ typedef enum {
     BTSTACK_AUDIO_ESP32_STREAMING
 } btstack_audio_esp32_state_t;
 
+typedef struct {
+    uint64_t mcpwm_capture_ticks;
+    uint16_t pcnt_value;
+#ifdef ENABLE_DEBUG_TIMESTAMPING
+    uint16_t pcnt_value_2;
+    uint16_t cycles_get_pcnp;
+    uint16_t cycles_trigger_capture;
+#endif
+} time_sync_data_t;
+
+
+static i2s_chan_handle_t tx_handle = NULL;
+static i2s_chan_handle_t rx_handle = NULL;
+
 static bool btstack_audio_esp32_i2s_installed;
 static bool btstack_audio_esp32_i2s_streaming;
 static uint32_t btstack_audio_esp32_i2s_samplerate;
 
+static uint16_t btstack_audio_esp32_samples_per_buffer;
 static uint8_t  btstack_audio_esp32_sink_num_channels;
 static uint32_t btstack_audio_esp32_sink_samplerate;
 
@@ -145,9 +176,40 @@ static uint32_t btstack_audio_esp32_source_samplerate;
 
 static btstack_audio_esp32_state_t btstack_audio_esp32_sink_state;
 static btstack_audio_esp32_state_t btstack_audio_esp32_source_state;
+
 // client
 static void (*btstack_audio_esp32_sink_playback_callback)(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context);
 static void (*btstack_audio_esp32_source_recording_callback)(const int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * contex);
+
+// data source for integration with btstack run-loop
+static btstack_data_source_t transport_data_source;
+static volatile _Atomic uint32_t isr_bytes_read = 0;
+static volatile _Atomic uint32_t isr_bytes_written = 0;
+
+
+// Accurate Playback
+static volatile uint8_t  sink_playback_dma_index;
+static uint8_t  sink_playback_driver_index;
+
+#ifdef ENABLE_ACCURATE_PLAYBACK
+
+static void btstack_audio_esp32_init_mcpwm(void);
+static void btstack_audio_esp32_deinit_mcpwm(void);
+static void btstack_audio_esp32_init_pcnt(void);
+static void btstack_audio_esp32_start_pcnt(void);
+static void btstack_audio_esp32_stop_pcnt(void);
+static void btstack_audio_esp32_deinit_pcnt(void);
+
+// num I2S Bitclock pulses per DMA Buffer
+static uint16_t pcnt_num_bits_per_frame = 0;
+// pulse count/time measurement close to I2S TX Done per DMA buffer
+static time_sync_data_t time_sync_data[DMA_BUFFER_COUNT];
+// reconstructed time for I2S TX Done per DMA buffer
+static uint32_t sink_playback_buffer_tx_done_us[DMA_BUFFER_COUNT];
+// expected time first I2S sample per DMA buffer
+static btstack_audio_context_t sink_playback_audio_contexts[DMA_BUFFER_COUNT];
+#endif
+
 
 #ifdef CONFIG_ESP_LYRAT_V4_3_BOARD
 
@@ -169,10 +231,6 @@ void btstack_audio_esp32_es8388_init(void){
 }
 #endif
 
-// data source for integration with btstack run-loop
-static btstack_data_source_t transport_data_source;
-static volatile _Atomic uint32_t isr_bytes_read = 0;
-static volatile _Atomic uint32_t isr_bytes_written = 0;
 
 static void btstack_audio_esp32_stream_start(void){
     if (btstack_audio_esp32_i2s_streaming) return;
@@ -224,6 +282,13 @@ static IRAM_ATTR bool i2s_rx_callback(i2s_chan_handle_t handle, i2s_event_data_t
 
 static IRAM_ATTR bool i2s_tx_callback(i2s_chan_handle_t handle, i2s_event_data_t *event, void *user_ctx)
 {
+    // track active dma buffer
+    sink_playback_dma_index++;
+    if (sink_playback_dma_index >= DMA_BUFFER_COUNT) {
+        sink_playback_dma_index = 0;
+    }
+
+    // provide 'buffer credits' to application
     size_t block_size = event->size;
     atomic_fetch_add_explicit(&isr_bytes_written, block_size, memory_order_relaxed);
     if( block_size > 0 ) {
@@ -234,6 +299,21 @@ static IRAM_ATTR bool i2s_tx_callback(i2s_chan_handle_t handle, i2s_event_data_t
 }
 
 static uint8_t btstack_audio_esp32_buffer[MAX_DMA_BUFFER_SAMPLES * BYTES_PER_SAMPLE_STEREO * DMA_BUFFER_COUNT];
+
+static uint8_t mcpwm_resolution_mhz = 1;
+
+static uint32_t mcpwm_ticks_to_us(uint64_t ticks){
+    switch (mcpwm_resolution_mhz) {
+        case 1:
+            return (uint32_t) ticks;
+        case 80:
+            return (uint32_t) (ticks / 80);
+        default:
+            btstack_unreachable();
+            return 0;
+    }
+}
+
 static void i2s_data_process(btstack_data_source_t *ds, btstack_data_source_callback_type_t callback_type) {
 
     size_t bytes_written = 0;
@@ -244,7 +324,39 @@ static void i2s_data_process(btstack_data_source_t *ds, btstack_data_source_call
         case DATA_SOURCE_CALLBACK_POLL: {
             uint16_t num_samples = write_block_size/BYTES_PER_SAMPLE_STEREO;
             if( num_samples > 0 ) {
-                (*btstack_audio_esp32_sink_playback_callback)((int16_t *) btstack_audio_esp32_buffer, num_samples, NULL);
+                btstack_audio_context_t * audio_context = NULL;
+#ifdef ENABLE_ACCURATE_PLAYBACK
+                // calc end of frame time
+                uint32_t bits_before_frame_end = pcnt_num_bits_per_frame - time_sync_data[sink_playback_driver_index].pcnt_value;
+                // 1000000 / 32 = 31250
+                uint32_t time_until_frame_end_us = bits_before_frame_end * 31250 / btstack_audio_esp32_i2s_samplerate;
+                uint32_t mcpwm_capture_us = mcpwm_ticks_to_us(time_sync_data[sink_playback_driver_index].mcpwm_capture_ticks);
+                uint32_t frame_end_us = mcpwm_capture_us + time_until_frame_end_us;
+#ifdef ENABLE_DEBUG_TIMESTAMPING
+                printf("PCNT1 %u, PCNT2 %u, Cycles PCNT %u, Cycles Trigger %u - Bits before %" PRId32 ", time until frame end %" PRId32 " us, capture %" PRIu32 " us frame end %" PRIu32 " us\n",
+                    time_sync_data[sink_playback_driver_index].pcnt_value,
+                    time_sync_data[sink_playback_driver_index].pcnt_value_2,
+                    time_sync_data[sink_playback_driver_index].cycles_get_pcnp,
+                    time_sync_data[sink_playback_driver_index].cycles_trigger_capture,
+                    bits_before_frame_end, time_until_frame_end_us, mcpwm_capture_us, frame_end_us);
+#endif
+                // calc buffer time
+                if (sink_playback_buffer_tx_done_us[sink_playback_driver_index] != 0){
+                    uint32_t circular_buffer_time = frame_end_us - sink_playback_buffer_tx_done_us[sink_playback_driver_index];
+                    uint32_t playback_time_us = frame_end_us + circular_buffer_time * (DMA_BUFFER_COUNT-1) / DMA_BUFFER_COUNT;
+                    sink_playback_audio_contexts[sink_playback_driver_index].timestamp = playback_time_us;
+                    audio_context = &sink_playback_audio_contexts[sink_playback_driver_index];
+                }
+                sink_playback_buffer_tx_done_us[sink_playback_driver_index] = frame_end_us;
+#endif
+                (*btstack_audio_esp32_sink_playback_callback)((int16_t *) btstack_audio_esp32_buffer, num_samples, audio_context);
+
+                // track playback buffer
+                sink_playback_driver_index++;
+                if (sink_playback_driver_index >= DMA_BUFFER_COUNT) {
+                    sink_playback_driver_index = 0;
+                }
+
                 // duplicate samples for mono
                 if (btstack_audio_esp32_sink_num_channels == 1){
                     int16_t *buffer16 = (int16_t *) btstack_audio_esp32_buffer;
@@ -317,8 +429,9 @@ static void btstack_audio_esp32_init(void) {
         btstack_audio_esp32_i2s_samplerate = btstack_audio_esp32_source_samplerate;
     }
 
+    btstack_audio_esp32_samples_per_buffer =  DRIVER_BUFFER_SIZE_MS * btstack_audio_esp32_i2s_samplerate / 1000;
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(BTSTACK_AUDIO_I2S_NUM, I2S_ROLE_MASTER);
-    chan_cfg.dma_frame_num = DRIVER_ISR_INTERVAL_MS * btstack_audio_esp32_i2s_samplerate / 1000;
+    chan_cfg.dma_frame_num = btstack_audio_esp32_samples_per_buffer;
     chan_cfg.dma_desc_num = DMA_BUFFER_COUNT;
     btstack_assert( chan_cfg.dma_frame_num <= 4092 ); // as of https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/i2s.html
     chan_cfg.auto_clear = true; // Auto clear the legacy data in the DMA buffer
@@ -370,6 +483,15 @@ static void btstack_audio_esp32_init(void) {
     btstack_audio_esp32_i2s_installed = true;
 
     btstack_run_loop_set_data_source_handler(&transport_data_source, i2s_data_process);
+
+    sink_playback_dma_index = 0;
+    sink_playback_driver_index = 0;
+
+#ifdef ENABLE_ACCURATE_PLAYBACK
+    memset(sink_playback_buffer_tx_done_us, 0, sizeof(sink_playback_buffer_tx_done_us));
+    btstack_audio_esp32_init_mcpwm();
+    btstack_audio_esp32_init_pcnt();
+#endif
 }
 
 static void btstack_audio_esp32_deinit(void){
@@ -379,6 +501,11 @@ static void btstack_audio_esp32_deinit(void){
     bool still_needed = (btstack_audio_esp32_sink_state   != BTSTACK_AUDIO_ESP32_OFF)
                     ||  (btstack_audio_esp32_source_state != BTSTACK_AUDIO_ESP32_OFF);
     if (still_needed) return;
+
+#ifdef ENABLE_ACCURATE_PLAYBACK
+    btstack_audio_esp32_deinit_pcnt();
+    btstack_audio_esp32_deinit_mcpwm();
+#endif
 
     log_info("i2s close");
 
@@ -437,6 +564,10 @@ static void btstack_audio_esp32_sink_start_stream(void){
     // state
     btstack_audio_esp32_sink_state = BTSTACK_AUDIO_ESP32_STREAMING;
 
+#ifdef ENABLE_ACCURATE_PLAYBACK
+    btstack_audio_esp32_start_pcnt();
+#endif
+
     // note: conceptually, it would make sense to pre-fill all I2S buffers and then feed new ones when they are
     // marked as complete. But the corresponding function i2s_channel_preload_data is not in the v5.0.1 release
     // version
@@ -451,6 +582,10 @@ static void btstack_audio_esp32_sink_stop_stream(void){
 
     // state
     btstack_audio_esp32_sink_state = BTSTACK_AUDIO_ESP32_INITIALIZED;
+
+#ifdef ENABLE_ACCURATE_PLAYBACK
+    btstack_audio_esp32_stop_pcnt();
+#endif
 
     ESP_ERROR_CHECK(i2s_channel_disable(tx_handle));
     btstack_audio_esp32_stream_stop();
@@ -564,3 +699,267 @@ static const btstack_audio_source_t btstack_audio_esp32_source = {
 const btstack_audio_source_t * btstack_audio_esp32_source_get_instance(void){
     return &btstack_audio_esp32_source;
 }
+
+// Accurate Playback using MCPWM and PCNT
+
+static volatile uint64_t gpio_time_sync_ticks;
+
+#ifdef ENABLE_MCPWM
+
+// MCPWM general
+static mcpwm_cap_timer_handle_t cap_timer = NULL;
+static uint8_t  mcpwm_capture_high_bits = 0;
+static uint32_t mcpwm_last_capture_value = 0;
+
+static IRAM_ATTR uint64_t mcpwm_capture_time_in_ticks_for_event(const mcpwm_capture_event_data_t *edata){
+    // Assumption: this function is called often enough to detect overruns, i.e. at least every 26 seconds on ESP32-S3
+
+    // detect overrun and store last capture value
+    if (edata->cap_value < mcpwm_last_capture_value){
+        mcpwm_capture_high_bits++;
+        if (mcpwm_capture_high_bits == mcpwm_resolution_mhz) {
+            mcpwm_capture_high_bits = 0;
+        }
+    }
+    mcpwm_last_capture_value = edata->cap_value;
+
+    // reconstruct full capture value
+    uint64_t capture_value = ((uint64_t) mcpwm_capture_high_bits << 32) + edata->cap_value ;
+    return capture_value;
+}
+
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+// MCPWM Capture Channel for GPIO Time Sync
+static mcpwm_cap_channel_handle_t gpio_time_sync_cap_channel;
+
+static bool IRAM_ATTR gpio_time_sync_triggered(mcpwm_cap_channel_handle_t cap_channel, const mcpwm_capture_event_data_t *edata, void *user_data){
+    gpio_time_sync_ticks = mcpwm_capture_time_in_ticks_for_event(edata);
+    return true;
+}
+
+uint32_t hal_audio_external_trigger_get_time_us(void) {
+    return mcpwm_ticks_to_us(gpio_time_sync_ticks);
+}
+#endif
+
+#ifdef ENABLE_ACCURATE_PLAYBACK
+// MCPWM Capture Channel for PCNT timestamp
+static mcpwm_cap_channel_handle_t software_cap_channel;
+
+// Pulse Counter Unit
+static pcnt_unit_handle_t    pcnt_unit = NULL;
+static pcnt_channel_handle_t pcnt_chan_a = NULL;
+
+static bool IRAM_ATTR software_capture_triggered(mcpwm_cap_channel_handle_t cap_channel, const mcpwm_capture_event_data_t *edata, void *user_data){
+    time_sync_data[sink_playback_dma_index].mcpwm_capture_ticks = mcpwm_capture_time_in_ticks_for_event(edata);
+
+    int current_value = 0;
+    pcnt_unit_get_count(pcnt_unit, &current_value);
+#ifdef ENABLE_DEBUG_TIMESTAMPING
+    time_sync_data[sink_playback_dma_index].pcnt_value_2 = current_value;
+#endif
+    return true;
+}
+
+// minimal copy of component/esp_driver_pcnt/include/driver/pulse_cnt.h
+typedef struct  {
+    int group_id;          // Group ID, index from 0
+    int intr_priority;     // PCNT interrupt priority
+    portMUX_TYPE spinlock; // to protect per-group register level concurrent access
+    pcnt_hal_context_t hal;
+    // ... other members
+} pcnt_group_t ;
+
+typedef  struct  {
+    pcnt_group_t *group;                                  // which group the pcnt unit belongs to
+    portMUX_TYPE spinlock;                                // Spinlock, stop one unit from accessing different parts of a same register concurrently
+    int unit_id;                                          // allocated unit numerical ID
+    // ... other members
+} pcnt_unit_t;
+
+// minimal copy of component/esp_driver_mcpwm/src/mcpwm_private.h
+typedef struct  {
+    int group_id;            // group ID, index from 0
+    int intr_priority;       // MCPWM interrupt priority
+    mcpwm_hal_context_t hal; // HAL instance is at group level
+    // ... other members
+} mcpwm_group_t;
+
+typedef struct mcpwm_cap_timer_t {
+    mcpwm_group_t *group;               // which group the capture timer belongs to
+      // ... other members
+} mcpwm_cap_timer_t;
+
+typedef struct mcpwm_cap_channel_t {
+    int cap_chan_id;                    // capture channel ID, index from 0
+    mcpwm_cap_timer_t *cap_timer;       // which capture timer that the channel resides in
+    // ... other members
+} mcpwm_cap_channel_t;
+
+static bool IRAM_ATTR pulse_count_match_triggered(pcnt_unit_handle_t unit_handle, const pcnt_watch_event_data_t *edata, void *user_data){
+#ifdef ENABLE_DEBUG_TIMESTAMPING
+    uint32_t start_cycles = esp_cpu_get_cycle_count();
+#endif
+    // Get Current Pulse Count
+    int current_value = 0;
+#if 0
+    // API code that uses portENTER_CRITICAL_SAFE which causes indeterministic delay
+    pcnt_unit_get_count(unit, &current_value);
+#else
+    // simplified version without portENTER_CRITICAL_SAFE or function call- we don't need the accum_value here
+    pcnt_unit_t * pcnt_unit = (pcnt_unit_t *) unit_handle;
+    pcnt_group_t *pcnt_group = pcnt_unit->group;
+    current_value = pcnt_ll_get_count(pcnt_group->hal.dev, pcnt_unit->unit_id);
+#endif
+    time_sync_data[sink_playback_dma_index].pcnt_value = current_value;
+
+#ifdef ENABLE_DEBUG_TIMESTAMPING
+    uint32_t middle_cycles = esp_cpu_get_cycle_count();
+    time_sync_data[sink_playback_dma_index].cycles_get_pcnp = (uint16_t)(middle_cycles - start_cycles);
+#endif
+
+    // Trigger MCPWM Capture
+#if 0
+    // API version - nothing special but the call causes indeterministic delay
+    mcpwm_capture_channel_trigger_soft_catch(software_cap_channel);
+#else
+    // inlined function
+    mcpwm_cap_timer_t *cap_timer = software_cap_channel->cap_timer;
+    mcpwm_group_t   *mcpwm_group = cap_timer->group;
+    mcpwm_ll_trigger_soft_capture(mcpwm_group->hal.dev, software_cap_channel->cap_chan_id);
+#endif
+
+#ifdef ENABLE_DEBUG_TIMESTAMPING
+    uint32_t end_cycles = esp_cpu_get_cycle_count();
+    time_sync_data[sink_playback_dma_index].cycles_trigger_capture = (uint16_t)(end_cycles - start_cycles);
+#endif
+
+    return true;
+}
+
+static void btstack_audio_esp32_init_mcpwm(void) {
+    // configure MCPWM capture timers
+    mcpwm_capture_timer_config_t cap_timer_config = {
+        .group_id = 0,
+        .clk_src = MCPWM_CAPTURE_CLK_SRC_DEFAULT,
+        .resolution_hz = 1000000,
+    };
+    ESP_ERROR_CHECK(mcpwm_new_capture_timer(&cap_timer_config, &cap_timer));
+
+    // while ESP32-P4 can set resolution_hz to 1 Mhz, this is not supported on ESP32-S3
+    uint32_t out_resolution = 0;
+    ESP_ERROR_CHECK(mcpwm_capture_timer_get_resolution(cap_timer, &out_resolution));
+    mcpwm_resolution_mhz = out_resolution / 1000000;
+    ESP_LOGW(LOG_TAG, "MCPWM Capture Timer resolution: %u", mcpwm_resolution_mhz);
+
+    mcpwm_capture_high_bits = 0;
+    mcpwm_last_capture_value = 0;
+
+    mcpwm_capture_channel_config_t cap_channel_config = {
+        .prescale = 1,
+        .flags.pull_up = true,
+        .flags.neg_edge = true,
+        .flags.pos_edge = true,
+    };
+    mcpwm_capture_event_callbacks_t cbs = { 0 };
+
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+    // GPIO Time Sync Capture
+    cap_channel_config.gpio_num = CONFIG_BTSTACK_UART_TIMESYNC_PIN;
+    ESP_ERROR_CHECK(mcpwm_new_capture_channel(cap_timer, &cap_channel_config, &gpio_time_sync_cap_channel));
+    cbs.on_cap = gpio_time_sync_triggered;
+    ESP_ERROR_CHECK(mcpwm_capture_channel_register_event_callbacks(gpio_time_sync_cap_channel, &cbs, NULL));
+#endif
+
+    // MCPWM Software Capture
+    cap_channel_config.gpio_num = GPIO_NUM_NC;
+    ESP_ERROR_CHECK(mcpwm_new_capture_channel(cap_timer, &cap_channel_config, &software_cap_channel));
+    cbs.on_cap = software_capture_triggered;
+    ESP_ERROR_CHECK(mcpwm_capture_channel_register_event_callbacks(software_cap_channel, &cbs, NULL));
+
+    // enable all
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+    ESP_ERROR_CHECK(mcpwm_capture_channel_enable(gpio_time_sync_cap_channel));
+#endif
+    ESP_ERROR_CHECK(mcpwm_capture_channel_enable(software_cap_channel));
+    ESP_ERROR_CHECK(mcpwm_capture_timer_enable(cap_timer));
+    ESP_ERROR_CHECK(mcpwm_capture_timer_start(cap_timer));
+}
+
+static void btstack_audio_esp32_deinit_mcpwm(void) {
+    ESP_ERROR_CHECK(mcpwm_capture_timer_stop(cap_timer));
+    ESP_ERROR_CHECK(mcpwm_capture_channel_disable(software_cap_channel));
+    ESP_ERROR_CHECK(mcpwm_del_capture_channel(software_cap_channel));
+    software_cap_channel = NULL;
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+    ESP_ERROR_CHECK(mcpwm_capture_channel_disable(gpio_time_sync_cap_channel));
+    ESP_ERROR_CHECK(mcpwm_del_capture_channel(gpio_time_sync_cap_channel));
+    gpio_time_sync_cap_channel = NULL;
+#endif
+    ESP_ERROR_CHECK(mcpwm_del_capture_timer(cap_timer));
+    cap_timer = NULL;
+}
+
+static void btstack_audio_esp32_init_pcnt(void) {
+    btstack_assert(pcnt_unit == NULL);
+    btstack_assert(pcnt_chan_a == NULL);
+
+    pcnt_num_bits_per_frame = btstack_audio_esp32_samples_per_buffer * 32;
+
+    pcnt_unit_config_t unit_config = {
+        .low_limit = -1,    // unused, must be < 0
+        .high_limit = pcnt_num_bits_per_frame,
+    };
+    ESP_ERROR_CHECK(pcnt_new_unit(&unit_config, &pcnt_unit));
+
+    pcnt_chan_config_t chan_a_config = {
+        .edge_gpio_num = BTSTACK_AUDIO_I2S_BCK,
+        .level_gpio_num = GPIO_NUM_NC,
+        .flags = {
+            .virt_level_io_level = 0,
+        }
+    };
+    ESP_ERROR_CHECK(pcnt_new_channel(pcnt_unit, &chan_a_config, &pcnt_chan_a));
+
+    ESP_ERROR_CHECK(pcnt_channel_set_edge_action(pcnt_chan_a, PCNT_CHANNEL_EDGE_ACTION_INCREASE, PCNT_CHANNEL_EDGE_ACTION_HOLD));
+
+    // trigger interrupt a few samples before end of frame
+    uint16_t pcnt_watchpoint = pcnt_num_bits_per_frame - (PNCT_WATCHPOINT_SAMPLES_BEFORE_END * 32);
+    ESP_ERROR_CHECK(pcnt_unit_add_watch_point(pcnt_unit, pcnt_watchpoint));
+
+    pcnt_event_callbacks_t cbs = {
+        .on_reach = pulse_count_match_triggered,
+    };
+    ESP_ERROR_CHECK(pcnt_unit_register_event_callbacks(pcnt_unit, &cbs, NULL));
+
+}
+static void btstack_audio_esp32_start_pcnt(void){
+    btstack_assert(pcnt_unit != NULL);
+    btstack_assert(pcnt_chan_a != NULL);
+    ESP_ERROR_CHECK(pcnt_unit_enable(pcnt_unit));
+    ESP_ERROR_CHECK(pcnt_unit_clear_count(pcnt_unit));
+    ESP_ERROR_CHECK(pcnt_unit_start(pcnt_unit));
+}
+
+static void btstack_audio_esp32_stop_pcnt(void) {
+    btstack_assert(pcnt_unit != NULL);
+    btstack_assert(pcnt_chan_a != NULL);
+    pcnt_unit_stop(pcnt_unit);
+    pcnt_unit_disable(pcnt_unit);
+}
+
+static void btstack_audio_esp32_deinit_pcnt(void) {
+    btstack_assert(pcnt_unit != NULL);
+    btstack_assert(pcnt_chan_a != NULL);
+    pcnt_del_channel(pcnt_chan_a);
+    pcnt_del_unit(pcnt_unit);
+    pcnt_unit = NULL;
+    pcnt_chan_a = NULL;
+}
+
+void hal_audio_external_trigger_init(void) {
+}
+
+#endif
+
+#endif
