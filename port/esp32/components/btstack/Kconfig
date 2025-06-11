@@ -51,7 +51,10 @@ if BTSTACK_EXTERNAL_UART_BT
     config BTSTACK_UART_NRESET_PIN
         int "Pin number for nReset"
         default -1
-    config BT
+    config BTSTACK_UART_TIMESYNC_PIN
+        int "Pin number for HCI ISO Timesync"
+        default 24 if IDF_TARGET_ESP32P4
+        default -1
 endif
 
 endmenu
