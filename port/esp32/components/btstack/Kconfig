@@ -5,10 +5,11 @@ config BTSTACK_AUDIO
     default y if IDF_TARGET_ESP32
     default y if IDF_TARGET_ESP32C3
     default y if IDF_TARGET_ESP32S3
+    default y if IDF_TARGET_ESP32P4
     default n
     help
         Select this option to enable BTstack's audio driver
-        Enabled by default on ESP32, ESP32-C3 AND ESP32-S3
+        Enabled by default on ESP32, ESP32-C3, ESP32-S3 and ESP32-P4 targets.
 
 config BTSTACK_INTERNAL_BT
     visible if BT_CONTROLLER_ONLY
