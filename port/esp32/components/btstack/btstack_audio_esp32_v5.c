@@ -103,6 +103,12 @@ i2s_chan_handle_t rx_handle = NULL;
 #define BTSTACK_AUDIO_I2S_WS   GPIO_NUM_25
 #define BTSTACK_AUDIO_I2S_OUT  GPIO_NUM_26
 #define BTSTACK_AUDIO_I2S_IN   GPIO_NUM_35
+#elif CONFIG_IDF_TARGET_ESP32P4
+#define BTSTACK_AUDIO_I2S_MCLK GPIO_NUM_13
+#define BTSTACK_AUDIO_I2S_BCK  GPIO_NUM_12
+#define BTSTACK_AUDIO_I2S_WS   GPIO_NUM_10
+#define BTSTACK_AUDIO_I2S_OUT  GPIO_NUM_11
+#define BTSTACK_AUDIO_I2S_IN   GPIO_NUM_9
 #else
 #error "No I2S configuration, if you don't use BTstack I2S audio please disable BTSTACK_AUDIO in Components->BTstack Configuration"
 #endif
