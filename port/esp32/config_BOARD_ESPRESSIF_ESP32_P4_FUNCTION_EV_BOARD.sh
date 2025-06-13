@@ -1,0 +1,2 @@
+rm -rf build sdkconfig
+export SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.BOARD_ESPRESSIF_ESP32_P4_FUNCTION_EV_BOARD"
