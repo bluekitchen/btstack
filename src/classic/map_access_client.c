@@ -69,7 +69,7 @@
 #define event_add_32(evb, value)                       log_debug("hci_event_builder_add_32(evb:%s, value:0x%08X)", #evb, value);                                                    hci_event_builder_add_32(evb, value);                        
 #define event_add_bd_addr(evb, bd_addr)                log_debug("hci_event_builder_add_bd_addr(evb:%s, bd_addr:%s)", #evb, bd_addr_to_str(bd_addr));                               hci_event_builder_add_bd_addr(evb, bd_addr);                 
 #define event_add_con_handle(evb, con_handle)          log_debug("hci_event_builder_add_con_handle(evb:%s, con_handle:0x%04X)", #evb, con_handle);                                  hci_event_builder_add_con_handle(evb, con_handle);           
-#define event_emit(evb, client_handler)                log_debug("hci_event_builder_emit_event(evb:%s, client_handler:%s(%p))", #evb, #client_handler, client_handler);             hci_event_builder_emit_event(evb, client_handler);           
+#define event_emit(evb, client_handler)                log_debug("hci_event_builder_emit_event(evb:%s, packet_handler:%s(%p))", #evb, #client_handler, client_handler);             hci_event_builder_emit_event(evb, client_handler);
                                                                                                                                                                                                                            
 
 
