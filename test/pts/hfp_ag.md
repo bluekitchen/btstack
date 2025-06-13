@@ -207,7 +207,7 @@ HFP/AG/VRT/BV-09-I: a, 1, @, 5, Z
 
 HFP/AG/VRR/BV-02-I: a, 1, 5, Z
 
-HFP/AG/VTA/BV-02-I: a, 1, 3, 2, 5, 1, 5, Z
+HFP/AG/VTA/BV-02-I: a, 1, 3, 5, 1, 5, Z
 
 HFP/AG/ATAH/BV-01-I: a, c, B, B, b, C, Z
 
