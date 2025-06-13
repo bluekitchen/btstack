@@ -658,23 +658,6 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
                     }
                     break;
 
-                case HFP_SUBEVENT_ENHANCED_VOICE_RECOGNITION_AG_STATE:
-                    ag_vra_state = (hfp_voice_recognition_state_t) hfp_subevent_enhanced_voice_recognition_ag_state_get_state(event);
-                    switch (ag_vra_state) {
-                        case HFP_VOICE_RECOGNITION_STATE_AG_READY_TO_ACCEPT_AUDIO_INPUT:
-                            printf("AG_READY_TO_ACCEPT_AUDIO_INPUT\n");
-                            break;
-                        case HFP_VOICE_RECOGNITION_STATE_AG_IS_STARTING_SOUND:
-                            printf("AG_IS_STARTING_SOUND\n");
-                            break;
-                        case HFP_VOICE_RECOGNITION_STATE_AG_IS_PROCESSING_AUDIO_INPUT:
-                            printf("AG_IS_PROCESSING_AUDIO_INPUT\n");
-                            break;
-                        default:
-                            break;
-                    }
-                    break;
-
                 case HFP_SUBEVENT_ENHANCED_VOICE_RECOGNITION_AG_MESSAGE_SENT:
                     status = hfp_subevent_enhanced_voice_recognition_ag_message_sent_get_status(event);
                     report_status(status, "Enhanced Voice recognition: AG STATUS SENT");
@@ -692,8 +675,12 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
                         break;
                     }
                     printf("\nVoice Recognition DEACTIVATED\n\n");
-                    break;  
+                    break;
+                case HFP_SUBEVENT_ENHANCED_VOICE_RECOGNITION_ACTIVATED:
+                    printf("\nHF initiated eVRA AUDIO SESSION\n\n");
+                    break;
                 default:
+
                     break;
             }
             break;
