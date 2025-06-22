@@ -5,7 +5,6 @@
 set(EXAMPLES_GENERAL
 	audio_duplex
 	led_counter
-	lvgl_button
 	mod_player
 	sine_player
 )
