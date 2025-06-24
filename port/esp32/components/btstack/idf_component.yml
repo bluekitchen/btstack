@@ -8,3 +8,5 @@
 #    version: "~1"
 #    rules:
 #      - if: "target in [esp32p4]"
+dependencies:
+  espressif/esp_codec_dev: ">=1.3.4"
