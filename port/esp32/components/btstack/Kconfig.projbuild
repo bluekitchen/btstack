@@ -1,16 +1,27 @@
-menu "Example Board Configuration"
+# only allow selecting board here if not done so already
+if !ESP_PANEL_BOARD_DEFAULT_USE_SUPPORTED
+menu "Target Board Configuration"
 
-choice ESP32_BOARD
-    prompt "ESP32 board"
-    default ESP_CUSTOM_BOARD
+choice BOARD_TARGET
+    prompt "Board"
+    default BOARD_NONE
     help 
-        select an ESP32 board to use with BTstack.
+        select board to use with BTstack.
 
-config ESP_LYRAT_V4_3_BOARD
+config BOARD_GENERIC_ESP32_2432S028R
+    bool "Generic ESP32 board"
+config BOARD_ESPRESSIF_LYRAT_V4_3
     bool "ESP32-Lyrat V4.3"
-config ESP_CUSTOM_BOARD
+config BOARD_ESPRESSIF_ESP32_S3_KORVO_2
+	bool "ESP32S3 Korvo 2"
+config BOARD_ESPRESSIF_ESP32_P4_FUNCTION_EV_BOARD
+	bool "ESP32P4 function evolution board"
+config BOARD_CUSTOM
     bool "ESP32 custom board"
-
+config BOARD_NONE
+	bool "No board selected"
 endchoice
 
 endmenu
+endif
+    

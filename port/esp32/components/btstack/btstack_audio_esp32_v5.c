@@ -69,6 +69,9 @@
 #include "hal/pcnt_hal.h"
 #include "hal/pcnt_ll.h"
 
+#include "esp_codec_dev.h"
+#include "board/board.h"
+
 #define LOG_TAG "AUDIO"
 
 #ifdef CONFIG_I2S_ISR_IRAM_SAFE
@@ -82,6 +85,9 @@
 #define ENABLE_MCPWM
 #endif
 
+static esp_codec_dev_handle_t play_dev_handle;
+static esp_codec_dev_handle_t record_dev_handle;
+
 #ifdef CONFIG_ESP_LYRAT_V4_3_BOARD
 #include "driver/i2c.h"
 #include "es8388.h"
@@ -89,49 +95,15 @@
 #define IIC_CLK                     (GPIO_NUM_23)
 #endif
 
-#if CONFIG_IDF_TARGET_ESP32C3
-// Arbitrary choice - Strapping Pins 2,8,9 are used as outputs
-#define BTSTACK_AUDIO_I2S_BCK GPIO_NUM_2
-#define BTSTACK_AUDIO_I2S_WS  GPIO_NUM_8
-#define BTSTACK_AUDIO_I2S_OUT GPIO_NUM_9
-#define BTSTACK_AUDIO_I2S_IN  GPIO_NUM_10
-#elif CONFIG_IDF_TARGET_ESP32S3
-// Waveshare ESP32-S3-Touch-LCD-1.85C
-#define BTSTACK_AUDIO_I2S_BCK GPIO_NUM_48
-#define BTSTACK_AUDIO_I2S_WS  GPIO_NUM_38
-#define BTSTACK_AUDIO_I2S_OUT GPIO_NUM_47
-#define BTSTACK_AUDIO_I2S_IN  GPIO_NUM_NC
-#elif CONFIG_ESP_LYRAT_V4_3_BOARD
-// ESP32-LyraT V4
-#define BTSTACK_AUDIO_I2S_MCLK GPIO_NUM_0
-#define BTSTACK_AUDIO_I2S_BCK  GPIO_NUM_5
-#define BTSTACK_AUDIO_I2S_WS   GPIO_NUM_25
-#define BTSTACK_AUDIO_I2S_OUT  GPIO_NUM_26
-#define BTSTACK_AUDIO_I2S_IN   GPIO_NUM_35
-#define HEADPHONE_DETECT       GPIO_NUM_19
-#elif CONFIG_IDF_TARGET_ESP32
-// Generic ESP32
-#define BTSTACK_AUDIO_I2S_MCLK GPIO_NUM_0
-#define BTSTACK_AUDIO_I2S_BCK  GPIO_NUM_5
-#define BTSTACK_AUDIO_I2S_WS   GPIO_NUM_25
-#define BTSTACK_AUDIO_I2S_OUT  GPIO_NUM_26
-#define BTSTACK_AUDIO_I2S_IN   GPIO_NUM_35
-#elif CONFIG_IDF_TARGET_ESP32P4
-#define BTSTACK_AUDIO_I2S_MCLK GPIO_NUM_13
-#define BTSTACK_AUDIO_I2S_BCK  GPIO_NUM_12
-#define BTSTACK_AUDIO_I2S_WS   GPIO_NUM_10
-#define BTSTACK_AUDIO_I2S_OUT  GPIO_NUM_11
-#define BTSTACK_AUDIO_I2S_IN   GPIO_NUM_9
-#else
-#error "No I2S configuration, if you don't use BTstack I2S audio please disable BTSTACK_AUDIO in Components->BTstack Configuration"
-#endif
-
 // set MCLK unused
 #ifndef BTSTACK_AUDIO_I2S_MCLK
 #define BTSTACK_AUDIO_I2S_MCLK GPIO_NUM_NC
 #endif
 
-#define BTSTACK_AUDIO_I2S_NUM  (I2S_NUM_0)
+// half duplex only
+#ifndef BTSTACK_AUDIO_I2S_IN
+#define BTSTACK_AUDIO_I2S_IN GPIO_NUM_NC
+#endif
 
 #define DRIVER_BUFFER_SIZE_MS           10
 #define DMA_BUFFER_COUNT                 6
@@ -492,7 +464,20 @@ static void btstack_audio_esp32_init(void) {
 #ifdef CONFIG_ESP_LYRAT_V4_3_BOARD
     btstack_audio_esp32_es8388_init();
 #endif
+    ESP_ERROR_CHECK(bsp_i2c_init());
+    play_dev_handle = bsp_audio_codec_speaker_init();
+    btstack_assert((play_dev_handle) && "play_dev_handle not initialized");
+    esp_codec_dev_sample_info_t sample_info = {
+            .bits_per_sample = 16,
+            .channel = btstack_audio_esp32_sink_num_channels,
+            .sample_rate = btstack_audio_esp32_sink_samplerate,
+    };
+    esp_codec_dev_open(play_dev_handle, &sample_info);
 
+    esp_codec_dev_set_out_vol(play_dev_handle, 60);
+
+    record_dev_handle = bsp_audio_codec_microphone_init();
+    btstack_assert((record_dev_handle) && "record_dev_handle not initialized");
     btstack_audio_esp32_i2s_installed = true;
 
     btstack_run_loop_set_data_source_handler(&transport_data_source, i2s_data_process);
@@ -549,7 +534,6 @@ static int btstack_audio_esp32_sink_init(
 
     // init i2s and codec
     btstack_audio_esp32_init();
-
     return 0;
 }
 
@@ -631,7 +615,7 @@ const btstack_audio_sink_t * btstack_audio_esp32_sink_get_instance(void){
 
 static int btstack_audio_esp32_source_init(
     uint8_t channels,
-    uint32_t samplerate, 
+    uint32_t samplerate,
     void (*recording)(const int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context)
 ){
     btstack_assert(recording != NULL);
