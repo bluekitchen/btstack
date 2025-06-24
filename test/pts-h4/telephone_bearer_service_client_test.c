@@ -246,14 +246,14 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
             gap_stop_scan();
             app_state = APP_STATE_CONNECTED;
             printf("GAP connected.\n");
-            uint8_t service_index = 0;
+            
             if( bearer_type == GENERIC_BEARER ) {
                 (void) telephone_generic_bearer_service_client_connect(connection_handle, &tbs_gatt_client_event_handler,
-                                                                 &tbs_connection, service_index,
+                                                                 &tbs_connection,
                                                                  &tbs_cid);
             } else {
                 (void) telephone_bearer_service_client_connect(connection_handle, &tbs_gatt_client_event_handler,
-                                                                 &tbs_connection, service_index,
+                                                                 &tbs_connection, 
                                                                  &tbs_cid);
             }
             break;
