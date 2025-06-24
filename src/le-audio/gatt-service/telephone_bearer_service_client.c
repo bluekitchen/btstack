@@ -610,7 +610,6 @@ uint8_t telephone_bearer_service_client_connect(
     hci_con_handle_t con_handle,
     btstack_packet_handler_t packet_handler,
     tbs_client_connection_t * connection,
-    uint8_t  service_index,
     uint16_t * tbs_cid){
 
     btstack_assert(packet_handler != NULL);
@@ -625,7 +624,6 @@ uint8_t telephone_bearer_service_client_connect(
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &tbs_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_TELEPHONE_BEARER_SERVICE,
-                                                                             service_index,
                                                                              connection->characteristics_storage,
                                                                              TBS_CHARACTERISTICS_NUM);
     if (status == ERROR_CODE_SUCCESS){
@@ -640,7 +638,6 @@ uint8_t telephone_generic_bearer_service_client_connect(
     hci_con_handle_t con_handle,
     btstack_packet_handler_t packet_handler,
     tbs_client_connection_t * connection,
-    uint8_t  service_index,
     uint16_t * tbs_cid){
 
     btstack_assert(packet_handler != NULL);
@@ -657,7 +654,6 @@ uint8_t telephone_generic_bearer_service_client_connect(
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &tbs_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_GENERIC_TELEPHONE_BEARER_SERVICE,
-                                                                             service_index,
                                                                              connection->characteristics_storage,
                                                                              TBS_CHARACTERISTICS_NUM);
     if (status == ERROR_CODE_SUCCESS){

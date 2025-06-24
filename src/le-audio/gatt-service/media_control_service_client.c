@@ -755,7 +755,6 @@ uint8_t media_control_service_client_connect_generic_player(hci_con_handle_t con
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &mcs_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_GENERIC_MEDIA_CONTROL_SERVICE,
-                                                                             0,
                                                                              characteristics, characteristics_num);
 
     if (status == ERROR_CODE_SUCCESS){
@@ -767,7 +766,7 @@ uint8_t media_control_service_client_connect_generic_player(hci_con_handle_t con
 }
 
 uint8_t media_control_service_client_connect_media_player(hci_con_handle_t con_handle,
-    uint8_t service_index,  btstack_packet_handler_t packet_handler,
+    btstack_packet_handler_t packet_handler,
     mcs_client_connection_t * connection,
     gatt_service_client_characteristic_t * characteristics, uint8_t characteristics_num,
     uint16_t * mcs_cid){
@@ -782,7 +781,6 @@ uint8_t media_control_service_client_connect_media_player(hci_con_handle_t con_h
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &mcs_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_MEDIA_CONTROL_SERVICE,
-                                                                             service_index,
                                                                              characteristics, characteristics_num);
 
     if (status == ERROR_CODE_SUCCESS){

@@ -316,7 +316,6 @@ uint8_t gaming_audio_service_client_query(
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &gmas_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_GAMING_AUDIO,
-                                                                             0,
                                                                              connection->characteristics_storage, GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS);
 
     if (status == ERROR_CODE_SUCCESS){
