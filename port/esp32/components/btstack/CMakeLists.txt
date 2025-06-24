@@ -41,7 +41,8 @@ set(include_dirs
     ${BTSTACK_ROOT}/platform/freertos
     ${BTSTACK_ROOT}/platform/lwip
     ${IDF_PATH}/components/lwip/lwip/src/include
-    include)
+    include
+    .)
 
 set(src_dirs
     ${BTSTACK_ROOT}/3rd-party/bluedroid/decoder/srce
@@ -103,6 +104,18 @@ endif()
 if(CONFIG_BTDM_CTRL_MODE_BTDM)
     list(APPEND src_dirs
         ${BTSTACK_ROOT}/src/classic)
+endif()
+
+if(CONFIG_BOARD_ESPRESSIF_LYRAT_V4_3)
+    list(APPEND srcs "board/BOARD_ESPRESSIF_LYRAT_V4_3.c")
+elseif(CONFIG_BOARD_ESPRESSIF_ESP32_S3_KORVO_2)
+    list(APPEND srcs "board/BOARD_ESPRESSIF_ESP32_S3_KORVO_2.c")
+elseif(CONFIG_BOARD_GENERIC_ESP32_2432S028R)
+    list(APPEND srcs "board/BOARD_GENERIC_ESP32_2432S028R.c")
+elseif(CONFIG_BOARD_WAVESHARE_ESP32_S3_TOUCH_LCD_1_85C)
+    list(APPEND srcs "board/BOARD_WAVESHARE_ESP32_S3_TOUCH_LCD_1_85C.c")
+elseif(CONFIG_BOARD_ESPRESSIF_ESP32_P4_FUNCTION_EV_BOARD)
+    list(APPEND srcs "board/BOARD_ESPRESSIF_ESP32_P4_FUNCTION_EV_BOARD.c")
 endif()
 
 set(priv_include_dirs
