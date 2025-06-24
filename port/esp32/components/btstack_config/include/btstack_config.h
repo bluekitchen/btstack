@@ -7,6 +7,9 @@
 #ifndef BTSTACK_CONFIG_H
 #define BTSTACK_CONFIG_H
 
+#include "sdkconfig.h"
+#include "esp_idf_version.h"
+
 // Port related features
 #define HAVE_ASSERT
 #define HAVE_BTSTACK_STDIN
@@ -17,6 +20,10 @@
 #define HAVE_MALLOC
 
 #define HAVE_BTSTACK_AUDIO_EFFECTIVE_SAMPLERATE
+
+#if defined(CONFIG_BTSTACK_UART_TIMESYNC_PIN) && (CONFIG_BTSTACK_UART_TIMESYNC_PIN >= 0)
+#define HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+#endif
 
 #if defined(CONFIG_BTSTACK_INTERNAL_BT)
 // HCI Controller to Host Flow Control - required for VHCI
@@ -30,8 +37,6 @@
 #define ENABLE_MODPLAYER
 
 // Enable Classic/LE based on esp-idf sdkconfig
-#include "sdkconfig.h"
-#include "esp_idf_version.h"
 #if defined(CONFIG_IDF_TARGET_ESP32) || defined(CONFIG_IDF_TARGET_ESP32S31)
 // ESP32 or ESP32-S31 are dual-mode Controller
 #define ENABLE_BLE
