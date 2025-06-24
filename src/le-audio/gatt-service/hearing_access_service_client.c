@@ -582,7 +582,7 @@ uint8_t hearing_access_service_client_connect(hci_con_handle_t con_handle,
 
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &has_client, &connection->basic_connection,
-                                                                             ORG_BLUETOOTH_SERVICE_HEARING_ACCESS, 0,
+                                                                             ORG_BLUETOOTH_SERVICE_HEARING_ACCESS,
                                                                              connection->characteristics_storage, HEARING_ACCESS_SERVICE_NUM_CHARACTERISTICS);
     if (status == ERROR_CODE_SUCCESS){
         has_client_add_connection(connection);

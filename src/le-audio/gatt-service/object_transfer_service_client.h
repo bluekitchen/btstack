@@ -149,7 +149,6 @@ void object_transfer_service_client_init(void);
  * @param connection
  * @param service_start_handle
  * @param service_end_handle
- * @param service_index
  * @param ots_cid
  * @return status ERROR_CODE_SUCCESS on success, otherwise ERROR_CODE_COMMAND_DISALLOWED if there is already a client associated with con_handle, or BTSTACK_MEMORY_ALLOC_FAILED
  */
@@ -158,7 +157,6 @@ void object_transfer_service_client_init(void);
     btstack_packet_handler_t packet_handler,
     ots_client_connection_t * connection,
     uint16_t service_start_handle, uint16_t service_end_handle, 
-    uint8_t  service_index,
     uint16_t * ots_cid);
 
 uint8_t object_transfer_service_client_connect_secondary_service(
