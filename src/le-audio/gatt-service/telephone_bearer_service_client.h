@@ -103,7 +103,6 @@ void telephone_bearer_service_client_init(void);
  * @param con_handle
  * @param packet_handler
  * @param connection
- * @param service_index
  * @param tbs_cid
  * @return status ERROR_CODE_SUCCESS on success, otherwise ERROR_CODE_COMMAND_DISALLOWED if there is already a client associated with con_handle, or BTSTACK_MEMORY_ALLOC_FAILED
  */
@@ -111,7 +110,6 @@ void telephone_bearer_service_client_init(void);
     hci_con_handle_t con_handle,
     btstack_packet_handler_t packet_handler,
     tbs_client_connection_t * connection,
-    uint8_t  service_index,
     uint16_t * tbs_cid);
 
  /**
@@ -123,7 +121,6 @@ void telephone_bearer_service_client_init(void);
   * @param con_handle
   * @param packet_handler
   * @param connection
-  * @param service_index
   * @param tbs_cid
   * @return status ERROR_CODE_SUCCESS on success, otherwise ERROR_CODE_COMMAND_DISALLOWED if there is already a client associated with con_handle, or BTSTACK_MEMORY_ALLOC_FAILED
   */
@@ -131,7 +128,6 @@ void telephone_bearer_service_client_init(void);
      hci_con_handle_t con_handle,
      btstack_packet_handler_t packet_handler,
      tbs_client_connection_t * connection,
-     uint8_t  service_index,
      uint16_t * tbs_cid);
 
 /**

@@ -922,7 +922,6 @@ uint8_t object_transfer_service_client_connect(
     btstack_packet_handler_t packet_handler,
     ots_client_connection_t * connection,
     uint16_t service_start_handle, uint16_t service_end_handle,
-    uint8_t  service_index,
     uint16_t * ots_cid){
     UNUSED(service_start_handle);
     UNUSED(service_end_handle);
@@ -942,7 +941,6 @@ uint8_t object_transfer_service_client_connect(
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &ots_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_OBJECT_TRANSFER,
-                                                                             service_index,
                                                                              connection->characteristics_storage,
                                                                              OBJECT_TRANSFER_SERVICE_NUM_CHARACTERISTICS);
     if (status == ERROR_CODE_SUCCESS){

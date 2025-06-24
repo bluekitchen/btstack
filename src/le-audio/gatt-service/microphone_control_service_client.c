@@ -607,7 +607,6 @@ uint8_t microphone_control_service_client_connect(hci_con_handle_t con_handle,
                                                                              &mics_client,
                                                                              &mics_connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_MICROPHONE_CONTROL,
-                                                                             0,
                                                                              mics_connection->characteristics_storage,
                                                                              MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS);
     if (status == ERROR_CODE_SUCCESS){
