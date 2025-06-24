@@ -142,7 +142,6 @@ void media_control_service_client_init(void);
  * GATT_CLIENT_IN_WRONG_STATE, ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE if no media control service is found, or ATT errors (see bluetooth.h). 
  *
  * @param con_handle
- * @param service_index         index o media player to connect to
  * @param packet_handler
  * @param connection
  * @param characteristics       storage for characteristics
@@ -151,7 +150,7 @@ void media_control_service_client_init(void);
  * @return status ERROR_CODE_SUCCESS on success, otherwise ERROR_CODE_COMMAND_DISALLOWED if there is already a client associated with con_handle, or BTSTACK_MEMORY_ALLOC_FAILED 
  */
 uint8_t media_control_service_client_connect_media_player(
-    hci_con_handle_t con_handle, uint8_t service_index, btstack_packet_handler_t packet_handler,
+    hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
     mcs_client_connection_t * connection,
     gatt_service_client_characteristic_t * characteristics, uint8_t characteristics_num,
     uint16_t * mcs_cid);
