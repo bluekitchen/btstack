@@ -550,7 +550,7 @@ static void stdin_process(char c){
             printf("Connect to OTS server\n");
             status = object_transfer_service_client_connect(connection_handle, &gatt_client_event_handler,
                                                           &ots_connection,
-                                                          0, 0xFFFF, 0,
+                                                          0xFFFF, 0,
                                                           &ots_cid);
             break;
     case 'd':
