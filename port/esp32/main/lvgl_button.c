@@ -43,45 +43,10 @@
 
 #include "lvgl_port.h"
 
+#include "demo.h"
+
 #include <stdio.h>
 #include <stdint.h>
-
-LV_IMG_DECLARE(bk_logo_square);
-
-static lv_obj_t * bk_logo;
-static lv_obj_t * label;
-
-static void demo_update_text(const char * text){
-
-    printf("Demo Update Text: %s\n", text);
-
-    // remove splash if shown
-    if (bk_logo != NULL) {
-        lv_obj_del(bk_logo);
-        bk_logo = NULL;
-
-        label = lv_label_create(lv_scr_act());
-        lv_obj_set_style_text_color(label, lv_color_hex(0x000000), LV_PART_MAIN);
-        // lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);     /*Break the long lines*/
-        lv_obj_set_width(label, 330);
-        lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
-
-        static lv_style_t style;
-        lv_style_init(&style);
-        lv_style_set_text_align(&style, LV_TEXT_ALIGN_CENTER);
-        lv_obj_add_style(label, &style, 0);
-    }
-
-    // set new text
-    lv_label_set_text(label, text);
-}
-
-static void demo_show_splash_screen(void) {
-    bk_logo = lv_img_create(lv_scr_act());
-    lv_img_set_src(bk_logo, &bk_logo_square);
-    lv_obj_align(bk_logo, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_set_style_bg_color(lv_scr_act(), lv_color_hex(0xffffff), LV_PART_MAIN);
-}
 
 static void btn_event_cb(lv_event_t * e)
 {
@@ -94,14 +59,17 @@ static void btn_event_cb(lv_event_t * e)
         /*Get the first child of the button which is the label and change its text*/
         lv_obj_t * label = lv_obj_get_child(btn, 0);
         lv_label_set_text_fmt(label, "Button: %d", cnt);
+
+        // also update text in demo
+        demo_text_update("Button was pressed");
     }
 }
 
 /**
  * Create a button with a label and react on click event.
  */
-static void lv_example_get_started_1(void)
-{
+static void lv_example_get_started_1(void){
+
     lv_obj_t * btn = lv_btn_create(lv_scr_act());     /*Add a button the current screen*/
     lv_obj_set_pos(btn, 180-120, 180-50);                            /*Set its position*/
     lv_obj_set_size(btn, 120, 50);                          /*Set its size*/
@@ -118,10 +86,10 @@ int btstack_main(int argc, const char * argv[]){
 
     lvgl_port_board_init();
 
-    //    demo_show_splash_screen();
-    lv_example_get_started_1();
-
+    demo_splash_screen_show();
     // make sure the display is seen
     vTaskDelay(1000 / portTICK_PERIOD_MS);
+
+    lv_example_get_started_1();
     return 0;
 }
