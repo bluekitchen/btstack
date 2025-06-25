@@ -24,7 +24,7 @@ if( NOT EXISTS "${GATT_PATH}" )
 endif()
 
 idf_component_register(
-    SRCS "main.c" "lvgl_port.cpp" "lvgl_v8_port.cpp" "bk_logo_square-lvgl8-big-endian.c" "${EXAMPLE_SOURCE}"
+    SRCS "main.c" "lvgl_port.cpp" "lvgl_v8_port.cpp" "bk_logo_square-lvgl8-big-endian.c" "demo.c" "${EXAMPLE_SOURCE}"
     INCLUDE_DIRS "."
     REQUIRES btstack esp_phy bt esp_driver_gpio esp_driver_i2s esp_driver_mcpwm esp_driver_pcnt)
 
