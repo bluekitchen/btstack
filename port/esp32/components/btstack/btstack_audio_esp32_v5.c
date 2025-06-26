@@ -138,7 +138,7 @@
 #define BYTES_PER_SAMPLE_STEREO          4
 
 // one DMA buffer for max sample rate
-#define MAX_DMA_BUFFER_SAMPLES (48000 * 2 * DRIVER_BUFFER_SIZE_MS/ 1000)
+#define MAX_DMA_BUFFER_SAMPLES (48000 * DRIVER_BUFFER_SIZE_MS/ 1000)
 
 // trigger time/pulse measurement before end of I2S buffer
 #define PNCT_WATCHPOINT_SAMPLES_BEFORE_END 4
@@ -298,7 +298,7 @@ static IRAM_ATTR bool i2s_tx_callback(i2s_chan_handle_t handle, i2s_event_data_t
     return false;
 }
 
-static uint8_t btstack_audio_esp32_buffer[MAX_DMA_BUFFER_SAMPLES * BYTES_PER_SAMPLE_STEREO * DMA_BUFFER_COUNT];
+static uint8_t btstack_audio_esp32_buffer[MAX_DMA_BUFFER_SAMPLES * BYTES_PER_SAMPLE_STEREO];
 
 static uint8_t mcpwm_resolution_mhz = 1;
 
@@ -319,12 +319,16 @@ static void i2s_data_process(btstack_data_source_t *ds, btstack_data_source_call
     size_t bytes_written = 0;
     size_t bytes_read = 0;
     uint32_t write_block_size = atomic_load_explicit(&isr_bytes_written, memory_order_relaxed);
+    // if this assert fires, all DMA buffers have been played without this callback getting executed
+    // this can happen if hci transport uses a long delay during Bluetooth power cycle after playback has started
+    btstack_assert(write_block_size <= (btstack_audio_esp32_samples_per_buffer * BYTES_PER_SAMPLE_STEREO * DMA_BUFFER_COUNT));
     uint32_t read_block_size = atomic_load_explicit(&isr_bytes_read, memory_order_relaxed);
     switch (callback_type){
         case DATA_SOURCE_CALLBACK_POLL: {
             uint16_t num_samples = write_block_size/BYTES_PER_SAMPLE_STEREO;
-            if( num_samples > 0 ) {
+            while( num_samples > 0 ) {
                 btstack_audio_context_t * audio_context = NULL;
+                bool execute_callback = true;
 #ifdef ENABLE_ACCURATE_PLAYBACK
                 // calc end of frame time
                 uint32_t bits_before_frame_end = pcnt_num_bits_per_frame - time_sync_data[sink_playback_driver_index].pcnt_value;
@@ -341,7 +345,9 @@ static void i2s_data_process(btstack_data_source_t *ds, btstack_data_source_call
                     bits_before_frame_end, time_until_frame_end_us, mcpwm_capture_us, frame_end_us);
 #endif
                 // calc buffer time
-                if (sink_playback_buffer_tx_done_us[sink_playback_driver_index] != 0){
+                if (sink_playback_buffer_tx_done_us[sink_playback_driver_index] == 0) {
+                    execute_callback = false;
+                } else {
                     uint32_t circular_buffer_time = frame_end_us - sink_playback_buffer_tx_done_us[sink_playback_driver_index];
                     uint32_t playback_time_us = frame_end_us + circular_buffer_time * (DMA_BUFFER_COUNT-1) / DMA_BUFFER_COUNT;
                     sink_playback_audio_contexts[sink_playback_driver_index].timestamp = playback_time_us;
@@ -349,7 +355,12 @@ static void i2s_data_process(btstack_data_source_t *ds, btstack_data_source_call
                 }
                 sink_playback_buffer_tx_done_us[sink_playback_driver_index] = frame_end_us;
 #endif
-                (*btstack_audio_esp32_sink_playback_callback)((int16_t *) btstack_audio_esp32_buffer, num_samples, audio_context);
+                btstack_assert(num_samples >= btstack_audio_esp32_samples_per_buffer);
+                if (execute_callback) {
+                    (*btstack_audio_esp32_sink_playback_callback)((int16_t *) btstack_audio_esp32_buffer, btstack_audio_esp32_samples_per_buffer, audio_context);
+                } else {
+                    memset(btstack_audio_esp32_buffer, 0, btstack_audio_esp32_samples_per_buffer * BYTES_PER_SAMPLE_STEREO);
+                }
 
                 // track playback buffer
                 sink_playback_driver_index++;
@@ -360,18 +371,19 @@ static void i2s_data_process(btstack_data_source_t *ds, btstack_data_source_call
                 // duplicate samples for mono
                 if (btstack_audio_esp32_sink_num_channels == 1){
                     int16_t *buffer16 = (int16_t *) btstack_audio_esp32_buffer;
-                    for (int16_t i=num_samples-1;i >= 0; i--){
+                    for (int16_t i=btstack_audio_esp32_samples_per_buffer-1;i >= 0; i--){
                         buffer16[2*i  ] = buffer16[i];
                         buffer16[2*i+1] = buffer16[i];
                     }
                 }
-                esp_err_t ret = i2s_channel_write(tx_handle, btstack_audio_esp32_buffer, write_block_size, &bytes_written, 0 );
+                esp_err_t ret = i2s_channel_write(tx_handle, btstack_audio_esp32_buffer, btstack_audio_esp32_samples_per_buffer * BYTES_PER_SAMPLE_STEREO, &bytes_written, 0 );
                 if( ret == ESP_OK ) {
-                    btstack_assert( bytes_written == write_block_size );
+                    btstack_assert( bytes_written == btstack_audio_esp32_samples_per_buffer * BYTES_PER_SAMPLE_STEREO );
                 } else if( ret == ESP_ERR_TIMEOUT ) {
                     ESP_LOGW(LOG_TAG, "audio output buffer underrun");
                 }
-                atomic_fetch_sub_explicit( &isr_bytes_written, write_block_size, memory_order_relaxed );
+                atomic_fetch_sub_explicit( &isr_bytes_written, bytes_written, memory_order_relaxed );
+                num_samples -= btstack_audio_esp32_samples_per_buffer;
             }
 
             num_samples = read_block_size/BYTES_PER_SAMPLE_STEREO;
