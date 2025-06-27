@@ -32,3 +32,4 @@ build-coverage
 ninja
 __pycache__
 .DS_Store
+.aider*
