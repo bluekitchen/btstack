@@ -193,8 +193,9 @@ static uint8_t  sink_playback_driver_index;
 
 #ifdef ENABLE_ACCURATE_PLAYBACK
 
-static void btstack_audio_esp32_init_mcpwm(void);
-static void btstack_audio_esp32_deinit_mcpwm(void);
+static void btstack_audio_esp32_mcpwm_init_for_i2s(void);
+static void btstack_audio_esp32_mcpwm_deinit_for_i2s(void);
+
 static void btstack_audio_esp32_init_pcnt(void);
 static void btstack_audio_esp32_start_pcnt(void);
 static void btstack_audio_esp32_stop_pcnt(void);
@@ -501,7 +502,7 @@ static void btstack_audio_esp32_init(void) {
 
 #ifdef ENABLE_ACCURATE_PLAYBACK
     memset(sink_playback_buffer_tx_done_us, 0, sizeof(sink_playback_buffer_tx_done_us));
-    btstack_audio_esp32_init_mcpwm();
+    btstack_audio_esp32_mcpwm_init_for_i2s();
     btstack_audio_esp32_init_pcnt();
 #endif
 }
@@ -516,7 +517,7 @@ static void btstack_audio_esp32_deinit(void){
 
 #ifdef ENABLE_ACCURATE_PLAYBACK
     btstack_audio_esp32_deinit_pcnt();
-    btstack_audio_esp32_deinit_mcpwm();
+    btstack_audio_esp32_mcpwm_deinit_for_i2s();
 #endif
 
     log_info("i2s close");
@@ -755,6 +756,10 @@ uint32_t hal_audio_external_trigger_get_time_us(void) {
 #endif
 
 #ifdef ENABLE_ACCURATE_PLAYBACK
+
+// MCPWM used for GPIO Timestamps
+static bool hal_audio_external_trigger_initialized;
+
 // MCPWM Capture Channel for PCNT timestamp
 static mcpwm_cap_channel_handle_t software_cap_channel;
 
@@ -969,8 +974,31 @@ static void btstack_audio_esp32_deinit_pcnt(void) {
     pcnt_chan_a = NULL;
 }
 
-void hal_audio_external_trigger_init(void) {
+// hal_audio_external_trigger_init or btstack_audio_esp32_mcpwm_init_for_i2s cause MCPWM setup
+
+static void btstack_audio_esp32_mcpwm_init_for_i2s(void) {
+    if (cap_timer == NULL) {
+        btstack_audio_esp32_init_mcpwm();
+    }
 }
+
+void hal_audio_external_trigger_init(void) {
+    if (!hal_audio_external_trigger_initialized) {
+        hal_audio_external_trigger_initialized = true;
+        if (cap_timer == NULL) {
+            btstack_audio_esp32_init_mcpwm();
+        }
+    }
+}
+
+// MCPWM can only be deinitialized if no external trigger is used
+static void btstack_audio_esp32_mcpwm_deinit_for_i2s(void) {
+    btstack_assert(cap_timer != NULL);
+    if (!hal_audio_external_trigger_initialized) {
+        btstack_audio_esp32_deinit_mcpwm();
+    }
+}
+
 
 #endif
 
