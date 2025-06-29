@@ -21,8 +21,7 @@ build: configure
 
 # Step 3: Run the tests
 test: build
-	@echo "Running tests..."
-	$(BUILD_DIR)/btstack_util_test
+	@echo "Not runnning interactive PTS tools..."
 
 # Step 4: Clean the build
 clean:
