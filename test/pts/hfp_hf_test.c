@@ -376,7 +376,7 @@ static void stdin_process(char c){
             break;
         case '!':
             printf("Update HF indicator with assigned number 1 (HFI)\n");
-            hfp_hf_set_hf_indicator(acl_handle, 1, 1);
+            hfp_hf_set_hf_indicator(1, 1);
             break;
         case 'R':
             printf("eVRA ready for audio\n");
