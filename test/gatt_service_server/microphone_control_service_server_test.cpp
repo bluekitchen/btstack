@@ -66,6 +66,7 @@ TEST_GROUP(MICROPHONE_CONTROL_SERVICE_SERVER){
     }
 
     void teardown(){
+        audio_input_control_service_server_deinit();
         mock_deinit();
     }
 };
