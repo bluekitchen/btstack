@@ -3,16 +3,7 @@
 #include "esp_lib_utils.h"
 
 #include "lvgl_v8_port.h"
-
-#include "board/esp_panel_board_private.hpp"
-#include "board/board.h"
-extern "C" bool i2c_used() {
-#if (ESP_PANEL_BOARD_TOUCH_BUS_TYPE == ESP_PANEL_BUS_TYPE_I2C) && (ESP_PANEL_BOARD_TOUCH_I2C_HOST_ID == BSP_I2C_NUM)
-    return true;
-#else
-    return false;
-#endif
-}
+#include "board/esp_display_panel_interop.hpp"
 
 static const char *TAG = "lvgl_port";
 

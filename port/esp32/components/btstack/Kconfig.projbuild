@@ -4,21 +4,21 @@ menu "Target Board Configuration"
 
 choice BOARD_TARGET
     prompt "Board"
-    default BOARD_NONE
+    default BTSTACK_BOARD_NONE
     help 
         select board to use with BTstack.
 
-config BOARD_GENERIC_ESP32_2432S028R
+config BTSTACK_BOARD_GENERIC_ESP32_2432S028R
     bool "Generic ESP32 board"
-config BOARD_ESPRESSIF_LYRAT_V4_3
+config BTSTACK_BOARD_ESPRESSIF_LYRAT_V4_3
     bool "ESP32-Lyrat V4.3"
-config BOARD_ESPRESSIF_ESP32_S3_KORVO_2
+config BTSTACK_BOARD_ESPRESSIF_ESP32_S3_KORVO_2
 	bool "ESP32S3 Korvo 2"
-config BOARD_ESPRESSIF_ESP32_P4_FUNCTION_EV_BOARD
+config BTSTACK_BOARD_ESPRESSIF_ESP32_P4_FUNCTION_EV_BOARD
 	bool "ESP32P4 function evolution board"
-config BOARD_CUSTOM
+config BTSTACK_BOARD_CUSTOM
     bool "ESP32 custom board"
-config BOARD_NONE
+config BTSTACK_BOARD_NONE
 	bool "No board selected"
 endchoice
 
