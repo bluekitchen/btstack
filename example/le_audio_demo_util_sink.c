@@ -218,6 +218,8 @@ static uint8_t le_audio_demo_util_sink_ringbuffer_available(uint8_t channel) {
 static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context){
     btstack_assert(context != NULL);
 
+    samples_played += num_samples;
+
     for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++) {
         // reset values for channel
         uint32_t playback_start_time_us = context->timestamp;
