@@ -1,9 +1,10 @@
-dependencies:
-  espressif/esp_wifi_remote:
-    version: "*"
-    rules:
-      - if: "target in [esp32p4]"
-  espressif/esp_hosted:
-    version: "~1"
-    rules:
-      - if: "target in [esp32p4]"
+# So far, July 2025, enabling these components + LVGL together crashes during startup
+# Disabling it for nowdependencies:
+#  espressif/esp_wifi_remote:
+#    version: "*"
+#    rules:
+#      - if: "target in [esp32p4]"
+#  espressif/esp_hosted:
+#    version: "~1"
+#    rules:
+#      - if: "target in [esp32p4]"
