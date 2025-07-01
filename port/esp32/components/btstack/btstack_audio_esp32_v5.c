@@ -414,13 +414,14 @@ static void btstack_audio_esp32_init(void) {
         btstack_audio_esp32_i2s_samplerate = btstack_audio_esp32_source_samplerate;
     }
 
-    btstack_audio_esp32_samples_per_buffer =  DRIVER_BUFFER_SIZE_MS * btstack_audio_esp32_i2s_samplerate / 1000;
+    uint16_t samples_per_buffer = DRIVER_BUFFER_SIZE_MS * btstack_audio_esp32_i2s_samplerate / 1000;
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(BTSTACK_AUDIO_I2S_NUM, I2S_ROLE_MASTER);
-    chan_cfg.dma_frame_num = btstack_audio_esp32_samples_per_buffer;
+    chan_cfg.dma_frame_num = samples_per_buffer;
     chan_cfg.dma_desc_num = DMA_BUFFER_COUNT;
     btstack_assert( chan_cfg.dma_frame_num <= 4092 ); // as of https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/i2s.html
     chan_cfg.auto_clear = true; // Auto clear the legacy data in the DMA buffer
     ESP_ERROR_CHECK(i2s_new_channel(&chan_cfg, &tx_handle, &rx_handle));
+
     i2s_std_config_t std_cfg = {
         .clk_cfg = {
             .sample_rate_hz = btstack_audio_esp32_i2s_samplerate,
@@ -448,6 +449,12 @@ static void btstack_audio_esp32_init(void) {
 
     ESP_ERROR_CHECK(i2s_channel_init_std_mode(tx_handle, &std_cfg));
     ESP_ERROR_CHECK(i2s_channel_init_std_mode(rx_handle, &std_cfg));
+
+    // Get actual DMA buffer size from TX channel
+    i2s_chan_info_t chan_info;
+    i2s_channel_get_info(tx_handle, &chan_info);
+    btstack_audio_esp32_samples_per_buffer = chan_info.total_dma_buf_size / ( DMA_BUFFER_COUNT * BYTES_PER_SAMPLE_STEREO);
+    // printf("Samples per DMA buffer: %u\n", btstack_audio_esp32_samples_per_buffer);
 
     i2s_event_callbacks_t cbs = {
         .on_recv = i2s_rx_callback,
