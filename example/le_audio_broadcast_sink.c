@@ -76,6 +76,10 @@
 #include "le_audio_broadcast_sink.h"
 #include "le_audio_demo_util_sink.h"
 
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+#include <hal_audio.h>
+#endif
+
 // max config
 #define MAX_NUM_BIS 5
 #define MAX_SAMPLES_PER_FRAME 480
@@ -179,6 +183,34 @@ static btstack_lc3_frame_duration_t frame_duration;
 static uint16_t octets_per_frame;
 static uint8_t  num_bis;
 
+// Bluetooth Audio Timesync
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+#define ISO_TIME_SYNC_PERIOD_MS 100
+static btstack_timer_source_t iso_time_sync_timer;
+
+#define HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC HCI_OPCODE (0x3f, 0x200)
+
+static hci_cmd_t hci_iso_time_sync = {
+    HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC, "1"
+};
+
+static bool iso_time_sync_trigger_requested;
+static void iso_time_sync_send(void) {
+    iso_time_sync_trigger_requested = false;
+    uint8_t flags = 0;
+    hci_send_cmd(&hci_iso_time_sync, flags);
+}
+static void iso_time_sync_handler(struct btstack_timer_source *ts){
+    btstack_run_loop_set_timer(ts, ISO_TIME_SYNC_PERIOD_MS);
+    btstack_run_loop_add_timer(ts);
+    if (hci_can_send_command_packet_now()) {
+        iso_time_sync_send();
+    } else {
+        iso_time_sync_trigger_requested = true;
+    }
+}
+#endif
+
 static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size){
     UNUSED(size);
     // nRF534_audio quirk - no BASE in periodic advertisement
@@ -217,6 +249,7 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
     printf("BASE:\n");
     uint32_t presentation_delay = le_audio_base_parser_get_presentation_delay(&parser);
     printf("- presentation delay: %"PRIu32" us\n", presentation_delay);
+    le_audio_demo_util_sink_set_presentation_delay(presentation_delay);
     uint8_t num_subgroups = le_audio_base_parser_get_num_subgroups(&parser);
     // Cache in new source struct
     bass_source_new.subgroups_num = num_subgroups;
@@ -450,6 +483,15 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     setup_advertising();
                     gap_periodic_advertising_sync_transfer_set_default_parameters(2, 0, 0x2000, 0);
 
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+                    // init external timer capture setup
+                    hal_audio_external_trigger_init();
+                    // set one-shot timer
+                    iso_time_sync_timer.process = &iso_time_sync_handler;
+                    btstack_run_loop_set_timer(&iso_time_sync_timer, ISO_TIME_SYNC_PERIOD_MS);
+                    btstack_run_loop_add_timer(&iso_time_sync_timer);
+#endif
+
 #ifdef ENABLE_DEMO_MODE
                     start_scanning();
 #else
@@ -461,10 +503,25 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     printf("Goodbye\n");
                     exit(0);
                     break;
+            default:
+                    break;
+            }
+            break;
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+        case HCI_EVENT_COMMAND_COMPLETE:
+            switch (hci_event_command_complete_get_command_opcode(packet)) {
+                case HCI_OPCODE_HCI_BLUEKITCHEN_ISO_TIME_SYNC: {
+                    const uint8_t * return_params = hci_event_command_complete_get_return_parameters(packet);
+                    uint32_t bluetooth_time_us = little_endian_read_32(return_params, 1);
+                    uint32_t local_time_us = hal_audio_external_trigger_get_time_us();
+                    le_audio_demo_util_sink_process_sync_event(bluetooth_time_us, local_time_us);
+                    break;
+                }
                 default:
                     break;
             }
             break;
+#endif
         case GAP_EVENT_EXTENDED_ADVERTISING_REPORT:
         {
             if (app_state != APP_W4_BROADCAST_ADV) break;
@@ -615,6 +672,11 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
         default:
             break;
     }
+#ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
+    if (iso_time_sync_trigger_requested && hci_can_send_command_packet_now()){
+        iso_time_sync_send();
+    }
+#endif
 }
 
 static void show_usage(void){
