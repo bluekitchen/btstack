@@ -106,7 +106,7 @@ static esp_codec_dev_handle_t record_dev_handle;
 #endif
 
 #define DRIVER_BUFFER_SIZE_MS           10
-#define DMA_BUFFER_COUNT                 6
+#define DMA_BUFFER_COUNT                 2
 #define BYTES_PER_SAMPLE_STEREO          4
 
 // one DMA buffer for max sample rate
