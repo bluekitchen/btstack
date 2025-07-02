@@ -253,6 +253,7 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
     printf("BASE:\n");
     uint32_t presentation_delay = le_audio_base_parser_get_presentation_delay(&parser);
     printf("- presentation delay: %"PRIu32" us\n", presentation_delay);
+    le_audio_demo_util_sink_set_presentation_delay(presentation_delay);
     uint8_t num_subgroups = le_audio_base_parser_get_num_subgroups(&parser);
     // Cache in new source struct
     bass_source_new.subgroups_num = num_subgroups;
