@@ -218,6 +218,16 @@ static uint8_t le_audio_demo_util_sink_ringbuffer_available(uint8_t channel) {
 static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context){
     btstack_assert(context != NULL);
 
+    // cache buffer playback end time to avoid division
+    static uint32_t buffer_playback_time_us = 0;
+    static uint32_t cached_num_samples = 0;
+    if (num_samples != cached_num_samples) {
+        buffer_playback_time_us = num_samples * 1000000 / le_audio_demo_sink_sampling_frequency_hz;
+        cached_num_samples = num_samples;
+        printf("Playback buffer: %u us\n", (unsigned) buffer_playback_time_us);
+    }
+    uint32_t playback_end_time_us = context->timestamp + buffer_playback_time_us;
+
     samples_played += num_samples;
 
     for (uint8_t channel = 0; channel < le_audio_demo_sink_num_channels; channel++) {
@@ -253,10 +263,9 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
                 lc3_data[channel].pcm_buffer_index = index;
             }
 
-            uint32_t playback_end_time_us = playback_start_time_us + num_samples_for_channel * 1000000 / le_audio_demo_sink_sampling_frequency_hz;
             if (playback_end_time_us < packet->start_time_us){
                 // not ready to play - abort
-                printf("Playback %u - %" PRIu32 " us: buffer %2u, start %" PRIu32 " us - in the future\n", channel, playback_start_time_us, index, packet->start_time_us);
+                // printf("Playback %u - %" PRIu32 " us: buffer %2u, start %" PRIu32 " us - in the future\n", channel, playback_start_time_us, index, packet->start_time_us);
                 break;
             }
 
@@ -266,7 +275,7 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
                 // only later part of playback buffer can be filled
                 uint16_t silent_samples = -start_offset_us * le_audio_demo_sink_sampling_frequency_hz / 1000000;
                 if (silent_samples > 0) {
-                    printf("Playback %u - %" PRIu32 " us: buffer %2u, start %" PRIu32 " us - silent samples %u\n", channel, playback_start_time_us, index, packet->start_time_us, silent_samples);
+                    // printf("Playback %u - %" PRIu32 " us: buffer %2u, start %" PRIu32 " us - silent samples %u\n", channel, playback_start_time_us, index, packet->start_time_us, silent_samples);
                     for (uint16_t i = 0; i < silent_samples; i++){
                         *buffer_start = 0;
                         buffer_start += le_audio_demo_sink_num_channels;
@@ -279,8 +288,8 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
                 uint16_t sample_index = start_offset_us * le_audio_demo_sink_sampling_frequency_hz / 1000000;
                 btstack_assert(sample_index <= le_audio_demo_sink_num_samples_per_frame);
                 uint16_t samples_to_copy = btstack_min(le_audio_demo_sink_num_samples_per_frame - sample_index, num_samples_for_channel);
-                printf("Playback %u - %" PRIu32 " us: buffer %2u, start %" PRIu32 " us - offset %" PRIu32 " us, sample %u -> copy %u\n", channel,
-                    playback_start_time_us, index, packet->start_time_us, start_offset_us, sample_index, samples_to_copy);
+                // printf("Playback %u - %" PRIu32 " us: buffer %2u, start %" PRIu32 " us - offset %" PRIu32 " us, sample %u -> copy %u\n", channel,
+                //    playback_start_time_us, index, packet->start_time_us, start_offset_us, sample_index, samples_to_copy);
                 for (uint16_t i = 0 ; i < samples_to_copy; i++) {
                     *buffer_start = lc3_data[channel].pcm_buffer_samples[sample_index++];
                     buffer_start += le_audio_demo_sink_num_channels;
