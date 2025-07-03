@@ -77,9 +77,11 @@ esp_err_t bsp_i2c_deinit(void);
 
 #if __has_include ("esp_codec_dev.h")
 #include "esp_codec_dev.h"
+#include "audio_codec_vol_if.h"
 extern audio_codec_data_if_t dummy_i2s_data_interface;
 esp_codec_dev_handle_t bsp_audio_codec_microphone_init();
 esp_codec_dev_handle_t bsp_audio_codec_speaker_init();
+const audio_codec_vol_if_t *bsp_audio_codec_get_vol_if();
 #endif
 
 #endif // _BOARD_H_

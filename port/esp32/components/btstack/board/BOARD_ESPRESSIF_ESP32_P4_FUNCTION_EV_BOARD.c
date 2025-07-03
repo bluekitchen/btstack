@@ -42,9 +42,12 @@
 #include "esp_codec_dev_defaults.h"
 
 #include "board.h"
-#include "BOARD_ESPRESSIF_ESP32_P4_FUNCTION_EV_BOARD.h"
 
 //static const char *TAG = "BSP";
+
+const audio_codec_vol_if_t *bsp_audio_codec_get_vol_if(void) {
+    return NULL;
+}
 
 esp_codec_dev_handle_t bsp_audio_codec_speaker_init(void)
 {

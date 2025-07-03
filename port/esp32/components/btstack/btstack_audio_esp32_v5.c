@@ -349,6 +349,15 @@ static void i2s_data_process(btstack_data_source_t *ds, btstack_data_source_call
                         buffer16[2*i+1] = buffer16[i];
                     }
                 }
+
+                // software volume control if needed
+                const audio_codec_vol_if_t *vol = bsp_audio_codec_get_vol_if();
+                if( vol != NULL ) {
+                    vol->process(vol,
+                            btstack_audio_esp32_buffer, btstack_audio_esp32_samples_per_buffer * BYTES_PER_SAMPLE_STEREO,
+                            btstack_audio_esp32_buffer, btstack_audio_esp32_samples_per_buffer * BYTES_PER_SAMPLE_STEREO);
+                }
+
                 esp_err_t ret = i2s_channel_write(tx_handle, btstack_audio_esp32_buffer, btstack_audio_esp32_samples_per_buffer * BYTES_PER_SAMPLE_STEREO, &bytes_written, 0 );
                 if( ret == ESP_OK ) {
                     btstack_assert( bytes_written == btstack_audio_esp32_samples_per_buffer * BYTES_PER_SAMPLE_STEREO );
@@ -471,7 +480,6 @@ static void btstack_audio_esp32_init(void) {
 #ifdef CONFIG_ESP_LYRAT_V4_3_BOARD
     btstack_audio_esp32_es8388_init();
 #endif
-    ESP_ERROR_CHECK(bsp_i2c_init());
     play_dev_handle = bsp_audio_codec_speaker_init();
     btstack_assert((play_dev_handle) && "play_dev_handle not initialized");
     esp_codec_dev_sample_info_t sample_info = {
@@ -485,6 +493,7 @@ static void btstack_audio_esp32_init(void) {
 
     record_dev_handle = bsp_audio_codec_microphone_init();
     btstack_assert((record_dev_handle) && "record_dev_handle not initialized");
+
     btstack_audio_esp32_i2s_installed = true;
 
     btstack_run_loop_set_data_source_handler(&transport_data_source, i2s_data_process);
@@ -554,7 +563,7 @@ static void btstack_audio_esp32_sink_set_volume(uint8_t gain) {
     uint8_t volume_0_100 = (uint8_t) ((((uint16_t) gain) * 100) / 128);
     es8388_set_volume( volume_0_100 );
 #else
-    UNUSED(gain);
+    esp_codec_dev_set_out_vol(play_dev_handle, gain);
 #endif
 }
 
@@ -650,7 +659,7 @@ static void btstack_audio_esp32_source_set_gain(uint8_t gain) {
     uint8_t gain_db = (uint8_t) ( ((uint16_t) gain) * 24 / 127);
     es8388_set_mic_gain( (es_codec_mic_gain_t) gain_db );
 #else
-    UNUSED(gain);
+    esp_codec_dev_set_in_gain(record_dev_handle, gain);
 #endif
 }
 
