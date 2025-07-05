@@ -273,6 +273,8 @@ static IRAM_ATTR bool i2s_tx_callback(i2s_chan_handle_t handle, i2s_event_data_t
 
 static uint8_t btstack_audio_esp32_buffer[MAX_DMA_BUFFER_SAMPLES * BYTES_PER_SAMPLE_STEREO];
 
+#ifdef ENABLE_MCPWM
+
 static uint8_t mcpwm_resolution_mhz = 1;
 
 static uint32_t mcpwm_ticks_to_us(uint64_t ticks){
@@ -286,6 +288,7 @@ static uint32_t mcpwm_ticks_to_us(uint64_t ticks){
             return 0;
     }
 }
+#endif
 
 static void i2s_data_process(btstack_data_source_t *ds, btstack_data_source_callback_type_t callback_type) {
 
