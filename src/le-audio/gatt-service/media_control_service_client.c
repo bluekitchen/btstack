@@ -745,7 +745,7 @@ uint8_t media_control_service_client_connect_generic_player(hci_con_handle_t con
     gatt_service_client_characteristic_t * characteristics, uint8_t characteristics_num,
     uint16_t * mcs_cid){
 
-    btstack_assert(mcs_client.characteristics_desc16_num > 0);
+    btstack_assert(mcs_client.characteristics_desc_num > 0);
 
     *mcs_cid = 0;
 
@@ -771,7 +771,7 @@ uint8_t media_control_service_client_connect_media_player(hci_con_handle_t con_h
     gatt_service_client_characteristic_t * characteristics, uint8_t characteristics_num,
     uint16_t * mcs_cid){
 
-    btstack_assert(mcs_client.characteristics_desc16_num > 0);
+    btstack_assert(mcs_client.characteristics_desc_num > 0);
 
     *mcs_cid = 0;
 
