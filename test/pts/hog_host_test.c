@@ -75,6 +75,7 @@ static hci_con_handle_t connection_handle;
 static uint16_t hids_cid;
 static uint16_t battery_service_cid;
 static uint16_t scan_parameters_cid;
+static sps_client_connection_t sps_connection;
 
 static bool connect_hids_client = false;
 static bool connect_battery_client = false;
@@ -320,7 +321,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
                     if (connect_scan_parameters_client){
                         connect_scan_parameters_client = false;
-                        (void) scan_parameters_service_client_connect(connection_handle, scan_parameters_service_gatt_client_event_handler, &scan_parameters_cid);
+                        (void) scan_parameters_service_client_connect(connection_handle, scan_parameters_service_gatt_client_event_handler, &sps_connection, &scan_parameters_cid);
                     }
                     
                     break;
@@ -709,7 +710,7 @@ static void hog_host_connect_scan_parameters_client(void){
     switch (app_state){
         case READY:
             app_state = W4_CLIENT_CONNECTED;
-            (void) scan_parameters_service_client_connect(connection_handle, scan_parameters_service_gatt_client_event_handler, &scan_parameters_cid);
+            (void) scan_parameters_service_client_connect(connection_handle, scan_parameters_service_gatt_client_event_handler, &sps_connection, &scan_parameters_cid);
             break;
 
         default:
@@ -766,11 +767,6 @@ static void stdin_process(char character){
             printf("Write Scan Parameters\n");
             scan_parameters_service_client_set(0x1E0, 0x30);
             return;
-
-        case 'R':
-            printf("Enable notifications Scan Parameters\n");
-            scan_parameters_service_client_enable_notifications(scan_parameters_cid);
-            break;
 
         case 'r':
             printf("Switch to READ mode\n");
