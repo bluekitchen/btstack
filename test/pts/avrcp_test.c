@@ -1021,6 +1021,22 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
     }
 }
 
+static char * application_setting_attribute_id_name[] = {
+    "INVALID",
+    "EQUALIZER STATUS",
+    "REPEAT MODE",
+    "SHUFFLE",
+    "SCAN",
+    "RFU"
+};
+
+static char * avrcp_player_application_setting_attribute_id2str(uint8_t index){
+    if (index >= AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_RFU){
+        return application_setting_attribute_id_name[(uint8_t)AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_RFU];
+    }
+    return application_setting_attribute_id_name[index];
+}
+
 static void avrcp_controller_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
@@ -1033,6 +1049,24 @@ static void avrcp_controller_packet_handler(uint8_t packet_type, uint16_t channe
 
     int volume_percentage;
     switch (packet[2]){
+        case AVRCP_SUBEVENT_PLAYER_APPLICATION_SETTING_ATTRIBUTES_LIST: {
+            const uint8_t *attributes = avrcp_subevent_player_application_setting_attributes_list_get_attributes(packet);
+            uint8_t num_attributes = avrcp_subevent_player_application_setting_attributes_list_get_num_attributes(packet);
+
+            if (num_attributes == 0){
+                printf("No Application Setting Attributes supported\n");
+            } else {
+                printf("Supported Attributes (%d):\n", num_attributes);
+            }
+
+            int i;
+            for (i = 0; i < num_attributes; i++) {
+                uint8_t index = attributes[i];
+                printf("    - attribute_id [0x%0x]: %s\n", index, avrcp_player_application_setting_attribute_id2str(index));
+            }
+            break;
+        }
+
         case AVRCP_SUBEVENT_NOTIFICATION_STATE:
             printf("Notification %s - %s\n",
                 avrcp_event2str(avrcp_subevent_notification_state_get_event_id(packet)),
