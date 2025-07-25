@@ -2333,11 +2333,12 @@ static void stdin_process(char * cmd, int size){
                     avrcp_controller_query_player_application_setting_attribute_text(avrcp_cid);
                     break;
 
-                case '6':
-                    printf("AVRCP: query player application setting value text command\n");
-                    avrcp_controller_query_player_application_setting_value_text(avrcp_cid);
-                    break;
-
+                case '6':{
+                        uint8_t values[] = {1,2};
+                        printf("AVRCP: query player application setting value text command\n");
+                        avrcp_controller_query_player_application_setting_value_text(avrcp_cid, AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_EQUALIZER_STATUS, 2, values);
+                        break;
+                    }
                 default:
                     break;
             }
