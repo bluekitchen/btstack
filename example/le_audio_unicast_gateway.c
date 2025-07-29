@@ -798,7 +798,7 @@ static void run_for_server(server_t * server){
                 ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.octets_per_codec_frame = speaker_stream_config.octets_per_frame;
             }
 
-            printf("ASCS Client %u: CONFIGURE_CODEC - ase_id %u, audio channel allocation 0x%02x\n",
+            printf("ASCS Client %u: CONFIGURE_CODEC - ase_id %u, audio channel allocation %#04"PRIx32"\n",
                    server->server_id, ase_id,
                    ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.audio_channel_allocation_mask);
 
@@ -1063,7 +1063,7 @@ static void assign_ases_and_setup_cig_params(void){
             }
             if (server->ascs_sink_audio_location_index < 32) {
                 uint8_t sink_ase_id = server->ascs_sink_ase_ids[server->ascs_num_sink_ases_used++];
-                printf("ASCS Client %u: Use ASE ID %u as audio sink with audio locations %x on CIS ID #%u\n", server->server_id, sink_ase_id, sink_channel_allocation, i);
+                printf("ASCS Client %u: Use ASE ID %u as audio sink with audio locations %"PRIx32" on CIS ID #%u\n", server->server_id, sink_ase_id, sink_channel_allocation, i);
                 server->ascs_have_sink_ase = true;
                 uint8_t ase_index = server->ascs_selected_ases_num++;
                 server->ascs_ase_ids[ase_index] = sink_ase_id;
@@ -2586,10 +2586,10 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                 printf("- preferred_phy %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_phy(packet));
                 printf("- preferred_retransmission_number %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_retransmission_number(packet));
                 printf("- max_transport_latency_ms %u\n", leaudio_subevent_ascs_client_codec_configuration_get_max_transport_latency(packet));
-                printf("- presentation_delay_min_us %u\n", leaudio_subevent_ascs_client_codec_configuration_get_presentation_delay_min(packet));
-                printf("- presentation_delay_max_us %u\n", leaudio_subevent_ascs_client_codec_configuration_get_presentation_delay_max(packet));
-                printf("- preferred_presentation_delay_min_us %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_presentation_delay_min(packet));
-                printf("- preferred_presentation_delay_max_us %u\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_presentation_delay_max(packet));
+                printf("- presentation_delay_min_us %"PRIu32"\n", leaudio_subevent_ascs_client_codec_configuration_get_presentation_delay_min(packet));
+                printf("- presentation_delay_max_us %"PRIu32"\n", leaudio_subevent_ascs_client_codec_configuration_get_presentation_delay_max(packet));
+                printf("- preferred_presentation_delay_min_us %"PRIu32"\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_presentation_delay_min(packet));
+                printf("- preferred_presentation_delay_max_us %"PRIu32"\n", leaudio_subevent_ascs_client_codec_configuration_get_preferred_presentation_delay_max(packet));
             }
             break;
 
