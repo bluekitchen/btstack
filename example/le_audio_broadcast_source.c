@@ -542,7 +542,7 @@ static void start_broadcast() {
             printf("loading mod title: \"%s\"\n", title->name);
             le_audio_demo_source_mod_player_load(gen, (mod_title_t*) title);
         }
-        printf(" %dHz\n", gen->sampling_frequency_hz);
+        printf(" %" PRIu32 "Hz\n", gen->sampling_frequency_hz);
         if (audio_source != AUDIO_SOURCE_LOOPBACK) {
             le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
         }
@@ -752,7 +752,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             break;
         case HCI_EVENT_BIS_CAN_SEND_NOW: {
             bis_index = hci_event_bis_can_send_now_get_bis_index(packet);
-            le_audio_demo_source_generator_t *gen;
+            le_audio_demo_source_generator_t *gen = NULL;
             int channels = 0;
             uint8_t stream_index = 0;
             for(int i=0;i<num_bis;++i) {
