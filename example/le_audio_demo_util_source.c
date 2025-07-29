@@ -55,13 +55,17 @@
 #define RECORDING_BUFFER_MS              40
 
 // SOURCE
-static const float sine_frequencies[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS] = {
+#define NUM_SINE_FREQUENCIES 5
+static const float sine_frequencies[NUM_SINE_FREQUENCIES] = {
     261.63, // C-4
     311.13, // Es-4
     369.99, // G-4
     493.88, // B-4
     587.33, // D-5
 };
+#if LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS > NUM_SINE_FREQUENCIES
+#error "More LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS than prepared sine tones"
+#endif
 
 //  48000 / 261.6 = 183.46
 #define PI 3.14159265358979323846
