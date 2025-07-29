@@ -45,6 +45,7 @@
 
 #include <stdio.h>
 #include <inttypes.h>
+#include <getopt.h>
 #include "ad_parser.h"
 
 #include "le_audio_demo_util_sink.h"
@@ -1244,12 +1245,34 @@ static void stdin_process(char c){
             break;
     }
 }
+static const char short_options[] = "ha:";
 
-int btstack_main(int argc, const char * argv[]);
-int btstack_main(int argc, const char * argv[]){
-    (void) argv;
-    (void) argc;
+static const struct option long_options[] = {
+    {"audio_config",            required_argument, NULL, 'c'},
+    {"help",                    no_argument,       NULL, 'h'},
+    {NULL,                      no_argument,       NULL, '\0'}
+};
 
+static const char *help_options[] = {
+    "audio configuration",
+    "give this help",
+};
+
+static void usage(const char* filename)
+{
+    int i;
+    printf( "Usage: %s [OPTION]...\n", filename );
+    printf("Connect to a LE audio headset sending/receiving audio.\n");
+    for( i=0; long_options[i].name != 0; i++)
+    {
+        printf("--%s|-%c\t\t%s\n", long_options[i].name, long_options[i].val, help_options[i] );
+    }
+}
+
+int btstack_main(int argc, char * const argv[]);
+int btstack_main(int argc, char * const argv[]){
+
+    if( argc > 0 )
     // setup l2cap
     l2cap_init();
 
@@ -1310,5 +1333,26 @@ int btstack_main(int argc, const char * argv[]){
 
     ui_wait_for_configuration = true;
     btstack_stdin_setup(stdin_process);
+
+    opterr = 0;
+    int opt;
+    while ((opt = getopt_long(argc, argv, short_options, long_options, NULL)) != -1)
+    {
+        if( opt == '?' ) {
+            optind++;
+            continue;
+        }
+        switch (opt)
+        {
+        case 'c':
+            app_configure( atoi(optarg) );
+            break;
+        case 'h':
+        default:
+            usage(argv[0]);
+            exit(EXIT_FAILURE);
+        }
+    }
+
     return 0;
 }
