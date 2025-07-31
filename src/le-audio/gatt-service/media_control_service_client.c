@@ -734,7 +734,7 @@ static void mcs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
 }      
 
 void media_control_service_client_init(void){
-    gatt_service_client_register_client(&mcs_client, &mcs_client_packet_handler_internal, mcs_characteristics_desc16, sizeof(mcs_characteristics_desc16)/sizeof(uint16_t));
+    gatt_service_client_register_client_with_uuid16s(&mcs_client, &mcs_client_packet_handler_internal, mcs_characteristics_desc16, sizeof(mcs_characteristics_desc16)/sizeof(uint16_t));
 
     mcs_client_handle_can_send_now.callback = &mcs_client_run_for_connection;
 }
