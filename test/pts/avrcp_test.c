@@ -1047,23 +1047,54 @@ static void avrcp_controller_packet_handler(uint8_t packet_type, uint16_t channe
     uint16_t local_cid = little_endian_read_16(packet, 3);
     if (local_cid != avrcp_cid) return;
 
+    int i;
     int volume_percentage;
+
     switch (packet[2]){
         case AVRCP_SUBEVENT_PLAYER_APPLICATION_SETTING_ATTRIBUTES_LIST: {
-            const uint8_t *attributes = avrcp_subevent_player_application_setting_attributes_list_get_attributes(packet);
+            const uint8_t *attributes_ids = avrcp_subevent_player_application_setting_attributes_list_get_attributes_ids(packet);
             uint8_t num_attributes = avrcp_subevent_player_application_setting_attributes_list_get_num_attributes(packet);
-
-            if (num_attributes == 0){
-                printf("No Application Setting Attributes supported\n");
-            } else {
-                printf("Supported Attributes (%d):\n", num_attributes);
-            }
-
-            int i;
+            printf("Player Application Setting: supported %d attributes\n", num_attributes);
             for (i = 0; i < num_attributes; i++) {
-                uint8_t index = attributes[i];
-                printf("    - attribute_id [0x%0x]: %s\n", index, avrcp_player_application_setting_attribute_id2str(index));
+                uint8_t attribute_id = attributes_ids[i];
+                printf("    - attribute_id [0x%0X]: %s\n", attribute_id, avrcp_player_application_setting_attribute_id2str(attribute_id));
             }
+            break;
+        }
+
+        case AVRCP_SUBEVENT_PLAYER_APPLICATION_SETTING_VALUES_LIST: {
+            const uint8_t * values_ids = avrcp_subevent_player_application_setting_values_list_get_values_ids(packet);
+            uint8_t attribute_id = avrcp_subevent_player_application_setting_values_list_get_attribute_id(packet);
+            uint8_t num_values = avrcp_subevent_player_application_setting_values_list_get_num_values(packet);
+
+            printf("Player Application Setting: attribute ID 0x%02X has %d values\n", attribute_id, num_values);
+            for (i = 0; i < num_values; i++) {
+                uint8_t value_id = values_ids[i];
+                printf("    - value_id [0x%0X]\n", value_id);
+            }
+            break;
+        }
+
+        case AVRCP_SUBEVENT_PLAYER_APPLICATION_SETTING_ATTRIBUTES_NAMES_LIST: {
+            uint8_t num_attributes = avrcp_subevent_player_application_setting_attributes_names_list_get_num_attributes(packet);
+            uint8_t attribute_index = avrcp_subevent_player_application_setting_attributes_names_list_get_attribute_index(packet) + 1u;
+            uint8_t attribute_id = avrcp_subevent_player_application_setting_attributes_names_list_get_attribute_id(packet);
+            uint8_t attribute_name_len = avrcp_subevent_player_application_setting_attributes_names_list_get_attribute_name_len(packet);
+            const char * attribute_name = (const char *) avrcp_subevent_player_application_setting_attributes_names_list_get_attribute_name(packet);
+
+            printf("Player Application Setting: attribute ID 0x%02X name %s (%d/%d)\n", attribute_id, attribute_name, attribute_index, num_attributes);
+            break;
+        }
+
+        case AVRCP_SUBEVENT_PLAYER_APPLICATION_SETTING_VALUES_NAMES_LIST: {
+            uint8_t attribute_id = avrcp_subevent_player_application_setting_values_names_list_get_attribute_id(packet);
+            uint8_t num_values = avrcp_subevent_player_application_setting_values_names_list_get_num_values(packet);
+            uint8_t value_index = avrcp_subevent_player_application_setting_values_names_list_get_value_index(packet) + 1u;
+            uint8_t value_id = avrcp_subevent_player_application_setting_values_names_list_get_value_id(packet);
+            uint8_t value_name_len = avrcp_subevent_player_application_setting_values_names_list_get_value_name_len(packet);
+            const char * value_name = (const char *) avrcp_subevent_player_application_setting_values_names_list_get_value_name(packet);
+
+            printf("Player Application Setting: attribute ID 0x%02X - value ID 0x%02X name %s (%d/%d)\n", attribute_id, value_id, value_name, value_index, num_values);
             break;
         }
 
@@ -2362,11 +2393,15 @@ static void stdin_process(char * cmd, int size){
                     avrcp_controller_query_player_application_setting_values(avrcp_cid, AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_SCAN_STATUS);
                     break;
 
-                case '5':
+                case '5': {
+                    avrcp_player_application_setting_attribute_id_t attrs[] = {AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_EQUALIZER_STATUS,
+                                                                               AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_REPEAT_MODE_STATUS,
+                                                                               AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_SHUFFLE_STATUS,
+                                                                               AVRCP_PLAYER_APPLICATION_SETTING_ATTRIBUTE_ID_SCAN_STATUS};
                     printf("AVRCP: query player application setting attribute text command\n");
-                    avrcp_controller_query_player_application_setting_attribute_text(avrcp_cid);
+                    avrcp_controller_query_player_application_setting_attribute_text(avrcp_cid, 4, attrs);
                     break;
-
+                }
                 case '6':{
                         uint8_t values[] = {1,2};
                         printf("AVRCP: query player application setting value text command\n");
