@@ -301,7 +301,7 @@ static void gmas_client_run_for_connection(void * context){
 }
 
 void gaming_audio_service_client_init(void){
-    gatt_service_client_register_client(&gmas_client, &gmas_client_packet_handler_internal, gmas_uuid16s, sizeof(gmas_uuid16s)/sizeof(uint16_t) );
+    gatt_service_client_register_client_with_uuid16s(&gmas_client, &gmas_client_packet_handler_internal, gmas_uuid16s, sizeof(gmas_uuid16s)/sizeof(uint16_t) );
 }
 
 uint8_t gaming_audio_service_client_query(
