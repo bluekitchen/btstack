@@ -603,7 +603,7 @@ static void tbs_client_run_for_connection(void * context){
 }
 
 void telephone_bearer_service_client_init(void){
-    gatt_service_client_register_client(&tbs_client, &tbs_client_packet_handler_internal, tbs_characteristic_uuids, TBS_CHARACTERISTICS_NUM);
+    gatt_service_client_register_client_with_uuid16s(&tbs_client, &tbs_client_packet_handler_internal, tbs_characteristic_uuids, TBS_CHARACTERISTICS_NUM);
 }
 
 uint8_t telephone_bearer_service_client_connect(
