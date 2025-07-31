@@ -914,7 +914,7 @@ static void ots_client_run_for_connection(void * context){
 }
 
 void object_transfer_service_client_init(void){
-    gatt_service_client_register_client(&ots_client, &ots_client_packet_handler_internal, ots_uuid16s, sizeof(ots_uuid16s)/sizeof(uint16_t));
+    gatt_service_client_register_client_with_uuid16s(&ots_client, &ots_client_packet_handler_internal, ots_uuid16s, sizeof(ots_uuid16s)/sizeof(uint16_t));
 }
 
 uint8_t object_transfer_service_client_connect(
