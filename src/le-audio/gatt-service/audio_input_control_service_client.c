@@ -642,7 +642,7 @@ static void aics_client_run_for_connection(void * context){
 }
 
 void audio_input_control_service_client_init(void){
-    gatt_service_client_register_client(&aics_client, &aics_client_packet_handler_internal, aics_uuid16s,  sizeof(aics_uuid16s)/sizeof(uint16_t) );
+    gatt_service_client_register_client_with_uuid16s(&aics_client, &aics_client_packet_handler_internal, aics_uuid16s,  sizeof(aics_uuid16s)/sizeof(uint16_t) );
 }
 
 
