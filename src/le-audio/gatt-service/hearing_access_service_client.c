@@ -562,7 +562,7 @@ static void has_client_run_for_connection(void * context){
 }
 
 void hearing_access_service_client_init(void){
-    gatt_service_client_register_client(&has_client, &has_client_packet_handler_internal, has_uuid16s, sizeof(has_uuid16s)/sizeof(uint16_t));
+    gatt_service_client_register_client_with_uuid16s(&has_client, &has_client_packet_handler_internal, has_uuid16s, sizeof(has_uuid16s)/sizeof(uint16_t));
 }
 
 uint8_t hearing_access_service_client_connect(hci_con_handle_t con_handle,
