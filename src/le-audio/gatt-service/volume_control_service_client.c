@@ -768,7 +768,7 @@ static void vcs_client_run_for_connection(void * context){
 }
 
 void volume_control_service_client_init(void){
-    gatt_service_client_register_client(&vcs_client, &vcs_client_packet_handler_internal, vcs_uuid16s, sizeof(vcs_uuid16s)/sizeof(uint16_t));
+    gatt_service_client_register_client_with_uuid16s(&vcs_client, &vcs_client_packet_handler_internal, vcs_uuid16s, sizeof(vcs_uuid16s)/sizeof(uint16_t));
 
     vcs_client_handle_can_send_now.callback = &vcs_client_run_for_connection;
 }
