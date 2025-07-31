@@ -604,7 +604,7 @@ static void vocs_client_run_for_connection(void * context){
 }
 
 void volume_offset_control_service_client_init(void){
-    gatt_service_client_register_client(&vocs_client, &vocs_client_packet_handler_internal, vocs_uuid16s, sizeof(vocs_uuid16s)/sizeof(uint16_t));
+    gatt_service_client_register_client_with_uuid16s(&vocs_client, &vocs_client_packet_handler_internal, vocs_uuid16s, sizeof(vocs_uuid16s)/sizeof(uint16_t));
 }
 
 uint8_t volume_offset_control_service_client_connect(
