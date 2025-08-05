@@ -1284,6 +1284,10 @@ static void usage(const char* filename)
     }
 }
 
+#ifdef ENABLE_BOX_DEMO
+#define btstack_main btstack_main_unicast_headset
+#endif
+
 int btstack_main(int argc, char * const argv[]);
 int btstack_main(int argc, char * const argv[]){
 

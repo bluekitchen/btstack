@@ -835,6 +835,10 @@ static void bass_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t 
     }
 }
 
+#ifdef ENABLE_BOX_DEMO
+#define btstack_main btstack_main_broadcast_sink
+#endif
+
 int btstack_main(int argc, const char * argv[]);
 int btstack_main(int argc, const char * argv[]){
     (void) argv;

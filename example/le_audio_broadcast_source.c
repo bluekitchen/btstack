@@ -1018,6 +1018,10 @@ static const audio_source_t audio_source_types[] = {
     { "loopback",  AUDIO_SOURCE_LOOPBACK  },
 };
 
+#ifdef ENABLE_BOX_DEMO
+#define btstack_main btstack_main_broadcast_source
+#endif
+
 int btstack_main(int argc, char * argv[]);
 int btstack_main(int argc, char * argv[]){
 
