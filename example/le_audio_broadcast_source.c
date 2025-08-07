@@ -67,6 +67,10 @@
 #include "le_audio_demo_util_source.h"
 #include "qrcodegen.h"
 
+#ifdef ENABLE_BOX_DEMO
+#include "demo_ui.h"
+#endif
+
 // Interoperability with Nordic LE Audio demo
 //#define NRF5340_BROADCAST_MODE
 
