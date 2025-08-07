@@ -76,6 +76,10 @@
 #include "le_audio_broadcast_sink.h"
 #include "le_audio_demo_util_sink.h"
 
+#ifdef ENABLE_BOX_DEMO
+#include "demo_ui.h"
+#endif
+
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 #include <hal_audio.h>
 #endif
@@ -393,6 +397,9 @@ static void start_scanning() {
     gap_set_scan_params(1, 0x30, 0x30, 0);
     gap_start_scan();
     printf("Start scan..\n");
+#ifdef ENABLE_BOX_DEMO
+    demo_text_update("Scanning for Broadcast Audio Sources");
+#endif
 }
 
 static void start_advertising(void) {
@@ -492,7 +499,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     btstack_run_loop_add_timer(&iso_time_sync_timer);
 #endif
 
-#ifdef ENABLE_DEMO_MODE
+#ifdef ENABLE_BOX_DEMO
                     start_scanning();
 #else
                     show_usage();
@@ -569,6 +576,13 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             count_mode = strncmp("COUNT", remote_name, 5) == 0;
             printf("Broadcast sink found, addr %s, name: '%s' (pts-mode: %u, count: %u), Broadcast_ID 0%06" PRIx32 "\n", bd_addr_to_str(remote), remote_name, pts_mode, count_mode, broadcast_id);
 
+#ifdef ENABLE_BOX_DEMO
+            {
+                char buffer[100];
+                btstack_snprintf_best_effort(buffer, sizeof(buffer), "Broadcast sink '%s'\n\nStarting BIG Sync...", remote_name);
+                demo_text_update(buffer);
+            }
+#endif
             // setup bass source info
             bass_source_new.address_type = remote_type;
             memcpy(bass_source_new.address, remote, 6);
@@ -651,6 +665,17 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     app_state = APP_STREAMING;
                     printf("Start receiving\n");
 
+#ifdef ENABLE_BOX_DEMO
+                    {
+                        char buffer[100];
+                        btstack_snprintf_best_effort(buffer, sizeof(buffer), "Broadcast Sync established.\n\nSample rate: %u hz\nChannels: %u", sampling_frequency_hz, big_sync_params.num_bis);
+                        demo_text_update(buffer);
+                    }
+
+                    // TODO: move to actual audio playback start
+                    demo_handle_playback_started();
+
+#endif
                     gap_periodic_advertising_terminate_sync(sync_handle);
 
                     // update BIS Sync state
