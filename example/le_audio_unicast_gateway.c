@@ -55,6 +55,12 @@
 
 #include "le_audio_unicast_gateway.h"
 
+#ifdef ENABLE_BOX_DEMO
+#include "demo_ui.h"
+#endif
+
+static le_audio_demo_source_generator_t iso_gen;
+
 // test configuration
 // #define READ_TX_ISO_TIME
 
