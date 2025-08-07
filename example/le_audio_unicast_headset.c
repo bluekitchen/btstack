@@ -53,6 +53,10 @@
 
 #include "le_audio_unicast_headset.h"
 
+#ifdef ENABLE_BOX_DEMO
+#include "demo_ui.h"
+#endif
+
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 #include <hal_audio.h>
 #endif
