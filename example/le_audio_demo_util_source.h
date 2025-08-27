@@ -41,12 +41,16 @@
 #include "btstack_bool.h"
 #include "btstack_lc3.h"
 #include "btstack_audio.h"
+#include "btstack_hsm.h"
 
 #include "btstack_lc3_google.h"
 #include "btstack_lc3plus_fraunhofer.h"
 
 #include "hxcmod.h"
 #include "mods/mod.h"
+
+#define STB_VORBIS_HEADER_ONLY
+#include "stb_vorbis.c"
 
 #if defined __cplusplus
 extern "C" {
@@ -62,6 +66,7 @@ typedef enum {
     AUDIO_SOURCE_SILENCE,
     AUDIO_SOURCE_SINE,
     AUDIO_SOURCE_MODPLAYER,
+    AUDIO_SOURCE_FILE,
     AUDIO_SOURCE_RECORDING,
     AUDIO_SOURCE_LOOPBACK,
 } le_audio_demo_source_type_e;
@@ -84,14 +89,25 @@ typedef struct {
 } mod_generator_t;
 
 typedef struct {
+    stb_vorbis *context;
+} vorbis_playback_t;
+
+typedef struct {
+    btstack_hsm_t super;
     le_audio_demo_source_type_e type;
-    lc3_codec_t codec;
     btstack_audio_source_t const *audio_source;
-    sine_generator_t sine;
-    mod_generator_t mod;
+    lc3_codec_t codec;
+    union {
+        sine_generator_t sine;
+        mod_generator_t mod;
+        vorbis_playback_t vorbis;
+        uint8_t  iso_frame_counter;
+    };
+    // for file based playback, required to be alive over state-machine lifetime
+    const char *filename;
+
     uint16_t octets_per_frame;
     uint16_t packet_sequence_numbers[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
-    uint8_t  iso_frame_counter;
     uint8_t  iso_payload[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS * MAX_LC3_FRAME_BYTES];
     int16_t  pcm[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS * MAX_SAMPLES_PER_10MS_FRAME];
 
@@ -127,7 +143,14 @@ void le_audio_demo_util_source_configure(le_audio_demo_source_generator_t *gen, 
  * @param gen generator context
  * @param title
  */
-void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen, mod_title_t *title);
+void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen, const mod_title_t *title);
+
+/**
+ * @brief Set's file for file playback
+ * @param gen generator context
+ * @param filename
+ */
+void le_audio_demo_source_file_player_load(le_audio_demo_source_generator_t *gen, const char *filename);
 
 /**
  * @brief Generate audio and encode as ISO frame
