@@ -816,6 +816,16 @@ static void show_usage(void){
     printf("q - stop broadcast\n");
     printf("---\n");
 }
+
+static void update_num_bis(void) {
+    num_bis = num_mono_streams + 2 * num_stereo_streams;
+    if (num_bis > MAX_NUM_BIS) {
+        num_mono_streams = 0;
+        num_stereo_streams = 0;
+        num_bis = 0;
+    }
+}
+
 static void stdin_process(char c){
     switch (c){
         case 'm':
@@ -824,11 +834,7 @@ static void stdin_process(char c){
                 break;
             }
             num_mono_streams++;
-            num_bis++;
-            if (num_bis > MAX_NUM_BIS){
-                num_bis = 0;
-                num_mono_streams = 0;
-            }
+            update_num_bis();
             print_config();
             break;
         case 'r':
@@ -841,11 +847,7 @@ static void stdin_process(char c){
                 num_mono_streams = 0;
             }
             num_stereo_streams++;
-            num_bis += 2;
-            if (num_bis > MAX_NUM_BIS){
-                num_bis = num_mono_streams;
-                num_stereo_streams = 0;
-            }
+            update_num_bis();
             print_config();
             break;
         case 'e':
