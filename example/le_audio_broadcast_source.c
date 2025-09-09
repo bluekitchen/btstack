@@ -807,7 +807,7 @@ static void show_usage(void){
     print_config();
     printf("---\n");
     printf("m - add mono subgroup\n");
-    printf("r - add stereo subgroup\n");
+    printf("r - add stereo subgroup (reset mono subgroups)\n");
     printf("e - toggle encryption\n");
     printf("f - next sampling frequency\n");
     printf("v - next codec variant\n");
@@ -835,6 +835,10 @@ static void stdin_process(char c){
             if (app_state != APP_IDLE){
                 printf("Codec configuration can only be changed in idle state\n");
                 break;
+            }
+            if (num_mono_streams) {
+                printf("Reset Mono subgroups\n");
+                num_mono_streams = 0;
             }
             num_stereo_streams++;
             num_bis += 2;
