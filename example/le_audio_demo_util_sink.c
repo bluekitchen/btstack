@@ -624,7 +624,8 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
     // store in ring buffer
     le_audio_demo_util_sink_store_packet(stream_index, sdu_sync_ref_us, &packet[offset], iso_sdu_length);
 
-    samples_received += le_audio_demo_sink_num_samples_per_frame;
+    // coorect for the fact that stereo will have two packets
+    samples_received += le_audio_demo_sink_num_samples_per_frame / le_audio_demo_sink_num_channels;
 
     int report_interval_s = 3;
     if (samples_received >= report_interval_s * le_audio_demo_sink_sampling_frequency_hz){
@@ -644,20 +645,23 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
 
 #ifdef ENABLE_SAMPLERATE_COMPENSATION
     uint32_t time_ms = btstack_run_loop_get_time_ms();
-    if (sample_rate_compensation_started == false) {
-        if (iso_receive_start_ms == 0) {
-            // 1 - set start time
-            iso_receive_start_ms = time_ms;
-        } else {
-            // 2 - wait for one second
-            if (btstack_time_delta(time_ms, iso_receive_start_ms) > 1000) {
-                // 3 - start sample rate compensation
-                sample_rate_compensation_started = true;
-                btstack_sample_rate_compensation_init(&sample_rate_compensation, time_ms, playback_sample_rate, FLOAT_TO_Q15(1.f));
+    // only run sample rate compensation for first stream
+    if (stream_index == 0) {
+        if (sample_rate_compensation_started == false) {
+            if (iso_receive_start_ms == 0) {
+                // 1 - set start time
+                iso_receive_start_ms = time_ms;
+            } else {
+                // 2 - wait for one second
+                if (btstack_time_delta(time_ms, iso_receive_start_ms) > 1000) {
+                    // 3 - start sample rate compensation
+                    sample_rate_compensation_started = true;
+                    btstack_sample_rate_compensation_init(&sample_rate_compensation, time_ms, playback_sample_rate, FLOAT_TO_Q15(1.f));
+                }
             }
+        } else {
+            resample_factor = btstack_sample_rate_compensation_update(&sample_rate_compensation, time_ms, le_audio_demo_sink_num_samples_per_frame, playback_sample_rate);
         }
-    } else {
-        resample_factor = btstack_sample_rate_compensation_update(&sample_rate_compensation, time_ms, le_audio_demo_sink_num_samples_per_frame, playback_sample_rate);
     }
 #endif
 }
