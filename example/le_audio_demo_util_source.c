@@ -605,7 +605,7 @@ static btstack_hsm_state_t player_state_recorder(le_audio_demo_source_generator_
 }
 
 static btstack_hsm_state_t player_state_vorbis(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
-    btstack_hsm_state_t status;
+    btstack_hsm_state_t status = BTSTACK_HSM_UNHANDLED_STATUS;
     vorbis_playback_t *vorbis = &me->vorbis;
     stb_vorbis *ctx = vorbis->context;
     int16_t *pcm = me->pcm;
@@ -636,7 +636,6 @@ static btstack_hsm_state_t player_state_vorbis(le_audio_demo_source_generator_t 
         }
         case PROCESS_SIG: {
             stb_vorbis_get_samples_short_interleaved( ctx, num_channels, pcm, num_samples_per_frame*num_channels );
-            status = BTSTACK_HSM_UNHANDLED_STATUS;
             break;
         }
 
