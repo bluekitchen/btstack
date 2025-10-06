@@ -49,8 +49,10 @@
 #include "hxcmod.h"
 #include "mods/mod.h"
 
+#ifdef ENABLE_VORBIS
 #define STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis.c"
+#endif
 
 #if defined __cplusplus
 extern "C" {
@@ -88,9 +90,11 @@ typedef struct {
     tracker_buffer_state trkbuf;
 } mod_generator_t;
 
+#ifdef ENABLE_VORBIS
 typedef struct {
     stb_vorbis *context;
 } vorbis_playback_t;
+#endif
 
 typedef struct {
     btstack_hsm_t super;
@@ -100,7 +104,9 @@ typedef struct {
     union {
         sine_generator_t sine;
         mod_generator_t mod;
+#ifdef ENABLE_VORBIS
         vorbis_playback_t vorbis;
+#endif
         uint8_t  iso_frame_counter;
     };
     // for file based playback, required to be alive over state-machine lifetime
