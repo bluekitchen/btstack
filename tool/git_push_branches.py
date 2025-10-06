@@ -70,6 +70,8 @@ def main():
     if descendants:
         print(f"Branches based on '{root_branch}':")
         for branch in descendants:
+            if branch in ['master', 'develop']:
+                continue
             print(f" - Force push {branch}")
             try:
                 result = switch_branch(branch)
