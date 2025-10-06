@@ -44,8 +44,10 @@
 #include <inttypes.h>
 #include <math.h>
 
+#ifdef ENABLE_VORBIS
 #undef STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis.c"
+#endif
 
 #include "btstack_config.h"
 #include "btstack_bool.h"
@@ -189,7 +191,7 @@ static void le_audio_demo_source_setup_lc3_encoder(le_audio_demo_source_generato
 }
 
 static void le_audio_demo_source_setup_mod_player(le_audio_demo_source_generator_t *gen){
-    le_audio_demo_source_mod_player_load(gen, mod_titles[MOD_TITLE_DEFAULT]);
+    le_audio_demo_source_mod_player_load(gen, &mod_titles[MOD_TITLE_DEFAULT]);
 }
 
 void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen, const mod_title_t *title){
@@ -313,7 +315,9 @@ static btstack_hsm_state_t player_state_sine(le_audio_demo_source_generator_t * 
 static btstack_hsm_state_t player_state_recorder(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e);
 static btstack_hsm_state_t player_state_counter(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e);
 static btstack_hsm_state_t player_state_silence(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e);
+#ifdef ENABLE_VORBIS
 static btstack_hsm_state_t player_state_vorbis(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e);
+#endif
 
 static btstack_hsm_state_t player_state_initial(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
     UNUSED(e);
@@ -337,10 +341,12 @@ static btstack_hsm_state_t player_state_any(le_audio_demo_source_generator_t * c
             status = TRAN( player_state_mod );
             break;
         }
+#ifdef ENABLE_VORBIS
         case PLAY_FILE_SIG: {
             status = TRAN( player_state_vorbis );
             break;
         }
+#endif
         case PLAY_SINE_SIG: {
             status = TRAN( player_state_sine );
             break;
@@ -604,6 +610,7 @@ static btstack_hsm_state_t player_state_recorder(le_audio_demo_source_generator_
     return status;
 }
 
+#ifdef ENABLE_VORBIS
 static btstack_hsm_state_t player_state_vorbis(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
     btstack_hsm_state_t status = BTSTACK_HSM_UNHANDLED_STATUS;
     vorbis_playback_t *vorbis = &me->vorbis;
@@ -646,6 +653,7 @@ static btstack_hsm_state_t player_state_vorbis(le_audio_demo_source_generator_t 
     }
     return status;
 }
+#endif
 
 static void player_state_constructor( le_audio_demo_source_generator_t *me ) {
     btstack_hsm_constructor( &me->super, (btstack_hsm_state_handler_t)player_state_initial, path, PLAYER_STATE_DEPTH );
