@@ -78,12 +78,6 @@ typedef struct {
     const btstack_lc3_encoder_t * encoder;
     btstack_lc3_encoder_google_t  contexts[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
 } lc3_codec_t;
-    
-typedef struct {
-    bool                 initialized;
-    modcontext           context;
-    tracker_buffer_state trkbuf;
-} mod_generator_t;
 
 #ifdef ENABLE_VORBIS
 typedef struct {
@@ -100,7 +94,7 @@ typedef struct {
     union {
         btstack_audio_generator_t      base;
         btstack_audio_generator_sine_t sine;
-        mod_generator_t mod;
+        btstack_audio_generator_mod_t  mod;
 #ifdef ENABLE_VORBIS
         vorbis_playback_t vorbis;
 #endif
