@@ -92,9 +92,10 @@ typedef struct {
     lc3_codec_t codec;
     bool initialized;
     union {
-        btstack_audio_generator_t      base;
-        btstack_audio_generator_sine_t sine;
-        btstack_audio_generator_mod_t  mod;
+        btstack_audio_generator_t         base;
+        btstack_audio_generator_mod_t     mod;
+        btstack_audio_generator_silence_t silence;
+        btstack_audio_generator_sine_t    sine;
 #ifdef ENABLE_VORBIS
         vorbis_playback_t vorbis;
 #endif

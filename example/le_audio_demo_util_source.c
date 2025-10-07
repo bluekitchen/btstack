@@ -412,33 +412,33 @@ static btstack_hsm_state_t player_state_encoder(le_audio_demo_source_generator_t
 static btstack_hsm_state_t player_state_silence(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
     btstack_hsm_state_t status;
     int16_t *pcm = me->pcm;
+    btstack_audio_generator_t *generator = &me->mod.base;
     const uint8_t num_channels = me->num_channels;
     const uint16_t num_samples_per_frame = me->num_samples_per_frame;
 
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
     switch(e->sig) {
-        case BTSTACK_HSM_ENTRY_SIG: {
-            status = BTSTACK_HSM_HANDLED_STATUS;
-            break;
-        }
-        case BTSTACK_HSM_EXIT_SIG: {
-            status = BTSTACK_HSM_HANDLED_STATUS;
-            break;
-        }
-        case PROCESS_SIG: {
-            for (uint16_t sample = 0 ; sample < num_samples_per_frame ; sample++){
-                for (uint8_t i = 0; i < num_channels; i++) {
-                    pcm[sample * num_channels + i] = 0;
-                }
+        case BTSTACK_HSM_ENTRY_SIG:
+            // free current generator
+            if (me->initialized) {
+                btstack_audio_generator_finalize(generator);
+                me->initialized = false;
             }
+            btstack_audio_generator_silence_init(&me->silence, me->sampling_frequency_hz, num_channels);
+            me->initialized = true;
+            status = BTSTACK_HSM_HANDLED_STATUS;
+            break;
+        case BTSTACK_HSM_EXIT_SIG:
+            status = BTSTACK_HSM_HANDLED_STATUS;
+            break;
+        case PROCESS_SIG:
+            btstack_audio_generator_generate(generator, pcm, num_samples_per_frame);
             status = BTSTACK_HSM_UNHANDLED_STATUS;
             break;
-        }
 
-        default: {
+        default:
             status = SUPER(player_state_encoder);
             break;
-        }
     }
     return status;
 }
