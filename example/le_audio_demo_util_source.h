@@ -41,6 +41,7 @@
 #include "btstack_bool.h"
 #include "btstack_lc3.h"
 #include "btstack_audio.h"
+#include "btstack_audio_generator.h"
 #include "btstack_hsm.h"
 
 #include "btstack_lc3_google.h"
@@ -77,13 +78,7 @@ typedef struct {
     const btstack_lc3_encoder_t * encoder;
     btstack_lc3_encoder_google_t  contexts[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
 } lc3_codec_t;
-
-typedef struct {
-    uint16_t samples[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
-    uint16_t phases[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS];
-    int16_t  table[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS * DEMO_SINE_MAX_SAMPLES_AT_48KHZ];
-} sine_generator_t;
-
+    
 typedef struct {
     bool                 initialized;
     modcontext           context;
@@ -101,8 +96,10 @@ typedef struct {
     le_audio_demo_source_type_e type;
     btstack_audio_source_t const *audio_source;
     lc3_codec_t codec;
+    bool initialized;
     union {
-        sine_generator_t sine;
+        btstack_audio_generator_t      base;
+        btstack_audio_generator_sine_t sine;
         mod_generator_t mod;
 #ifdef ENABLE_VORBIS
         vorbis_playback_t vorbis;
