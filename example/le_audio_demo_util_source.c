@@ -207,14 +207,14 @@ static void le_audio_demo_source_setup_mod_player(le_audio_demo_source_generator
 }
 
 void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen, const mod_title_t *title){
-    mod_generator_t *me = &gen->mod;
-    if (!me->initialized) {
-        me->initialized = hxcmod_init(&me->context);
-        btstack_assert(me->initialized != 0);
+    // free current generator
+    if (gen->initialized) {
+        btstack_audio_generator_finalize(&gen->base);
+        gen->initialized = false;
     }
-    hxcmod_unload(&me->context);
-    hxcmod_setcfg(&me->context, gen->sampling_frequency_hz, 1, 1);
-    hxcmod_load(&me->context, (void *)title->data, title->len);
+    btstack_audio_generator_modplayer_init(&gen->mod, gen->sampling_frequency_hz, LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS,
+        (void *)title->data, title->len);
+    gen->initialized = true;
 }
 
 void le_audio_demo_source_file_player_load(le_audio_demo_source_generator_t *gen, const char *filename){
@@ -445,48 +445,26 @@ static btstack_hsm_state_t player_state_silence(le_audio_demo_source_generator_t
 
 static btstack_hsm_state_t player_state_mod(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
     btstack_hsm_state_t status;
-    mod_generator_t *mod = &me->mod;
+    btstack_audio_generator_t *generator = &me->mod.base;
     int16_t *pcm = me->pcm;
-    const uint8_t num_channels = me->num_channels;
     const uint16_t num_samples_per_frame = me->num_samples_per_frame;
 
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
     switch(e->sig) {
-        case BTSTACK_HSM_ENTRY_SIG: {
+        case BTSTACK_HSM_ENTRY_SIG:
             le_audio_demo_source_setup_mod_player(me);
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
-        }
-        case BTSTACK_HSM_EXIT_SIG: {
+        case BTSTACK_HSM_EXIT_SIG:
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
-        }
-        case PROCESS_SIG: {
-            // mod player configured for stereo
-            hxcmod_fillbuffer(&mod->context, pcm, num_samples_per_frame, &mod->trkbuf);
-            // stereo -> mono
-            if (num_channels == 1) {
-                for (uint16_t i=0;i<num_samples_per_frame;i++){
-                    pcm[i] = (pcm[2*i] / 2) + (pcm[2*i+1] / 2);
-                }
-            }
-            // duplicate stereo channels
-            if (num_channels > 2) {
-                for (int16_t i = num_samples_per_frame - 1; i >= 0; i--) {
-                    for (uint16_t channel_dst=0; channel_dst < num_channels; channel_dst++){
-                        uint16_t channel_src = channel_dst & 1;
-                        pcm[i * num_channels + channel_dst] =
-                                pcm[i * 2 + channel_src];
-                    }
-                }
-            }
+        case PROCESS_SIG:
+            btstack_audio_generator_generate(generator, pcm, num_samples_per_frame);
             status = BTSTACK_HSM_UNHANDLED_STATUS;
             break;
-        }
-        default: {
+        default:
             status = SUPER(player_state_encoder);
             break;
-        }
     }
     return status;
 }
