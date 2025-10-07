@@ -91,6 +91,18 @@ enum {
     RECORD_SIG,
 };
 
+#define SIGNALS = \
+    PLAY_COUNTER_SIG = BTSTACK_HSM_USER_SIG \
+    PLAY_FILE_SIG \
+    PLAY_LOOPBACK_SIG \
+    PLAY_MOD_SIG \
+    PLAY_SILENCE_SIG \
+    PLAY_SINE_SIG \
+    PROCESS_SIG \
+    RECORD_SIG \
+
+#
+
 #define HSM_DEBUG
 
 #ifdef HSM_DEBUG
@@ -212,21 +224,14 @@ void le_audio_demo_source_file_player_load(le_audio_demo_source_generator_t *gen
 }
 
 static void le_audio_demo_source_setup_sine_generator(le_audio_demo_source_generator_t *gen){
-    sine_generator_t *me = &gen->sine;
-    // pre-compute sine for all channels
-    uint8_t channel;
-    for (channel = 0; channel < LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS ; channel++){
-        float frequency_hz =  (float) sine_frequencies[channel];
-        float samplerate_hz = (float) gen->sampling_frequency_hz;
-        float period_samples =samplerate_hz / frequency_hz;
-        me->samples[channel] = (uint16_t) period_samples;
-        me->phases[channel] = 0;
-        uint16_t i;
-        for (i=0;i<me->samples[channel] ;i++){
-            float sine_value = sin(2 * PI * i / period_samples);
-            me->table[channel*DEMO_SINE_MAX_SAMPLES_AT_48KHZ + i] = (int16_t)(sine_value * 32767);
-        }
+    // free current generator
+    if (gen->initialized) {
+        btstack_audio_generator_finalize(&gen->base);
+        gen->initialized = false;
     }
+    btstack_audio_generator_sine_init(&gen->sine, gen->sampling_frequency_hz, LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS,
+        sine_frequencies[0]);
+    gen->initialized = true;
 }
 
 void le_audio_demo_util_source_configure(le_audio_demo_source_generator_t* me, uint8_t num_streams, uint8_t num_channels_per_stream, uint32_t sampling_frequency_hz,
@@ -488,9 +493,8 @@ static btstack_hsm_state_t player_state_mod(le_audio_demo_source_generator_t * c
 
 static btstack_hsm_state_t player_state_sine(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
     btstack_hsm_state_t status;
-    sine_generator_t *sine = &me->sine;
+    btstack_audio_generator_t *generator = &me->sine.base;
     int16_t *pcm = me->pcm;
-    const uint8_t num_channels = me->num_channels;
     const uint16_t num_samples_per_frame = me->num_samples_per_frame;
 
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
@@ -505,17 +509,7 @@ static btstack_hsm_state_t player_state_sine(le_audio_demo_source_generator_t * 
             break;
         }
         case PROCESS_SIG: {
-            // use pre-computed sine for all channels
-            for (uint16_t sample = 0 ; sample < num_samples_per_frame ; sample++){
-                for (uint8_t i = 0; i < num_channels; i++) {
-                    int16_t value = sine->table[i*DEMO_SINE_MAX_SAMPLES_AT_48KHZ + sine->phases[i]];
-                    pcm[sample * num_channels + i] = value;
-                    sine->phases[i] += 1;
-                    if (sine->phases[i] >= sine->samples[i]) {
-                        sine->phases[i] = 0;
-                    }
-                }
-            }
+            btstack_audio_generator_generate(generator, pcm, num_samples_per_frame);
             status = BTSTACK_HSM_UNHANDLED_STATUS;
             break;
         }
