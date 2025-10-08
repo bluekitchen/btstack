@@ -145,19 +145,20 @@ static void player_state_constructor( le_audio_demo_source_generator_t *me );
 // recording / portaudio
 #define SAMPLES_PER_CHANNEL_RECORDING (MAX_SAMPLES_PER_10MS_FRAME * RECORDING_BUFFER_MS / 10)
 static uint8_t recording_storage[LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS * 2 * SAMPLES_PER_CHANNEL_RECORDING];
-static btstack_ring_buffer_t le_audio_demo_source_recording_buffer;
-static uint16_t le_audio_demo_source_recording_stored_samples;
-static uint16_t le_audio_demo_source_recording_prebuffer_samples;
-static bool le_audio_demo_source_recording_streaming;
+static btstack_audio_generator_bridge_t * le_audio_demo_source_recording_bridge;
 
 // recording callback has channels interleaved, collect per channel
-static void le_audio_util_source_recording_callback(const int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * time_us){
-    UNUSED(time_us);
+static void le_audio_demo_util_source_recording_callback(const int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context){
+    UNUSED(context);
     log_info("store %u samples per channel", num_samples);
-    uint32_t bytes_to_store = le_audio_demo_source_num_channels * num_samples * 2;
-    if (bytes_to_store < btstack_ring_buffer_bytes_free(&le_audio_demo_source_recording_buffer)){
-        btstack_ring_buffer_write(&le_audio_demo_source_recording_buffer, (uint8_t *)buffer, bytes_to_store);
-        le_audio_demo_source_recording_stored_samples += num_samples;
+    btstack_audio_generator_bridge_push(le_audio_demo_source_recording_bridge, buffer, num_samples);
+}
+
+static void le_audio_demo_util_source_finalize_generator(le_audio_demo_source_generator_t *me) {
+    // free current generator
+    if (me->initialized) {
+        btstack_audio_generator_finalize(&me->base);
+        me->initialized = false;
     }
 }
 
@@ -169,15 +170,17 @@ static bool le_audio_demo_util_source_recording_start(le_audio_demo_source_gener
     bool ok = false;
     if (me->audio_source != NULL){
         int init_ok = me->audio_source->init(me->num_channels, me->sampling_frequency_hz,
-                                         &le_audio_util_source_recording_callback);
+                                         &le_audio_demo_util_source_recording_callback);
         log_info("recording initialized, ok %u", init_ok);
         if (init_ok){
-            btstack_ring_buffer_init(&le_audio_demo_source_recording_buffer, recording_storage, sizeof(recording_storage));
-            le_audio_demo_source_recording_prebuffer_samples = me->num_channels * me->sampling_frequency_hz * RECORDING_PREBUFFER__MS / 1000;
-            le_audio_demo_source_recording_streaming = false;
-            le_audio_demo_source_recording_stored_samples = 0;
+            // configure audio bridge
+            uint32_t start_threshold = me->sampling_frequency_hz * RECORDING_PREBUFFER__MS / 1000;
+            btstack_audio_generator_bridge_init(&me->bridge, me->sampling_frequency_hz,
+                me->num_channels, recording_storage, sizeof(recording_storage), start_threshold);
+            le_audio_demo_source_recording_bridge = &me->bridge;
+            // start audio stream
             me->audio_source->start_stream();
-            log_info("recording start, %u prebuffer samples per channel", le_audio_demo_source_recording_prebuffer_samples / me->num_channels);
+            log_info("recording start, %u prebuffer samples per channel", start_threshold);
             ok = true;
         }
     }
@@ -188,7 +191,7 @@ static void le_audio_demo_util_source_recording_stop(le_audio_demo_source_genera
     me->audio_source->stop_stream();
 }
 
-static void le_audio_demo_source_setup_lc3_encoder(le_audio_demo_source_generator_t *gen){
+static void le_audio_demo_util_source_setup_lc3_encoder(le_audio_demo_source_generator_t *gen){
     lc3_codec_t *me = &gen->codec;
     uint8_t channel;
     for (channel = 0 ; channel < gen->num_channels ; channel++){
@@ -202,33 +205,23 @@ static void le_audio_demo_source_setup_lc3_encoder(le_audio_demo_source_generato
            gen->num_samples_per_frame, gen->octets_per_frame);
 }
 
-static void le_audio_demo_source_setup_mod_player(le_audio_demo_source_generator_t *gen){
+static void le_audio_demo_util_source_setup_mod_player(le_audio_demo_source_generator_t *gen){
     le_audio_demo_source_mod_player_load(gen, &mod_titles[MOD_TITLE_DEFAULT]);
 }
 
 void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen, const mod_title_t *title){
-    // free current generator
-    if (gen->initialized) {
-        btstack_audio_generator_finalize(&gen->base);
-        gen->initialized = false;
-    }
     btstack_audio_generator_modplayer_init(&gen->mod, gen->sampling_frequency_hz, LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS,
         (void *)title->data, title->len);
     gen->initialized = true;
 }
 
-void le_audio_demo_source_file_player_load(le_audio_demo_source_generator_t *gen, const char *filename){
+void le_audio_demo_util_source_file_player_load(le_audio_demo_source_generator_t *gen, const char *filename){
     btstack_hsm_event_t e = {.sig = PLAY_FILE_SIG};
     gen->filename = filename;
     btstack_hsm_dispatch(&gen->super, &e);
 }
 
-static void le_audio_demo_source_setup_sine_generator(le_audio_demo_source_generator_t *gen){
-    // free current generator
-    if (gen->initialized) {
-        btstack_audio_generator_finalize(&gen->base);
-        gen->initialized = false;
-    }
+static void le_audio_demo_util_source_setup_sine_generator(le_audio_demo_source_generator_t *gen){
     btstack_audio_generator_sine_init(&gen->sine, gen->sampling_frequency_hz, LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS,
         sine_frequencies[0]);
     gen->initialized = true;
@@ -385,7 +378,7 @@ static btstack_hsm_state_t player_state_encoder(le_audio_demo_source_generator_t
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
     switch(e->sig) {
         case BTSTACK_HSM_ENTRY_SIG: {
-            le_audio_demo_source_setup_lc3_encoder(me);
+            le_audio_demo_util_source_setup_lc3_encoder(me);
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
         }
@@ -419,11 +412,7 @@ static btstack_hsm_state_t player_state_silence(le_audio_demo_source_generator_t
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
     switch(e->sig) {
         case BTSTACK_HSM_ENTRY_SIG:
-            // free current generator
-            if (me->initialized) {
-                btstack_audio_generator_finalize(generator);
-                me->initialized = false;
-            }
+            le_audio_demo_util_source_finalize_generator(me);
             btstack_audio_generator_silence_init(&me->silence, me->sampling_frequency_hz, num_channels);
             me->initialized = true;
             status = BTSTACK_HSM_HANDLED_STATUS;
@@ -452,7 +441,8 @@ static btstack_hsm_state_t player_state_mod(le_audio_demo_source_generator_t * c
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
     switch(e->sig) {
         case BTSTACK_HSM_ENTRY_SIG:
-            le_audio_demo_source_setup_mod_player(me);
+            le_audio_demo_util_source_finalize_generator(me);
+            le_audio_demo_util_source_setup_mod_player(me);
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
         case BTSTACK_HSM_EXIT_SIG:
@@ -478,7 +468,8 @@ static btstack_hsm_state_t player_state_sine(le_audio_demo_source_generator_t * 
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
     switch(e->sig) {
         case BTSTACK_HSM_ENTRY_SIG: {
-            le_audio_demo_source_setup_sine_generator(me);
+            le_audio_demo_util_source_finalize_generator(me);
+            le_audio_demo_util_source_setup_sine_generator(me);
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
         }
@@ -491,7 +482,6 @@ static btstack_hsm_state_t player_state_sine(le_audio_demo_source_generator_t * 
             status = BTSTACK_HSM_UNHANDLED_STATUS;
             break;
         }
-
         default: {
             status = SUPER(player_state_encoder);
             break;
@@ -518,7 +508,6 @@ static btstack_hsm_state_t player_state_counter(le_audio_demo_source_generator_t
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
         }
-
         default: {
             status = SUPER(player_state_any);
             break;
@@ -530,12 +519,13 @@ static btstack_hsm_state_t player_state_counter(le_audio_demo_source_generator_t
 static btstack_hsm_state_t player_state_recorder(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
     btstack_hsm_state_t status;
     int16_t *pcm = me->pcm;
-    const uint8_t num_channels = me->num_channels;
     const uint16_t num_samples_per_frame = me->num_samples_per_frame;
+    btstack_audio_generator_t *generator = &me->bridge.base;
 
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
     switch(e->sig) {
         case BTSTACK_HSM_ENTRY_SIG: {
+            le_audio_demo_util_source_finalize_generator(me);
             le_audio_demo_util_source_recording_start(me);
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
@@ -546,34 +536,10 @@ static btstack_hsm_state_t player_state_recorder(le_audio_demo_source_generator_
             break;
         }
         case PROCESS_SIG: {
-            if (le_audio_demo_source_recording_streaming == false){
-                if (le_audio_demo_source_recording_stored_samples >= le_audio_demo_source_recording_prebuffer_samples){
-                    // start streaming audio
-                    le_audio_demo_source_recording_streaming = true;
-                    log_info("Streaming started");
-
-                }
-            }
-            if (le_audio_demo_source_recording_streaming){
-                uint32_t bytes_needed = num_channels * num_samples_per_frame * 2;
-                if (btstack_ring_buffer_bytes_available(&le_audio_demo_source_recording_buffer) >= bytes_needed){
-                    uint32_t bytes_read;
-                    btstack_ring_buffer_read(&le_audio_demo_source_recording_buffer, (uint8_t*) pcm, bytes_needed, &bytes_read);
-                    btstack_assert(bytes_needed == bytes_needed);
-                    log_info("Read %u samples per channel", num_samples_per_frame);
-                    le_audio_demo_source_recording_stored_samples -= num_samples_per_frame;
-                } else {
-                    le_audio_demo_source_recording_streaming = false;
-                    log_info("Streaming underrun");
-                }
-            } else {
-                memset(pcm, 0, sizeof(me->pcm));
-            }
-
+            btstack_audio_generator_generate(generator, pcm, num_samples_per_frame);
             status = BTSTACK_HSM_UNHANDLED_STATUS;
             break;
         }
-
         default: {
             status = SUPER(player_state_encoder);
             break;

@@ -96,6 +96,7 @@ typedef struct {
         btstack_audio_generator_mod_t     mod;
         btstack_audio_generator_silence_t silence;
         btstack_audio_generator_sine_t    sine;
+        btstack_audio_generator_bridge_t  bridge;
 #ifdef ENABLE_VORBIS
         vorbis_playback_t vorbis;
 #endif
