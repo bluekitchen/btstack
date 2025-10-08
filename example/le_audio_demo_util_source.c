@@ -44,11 +44,6 @@
 #include <inttypes.h>
 #include <math.h>
 
-#ifdef ENABLE_VORBIS
-#undef STB_VORBIS_HEADER_ONLY
-#include "stb_vorbis.c"
-#endif
-
 #include "btstack_config.h"
 #include "btstack_bool.h"
 #include "btstack_debug.h"
@@ -214,6 +209,13 @@ void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen,
         (void *)title->data, title->len);
     gen->initialized = true;
 }
+
+#ifdef ENABLE_VORBIS
+static void le_audio_demo_util_source_start_vorbis(le_audio_demo_source_generator_t * const me) {
+    const char *filename = me->filename;
+    btstack_audio_generator_vorbis_init(&me->vorbis_new, me->sampling_frequency_hz, me->num_channels, filename);
+}
+#endif
 
 void le_audio_demo_util_source_file_player_load(le_audio_demo_source_generator_t *gen, const char *filename){
     btstack_hsm_event_t e = {.sig = PLAY_FILE_SIG};
@@ -549,64 +551,27 @@ static btstack_hsm_state_t player_state_recorder(le_audio_demo_source_generator_
 }
 
 #ifdef ENABLE_VORBIS
-static bool le_audio_demo_util_source_start_vorbis(le_audio_demo_source_generator_t * const me) {
-    vorbis_playback_t *vorbis = &me->vorbis;
-    stb_vorbis *ctx = vorbis->context;
-    const char *filename = me->filename;
-    int error = 0;
-    ctx = stb_vorbis_open_filename( filename, &error, NULL );
-    if( ctx == NULL ) {
-        printf("can't open ogg file %s\n", filename );
-        return false;
-    }
-    stb_vorbis_info info = stb_vorbis_get_info( ctx );
-    btstack_assert( info.sample_rate == me->sampling_frequency_hz );
-    btstack_assert( info.channels == me->num_channels );
-    vorbis->context = ctx;
-    return true;
-}
-
-static void le_audio_demo_util_source_stop_vorbis(le_audio_demo_source_generator_t * const me) {
-    vorbis_playback_t *vorbis = &me->vorbis;
-    stb_vorbis *ctx = vorbis->context;
-    if( ctx ) {
-        stb_vorbis_close( ctx );
-        vorbis->context = NULL;
-    }
-}
-
-static void le_audio_demo_util_source_play(le_audio_demo_source_generator_t * const me) {
-    vorbis_playback_t *vorbis = &me->vorbis;
-    stb_vorbis *ctx = vorbis->context;
-    int16_t *pcm = me->pcm;
-    const uint8_t num_channels = me->num_channels;
-    const uint16_t num_samples_per_frame = me->num_samples_per_frame;
-    stb_vorbis_get_samples_short_interleaved( ctx, num_channels, pcm, num_samples_per_frame*num_channels );
-}
-
 static btstack_hsm_state_t player_state_vorbis(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
     btstack_hsm_state_t status = BTSTACK_HSM_UNHANDLED_STATUS;
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
+    int16_t *pcm = me->pcm;
+    btstack_audio_generator_t *generator = &me->vorbis_new.base;
+    const uint16_t num_samples_per_frame = me->num_samples_per_frame;
     switch(e->sig) {
-        case BTSTACK_HSM_ENTRY_SIG: {
+        case BTSTACK_HSM_ENTRY_SIG:
+            le_audio_demo_util_source_finalize_generator(me);
             le_audio_demo_util_source_start_vorbis(me);
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
-        }
-        case BTSTACK_HSM_EXIT_SIG: {
-            le_audio_demo_util_source_stop_vorbis(me);
+        case BTSTACK_HSM_EXIT_SIG:
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
-        }
-        case PROCESS_SIG: {
-            le_audio_demo_util_source_play(me);
+        case PROCESS_SIG:
+            btstack_audio_generator_generate(generator, pcm, num_samples_per_frame);
             break;
-        }
-
-        default: {
+        default:
             status = SUPER(player_state_encoder);
             break;
-        }
     }
     return status;
 }

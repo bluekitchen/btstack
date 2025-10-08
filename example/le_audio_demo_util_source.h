@@ -98,6 +98,7 @@ typedef struct {
         btstack_audio_generator_sine_t    sine;
         btstack_audio_generator_bridge_t  bridge;
 #ifdef ENABLE_VORBIS
+        btstack_audio_generator_vorbis_t  vorbis_new;
         vorbis_playback_t vorbis;
 #endif
         uint8_t  iso_frame_counter;
