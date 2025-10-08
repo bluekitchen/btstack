@@ -549,38 +549,57 @@ static btstack_hsm_state_t player_state_recorder(le_audio_demo_source_generator_
 }
 
 #ifdef ENABLE_VORBIS
-static btstack_hsm_state_t player_state_vorbis(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
-    btstack_hsm_state_t status = BTSTACK_HSM_UNHANDLED_STATUS;
+static bool le_audio_demo_util_source_start_vorbis(le_audio_demo_source_generator_t * const me) {
+    vorbis_playback_t *vorbis = &me->vorbis;
+    stb_vorbis *ctx = vorbis->context;
+    const char *filename = me->filename;
+    int error = 0;
+    ctx = stb_vorbis_open_filename( filename, &error, NULL );
+    if( ctx == NULL ) {
+        printf("can't open ogg file %s\n", filename );
+        return false;
+    }
+    stb_vorbis_info info = stb_vorbis_get_info( ctx );
+    btstack_assert( info.sample_rate == me->sampling_frequency_hz );
+    btstack_assert( info.channels == me->num_channels );
+    vorbis->context = ctx;
+    return true;
+}
+
+static void le_audio_demo_util_source_stop_vorbis(le_audio_demo_source_generator_t * const me) {
+    vorbis_playback_t *vorbis = &me->vorbis;
+    stb_vorbis *ctx = vorbis->context;
+    if( ctx ) {
+        stb_vorbis_close( ctx );
+        vorbis->context = NULL;
+    }
+}
+
+static void le_audio_demo_util_source_play(le_audio_demo_source_generator_t * const me) {
     vorbis_playback_t *vorbis = &me->vorbis;
     stb_vorbis *ctx = vorbis->context;
     int16_t *pcm = me->pcm;
-    const char *filename = me->filename;
     const uint8_t num_channels = me->num_channels;
     const uint16_t num_samples_per_frame = me->num_samples_per_frame;
+    stb_vorbis_get_samples_short_interleaved( ctx, num_channels, pcm, num_samples_per_frame*num_channels );
+}
 
+static btstack_hsm_state_t player_state_vorbis(le_audio_demo_source_generator_t * const me, btstack_hsm_event_t const * const e) {
+    btstack_hsm_state_t status = BTSTACK_HSM_UNHANDLED_STATUS;
     HSM_PRINTF("%s --> %s\n", __func__, sig_to_name[e->sig]);
     switch(e->sig) {
         case BTSTACK_HSM_ENTRY_SIG: {
-            int error = 0;
-            ctx = stb_vorbis_open_filename( filename, &error, NULL );
-            if( ctx == NULL ) {
-                printf("can't open ogg file %s\n", filename );
-                break;
-            }
-            stb_vorbis_info info = stb_vorbis_get_info( ctx );
-            btstack_assert( info.sample_rate == me->sampling_frequency_hz );
-            btstack_assert( info.channels == me->num_channels );
-            vorbis->context = ctx;
+            le_audio_demo_util_source_start_vorbis(me);
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
         }
         case BTSTACK_HSM_EXIT_SIG: {
-            stb_vorbis_close(ctx);
+            le_audio_demo_util_source_stop_vorbis(me);
             status = BTSTACK_HSM_HANDLED_STATUS;
             break;
         }
         case PROCESS_SIG: {
-            stb_vorbis_get_samples_short_interleaved( ctx, num_channels, pcm, num_samples_per_frame*num_channels );
+            le_audio_demo_util_source_play(me);
             break;
         }
 
