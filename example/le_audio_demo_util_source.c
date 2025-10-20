@@ -203,7 +203,7 @@ static void le_audio_demo_util_source_setup_mod_player(le_audio_demo_source_gene
 }
 
 void le_audio_demo_source_mod_player_load(le_audio_demo_source_generator_t *gen, const mod_title_t *title){
-    btstack_audio_generator_modplayer_init(&gen->mod, gen->sampling_frequency_hz, LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS,
+    btstack_audio_generator_modplayer_init(&gen->mod, gen->sampling_frequency_hz, gen->num_channels,
         (void *)title->data, title->len);
     gen->initialized = true;
 }
@@ -222,7 +222,8 @@ void le_audio_demo_util_source_file_player_load(le_audio_demo_source_generator_t
 }
 
 static void le_audio_demo_util_source_setup_sine_generator(le_audio_demo_source_generator_t *gen){
-    btstack_audio_generator_sine_init(&gen->sine, gen->sampling_frequency_hz, LE_AUDIO_DEMO_SOURCE_MAX_CHANNELS,
+    log_info("Setup Sine Generator, freq %.2f Hz, channels %u", sine_frequencies[0], gen->num_channels);
+    btstack_audio_generator_sine_init(&gen->sine, gen->sampling_frequency_hz, gen->num_channels,
         sine_frequencies[0]);
     gen->initialized = true;
 }
@@ -478,6 +479,7 @@ static btstack_hsm_state_t player_state_sine(le_audio_demo_source_generator_t * 
             break;
         }
         case PROCESS_SIG: {
+            log_info("Generate sine, %u samples", num_samples_per_frame);
             btstack_audio_generator_generate(generator, pcm, num_samples_per_frame);
             status = BTSTACK_HSM_UNHANDLED_STATUS;
             break;
