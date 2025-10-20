@@ -163,10 +163,10 @@ void le_audio_demo_util_source_init(le_audio_demo_source_generator_t *me) {
 static bool le_audio_demo_util_source_recording_start(le_audio_demo_source_generator_t *me){
     bool ok = false;
     if (me->audio_source != NULL){
-        int init_ok = me->audio_source->init(me->num_channels, me->sampling_frequency_hz,
+        int err = me->audio_source->init(me->num_channels, me->sampling_frequency_hz,
                                          &le_audio_demo_util_source_recording_callback);
-        log_info("recording initialized, ok %u", init_ok);
-        if (init_ok){
+        log_info("recording initialized, err %u", err);
+        if (err){
             // configure audio bridge
             uint32_t start_threshold = me->sampling_frequency_hz * RECORDING_PREBUFFER__MS / 1000;
             btstack_audio_generator_bridge_init(&me->bridge, me->sampling_frequency_hz,
