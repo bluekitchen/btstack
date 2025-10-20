@@ -96,9 +96,7 @@ enum {
     PROCESS_SIG \
     RECORD_SIG \
 
-#
-
-#define HSM_DEBUG
+// #define HSM_DEBUG
 
 #ifdef HSM_DEBUG
 
