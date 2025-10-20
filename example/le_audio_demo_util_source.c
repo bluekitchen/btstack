@@ -152,6 +152,7 @@ static void le_audio_demo_util_source_finalize_generator(le_audio_demo_source_ge
     if (me->initialized) {
         btstack_audio_generator_finalize(&me->base);
         me->initialized = false;
+        me->base.generate = NULL;
     }
 }
 
@@ -171,6 +172,7 @@ static bool le_audio_demo_util_source_recording_start(le_audio_demo_source_gener
             btstack_audio_generator_bridge_init(&me->bridge, me->sampling_frequency_hz,
                 me->num_channels, recording_storage, sizeof(recording_storage), start_threshold);
             le_audio_demo_source_recording_bridge = &me->bridge;
+            me->initialized = true;
             // start audio stream
             me->audio_source->start_stream();
             log_info("recording start, %u prebuffer samples per channel", start_threshold);
