@@ -313,7 +313,7 @@ static void show_usage(void);
 
 static void print_config(void) {
     printf("Stereo streams: %2d Mono streams: %2d\n", num_stereo_streams, num_mono_streams);
-    static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", "Loopback (test)"};
+    static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "File", "Recording", "Loopback (test)"};
     printf("Config '%s_%u': %u, %s ms, %u octets - %s%s\n",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].name,
            num_bis,
