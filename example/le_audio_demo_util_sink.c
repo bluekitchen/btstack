@@ -218,6 +218,11 @@ static uint8_t le_audio_demo_util_sink_ringbuffer_available(uint8_t channel) {
 static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context){
     btstack_assert(context != NULL);
 
+    uint16_t original_num_samples = num_samples;
+    int16_t * original_buffer = buffer;
+    UNUSED(original_num_samples);
+    UNUSED(original_buffer);
+
     // cache buffer playback end time to avoid division
     static uint32_t buffer_playback_time_us = 0;
     static uint32_t cached_num_samples = 0;
@@ -313,6 +318,10 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
             }
         }
     }
+#ifdef HAVE_POSIX_FILE_IO
+    // write wav samples
+    wav_writer_write_int16(le_audio_demo_sink_num_channels * orignal_num_samples, original_buffer);
+#endif
 }
 
 
@@ -322,6 +331,12 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
 // use sample rate compensation to control playback speed
 static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_samples, const btstack_audio_context_t * context) {
     UNUSED(context);
+
+    uint16_t original_num_samples = num_samples;
+    int16_t * original_buffer = buffer;
+    UNUSED(original_num_samples);
+    UNUSED(original_buffer);
+
     samples_played += num_samples;
 
     log_info("Playback: %u samples, active %u, lc3 frames available %u (write %2u, read %2u)",
@@ -400,6 +415,12 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
             playback_active = false;
         }
     }
+
+#ifdef HAVE_POSIX_FILE_IO
+    // write wav samples
+    wav_writer_write_int16(le_audio_demo_sink_num_channels * original_num_samples, original_buffer);
+#endif
+
 }
 
 #endif
