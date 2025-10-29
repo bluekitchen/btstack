@@ -47,39 +47,12 @@
 #include <string.h>
 #include <getopt.h>
 
-#include "ad_parser.h"
-#include "ble/le_device_db.h"
-#include "ble/sm.h"
-#include "bluetooth_company_id.h"
-#include "bluetooth_data_types.h"
-#include "bluetooth_gatt.h"
-#include "btstack_audio.h"
-#include "btstack_debug.h"
-#include "btstack_event.h"
-#include "btstack_lc3.h"
-#include "btstack_lc3_google.h"
-#include "btstack_run_loop.h"
-#include "btstack_ring_buffer.h"
-#include "btstack_stdin.h"
-#include "gap.h"
-#include "hci.h"
-#include "hci_cmd.h"
-#include "hci_dump.h"
-#include "hxcmod.h"
-#include "l2cap.h"
-#include "le-audio/gatt-service/audio_stream_control_service_client.h"
-#include "le-audio/gatt-service/coordinated_set_identification_service_client.h"
-#include "le-audio/gatt-service/media_control_service_server.h"
-#include "le-audio/gatt-service/published_audio_capabilities_service_client.h"
-#include "le-audio/gatt-service/volume_control_service_client.h"
-#include "mods/mod.h"
-#include "ble/att_db_util.h"
-#include "ble/att_server.h"
-#include "ble/gatt_service_client.h"
+#include "btstack.h"
+
+#include "le_audio_demo_util_sink.h"
 #include "le_audio_demo_util_source.h"
 
 #include "le_audio_unicast_gateway.h"
-#include "le_audio_demo_util_sink.h"
 
 static le_audio_demo_source_generator_t iso_gen;
 
