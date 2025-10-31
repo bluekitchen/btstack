@@ -41,33 +41,26 @@
  * Measure LC3 encoding load
  */
 
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
+#include "btstack.h"
+
+
 #include <btstack_debug.h>
 
-#include "bluetooth_data_types.h"
-#include "btstack_stdin.h"
-#include "btstack_event.h"
-#include "btstack_run_loop.h"
-#include "gap.h"
-#include "hci.h"
-#include "hci_cmd.h"
-#include "hci_dump.h"
-#include "btstack_lc3.h"
+#include "btstack_lc3plus_fraunhofer.h"
 #include "btstack_lc3_google.h"
-
-#include "hxcmod.h"
-#include "mods/mod.h"
-
 
 #ifdef HAVE_POSIX_FILE_IO
 #include "wav_util.h"
 #endif
 
 #include <inttypes.h>
+#include <stdint.h>
+#include <stdio.h>
 
-#include "btstack_lc3plus_fraunhofer.h"
+#include "audio_player_demo_util.h"
+
+// audio player and generator
+btstack_audio_generator_sine_t sine_generator;
 
 // max config
 #define MAX_SAMPLES_PER_FRAME 480
@@ -103,21 +96,6 @@ static uint16_t plc_dopped_frame_interval;
 // codec menu
 static uint8_t menu_sampling_frequency;
 static uint8_t menu_variant;
-
-// mod player
-static int hxcmod_initialized;
-static modcontext mod_context;
-static tracker_buffer_state trkbuf;
-
-// sine generator
-static uint8_t  sine_step;
-static uint16_t sine_phases[MAX_NUM_BIS];
-
-// audio producer
-static enum {
-    AUDIO_SOURCE_SINE,
-    AUDIO_SOURCE_MODPLAYER
-} audio_source = AUDIO_SOURCE_MODPLAYER;
 
 // enumerate default codec configs
 static struct {
@@ -179,42 +157,6 @@ static struct {
 };
 
 
-// input signal: pre-computed int16 sine wave, 96000 Hz at 300 Hz
-static const int16_t sine_int16[] = {
-        0,    643,   1286,   1929,   2571,   3212,   3851,   4489,   5126,   5760,
-        6393,   7022,   7649,   8273,   8894,   9512,  10126,  10735,  11341,  11943,
-        12539,  13131,  13718,  14300,  14876,  15446,  16011,  16569,  17121,  17666,
-        18204,  18736,  19260,  19777,  20286,  20787,  21280,  21766,  22242,  22710,
-        23170,  23620,  24062,  24494,  24916,  25329,  25732,  26126,  26509,  26882,
-        27245,  27597,  27938,  28269,  28589,  28898,  29196,  29482,  29757,  30021,
-        30273,  30513,  30742,  30958,  31163,  31356,  31537,  31705,  31862,  32006,
-        32137,  32257,  32364,  32458,  32540,  32609,  32666,  32710,  32742,  32761,
-        32767,  32761,  32742,  32710,  32666,  32609,  32540,  32458,  32364,  32257,
-        32137,  32006,  31862,  31705,  31537,  31356,  31163,  30958,  30742,  30513,
-        30273,  30021,  29757,  29482,  29196,  28898,  28589,  28269,  27938,  27597,
-        27245,  26882,  26509,  26126,  25732,  25329,  24916,  24494,  24062,  23620,
-        23170,  22710,  22242,  21766,  21280,  20787,  20286,  19777,  19260,  18736,
-        18204,  17666,  17121,  16569,  16011,  15446,  14876,  14300,  13718,  13131,
-        12539,  11943,  11341,  10735,  10126,   9512,   8894,   8273,   7649,   7022,
-        6393,   5760,   5126,   4489,   3851,   3212,   2571,   1929,   1286,    643,
-        0,   -643,  -1286,  -1929,  -2571,  -3212,  -3851,  -4489,  -5126,  -5760,
-        -6393,  -7022,  -7649,  -8273,  -8894,  -9512, -10126, -10735, -11341, -11943,
-        -12539, -13131, -13718, -14300, -14876, -15446, -16011, -16569, -17121, -17666,
-        -18204, -18736, -19260, -19777, -20286, -20787, -21280, -21766, -22242, -22710,
-        -23170, -23620, -24062, -24494, -24916, -25329, -25732, -26126, -26509, -26882,
-        -27245, -27597, -27938, -28269, -28589, -28898, -29196, -29482, -29757, -30021,
-        -30273, -30513, -30742, -30958, -31163, -31356, -31537, -31705, -31862, -32006,
-        -32137, -32257, -32364, -32458, -32540, -32609, -32666, -32710, -32742, -32761,
-        -32767, -32761, -32742, -32710, -32666, -32609, -32540, -32458, -32364, -32257,
-        -32137, -32006, -31862, -31705, -31537, -31356, -31163, -30958, -30742, -30513,
-        -30273, -30021, -29757, -29482, -29196, -28898, -28589, -28269, -27938, -27597,
-        -27245, -26882, -26509, -26126, -25732, -25329, -24916, -24494, -24062, -23620,
-        -23170, -22710, -22242, -21766, -21280, -20787, -20286, -19777, -19260, -18736,
-        -18204, -17666, -17121, -16569, -16011, -15446, -14876, -14300, -13718, -13131,
-        -12539, -11943, -11341, -10735, -10126,  -9512,  -8894,  -8273,  -7649,  -7022,
-        -6393,  -5760,  -5126,  -4489,  -3851,  -3212,  -2571,  -1929,  -1286,   -643,
-};
-
 static void show_usage(void);
 
 static void print_config(void) {
@@ -224,7 +166,7 @@ static void print_config(void) {
            codec_configurations[menu_sampling_frequency].samplingrate_hz,
            codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame,
-           audio_source == AUDIO_SOURCE_SINE ? "Sine" : "Modplayer",
+           "SINE 440 hz",
            plc_dopped_frame_interval,
            use_lc3plus_decoder ? "LC3plus" : "LC3");
 }
@@ -266,50 +208,6 @@ static void setup_lc3_decoder(void){
     btstack_assert(number_samples_per_frame <= MAX_SAMPLES_PER_FRAME);
 }
 
-static void setup_mod_player(void){
-    if (!hxcmod_initialized) {
-        hxcmod_initialized = hxcmod_init(&mod_context);
-        btstack_assert(hxcmod_initialized != 0);
-    }
-    hxcmod_unload(&mod_context);
-    hxcmod_setcfg(&mod_context, sampling_frequency_hz, 1, 1);
-    hxcmod_load(&mod_context, (void *)default_mod_title->data, default_mod_title->len);
-}
-
-static void generate_audio(void){
-    uint16_t sample;
-    switch (audio_source) {
-        case AUDIO_SOURCE_SINE:
-            // generate sine wave for all channels
-            for (sample = 0 ; sample < number_samples_per_frame ; sample++){
-                uint8_t channel;
-                for (channel = 0; channel < num_bis; channel++) {
-                    int16_t value = sine_int16[sine_phases[channel]] / 4;
-                    pcm[sample * num_bis + channel] = value;
-                    sine_phases[channel] += sine_step * (1+channel);    // second channel, double frequency
-                    if (sine_phases[channel] >= (sizeof(sine_int16) / sizeof(int16_t))) {
-                        sine_phases[channel] = 0;
-                    }
-                }
-            }
-            break;
-        case AUDIO_SOURCE_MODPLAYER:
-            // mod player configured for stereo
-            hxcmod_fillbuffer(&mod_context, pcm, number_samples_per_frame, &trkbuf);
-            if (num_bis == 1) {
-                // stereo -> mono
-                uint16_t i;
-                for (i=0;i<number_samples_per_frame;i++){
-                    pcm[i] = (pcm[2*i] / 2) + (pcm[2*i+1] / 2);
-                }
-            }
-            break;
-        default:
-            btstack_unreachable();
-            break;
-    }
-}
-
 static void test_encoder(){
 #ifdef HAVE_POSIX_FILE_IO
     wav_writer_open("lc3_test.wav", 1, sampling_frequency_hz);
@@ -329,7 +227,7 @@ static void test_encoder(){
 
         // generate audio
         uint32_t block_start_ms = btstack_run_loop_get_time_ms();
-        generate_audio();
+        btstack_audio_generator_generate(&sine_generator.base, pcm, number_samples_per_frame);
         uint32_t block_generated_ms  = btstack_run_loop_get_time_ms();
 
         // encode frame
@@ -376,7 +274,6 @@ static void show_usage(void){
     printf("---\n");
     printf("f - next sampling frequency\n");
     printf("v - next codec variant\n");
-    printf("t - toggle sine / modplayer\n");
     printf("p - simulated dropped frames\n");
 #ifdef HAVE_LC3PLUS
     printf("q - use LC3plus\n");
@@ -428,20 +325,11 @@ static void stdin_process(char c){
             setup_lc3_encoder();
             setup_lc3_decoder();
 
-            // setup mod player
-            setup_mod_player();
+            // init sine generator
+            btstack_audio_generator_sine_init(&sine_generator, sampling_frequency_hz, 1, 440);
 
-            // setup sine generator
-            if (sampling_frequency_hz == 44100){
-                sine_step = 2;
-            } else {
-                sine_step = 96000 / sampling_frequency_hz;
-            }
+            // test encoder
             test_encoder();
-            break;
-        case 't':
-            audio_source = 1 - audio_source;
-            print_config();
             break;
         case '\n':
         case '\r':
@@ -459,8 +347,7 @@ int btstack_main(int argc, const char * argv[]){
     btstack_stdin_setup(stdin_process);
     // default config
     menu_sampling_frequency = 5;
-    menu_variant = 4;
-    audio_source = AUDIO_SOURCE_SINE;
+    menu_variant = 5;
     show_usage();
     return 0;
 }
