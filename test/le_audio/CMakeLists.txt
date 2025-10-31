@@ -143,7 +143,7 @@ if(LC3PLUS_FOUND)
 endif()
 
 # create targets for all examples
-file(GLOB EXAMPLES_C    "le_audio_*.c" "lc3_*.c")
+file(GLOB EXAMPLES_C    "le_audio_*.c")
 list(SORT EXAMPLES_C)
 file(GLOB EXAMPLES_GATT "*.gatt")
 

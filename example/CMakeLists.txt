@@ -5,6 +5,7 @@
 set(EXAMPLES_GENERAL
 	audio_duplex
 	audio_player
+	lc3_test
 	led_counter
 	mod_player
 	sine_player
