@@ -37,6 +37,7 @@ include_directories(../../3rd-party/hxcmod-player/mod)
 include_directories(../../3rd-party/lwip/core/src/include)
 include_directories(../../3rd-party/lwip/dhcp-server)
 include_directories(../../3rd-party/rijndael)
+include_directories(../../3rd-party/qr-code-generator)
 include_directories(../../3rd-party/yxml)
 include_directories(../../3rd-party/tinydir)
 include_directories(../../src)
@@ -46,11 +47,12 @@ include_directories(../../platform/embedded)
 include_directories(../../platform/lwip)
 include_directories(../../platform/lwip/port)
 
-file(GLOB SOURCES_SRC       "../../src/*.c" "../../example/sco_demo_util.c")
+file(GLOB SOURCES_SRC       "../../src/*.c" "../../example/*_demo_util*.c")
 file(GLOB SOURCES_BLE       "../../src/ble/*.c")
 file(GLOB SOURCES_GATT      "../../src/ble/gatt-service/*.c")
 file(GLOB SOURCES_CLASSIC   "../../src/classic/*.c")
 file(GLOB SOURCES_MESH      "../../src/mesh/*.c" "../../src/mesh/gatt-service/*.c")
+file(GLOB SOURCES_LE_AUDIO  "../../src/le-audio/*.c" "../../src/le-audio/gatt-service/*.c")
 file(GLOB SOURCES_BLUEDROID "../../3rd-party/bluedroid/encoder/srce/*.c" "../../3rd-party/bluedroid/decoder/srce/*.c")
 file(GLOB SOURCES_MD5       "../../3rd-party/md5/md5.c")
 file(GLOB SOURCES_UECC      "../../3rd-party/micro-ecc/uECC.c")
@@ -124,6 +126,7 @@ set(SOURCES
  ${SOURCES_SRC}
  ${SOURCES_BLE}
  ${SOURCES_GATT}
+${SOURCES_LE_AUDIO}
  ${SOURCES_MESH}
  ${SOURCES_CLASSIC}
  ${SOURCES_UECC}
