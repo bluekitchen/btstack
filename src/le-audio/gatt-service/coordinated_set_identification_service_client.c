@@ -103,6 +103,7 @@ static void csis_client_find_member_next_check(void);
 static void csis_client_trigger_next_sirk_calculation(void);
 static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static btstack_packet_callback_registration_t csis_client_hci_event_callback_registration;
+static void csis_client_send_next_query(void * context);
 
 #ifdef ENABLE_TESTING_SUPPORT
 static char * csis_characteristic_index_name[] = {
@@ -179,6 +180,12 @@ static csis_characteristic_index_t csis_client_get_characteristic_index_for_valu
 
 static void csis_client_finalize_connection(csis_client_connection_t * connection){
     btstack_linked_list_remove(&csis_connections, (btstack_linked_item_t*) connection);
+}
+
+static void csis_client_request_to_send_gatt_query(csis_client_connection_t * connection) {
+    connection->can_send_query_registration.callback = &csis_client_send_next_query;
+    connection->can_send_query_registration.context = connection;
+    gatt_client_request_to_send_gatt_query(&connection->can_send_query_registration, connection->con_handle);
 }
 
 static void csis_client_emit_connection_established(csis_client_connection_t * connection, uint8_t status){
@@ -469,7 +476,9 @@ static uint8_t csis_client_register_notification(csis_client_connection_t * conn
     return status;
 }
 
-static void csis_client_run_for_connection(csis_client_connection_t * connection){
+static void csis_client_send_next_query(void * context) {
+    csis_client_connection_t * connection = (csis_client_connection_t *) context;
+
     uint8_t status;
     gatt_client_characteristic_t characteristic;
     gatt_client_service_t service;
@@ -679,7 +688,7 @@ static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
     gatt_client_characteristic_descriptor_t characteristic_descriptor;
     uint8_t index;
 
-    bool call_run = true;
+    bool request_gatt_query = false;
 
     switch(hci_event_packet_get_type(packet)){
         case GATT_EVENT_MTU:
@@ -786,41 +795,17 @@ static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
         case GATT_EVENT_QUERY_COMPLETE:
             connection = csis_client_get_connection_for_con_handle(gatt_event_query_complete_get_handle(packet));
             btstack_assert(connection != NULL);
-            call_run = csis_client_handle_query_complete(connection, gatt_event_query_complete_get_att_status(packet));
+            request_gatt_query = csis_client_handle_query_complete(connection, gatt_event_query_complete_get_att_status(packet));
             break;
 
         default:
             break;
     }
 
-    if (call_run && (connection != NULL)){
-        csis_client_run_for_connection(connection);
+    if (request_gatt_query && (connection != NULL)){
+        csis_client_request_to_send_gatt_query(connection);
     }
 }       
-
-uint8_t coordinated_set_identification_service_client_connect(csis_client_connection_t * connection, 
-    hci_con_handle_t con_handle, uint16_t * csis_cid){
-    
-    if (csis_client_get_connection_for_con_handle(con_handle) != NULL){
-        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
-    }
-
-    uint16_t cid = csis_client_get_next_cid();
-    if (csis_cid != NULL) {
-        *csis_cid = cid;
-    }
-
-    memset(connection, 0, sizeof(csis_client_connection_t));
-    connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE;
-    connection->cid = cid;
-    connection->con_handle = con_handle;
-    connection->mtu = ATT_DEFAULT_MTU;
-    connection->service_instances_num = 0;
-    btstack_linked_list_add(&csis_connections, (btstack_linked_item_t *) connection);
-
-    csis_client_run_for_connection(connection);
-    return ERROR_CODE_SUCCESS;
-}
 
 static void csis_client_hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
@@ -845,6 +830,39 @@ static void csis_client_hci_event_handler(uint8_t packet_type, uint16_t channel,
     }
 }
 
+void coordinated_set_identification_service_client_init(btstack_packet_handler_t packet_handler){
+    btstack_assert(packet_handler != NULL);
+    csis_client_event_callback = packet_handler;
+    csis_client_rsi_calculation_ongoing = false;
+    csis_client_sirk_decryption_ongoing = false;
+    csis_client_hci_event_callback_registration.callback = &csis_client_hci_event_handler;
+    hci_add_event_handler(&csis_client_hci_event_callback_registration);
+}
+
+uint8_t coordinated_set_identification_service_client_connect(csis_client_connection_t * connection,
+    hci_con_handle_t con_handle, uint16_t * csis_cid){
+
+    if (csis_client_get_connection_for_con_handle(con_handle) != NULL){
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
+
+    uint16_t cid = csis_client_get_next_cid();
+    if (csis_cid != NULL) {
+        *csis_cid = cid;
+    }
+
+    memset(connection, 0, sizeof(csis_client_connection_t));
+    connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE;
+    connection->cid = cid;
+    connection->con_handle = con_handle;
+    connection->mtu = ATT_DEFAULT_MTU;
+    connection->service_instances_num = 0;
+    btstack_linked_list_add(&csis_connections, (btstack_linked_item_t *) connection);
+
+    csis_client_request_to_send_gatt_query(connection);
+    return ERROR_CODE_SUCCESS;
+}
+
 static uint8_t csis_client_read_characteristics_value(uint16_t ascs_cid, csis_characteristic_index_t index){
     csis_client_connection_t * connection = csis_client_get_connection_for_cid(ascs_cid);
     if (connection == NULL){
@@ -860,7 +878,7 @@ static uint8_t csis_client_read_characteristics_value(uint16_t ascs_cid, csis_ch
 
     connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_VALUE;
     connection->characteristic_index = index;
-    csis_client_run_for_connection(connection);
+    csis_client_request_to_send_gatt_query(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -895,23 +913,8 @@ uint8_t coordinated_set_identification_service_client_write_member_lock(uint16_t
     connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
     connection->characteristic_index = CSIS_CHARACTERISTIC_INDEX_LOCK;
     connection->coordinator_lock = lock;
-    csis_client_run_for_connection(connection);
+    csis_client_request_to_send_gatt_query(connection);
     return ERROR_CODE_SUCCESS;
-}
-
-
-void coordinated_set_identification_service_client_init(btstack_packet_handler_t packet_handler){
-    btstack_assert(packet_handler != NULL);
-    csis_client_event_callback = packet_handler;
-    csis_client_rsi_calculation_ongoing = false;
-    csis_client_sirk_decryption_ongoing = false;
-    csis_client_hci_event_callback_registration.callback = &csis_client_hci_event_handler;
-    hci_add_event_handler(&csis_client_hci_event_callback_registration);
-}
-
-void coordinated_set_identification_service_client_deinit(void){
-    csis_client_event_callback = NULL;
-    csis_connections = NULL;
 }
 
 static void csis_client_handle_csis_hash(void * arg){
@@ -1091,4 +1094,9 @@ uint8_t coordinated_set_identification_service_client_check_hci_event(uint8_t co
             return ERROR_CODE_SUCCESS;
     }
     return coordinated_set_identification_service_client_check_advertisement(adv_addr, adv_addr_type, adv_data, adv_size);
+}
+
+void coordinated_set_identification_service_client_deinit(void){
+    csis_client_event_callback = NULL;
+    csis_connections = NULL;
 }
