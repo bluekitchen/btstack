@@ -810,6 +810,7 @@ uint8_t volume_control_service_client_connect(hci_con_handle_t con_handle,
 
     vcs_connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W4_CONNECTION;
 
+    vcs_client_add_connection(vcs_connection);
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &vcs_client,
                                                                              &vcs_connection->basic_connection,
@@ -818,11 +819,13 @@ uint8_t volume_control_service_client_connect(hci_con_handle_t con_handle,
                                                                              VOLUME_CONTROL_SERVICE_NUM_CHARACTERISTICS);
 
     if (status == ERROR_CODE_SUCCESS){
-        vcs_client_add_connection(vcs_connection);
         *out_vcs_cid = vcs_connection->basic_connection.cid;
+    } else {
+        vcs_client_finalize_connection(vcs_connection);
     }
 
-    return status;}
+    return status;
+}
 
 
 uint8_t volume_control_service_client_read_volume_state(uint16_t vcs_cid){
