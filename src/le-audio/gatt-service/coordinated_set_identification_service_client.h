@@ -114,6 +114,10 @@ typedef struct {
     uint8_t read_value_data;
 
     csis_member_lock_t coordinator_lock;
+
+    // gatt client queries
+    btstack_context_callback_registration_t can_send_query_registration;
+
 } csis_client_connection_t;
 
 typedef struct {
