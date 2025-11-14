@@ -48,6 +48,7 @@
 #include <getopt.h>
 
 #include "btstack.h"
+#include "btstack_tlv.h"
 
 #include "le_audio_demo_util_sink.h"
 #include "le_audio_demo_util_source.h"
@@ -262,6 +263,7 @@ typedef struct {
 
     // cached csis / pacs / ..
     le_audio_unicast_gateway_cache_t cached;
+    bool cache_restored;
 
     // csis
     csis_client_connection_t csis_connection;
@@ -659,6 +661,54 @@ static void servers_set_state(server_state_t state){
     }
 }
 
+// Application-level caching
+static uint32_t le_audio_unicast_gateway_tag_for_index(uint8_t index) {
+    return (((uint8_t)'L') << 24u) | (((uint8_t)'A') << 16u) | (((uint8_t)'G') << 8u) | index;
+}
+
+static void le_audio_unicast_gateway_handle_deleted_bonding(int device_index) {
+    log_info("Delete application level caching for %u", device_index);
+    const btstack_tlv_t * tlv_impl = NULL;
+    void * tlv_context;
+    btstack_tlv_get_instance(&tlv_impl, &tlv_context);
+    if (!tlv_impl) return;
+    uint32_t tag = le_audio_unicast_gateway_tag_for_index(device_index);
+    int len = tlv_impl->get_tag(tlv_context, tag, NULL, 0);
+    if (len != 0) {
+        tlv_impl->delete_tag(tlv_context, tag);
+    }
+}
+
+static void le_audio_unicast_gateway_csis_and_pacs_completed(server_t *server) {
+    int index = sm_le_device_index(server->acl_con_handle);
+    if (index >= 0) {
+        log_info("Cache application-level data for %u", index);
+        const btstack_tlv_t * tlv_impl = NULL;
+        void * tlv_context;
+        btstack_tlv_get_instance(&tlv_impl, &tlv_context);
+        if (!tlv_impl) return;
+        uint32_t tag = le_audio_unicast_gateway_tag_for_index(index);
+        tlv_impl->store_tag(tlv_context, tag, (const uint8_t *) &server->cached, sizeof(le_audio_unicast_gateway_cache_t));
+    }
+}
+
+static void le_audio_unicast_gateway_restore_cache(server_t * server) {
+    int index = sm_le_device_index(server->acl_con_handle);
+    if (index >= 0) {
+        log_info("Restore application-level data for %u", index);
+        const btstack_tlv_t * tlv_impl = NULL;
+        void * tlv_context;
+        btstack_tlv_get_instance(&tlv_impl, &tlv_context);
+        if (!tlv_impl) return;
+        uint32_t tag = le_audio_unicast_gateway_tag_for_index(index);
+        int len = tlv_impl->get_tag(tlv_context, tag, NULL, 0);
+        if (len != 0) {
+            tlv_impl->get_tag(tlv_context, tag,  (uint8_t *) &server->cached, sizeof(le_audio_unicast_gateway_cache_t));
+            server->cache_restored = true;
+        }
+    }
+}
+
 static void configure_audio_stream(void) {
     uint8_t num_streams = cig_params.num_cis;
     uint8_t num_channels_per_stream = speaker_stream_config.channels / num_streams;
@@ -701,7 +751,8 @@ static void run_for_server(server_t * server){
             gap_connect(server->remote_addr, server->remote_type);
             break;
         case SERVER_ENCRYPTED:
-            if ((audio_config == NULL) || (audio_config->dev_count > 1)) {
+            if (((audio_config == NULL) || (audio_config->dev_count > 1)) &&
+                (server->cache_restored == false)){
                 // connect to CSIS
                 printf("CSIS Client %u: connect\n", server->server_id);
                 server->server_state = SERVER_W4_CSIS_CONNECTED;
@@ -723,10 +774,18 @@ static void run_for_server(server_t * server){
             break;
         case SERVER_PACS_W2_CONNECT:
             // connect to PACS
-            printf("PACS Client %u: connect\n", server->server_id);
-            server->server_state = SERVER_PACS_W4_CONNECTED;
-            published_audio_capabilities_service_client_connect(&server->pacs_connection,server->acl_con_handle, &server->pacs_cid);
-            break;
+            if (server->cache_restored == false) {
+                printf("PACS Client %u: connect\n", server->server_id);
+                server->server_state = SERVER_PACS_W4_CONNECTED;
+                published_audio_capabilities_service_client_connect(&server->pacs_connection,server->acl_con_handle, &server->pacs_cid);
+                break;
+            }
+
+            printf("PACS Client %u: skip - use cached data\n", server->server_id);
+            server->server_state = SERVER_ASCS_W2_CONNECT;
+
+            /* fall through */
+
         case SERVER_ASCS_W2_CONNECT:
             // connect to ASCS
             printf("ASCS Client %u: connect\n", server->server_id);
@@ -1773,8 +1832,15 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                         }
                         // transition to streaming if ready
                         try_transition_to_streaming();
+                    }
                     break;
-                }
+                case GAP_SUBEVENT_BONDING_DELETED:
+                    // clear cached data
+                    gap_subevent_bonding_deleted_get_address(packet, adv_addr);
+                    log_info("Clear stored data of remote %s, le device id %d", bd_addr_to_str(adv_addr),
+                        gap_subevent_bonding_deleted_get_index(packet));
+                    le_audio_unicast_gateway_handle_deleted_bonding(gap_subevent_bonding_deleted_get_index(packet));
+                    break;
                 default:
                     break;
             }
@@ -1894,6 +1960,8 @@ static void sm_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
                 case ERROR_CODE_SUCCESS:
                     printf("GAP Client %u: Re-encryption complete, success\n", server->server_id);
                     server->server_state = SERVER_ENCRYPTED;
+                    // re-encryption complete -> restore application cache
+                    le_audio_unicast_gateway_restore_cache(server);
                     break;
                 case ERROR_CODE_CONNECTION_TIMEOUT:
                     printf("GAP Client %u: Re-encryption failed, timeout\n", server->server_id);
@@ -2002,6 +2070,8 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                     UNUSED(status);
                     break;
                 case SERVER_PACS_W4_SOURCE_PACS:
+                    // PACS (and CSIS) complete
+                    le_audio_unicast_gateway_csis_and_pacs_completed(server);
                     server->server_state = SERVER_ASCS_W2_CONNECT;
                     break;
                 default:
