@@ -3102,7 +3102,7 @@ int btstack_main(int argc, char * const *argv){
     }
     print_config();
 
-    gap_set_connection_parameters(0x90, 0x60, 0x30, 0x48, 4, 100, 0, 0);
+    gap_set_connection_parameters(0x90, 0x60, 0x1e, 0x1e, 4, 100, 0, 0);
     l2cap_init();
 
     le_device_db_init();
