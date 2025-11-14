@@ -238,6 +238,19 @@ static void print_subevent( int event ) {
 #define VCS_CONNECTIONS_MAX_NUM 5
 
 typedef struct {
+    // CSIS
+    uint8_t  sirk[16];
+    uint8_t  coordinated_set_size;
+
+    // PACS
+    uint16_t pacs_available_contexts_sink;
+    uint16_t pacs_available_contexts_source;
+    uint32_t pacs_audio_locations_sink;
+    uint32_t pacs_audio_locations_source;
+    uint32_t pacs_max_audio_channels_sink;
+} le_audio_unicast_gateway_cache_t;
+
+typedef struct {
     uint8_t server_id;
 
     bd_addr_t        remote_addr;
@@ -247,20 +260,16 @@ typedef struct {
 
     server_state_t server_state;
 
+    // cached csis / pacs / ..
+    le_audio_unicast_gateway_cache_t cached;
+
     // csis
     csis_client_connection_t csis_connection;
     uint16_t csis_cid;
-    uint8_t  sirk[16];
-    uint8_t  coordinated_set_size;
 
     // pacs
     pacs_client_connection_t pacs_connection;
     uint16_t pacs_cid;
-    uint16_t pacs_available_contexts_sink;
-    uint16_t pacs_available_contexts_source;
-    uint32_t pacs_audio_locations_sink;
-    uint32_t pacs_audio_locations_source;
-    uint32_t pacs_max_audio_channels_sink;
 
     // ascs
     ascs_client_connection_t ascs_connection;
@@ -807,9 +816,9 @@ static void run_for_server(server_t * server){
             ase_id = server->ascs_ase_ids[server->ascs_operation_ase_index];
             // pick available audio context
             if (server->ascs_ase_roles[server->ascs_operation_ase_index] == LE_AUDIO_ROLE_SOURCE){
-                audio_contexts_mask = server->pacs_available_contexts_source;
+                audio_contexts_mask = server->cached.pacs_available_contexts_source;
             } else {
-                audio_contexts_mask = server->pacs_available_contexts_sink;
+                audio_contexts_mask = server->cached.pacs_available_contexts_sink;
             }
             // - ignore unspecified context
             audio_contexts_mask &= ~LE_AUDIO_CONTEXT_MASK_UNSPECIFIED;
@@ -962,10 +971,10 @@ static void assign_ases_and_setup_cig_params(void){
 
     // auto config for single server that supports stereo playback
     if (audio_config == NULL) {
-        if ((num_servers == 1) && (count_set_bits_uint32(servers[0].pacs_audio_locations_sink) > 1)) {
+        if ((num_servers == 1) && (count_set_bits_uint32(servers[0].cached.pacs_audio_locations_sink) > 1)) {
             // enable stereo mode
             const char * audio_config_name;
-            if (servers[0].pacs_max_audio_channels_sink > 1) {
+            if (servers[0].cached.pacs_max_audio_channels_sink > 1) {
                 audio_config_name = "ac4";
             } else {
                 audio_config_name = "ac6i";
@@ -1028,7 +1037,7 @@ static void assign_ases_and_setup_cig_params(void){
             // find available sink audio locations
             uint32_t sink_channel_allocation = 0;
             for (uint8_t j=0;j<sink_channels;j++) {
-                while ((server->ascs_sink_audio_location_index < 31) && (server->pacs_audio_locations_sink & (1 << server->ascs_sink_audio_location_index)) == 0){
+                while ((server->ascs_sink_audio_location_index < 31) && (server->cached.pacs_audio_locations_sink & (1 << server->ascs_sink_audio_location_index)) == 0){
                     server->ascs_sink_audio_location_index++;
                 }
                 sink_channel_allocation |= 1 << server->ascs_sink_audio_location_index;
@@ -1079,7 +1088,7 @@ static void app_run(void){
             if (servers[0].server_state == SERVER_CSIS_QUERY_COMPLETED) {
                 servers[0].server_state = SERVER_W4_ALL_MEMBERS;
                 if (audio_config == NULL) {
-                    num_servers = servers[0].coordinated_set_size;
+                    num_servers = servers[0].cached.coordinated_set_size;
                     speaker_stream_config.channels = num_servers;
                     printf("CAP client %u: set size %u - assume 1 channel per server\n", servers[0].server_id, num_servers);
                 } else {
@@ -1096,7 +1105,7 @@ static void app_run(void){
                 if (num_servers > 1){
                     // need more servers
                     app_state = APP_W4_COORDINATED_SET_ADV;
-                    coordinated_set_identification_service_client_find_members(rsi_entries, NR_RSI_ENTRIES, servers[0].sirk);
+                    coordinated_set_identification_service_client_find_members(rsi_entries, NR_RSI_ENTRIES, servers[0].cached.sirk);
                     printf("CAP client %u: look for %u more Set Members, timeout %u seconds\n", servers[0].server_id, num_servers - 1, SET_DISCOVERY_TIMEOUT_MS / 1000);
                     btstack_run_loop_remove_timer(&set_discovery_timer);
                     btstack_run_loop_set_timer_handler(&set_discovery_timer, &set_discovery_timeout_handler);
@@ -2006,12 +2015,12 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
             server = server_for_pacs_cid((leaudio_subevent_pacs_client_audio_locations_get_pacs_cid(packet)));
             if (server != 0){
                 if (leaudio_subevent_pacs_client_audio_locations_get_le_audio_role(packet) == LE_AUDIO_ROLE_SINK){
-                    server->pacs_audio_locations_sink = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
-                    printf("PACS Client %u: Audio Locations Sink- 0x%04" PRIx32 " \n", server->server_id, server->pacs_audio_locations_sink);
+                    server->cached.pacs_audio_locations_sink = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
+                    printf("PACS Client %u: Audio Locations Sink- 0x%04" PRIx32 " \n", server->server_id, server->cached.pacs_audio_locations_sink);
                     server->sink_channel_allocation = 1 << server->server_id;
                 } else {
-                    server->pacs_audio_locations_source = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
-                    printf("PACS Client %u: Audio Locations Sink- 0x%04" PRIx32 " \n", server->server_id, server->pacs_audio_locations_sink);
+                    server->cached.pacs_audio_locations_source = leaudio_subevent_pacs_client_audio_locations_get_audio_locations_mask(packet);
+                    printf("PACS Client %u: Audio Locations Sink- 0x%04" PRIx32 " \n", server->server_id, server->cached.pacs_audio_locations_sink);
                 }
             }
             break;
@@ -2019,11 +2028,11 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
         case LEAUDIO_SUBEVENT_PACS_CLIENT_AVAILABLE_AUDIO_CONTEXTS:
             server = server_for_pacs_cid((leaudio_subevent_pacs_client_available_audio_contexts_get_pacs_cid(packet)));
             if (server != NULL){
-                server->pacs_available_contexts_sink = leaudio_subevent_pacs_client_available_audio_contexts_get_sink_mask(packet);
-                server->pacs_available_contexts_source = leaudio_subevent_pacs_client_available_audio_contexts_get_source_mask(packet);
+                server->cached.pacs_available_contexts_sink = leaudio_subevent_pacs_client_available_audio_contexts_get_sink_mask(packet);
+                server->cached.pacs_available_contexts_source = leaudio_subevent_pacs_client_available_audio_contexts_get_source_mask(packet);
                 printf("PACS Client %u: Available Audio Contexts:\n", server->server_id);
-                printf("      Sink   0x%02x\n", server->pacs_available_contexts_sink );
-                printf("      Source 0x%02x\n", server->pacs_available_contexts_source );
+                printf("      Sink   0x%02x\n", server->cached.pacs_available_contexts_sink );
+                printf("      Source 0x%02x\n", server->cached.pacs_available_contexts_source );
             }
             break;
 
@@ -2065,7 +2074,7 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                     if ((audio_channels_mask  &LE_AUDIO_CODEC_AUDIO_CHANNEL_COUNT_MASK_2) != 0){
                         max_audio_channels = 2;
                     }
-                    server->pacs_max_audio_channels_sink = btstack_max(server->pacs_max_audio_channels_sink, max_audio_channels);
+                    server->cached.pacs_max_audio_channels_sink = btstack_max(server->cached.pacs_max_audio_channels_sink, max_audio_channels);
                 }
             }
             break;
@@ -2106,7 +2115,7 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
 
                     if (audio_config == NULL){
                         printf("CSIS client %u: assume individual device\n", server->server_id);
-                        server->coordinated_set_size = 1;
+                        server->cached.coordinated_set_size = 1;
                         num_servers = 1;
                         server->server_state = SERVER_CSIS_QUERY_COMPLETED;
                     } else {
@@ -2134,7 +2143,7 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                 }
             } else {
                 uint8_t set_size = leaudio_subevent_csis_client_coordinated_set_size_get_coordinated_set_size(packet);
-                server->coordinated_set_size = set_size;
+                server->cached.coordinated_set_size = set_size;
                 printf("CSIS client %u: coordinated_set_size %u\n", server->server_id, set_size);
             }
             coordinated_set_identification_service_client_read_sirk(server->csis_cid);
@@ -2149,10 +2158,10 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                 btstack_assert(false);
                 break;
             }
-            leaudio_subevent_csis_client_sirk_get_sirk(packet, server->sirk);
+            leaudio_subevent_csis_client_sirk_get_sirk(packet, server->cached.sirk);
             printf("CSIS client %u: remote SIRK (%s) ", server->server_id,
                    (csis_sirk_type_t)leaudio_subevent_csis_client_sirk_get_sirk_type(packet) == CSIS_SIRK_TYPE_ENCRYPTED ? "ENCRYPTED" : "PLAIN_TEXT");
-            printf_hexdump(server->sirk, sizeof(server->sirk));
+            printf_hexdump(server->cached.sirk, sizeof(server->cached.sirk));
 
             server->server_state = SERVER_CSIS_QUERY_COMPLETED;
             break;
