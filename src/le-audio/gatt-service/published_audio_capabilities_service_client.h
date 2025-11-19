@@ -135,6 +135,10 @@ typedef struct {
     
     // user for queries
     
+
+    // Used for read characteristic queries
+    uint8_t characteristic_index;
+    btstack_context_callback_registration_t gatt_query_can_send_now;
     uint8_t value[4];
     uint8_t value_len;
     pacs_client_characteristic_index_t query_characteristic_index;
@@ -159,9 +163,9 @@ uint8_t published_audio_capabilities_service_client_get_available_audio_contexts
 
 uint8_t published_audio_capabilities_service_client_get_supported_audio_contexts(uint16_t pacs_cid);
 
-uint8_t published_audio_capabilities_service_client_get_sink_pacs(uint16_t pacs_cid);
+uint8_t published_audio_capabilities_service_client_get_sink_pac_records(uint16_t pacs_cid, pacs_client_characteristic_index_t index);
 
-uint8_t published_audio_capabilities_service_client_get_source_pacs(uint16_t pacs_cid);
+uint8_t published_audio_capabilities_service_client_get_source_pac_records(uint16_t pacs_cid, pacs_client_characteristic_index_t index);
 
 
 /**

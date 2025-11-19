@@ -483,18 +483,12 @@ static bool pacs_client_lookup_characteristic_with_index(pacs_client_connection_
 static pacs_client_characteristic_t * pacs_client_get_query_characteristic(pacs_client_connection_t * connection){
     return &connection->pacs_characteristics[connection->pacs_characteristics_index];
 }
+static void pacs_client_run_for_connection(void * context){
+    uint16_t connection_id = (uint16_t)(uintptr_t)context;
+    pacs_client_connection_t * connection = pacs_client_get_connection_for_cid(connection_id);
 
-static void pacs_client_handle_notification_registered(pacs_client_connection_t * connection){
-    if (connection->pacs_characteristics_index < (connection->pacs_characteristics_num - 1)){
-        connection->pacs_characteristics_index++;
-        connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION;
-    } else {
-        connection->pacs_characteristics_index = 0;
-        pacs_client_connected(connection, ERROR_CODE_SUCCESS);
-    }
-}
+    btstack_assert(connection != NULL);
 
-static void pacs_client_run_for_connection(pacs_client_connection_t * connection){
     uint8_t status;
     gatt_client_characteristic_t characteristic;
     gatt_client_service_t service;
@@ -573,7 +567,6 @@ static void pacs_client_run_for_connection(pacs_client_connection_t * connection
                             GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_NOTIFICATION);
                     break;
                 } else {
-                    pacs_client_handle_notification_registered(connection);
                     if (connection->state != PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION){
                         break;
                     }
@@ -662,13 +655,18 @@ static bool pacs_client_handle_query_complete(pacs_client_connection_t * connect
             break;
 
         case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_NOTIFICATION_REGISTERED:
-            pacs_client_handle_notification_registered(connection);
             break;
         
         default:
             break;
+static uint8_t pacs_client_request_send_gatt_query(pacs_client_connection_t * connection, pacs_client_characteristic_index_t characteristic_index){
+    connection->characteristic_index = characteristic_index;
+    connection->gatt_query_can_send_now.context = (void *)(uintptr_t) connection->basic_connection.cid;
+    uint8_t status = gatt_client_request_to_send_gatt_query(&connection->gatt_query_can_send_now, connection->con_handle);
+    if (status != ERROR_CODE_SUCCESS){
+        connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
     }
-    return true;
+    return status;
 }
 
 static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -922,9 +920,7 @@ static uint8_t pacs_client_set_audio_locations_operation(
     connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_WRITE_SERVER;
     connection->value_len = 4;
     big_endian_store_32(connection->value, 0, audio_locations_mask);
-    connection->query_characteristic_index = index;
-
-    pacs_client_run_for_connection(connection);
+    pacs_client_request_send_gatt_query(connection, index);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -953,14 +949,16 @@ static uint8_t pacs_client_get_operation(
         return GATT_CLIENT_IN_WRONG_STATE;
     }
 
-    if (pacs_client_lookup_characteristic_with_index(connection, index) == false){
+    if (index >= PACS_CLIENT_CHARACTERISTIC_INDEX_RFU){
         return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
-    
-    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SERVER;
-    connection->query_characteristic_index = index;
 
-    pacs_client_run_for_connection(connection);
+    if (connection->characteristics_storage[index].value_handle == 0){
+        return ERROR_CODE_UNACCEPTABLE_CONNECTION_PARAMETERS;
+    }
+
+    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SERVER;
+    pacs_client_request_send_gatt_query(connection, index);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -980,12 +978,14 @@ uint8_t published_audio_capabilities_service_client_get_supported_audio_contexts
     return pacs_client_get_operation(pacs_cid, PACS_CLIENT_CHARACTERISTIC_INDEX_SUPPORTED_AUDIO_CONTEXTS);
 }
 
-uint8_t published_audio_capabilities_service_client_get_sink_pacs(uint16_t pacs_cid){
-    return pacs_client_get_operation(pacs_cid, PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_PAC);
+uint8_t published_audio_capabilities_service_client_get_sink_pac_records(uint16_t pacs_cid, pacs_client_characteristic_index_t index){
+    return pacs_client_get_operation(pacs_cid, index);
 }
 
-uint8_t published_audio_capabilities_service_client_get_source_pacs(uint16_t pacs_cid){
-    return pacs_client_get_operation(pacs_cid, PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_PAC);
+uint8_t published_audio_capabilities_service_client_get_source_pac_records(uint16_t pacs_cid, pacs_client_characteristic_index_t index){
+    return pacs_client_get_operation(pacs_cid, index);
+}
+
 }
 
 void published_audio_capabilities_service_client_deinit(void){
