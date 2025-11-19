@@ -56,7 +56,6 @@
 static btstack_linked_list_t pacs_connections;
 
 static uint16_t pacs_client_cid_counter = 0;
-static btstack_packet_handler_t pacs_client_event_callback;
 static btstack_packet_callback_registration_t pacs_client_hci_event_callback_registration;
 
 static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
@@ -104,8 +103,6 @@ static pacs_client_connection_t * pacs_client_get_connection_for_cid(uint16_t ci
 }
 
 static void pacs_client_emit_connection_established(pacs_client_connection_t * connection, uint8_t status){
-    btstack_assert(pacs_client_event_callback != NULL);
-
     uint8_t event[8];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
@@ -116,7 +113,7 @@ static void pacs_client_emit_connection_established(pacs_client_connection_t * c
     little_endian_store_16(event, pos, connection->cid);
     pos += 2;
     event[pos++] = status;
-    (*pacs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
 static void pacs_client_connected(pacs_client_connection_t * connection, uint8_t status) {
@@ -130,20 +127,8 @@ static void pacs_client_connected(pacs_client_connection_t * connection, uint8_t
     }
 }
 
-static void pacs_client_emit_disconnect(uint16_t cid){
-    btstack_assert(pacs_client_event_callback != NULL);
-
-    uint8_t event[5];
-    uint16_t pos = 0;
-    event[pos++] = HCI_EVENT_LEAUDIO_META;
-    event[pos++] = sizeof(event) - 2;
-    event[pos++] = LEAUDIO_SUBEVENT_PACS_CLIENT_DISCONNECTED;
-    little_endian_store_16(event, pos, cid);
-    (*pacs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
-}
-
 static void pacs_client_emit_operation_done(pacs_client_connection_t * connection, uint8_t status){
-    btstack_assert(pacs_client_event_callback != NULL);
+    btstack_assert(connection != NULL);
 
     uint8_t event[6];
     uint16_t pos = 0;
@@ -153,11 +138,11 @@ static void pacs_client_emit_operation_done(pacs_client_connection_t * connectio
     little_endian_store_16(event, pos, connection->cid);
     pos += 2;
     event[pos++] = status;
-    (*pacs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void pacs_client_emit_audio_locations(pacs_client_connection_t * connection, uint8_t status, le_audio_role_t role, const uint8_t * value, uint8_t value_len){
-    btstack_assert(pacs_client_event_callback != NULL);
+    btstack_assert(connection != NULL);
 
     uint8_t  event[11];
     memset(event, 0, sizeof(event));
@@ -170,7 +155,7 @@ static void pacs_client_emit_audio_locations(pacs_client_connection_t * connecti
     event[pos++] = status;
     event[pos++] = (uint8_t)role;
     memcpy(&event[pos], value, value_len);
-    (*pacs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void pacs_client_handle_audio_locations(pacs_client_connection_t * connection, le_audio_role_t role, const uint8_t * value, uint8_t value_len){
@@ -185,7 +170,7 @@ static void pacs_client_handle_audio_locations(pacs_client_connection_t * connec
 }
 
 static void pacs_client_emit_audio_contexts(pacs_client_connection_t * connection, uint8_t subevent, uint8_t status, const uint8_t * value, uint8_t value_len){
-    btstack_assert(pacs_client_event_callback != NULL);
+    btstack_assert(connection != NULL);
 
     uint8_t event[10];
     memset(event, 0, sizeof(event));
@@ -197,7 +182,7 @@ static void pacs_client_emit_audio_contexts(pacs_client_connection_t * connectio
     pos += 2;
     event[pos++] = status;
     memcpy(&event[pos], value, value_len);
-    (*pacs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void pacs_client_handle_audio_contexts(pacs_client_connection_t * connection, uint8_t subevent, const uint8_t * value, uint8_t value_len){
@@ -303,7 +288,7 @@ static uint16_t le_audio_codec_capabilities_copy_to_event_buffer(pacs_codec_capa
 }
 
 static void pacs_client_emit_pac_done(pacs_client_connection_t * connection, le_audio_role_t role){
-    btstack_assert(pacs_client_event_callback != NULL);
+    btstack_assert(connection != NULL);
 
     uint8_t event[6];
     event[0] = HCI_EVENT_LEAUDIO_META;
@@ -311,11 +296,11 @@ static void pacs_client_emit_pac_done(pacs_client_connection_t * connection, le_
     event[2] = LEAUDIO_SUBEVENT_PACS_CLIENT_PACK_RECORD_DONE;
     little_endian_store_16(event, 3, connection->cid);
     event[5] = (uint8_t)role;
-    (*pacs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio_role_t role, const uint8_t * value, uint8_t value_len){
-    btstack_assert(pacs_client_event_callback != NULL);
+    btstack_assert(connection != NULL);
 
     if (value_len < 8){
         return;
@@ -387,7 +372,6 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
         }
         
         event[1] = event_pos - 2;
-        (*pacs_client_event_callback)(HCI_EVENT_PACKET, 0, event, event_pos);
     }
 }
 
@@ -847,6 +831,14 @@ static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
             break;
     }
 
+static void pacs_client_replace_subevent_id_and_emit(btstack_packet_handler_t callback, uint8_t * packet, uint16_t size, uint8_t subevent_id){
+    UNUSED(size);
+    btstack_assert(callback != NULL);
+    // execute callback
+    packet[2] = subevent_id;
+    (*callback)(HCI_EVENT_PACKET, 0, packet, size);
+}
+
     if (query_done){
         pacs_client_run_for_connection(connection);
     }
@@ -866,7 +858,6 @@ static void pacs_client_hci_event_handler(uint8_t packet_type, uint16_t channel,
             con_handle = hci_event_disconnection_complete_get_connection_handle(packet);
             connection = pacs_client_get_connection_for_con_handle(con_handle);
             if (connection != NULL){
-                pacs_client_emit_disconnect(connection->cid);
                 pacs_client_finalize_connection(connection);
             }
             break;
@@ -875,22 +866,23 @@ static void pacs_client_hci_event_handler(uint8_t packet_type, uint16_t channel,
     }
 }
 
-void published_audio_capabilities_service_client_init(btstack_packet_handler_t packet_handler){
-    btstack_assert(packet_handler != NULL);
-    pacs_client_event_callback = packet_handler;
-
-    pacs_client_hci_event_callback_registration.callback = &pacs_client_hci_event_handler;
-    hci_add_event_handler(&pacs_client_hci_event_callback_registration);
+void published_audio_capabilities_service_client_init(void){
 }
 
-uint8_t published_audio_capabilities_service_client_connect(pacs_client_connection_t * connection, hci_con_handle_t con_handle, uint16_t * pacs_cid){
-    if (pacs_client_get_connection_for_con_handle(con_handle) != NULL){
-        return ERROR_CODE_COMMAND_DISALLOWED;
-    }
+static void pacs_client_add_connection(pacs_client_connection_t * connection){
+    btstack_linked_list_add(&pacs_connections, (btstack_linked_item_t*) connection);
+}
+
+uint8_t published_audio_capabilities_service_client_connect(hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
+                                                            pacs_client_connection_t * connection,
+                                                            uint16_t * pacs_cid){
+    btstack_assert(packet_handler != NULL);
+    btstack_assert(connection != NULL);
 
     uint16_t cid = pacs_client_get_next_cid();
     if (pacs_cid != NULL) {
         *pacs_cid = cid;
+    connection->packet_handler = packet_handler;
     }
     memset(connection, 0, sizeof(pacs_client_connection_t));
     connection->cid = cid;

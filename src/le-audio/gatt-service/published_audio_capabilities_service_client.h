@@ -100,6 +100,7 @@ typedef struct {
     hci_con_handle_t  con_handle;
     uint16_t          cid;
     uint16_t          mtu;
+    btstack_packet_handler_t packet_handler;
     published_audio_capabilities_service_client_state_t  state;
     
     // service
@@ -132,9 +133,11 @@ typedef struct {
 /**
  * @brief Init Published Audio Capabilities Service Client
  */
-void published_audio_capabilities_service_client_init(btstack_packet_handler_t packet_handler);
+void published_audio_capabilities_service_client_init(void);
 
-uint8_t published_audio_capabilities_service_client_connect(pacs_client_connection_t * connection, hci_con_handle_t con_handle, uint16_t * pacs_cid);
+uint8_t published_audio_capabilities_service_client_connect(hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
+                                                            pacs_client_connection_t * connection,
+                                                            uint16_t * pacs_cid);
 
 uint8_t published_audio_capabilities_service_client_get_sink_audio_locations(uint16_t pacs_cid);
 uint8_t published_audio_capabilities_service_client_set_sink_audio_locations(uint16_t pacs_cid, uint32_t audio_locations_mask);
