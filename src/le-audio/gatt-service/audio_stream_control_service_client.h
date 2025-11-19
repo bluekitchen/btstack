@@ -84,7 +84,7 @@ typedef enum {
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_READ,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_ASE_READ,
 
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_WRITE,
+    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_WRITE_WITHOUT_RESPONSE,
 } audio_stream_control_service_client_state_t;
 
 typedef struct {
@@ -106,7 +106,7 @@ typedef struct {
     // Used for read characteristic queries
     uint8_t characteristic_index;
 
-    gatt_service_client_characteristic_t characteristics_storage[ASCS_MAX_NUM_CHARACTERISTICS];
+    gatt_service_client_characteristic_t    characteristics_storage[ASCS_MAX_NUM_CHARACTERISTICS];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
 
@@ -131,7 +131,6 @@ typedef struct {
     uint8_t streamendpoints_index;
 
     // used for write requests
-    btstack_context_callback_registration_t gatt_client_query_request;
     const ascs_client_codec_configuration_t * codec_configuration;
     const ascs_qos_configuration_t   * qos_configuration;
     const le_audio_metadata_t        * metadata;
