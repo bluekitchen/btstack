@@ -41,24 +41,36 @@
 #include "ble/att_server.h"
 #include "bluetooth_gatt.h"
 #include "btstack_debug.h"
-#include "btstack_defines.h"
 #include "btstack_event.h"
-#include "btstack_util.h"
 
 #include "le-audio/le_audio_util.h"
 #include "le-audio/gatt-service/published_audio_capabilities_service_client.h"
-#include "ble/gatt_service_client.h"
 
 #ifdef ENABLE_TESTING_SUPPORT
 #include <stdio.h>
 #endif
 
+static gatt_service_client_t pacs_client;
 static btstack_linked_list_t pacs_connections;
 
 static uint16_t pacs_client_cid_counter = 0;
 static btstack_packet_callback_registration_t pacs_client_hci_event_callback_registration;
 
 static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+
+// list of uuids
+static const uint16_t pacs_uuid16s[] = {
+        ORG_BLUETOOTH_CHARACTERISTIC_SINK_AUDIO_LOCATIONS,
+        ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_AUDIO_LOCATIONS,
+        ORG_BLUETOOTH_CHARACTERISTIC_AVAILABLE_AUDIO_CONTEXTS,
+        ORG_BLUETOOTH_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS,
+        ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC,
+};
 
 // type(1) + field_length
 static uint8_t le_audio_specific_codec_capability_type_payload_length[] = {
