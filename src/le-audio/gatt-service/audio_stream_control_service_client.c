@@ -56,7 +56,6 @@
 
 #define ASCS_CLIENT_MAX_VALUE_BUFFER_SIZE  100
 
-static btstack_packet_handler_t ascs_client_event_callback;
 static btstack_linked_list_t    ascs_client_connections;
 static uint16_t                 ascs_client_cid_counter = 0;
 
@@ -143,20 +142,20 @@ static void ascs_client_finalize_connection(ascs_client_connection_t * connectio
     btstack_linked_list_remove(&ascs_client_connections, (btstack_linked_item_t*) connection);
 }
 
-static void ascs_client_emit_streamendpoint_state(uint16_t ascs_cid, uint8_t ase_id, ascs_state_t state){
-    btstack_assert(ascs_client_event_callback != NULL);
+static void ascs_client_emit_streamendpoint_state(ascs_client_connection_t * connection, uint8_t ase_id, ascs_state_t state){
+    btstack_assert(connection != NULL);
     uint8_t event[7];
     
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_ASCS_CLIENT_STREAMENDPOINT_STATE;
-    little_endian_store_16(event, pos, ascs_cid);
+    little_endian_store_16(event, pos, connection->cid);
     pos += 2;
     event[pos++] = ase_id;
     event[pos++] = (uint8_t)state;
 
-    (*ascs_client_event_callback)(HCI_EVENT_PACKET, 0, event, pos);
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
 static void ascs_client_emit_ase(ascs_client_connection_t * connection, ascs_streamendpoint_t * streamendpoint){
@@ -164,24 +163,24 @@ static void ascs_client_emit_ase(ascs_client_connection_t * connection, ascs_str
     
     switch (streamendpoint->state){
         case ASCS_STATE_CODEC_CONFIGURED:
-            ascs_util_emit_codec_configuration(ascs_client_event_callback, false, connection->cid, ase_id, streamendpoint->state, &streamendpoint->codec_configuration);
+            ascs_util_emit_codec_configuration(connection->packet_handler, false, connection->cid, ase_id, streamendpoint->state, &streamendpoint->codec_configuration);
             break;
         
         case ASCS_STATE_QOS_CONFIGURED:
-            ascs_util_emit_qos_configuration(ascs_client_event_callback, false, connection->cid, ase_id, streamendpoint->state, &streamendpoint->qos_configuration);
+            ascs_util_emit_qos_configuration(connection->packet_handler, false, connection->cid, ase_id, streamendpoint->state, &streamendpoint->qos_configuration);
             break;
         
         case ASCS_STATE_ENABLING:
         case ASCS_STATE_STREAMING:
         case ASCS_STATE_DISABLING:
-            ascs_util_emit_metadata(ascs_client_event_callback, false, connection->cid, ase_id, streamendpoint->state, &streamendpoint->metadata);
+            ascs_util_emit_metadata(connection->packet_handler, false, connection->cid, ase_id, streamendpoint->state, &streamendpoint->metadata);
             break;
         
         default:
             break;           
     }
 
-    ascs_client_emit_streamendpoint_state(connection->cid, ase_id, streamendpoint->state);
+    ascs_client_emit_streamendpoint_state(connection, ase_id, streamendpoint->state);
 }
 
 static void ascs_client_emit_connection_established(ascs_client_connection_t * connection, uint8_t status){
@@ -217,7 +216,7 @@ static void ascs_client_emit_connection_established(ascs_client_connection_t * c
         }
     }
 
-    (*ascs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void ascs_client_connected(ascs_client_connection_t * connection, uint8_t status) {
@@ -231,23 +230,23 @@ static void ascs_client_connected(ascs_client_connection_t * connection, uint8_t
     }
 }
 
-static void ascs_client_emit_disconnect(uint16_t cid){
+static void ascs_client_emit_disconnect(ascs_client_connection_t * connection){
     uint8_t event[5];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED;
-    little_endian_store_16(event, pos, cid);
-    (*ascs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    little_endian_store_16(event, pos, connection->cid);
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
-static void ascs_client_emit_control_point_operation_response(uint16_t cid, uint8_t opcode, uint8_t ase_id, uint8_t response_code, uint8_t reason){
+static void ascs_client_emit_control_point_operation_response(ascs_client_connection_t * connection, uint8_t opcode, uint8_t ase_id, uint8_t response_code, uint8_t reason){
     uint8_t event[9];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_ASCS_CLIENT_CONTROL_POINT_OPERATION_RESPONSE;
-    little_endian_store_16(event, pos, cid);
+    little_endian_store_16(event, pos, connection->cid);
     pos += 2;
     event[pos++] = opcode;
 
@@ -255,7 +254,7 @@ static void ascs_client_emit_control_point_operation_response(uint16_t cid, uint
     event[pos++] = response_code;
     event[pos++] = reason;
 
-    (*ascs_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
+    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static uint16_t ascs_client_parse_ase(const uint8_t * value, uint16_t value_size, ascs_streamendpoint_t * streamendpoint){
@@ -340,7 +339,7 @@ static void ascs_client_handle_gatt_server_control_point_notification(uint8_t pa
     uint8_t ase_id = value[pos++];
     uint8_t response_code = value[pos++];
     uint8_t reason = value[pos++];
-    ascs_client_emit_control_point_operation_response(connection->cid, opcode, ase_id, response_code, reason);
+    ascs_client_emit_control_point_operation_response(connection, opcode, ase_id, response_code, reason);
 }
 
 static void ascs_client_handle_gatt_server_notification(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -884,13 +883,20 @@ static void ascs_client_streamendpoint_reset(ascs_streamendpoint_t * streamendpo
     streamendpoint->state = ASCS_STATE_IDLE;
 }
 
-uint8_t audio_stream_control_service_client_connect(ascs_client_connection_t * connection, 
-    ascs_streamendpoint_characteristic_t * streamendpoint_characteristics, uint8_t streamendpoint_characteristics_num,
-    hci_con_handle_t con_handle, uint16_t * ascs_cid){
-    
+uint8_t audio_stream_control_service_client_connect( hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
+                                                     ascs_client_connection_t * connection,
+                                                     ascs_streamendpoint_characteristic_t * streamendpoint_characteristics, uint8_t streamendpoint_characteristics_num,
+                                                     uint16_t * ascs_cid){
+
+    btstack_assert(packet_handler != NULL);
+    btstack_assert(connection != NULL);
+    btstack_assert(streamendpoint_characteristics != NULL);
+
     if (ascs_client_get_connection_for_con_handle(con_handle) != NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+
+    connection->packet_handler = packet_handler;
 
     uint16_t cid = ascs_client_get_next_cid();
     if (ascs_cid != NULL) {
@@ -1219,7 +1225,7 @@ static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                 
                 uint16_t cid = connection->cid;
                 ascs_client_reset(connection);
-                ascs_client_emit_disconnect(cid);
+                ascs_client_emit_disconnect(connection);
             }
             break;
         default:
@@ -1227,9 +1233,7 @@ static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
     }
 }
 
-void audio_stream_control_service_client_init(btstack_packet_handler_t packet_handler){
-    btstack_assert(packet_handler != NULL);
-    ascs_client_event_callback = packet_handler;
+void audio_stream_control_service_client_init(void){
     ascs_client_value_buffer_used = false;
 
     ascs_client_hci_event_callback_registration.callback = &ascs_client_event_handler;
@@ -1266,7 +1270,6 @@ le_audio_role_t audio_stream_control_service_client_get_ase_role(uint16_t ascs_c
 }
 
 void audio_stream_control_service_client_deinit(void){
-    ascs_client_event_callback = NULL;
     ascs_client_value_buffer_used = false;
 
     btstack_linked_list_iterator_t it;    
