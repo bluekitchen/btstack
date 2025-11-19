@@ -53,9 +53,6 @@
 static gatt_service_client_t pacs_client;
 static btstack_linked_list_t pacs_connections;
 
-static uint16_t pacs_client_cid_counter = 0;
-static btstack_packet_callback_registration_t pacs_client_hci_event_callback_registration;
-
 static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 // list of uuids
@@ -82,48 +79,35 @@ static uint8_t le_audio_specific_codec_capability_type_payload_length[] = {
     2, // LE_AUDIO_CODEC_CAPABILITY_TYPE_CODEC_FRAME_BLOCKS_PER_SDU
     0  // LE_AUDIO_CODEC_CAPABILITY_TYPE_RFU
 };
- 
-static uint16_t pacs_client_get_next_cid(void){
-    pacs_client_cid_counter = btstack_next_cid_ignoring_zero(pacs_client_cid_counter);
-    return pacs_client_cid_counter;
-}
 
 static void pacs_client_finalize_connection(pacs_client_connection_t * connection){
     btstack_linked_list_remove(&pacs_connections, (btstack_linked_item_t*) connection);
 }
 
-static pacs_client_connection_t * pacs_client_get_connection_for_con_handle(hci_con_handle_t con_handle){
-    btstack_linked_list_iterator_t it;    
-    btstack_linked_list_iterator_init(&it, (btstack_linked_list_t *) &pacs_connections);
-    while (btstack_linked_list_iterator_has_next(&it)){
-        pacs_client_connection_t * connection = (pacs_client_connection_t *)btstack_linked_list_iterator_next(&it);
-        if (connection->con_handle != con_handle) continue;
-        return connection;
-    }
-    return NULL;
-}
-
 static pacs_client_connection_t * pacs_client_get_connection_for_cid(uint16_t cid){
-    btstack_linked_list_iterator_t it;    
-    btstack_linked_list_iterator_init(&it, (btstack_linked_list_t *) &pacs_connections);
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it,  &pacs_connections);
     while (btstack_linked_list_iterator_has_next(&it)){
         pacs_client_connection_t * connection = (pacs_client_connection_t *)btstack_linked_list_iterator_next(&it);
-        if (connection->cid != cid) continue;
-        return connection;
+        if (gatt_service_client_get_connection_id(&connection->basic_connection) == cid) {
+            return connection;
+        }
     }
     return NULL;
 }
 
 static void pacs_client_emit_connection_established(pacs_client_connection_t * connection, uint8_t status){
-    uint8_t event[8];
-    uint16_t pos = 0;
+    btstack_assert(connection != NULL);
+    uint8_t event[9];
+    int pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_PACS_CLIENT_CONNECTED;
-    little_endian_store_16(event, pos, connection->con_handle);
+    little_endian_store_16(event, pos, connection->basic_connection.con_handle);
     pos += 2;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
+    event[pos++] = 0; // num included services
     event[pos++] = status;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
@@ -147,7 +131,7 @@ static void pacs_client_emit_operation_done(pacs_client_connection_t * connectio
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_PACS_CLIENT_OPERATION_DONE;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
@@ -162,7 +146,7 @@ static void pacs_client_emit_audio_locations(pacs_client_connection_t * connecti
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_PACS_CLIENT_AUDIO_LOCATIONS;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     event[pos++] = (uint8_t)role;
@@ -190,7 +174,7 @@ static void pacs_client_emit_audio_contexts(pacs_client_connection_t * connectio
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = subevent;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     memcpy(&event[pos], value, value_len);
@@ -306,7 +290,7 @@ static void pacs_client_emit_pac_done(pacs_client_connection_t * connection, le_
     event[0] = HCI_EVENT_LEAUDIO_META;
     event[1] = 4;
     event[2] = LEAUDIO_SUBEVENT_PACS_CLIENT_PACK_RECORD_DONE;
-    little_endian_store_16(event, 3, connection->cid);
+    little_endian_store_16(event, 3, connection->basic_connection.cid);
     event[5] = (uint8_t)role;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
@@ -324,7 +308,7 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
     event[0] = HCI_EVENT_LEAUDIO_META;
     event[1] = sizeof(event) - 2;
     event[2] = LEAUDIO_SUBEVENT_PACS_CLIENT_PACK_RECORD;
-    little_endian_store_16(event, 3, connection->cid);
+    little_endian_store_16(event, 3, connection->basic_connection.cid);
     event[5] = (uint8_t)role;
 
     uint8_t  value_pos = 0;
@@ -384,105 +368,14 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
         }
         
         event[1] = event_pos - 2;
+        (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, event_pos);
     }
 }
 
-static void pacs_client_handle_gatt_server_notification(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
-    UNUSED(packet_type); 
-    UNUSED(channel);
-    UNUSED(size);
-
-    if (hci_event_packet_get_type(packet) != GATT_EVENT_NOTIFICATION){
-        return;
-    }
-
-    pacs_client_connection_t * connection = pacs_client_get_connection_for_con_handle(gatt_event_notification_get_handle(packet));
-    if (connection == NULL){
-        return;
-    }
-
-    uint16_t value_handle =  gatt_event_notification_get_value_handle(packet);
-    uint16_t value_length = gatt_event_notification_get_value_length(packet);
-    uint8_t * value = (uint8_t *)gatt_event_notification_get_value(packet);
-
-    uint8_t i;
-    for (i = 0; i < connection->pacs_characteristics_num; i++){
-        if (connection->pacs_characteristics[i].value_handle != value_handle){
-            continue;
-        }
-
-        switch ((pacs_client_characteristic_index_t)i){
-            case PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_AUDIO_LOCATIONS:
-                pacs_client_handle_audio_locations(connection, LE_AUDIO_ROLE_SINK, value, value_length);
-                break;
-            case PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_AUDIO_LOCATIONS:
-                pacs_client_handle_audio_locations(connection, LE_AUDIO_ROLE_SOURCE, value, value_length);
-                break;
-            case PACS_CLIENT_CHARACTERISTIC_INDEX_AVAILABLE_AUDIO_CONTEXTS:
-                pacs_client_handle_audio_contexts(connection, LEAUDIO_SUBEVENT_PACS_CLIENT_AVAILABLE_AUDIO_CONTEXTS, value, value_length);
-                break;
-            case PACS_CLIENT_CHARACTERISTIC_INDEX_SUPPORTED_AUDIO_CONTEXTS:
-                pacs_client_handle_audio_contexts(connection, LEAUDIO_SUBEVENT_PACS_CLIENT_SUPPORTED_AUDIO_CONTEXTS, value, value_length);
-                break;
-            default:
-                break;
-        }
-        return;            
-    }
+static uint16_t pacs_client_value_handle_for_index(pacs_client_connection_t * connection){
+    return connection->basic_connection.characteristics[connection->characteristic_index].value_handle;
 }
 
-static bool pacs_client_lookup_next_pac_record_index(pacs_client_connection_t * connection, uint16_t uuid16){
-    // get next SINK or SOURCE characteristic
-    uint8_t i;
-    if (connection->pacs_characteristics_index < (connection->pacs_characteristics_num - 1)){
-        connection->pacs_characteristics_index++;
-    } else {
-        return false;
-    }
-
-    for (i = connection->pacs_characteristics_index; i < connection->pacs_characteristics_num; i++){
-        pacs_client_characteristic_t * pacs_characteristic = &connection->pacs_characteristics[i];
-
-        if ((pacs_characteristic->uuid16 == uuid16) && (pacs_characteristic->value_handle != 0)){
-            connection->pacs_characteristics_index = i;
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool pacs_client_lookup_characteristic_with_index(pacs_client_connection_t * connection, pacs_client_characteristic_index_t index){
-    switch (index){
-        case PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_AUDIO_LOCATIONS:
-        case PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_AUDIO_LOCATIONS:
-        case PACS_CLIENT_CHARACTERISTIC_INDEX_AVAILABLE_AUDIO_CONTEXTS:
-        case PACS_CLIENT_CHARACTERISTIC_INDEX_SUPPORTED_AUDIO_CONTEXTS:
-            connection->pacs_characteristics_index = (uint8_t)index;
-            if (connection->pacs_characteristics[connection->pacs_characteristics_index].value_handle != 0){
-                return true;
-            }
-            break;
-
-        case PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_PAC:
-            // init search index
-            connection->pacs_characteristics_index = (uint8_t)PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_PAC - 1;
-            return pacs_client_lookup_next_pac_record_index(connection, ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC);
-
-        case PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_PAC:
-            // init search index
-            connection->pacs_characteristics_index = (uint8_t)PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_PAC - 1;
-            return pacs_client_lookup_next_pac_record_index(connection, ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC);
-
-        default:
-            btstack_assert(false);
-            break;
-    }
-    return false;
-}
-
-static pacs_client_characteristic_t * pacs_client_get_query_characteristic(pacs_client_connection_t * connection){
-    return &connection->pacs_characteristics[connection->pacs_characteristics_index];
-}
 static void pacs_client_run_for_connection(void * context){
     uint16_t connection_id = (uint16_t)(uintptr_t)context;
     pacs_client_connection_t * connection = pacs_client_get_connection_for_cid(connection_id);
@@ -490,179 +383,36 @@ static void pacs_client_run_for_connection(void * context){
     btstack_assert(connection != NULL);
 
     uint8_t status;
-    gatt_client_characteristic_t characteristic;
-    gatt_client_service_t service;
-    pacs_client_characteristic_t * pacs_characteristic;
-
     uint8_t  value[18];
 
     switch (connection->state){
         case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_WRITE_SERVER:
             connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_WRITE_RESPONSE;
-
             reverse_bytes(connection->value, value, connection->value_len);
             status = gatt_client_write_value_of_characteristic(
-                &pacs_client_handle_gatt_client_event, connection->con_handle, 
-                connection->pacs_characteristics[(uint8_t)connection->query_characteristic_index].value_handle,
-                connection->value_len, &value[0]);
+                    &pacs_client_handle_gatt_client_event, connection->basic_connection.con_handle,
+                    pacs_client_value_handle_for_index(connection),
+                    connection->value_len, &value[0]);
             UNUSED(status);
             break;
 
         case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SERVER:
-            pacs_characteristic = pacs_client_get_query_characteristic(connection);
-            btstack_assert(pacs_characteristic != NULL);
-            
             connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_READ_RESPONSE;
             status = gatt_client_read_value_of_characteristic_using_value_handle(
-                &pacs_client_handle_gatt_client_event, connection->con_handle, 
-                pacs_characteristic->value_handle);
+                    &pacs_client_handle_gatt_client_event, connection->basic_connection.con_handle,
+                    pacs_client_value_handle_for_index(connection));
             UNUSED(status);
             break;
 
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE:
-            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVICE_RESULT;
-            gatt_client_discover_primary_services_by_uuid16(&pacs_client_handle_gatt_client_event, connection->con_handle, ORG_BLUETOOTH_SERVICE_PUBLISHED_AUDIO_CAPABILITIES_SERVICE);
-            break;
-
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTICS:
-            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_RESULT;
-            
-            service.start_group_handle = connection->start_handle;
-            service.end_group_handle   = connection->end_handle;
-            service.uuid16 = ORG_BLUETOOTH_SERVICE_PUBLISHED_AUDIO_CAPABILITIES_SERVICE;
-
-            gatt_client_discover_characteristics_for_service(
-                &pacs_client_handle_gatt_client_event, 
-                connection->con_handle, 
-                &service);
-            break;
-
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTIC_DESCRIPTORS:
-            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_DESCRIPTORS_RESULT;
-
-            characteristic.value_handle = connection->pacs_characteristics[connection->pacs_characteristics_index].value_handle;
-            characteristic.properties   = connection->pacs_characteristics[connection->pacs_characteristics_index].properties;
-            characteristic.end_handle   = connection->pacs_characteristics[connection->pacs_characteristics_index].end_handle;
-            (void) gatt_client_discover_characteristic_descriptors(&pacs_client_handle_gatt_client_event, connection->con_handle, &characteristic);
-            break;
-        
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION:
-            // register for notification if supported
-            while (true){
-                characteristic.properties   = connection->pacs_characteristics[connection->pacs_characteristics_index].properties;
-                if ((characteristic.properties & ATT_PROPERTY_NOTIFY) != 0){
-                    // notification supported
-                    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_NOTIFICATION_REGISTERED;
-                    characteristic.value_handle = connection->pacs_characteristics[connection->pacs_characteristics_index].value_handle;
-                    characteristic.end_handle   = connection->pacs_characteristics[connection->pacs_characteristics_index].end_handle;
-                    // (re)register for generic listener instead of using one gatt_client_notification_t per characteristic
-                    gatt_client_listen_for_characteristic_value_updates(
-                            &connection->notification_listener,
-                            &pacs_client_handle_gatt_server_notification,
-                            connection->con_handle, NULL);
-                    (void) gatt_client_write_client_characteristic_configuration(
-                            &pacs_client_handle_gatt_client_event,
-                            connection->con_handle,
-                            &characteristic,
-                            GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_NOTIFICATION);
-                    break;
-                } else {
-                    if (connection->state != PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION){
-                        break;
-                    }
-                }
-            }
-            break;
-            
         default:
             break;
     }
 }
 
-// returns TRUE if connection has been finalized
-static bool pacs_client_handle_query_complete(pacs_client_connection_t * connection, uint8_t status){
-    switch (connection->state){
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_WRITE_RESPONSE:
-            pacs_client_emit_operation_done(connection, status);
-            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
-            break;
-
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_READ_RESPONSE:
-            
-            if (status != ERROR_CODE_SUCCESS){
-                pacs_client_emit_operation_done(connection, status);
-                break;
-            }
-
-            switch (connection->query_characteristic_index){
-                case PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_PAC:
-                    if (pacs_client_lookup_next_pac_record_index(connection, ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC)){
-                        connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SERVER;
-                        return true;
-                    }
-                    break;
-                case PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_PAC:
-                    if (pacs_client_lookup_next_pac_record_index(connection, ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC)){
-                        connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SERVER;
-                        return true;
-                    }    
-                    break;
-                default:
-                    break;
-            }
-            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
-            pacs_client_emit_operation_done(connection, status);
-            break;
-
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVICE_RESULT:
-            if (status != ATT_ERROR_SUCCESS){
-                pacs_client_connected(connection, gatt_client_att_status_to_error_code(status));
-                return false;
-            }
-
-            if (connection->service_instances_num == 0){
-                pacs_client_connected(connection, ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE);
-                return false;
-            }
-
-            connection->pacs_characteristics_num = 4;
-            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTICS;
-            break;
-
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_RESULT:
-            if (status != ATT_ERROR_SUCCESS){
-                pacs_client_connected(connection, gatt_client_att_status_to_error_code(status));
-                return false;
-            }
-            
-            if (connection->pacs_characteristics_num == 0){
-                pacs_client_connected(connection, ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE);
-                return false;
-            }
-
-            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTIC_DESCRIPTORS;
-            connection->pacs_characteristics_index = 0;
-            break;
-
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_DESCRIPTORS_RESULT:
-            if (connection->pacs_characteristics_index < (connection->pacs_characteristics_num - 1)){
-                connection->pacs_characteristics_index++;
-                connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTIC_DESCRIPTORS;
-                break;
-            }
-            connection->pacs_characteristics_index = 0;
-            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION;
-            break;
-
-        case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_NOTIFICATION_REGISTERED:
-            break;
-        
-        default:
-            break;
 static uint8_t pacs_client_request_send_gatt_query(pacs_client_connection_t * connection, pacs_client_characteristic_index_t characteristic_index){
     connection->characteristic_index = characteristic_index;
     connection->gatt_query_can_send_now.context = (void *)(uintptr_t) connection->basic_connection.cid;
-    uint8_t status = gatt_client_request_to_send_gatt_query(&connection->gatt_query_can_send_now, connection->con_handle);
+    uint8_t status = gatt_client_request_to_send_gatt_query(&connection->gatt_query_can_send_now, connection->basic_connection.con_handle);
     if (status != ERROR_CODE_SUCCESS){
         connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
     }
@@ -675,117 +425,21 @@ static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
     UNUSED(size);
 
     pacs_client_connection_t * connection = NULL;
-    gatt_client_service_t service;
-    gatt_client_characteristic_t characteristic;
-    gatt_client_characteristic_descriptor_t characteristic_descriptor;
-
-    bool query_done = true;
-    uint8_t index;
+    uint16_t connection_id;
 
     switch(hci_event_packet_get_type(packet)){
-        case GATT_EVENT_MTU:
-            connection = pacs_client_get_connection_for_con_handle(gatt_event_mtu_get_handle(packet));
-            btstack_assert(connection != NULL);
-            connection->mtu = gatt_event_mtu_get_MTU(packet);
-            break;
 
-        case GATT_EVENT_SERVICE_QUERY_RESULT:
-            connection = pacs_client_get_connection_for_con_handle(gatt_event_service_query_result_get_handle(packet));
-            btstack_assert(connection != NULL);
-
-            if (connection->service_instances_num < 1){
-                gatt_event_service_query_result_get_service(packet, &service);
-                connection->start_handle = service.start_group_handle;
-                connection->end_handle   = service.end_group_handle;
-
-#ifdef ENABLE_TESTING_SUPPORT
-                printf("PACS: Service found, start handle 0x%04X, end handle 0x%04X\n", connection->start_handle, connection->end_handle);
-#endif          
-                connection->service_instances_num++;
-            } else {
-                log_info("Found more then one PACS Service instance. ");
-            }
-            break;
-
-        case GATT_EVENT_CHARACTERISTIC_QUERY_RESULT:
-            connection = pacs_client_get_connection_for_con_handle(gatt_event_characteristic_query_result_get_handle(packet));
-            btstack_assert(connection != NULL);
-
-            gatt_event_characteristic_query_result_get_characteristic(packet, &characteristic);
-            
-            index = 0;
-            switch (characteristic.uuid16){
-                case ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC:
-                case ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC:
-                    index = connection->pacs_characteristics_num;
-                    connection->pacs_characteristics_num++;
-                    break;
-                
-                case ORG_BLUETOOTH_CHARACTERISTIC_SINK_AUDIO_LOCATIONS:
-                    index = PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_AUDIO_LOCATIONS;
-                    break;
-
-                case ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_AUDIO_LOCATIONS:
-                    index = PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_AUDIO_LOCATIONS;
-                    break;
-                
-                case ORG_BLUETOOTH_CHARACTERISTIC_AVAILABLE_AUDIO_CONTEXTS:
-                    index = PACS_CLIENT_CHARACTERISTIC_INDEX_AVAILABLE_AUDIO_CONTEXTS;
-                    break;
-
-                case ORG_BLUETOOTH_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS:
-                    index = PACS_CLIENT_CHARACTERISTIC_INDEX_SUPPORTED_AUDIO_CONTEXTS;
-                    break;
-
-                default:
-                    btstack_assert(false);
-                    return;
-            }
-            if (connection->pacs_characteristics_num < PACS_ENDPOINT_MAX_NUM){
-                connection->pacs_characteristics[index].value_handle = characteristic.value_handle;
-                connection->pacs_characteristics[index].properties   = characteristic.properties;
-                connection->pacs_characteristics[index].uuid16       = characteristic.uuid16;
-                connection->pacs_characteristics[index].end_handle   = characteristic.end_handle;
-            } else {
-                log_info("Found more PACS Endpoint chrs then it can be stored. ");
-            }
-            
-
-#ifdef ENABLE_TESTING_SUPPORT
-            printf("PACS Characteristic:\n    Attribute Handle 0x%04X, Properties 0x%02X, Handle 0x%04X, UUID 0x%04X, index %d\n", 
-                characteristic.start_handle, 
-                characteristic.properties, 
-                characteristic.value_handle, characteristic.uuid16, index);
-#endif
-            break;
-
-        case GATT_EVENT_ALL_CHARACTERISTIC_DESCRIPTORS_QUERY_RESULT:
-            connection = pacs_client_get_connection_for_con_handle(gatt_event_all_characteristic_descriptors_query_result_get_handle(packet));
-            btstack_assert(connection != NULL);
-            gatt_event_all_characteristic_descriptors_query_result_get_characteristic_descriptor(packet, &characteristic_descriptor);
-            
-            if (characteristic_descriptor.uuid16 == ORG_BLUETOOTH_DESCRIPTOR_GATT_CLIENT_CHARACTERISTIC_CONFIGURATION){
-                connection->pacs_characteristics[connection->pacs_characteristics_index].ccc_handle = characteristic_descriptor.handle;
-
-#ifdef ENABLE_TESTING_SUPPORT
-                printf("    PACS Characteristic Configuration Descriptor:  index %d, Handle 0x%04X, UUID 0x%04X\n", 
-                    connection->pacs_characteristics_index,
-                    characteristic_descriptor.handle,
-                    characteristic_descriptor.uuid16);
-#endif
-            }
-            break;
-        
         case GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT:
-            connection = pacs_client_get_connection_for_con_handle(gatt_event_characteristic_value_query_result_get_handle(packet));
+            connection_id = (uint16_t)gatt_event_characteristic_value_query_result_get_connection_id(packet);
+            connection = pacs_client_get_connection_for_cid(connection_id);
             btstack_assert(connection != NULL);
             btstack_assert(connection->state == PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_READ_RESPONSE);
 
-            log_info("Index %u", connection->query_characteristic_index);
+            log_info("Index %u", connection->characteristic_index);
             log_info_hexdump(gatt_event_characteristic_value_query_result_get_value(packet),
                              gatt_event_characteristic_value_query_result_get_value_length(packet));
 
-            switch (connection->query_characteristic_index){
+            switch (connection->characteristic_index){
                 case PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_AUDIO_LOCATIONS:
                     pacs_client_handle_audio_locations(connection, LE_AUDIO_ROLE_SINK, 
                         gatt_event_characteristic_value_query_result_get_value(packet), 
@@ -810,36 +464,46 @@ static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
                                                       gatt_event_characteristic_value_query_result_get_value_length(packet));
                     break;
 
-                case PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_PAC:
-                    pacs_client_emit_pac(connection, LE_AUDIO_ROLE_SINK, 
-                        gatt_event_characteristic_value_query_result_get_value(packet), 
-                        gatt_event_characteristic_value_query_result_get_value_length(packet));
-                    pacs_client_emit_pac_done(connection, LE_AUDIO_ROLE_SINK);
-                    break;
-                
-                case PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_PAC:
-                    pacs_client_emit_pac(connection, LE_AUDIO_ROLE_SOURCE, 
-                        gatt_event_characteristic_value_query_result_get_value(packet), 
-                        gatt_event_characteristic_value_query_result_get_value_length(packet));
-                    pacs_client_emit_pac_done(connection, LE_AUDIO_ROLE_SOURCE);
-                    break;
-                
                 default:
-                    break;;
+                    if ((connection->characteristic_index >= PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_PAC_1) && (connection->characteristic_index < PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_PAC_1)){
+                        pacs_client_emit_pac(connection, LE_AUDIO_ROLE_SINK,
+                                             gatt_event_characteristic_value_query_result_get_value(packet),
+                                             gatt_event_characteristic_value_query_result_get_value_length(packet));
+                        pacs_client_emit_pac_done(connection, LE_AUDIO_ROLE_SINK);
+                        break;
+                    }
+                    if (connection->characteristic_index < PACS_CLIENT_CHARACTERISTIC_INDEX_RFU){
+                        pacs_client_emit_pac(connection, LE_AUDIO_ROLE_SOURCE,
+                                             gatt_event_characteristic_value_query_result_get_value(packet),
+                                             gatt_event_characteristic_value_query_result_get_value_length(packet));
+                        pacs_client_emit_pac_done(connection, LE_AUDIO_ROLE_SOURCE);
+                    }
+                    break;
             }
 
             break;
 
         case GATT_EVENT_QUERY_COMPLETE:
-            connection = pacs_client_get_connection_for_con_handle(gatt_event_query_complete_get_handle(packet));
+            connection_id = (uint16_t)gatt_event_query_complete_get_connection_id(packet);
+            connection = pacs_client_get_connection_for_cid(connection_id);
             btstack_assert(connection != NULL);
-            query_done = pacs_client_handle_query_complete(connection, gatt_event_query_complete_get_att_status(packet));
+
+            switch (connection->state){
+                case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_WRITE_RESPONSE:
+                case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_READ_RESPONSE:
+                    pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
+                    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
+                    break;
+                default:
+                    break;
+            }
             break;
 
         default:
             btstack_assert(false);
             break;
     }
+}
 
 static void pacs_client_replace_subevent_id_and_emit(btstack_packet_handler_t callback, uint8_t * packet, uint16_t size, uint8_t subevent_id){
     UNUSED(size);
@@ -849,27 +513,79 @@ static void pacs_client_replace_subevent_id_and_emit(btstack_packet_handler_t ca
     (*callback)(HCI_EVENT_PACKET, 0, packet, size);
 }
 
-    if (query_done){
-        pacs_client_run_for_connection(connection);
+static void pacs_client_emit_notify_event(pacs_client_connection_t * connection, uint16_t value_handle, const uint8_t * data, uint16_t data_size){
+    uint8_t null_data[4];
+    memset(null_data, 0, sizeof(null_data));
+
+    uint16_t characteristic_index = gatt_service_client_characteristic_index_for_value_handle(
+            &connection->basic_connection, value_handle);
+    uint16_t characteristic_uuid16 = gatt_service_client_characteristic_uuid16_for_index(&pacs_client, characteristic_index);
+
+    switch (characteristic_uuid16){
+        case PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_AUDIO_LOCATIONS:
+            pacs_client_handle_audio_locations(connection, LE_AUDIO_ROLE_SINK, data, data_size);
+            break;
+        case PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_AUDIO_LOCATIONS:
+            pacs_client_handle_audio_locations(connection, LE_AUDIO_ROLE_SOURCE, data, data_size);
+            break;
+        case PACS_CLIENT_CHARACTERISTIC_INDEX_AVAILABLE_AUDIO_CONTEXTS:
+            pacs_client_handle_audio_contexts(connection, LEAUDIO_SUBEVENT_PACS_CLIENT_AVAILABLE_AUDIO_CONTEXTS, data, data_size);
+            break;
+        case PACS_CLIENT_CHARACTERISTIC_INDEX_SUPPORTED_AUDIO_CONTEXTS:
+            pacs_client_handle_audio_contexts(connection, LEAUDIO_SUBEVENT_PACS_CLIENT_SUPPORTED_AUDIO_CONTEXTS, data, data_size);
+            break;
+        default:
+            break;
     }
 }
 
-static void pacs_client_hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+static void pacs_client_packet_handler_internal(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
 
     if (packet_type != HCI_EVENT_PACKET) return;
-    
-    hci_con_handle_t con_handle;
     pacs_client_connection_t * connection;
-    
-    switch (hci_event_packet_get_type(packet)){
-        case HCI_EVENT_DISCONNECTION_COMPLETE:
-            con_handle = hci_event_disconnection_complete_get_connection_handle(packet);
-            connection = pacs_client_get_connection_for_con_handle(con_handle);
-            if (connection != NULL){
-                pacs_client_finalize_connection(connection);
+    uint16_t connection_id;
+    uint8_t status;
+    uint16_t value_handle;
+
+    switch(hci_event_packet_get_type(packet)){
+        case HCI_EVENT_GATTSERVICE_META:
+            switch (hci_event_gattservice_meta_get_subevent_code(packet)){
+                case GATTSERVICE_SUBEVENT_CLIENT_CONNECTED:
+                    connection_id = gattservice_subevent_client_connected_get_cid(packet);
+                    connection = pacs_client_get_connection_for_cid(connection_id);
+                    btstack_assert(connection != NULL);
+
+                    status = gattservice_subevent_client_connected_get_status(packet);
+                    pacs_client_connected(connection, status);
+
+#ifdef ENABLE_TESTING_SUPPORT
+                    gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection,
+                                                                          pacs_characteristic_names);
+                    printf("PACS Client: Query input state to retrieve and cache change counter\n");
+#endif
+                    break;
+
+                case GATTSERVICE_SUBEVENT_CLIENT_DISCONNECTED:
+                    connection_id = gattservice_subevent_client_disconnected_get_cid(packet);
+                    connection = pacs_client_get_connection_for_cid(connection_id);
+                    btstack_assert(connection != NULL);
+                    pacs_client_finalize_connection(connection);
+                    pacs_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_PACS_CLIENT_DISCONNECTED);
+                    break;
+
+                default:
+                    break;
             }
+            break;
+
+        case GATT_EVENT_NOTIFICATION:
+            connection_id = gatt_event_notification_get_connection_id(packet);
+            connection = pacs_client_get_connection_for_cid(connection_id);
+            btstack_assert(connection != NULL);
+            value_handle = gatt_event_notification_get_value_handle(packet);
+            pacs_client_emit_notify_event(connection, value_handle, gatt_event_notification_get_value(packet),gatt_event_notification_get_value_length(packet));
             break;
         default:
             break;
@@ -877,6 +593,7 @@ static void pacs_client_hci_event_handler(uint8_t packet_type, uint16_t channel,
 }
 
 void published_audio_capabilities_service_client_init(void){
+    gatt_service_client_register_client_with_uuid16s(&pacs_client, &pacs_client_packet_handler_internal, pacs_uuid16s,  sizeof(pacs_uuid16s)/sizeof(uint16_t) );
 }
 
 static void pacs_client_add_connection(pacs_client_connection_t * connection){
@@ -889,19 +606,23 @@ uint8_t published_audio_capabilities_service_client_connect(hci_con_handle_t con
     btstack_assert(packet_handler != NULL);
     btstack_assert(connection != NULL);
 
-    uint16_t cid = pacs_client_get_next_cid();
-    if (pacs_cid != NULL) {
-        *pacs_cid = cid;
-    connection->packet_handler = packet_handler;
-    }
-    memset(connection, 0, sizeof(pacs_client_connection_t));
-    connection->cid = cid;
-    connection->con_handle = con_handle;
-    connection->mtu = ATT_DEFAULT_MTU;
-    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE;
-    btstack_linked_list_add(&pacs_connections, (btstack_linked_item_t *) connection);
+    *pacs_cid = 0;
 
-    pacs_client_run_for_connection(connection);
+    connection->gatt_query_can_send_now.callback = &pacs_client_run_for_connection;
+    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_CONNECTION;
+    connection->packet_handler = packet_handler;
+
+    uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
+                                                                                 &pacs_client,
+                                                                                 &connection->basic_connection,
+                                                                                 ORG_BLUETOOTH_SERVICE_PUBLISHED_AUDIO_CAPABILITIES_SERVICE,
+                                                                                 connection->characteristics_storage,
+                                                                                 PACS_MAX_NUM_CHARACTERISTICS);
+
+    if (status == ERROR_CODE_SUCCESS){
+        pacs_client_add_connection(connection);
+        *pacs_cid = connection->basic_connection.cid;
+    }
     return ERROR_CODE_SUCCESS;
 }
 
@@ -986,9 +707,15 @@ uint8_t published_audio_capabilities_service_client_get_source_pac_records(uint1
     return pacs_client_get_operation(pacs_cid, index);
 }
 
+uint8_t published_audio_capabilities_service_client_disconnect(pacs_client_connection_t * connection){
+    btstack_assert(connection != NULL);
+    if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
+        return ERROR_CODE_COMMAND_DISALLOWED;
+    }
+    return gatt_service_client_disconnect(&connection->basic_connection);
 }
 
 void published_audio_capabilities_service_client_deinit(void){
-    pacs_client_event_callback = NULL;
+    gatt_service_client_unregister_client(&pacs_client);
 }
 

@@ -62,15 +62,6 @@ extern "C" {
 /* API_START */
 typedef enum {
     PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_IDLE = 0,
-    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE,
-    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVICE_RESULT,
-    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTICS,
-    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_RESULT,
-
-    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTIC_DESCRIPTORS,
-    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_DESCRIPTORS_RESULT,
-    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION,
-    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_NOTIFICATION_REGISTERED,
     PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_CONNECTION,
 
     PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY,
@@ -97,51 +88,21 @@ typedef enum {
 } pacs_client_characteristic_index_t;
 
 typedef struct {
-    uint16_t value_handle;
-    uint16_t ccc_handle; 
-    uint16_t properties;
-    uint16_t uuid16; 
-    uint16_t end_handle;
-} pacs_client_characteristic_t;
-
-typedef struct {
     btstack_linked_item_t item;
-    
-    hci_con_handle_t  con_handle;
-    uint16_t          cid;
-    uint16_t          mtu;
+
+    gatt_service_client_connection_t basic_connection;
     btstack_packet_handler_t packet_handler;
     published_audio_capabilities_service_client_state_t  state;
-    
-    // service
-    uint16_t start_handle;
-    uint16_t end_handle;
-    
-    // pacs_client_characteristic_t characteristics_general[4 + PACS_ENDPOINT_MAX_NUM];
-    pacs_client_characteristic_t pacs_characteristics[4 + PACS_ENDPOINT_MAX_NUM];
-    // used for notification registration
-    uint8_t  pacs_characteristics_index;
-
-    // used for memory capacity checking
-    uint8_t  service_instances_num;
-    uint8_t  pacs_characteristics_num;
-    
-    // used for write segmentation
-    uint8_t  buffer[PACS_CLIENT_MAX_ATT_BUFFER_SIZE];
-    uint16_t buffer_offset;
-    uint16_t data_size;
-
-    gatt_client_notification_t notification_listener;
-    
-    // user for queries
-    
 
     // Used for read characteristic queries
     uint8_t characteristic_index;
+
+    gatt_service_client_characteristic_t characteristics_storage[PACS_MAX_NUM_CHARACTERISTICS];
     btstack_context_callback_registration_t gatt_query_can_send_now;
+
+    // user for write method
     uint8_t value[4];
     uint8_t value_len;
-    pacs_client_characteristic_index_t query_characteristic_index;
 } pacs_client_connection_t;
 
 /**
@@ -167,6 +128,7 @@ uint8_t published_audio_capabilities_service_client_get_sink_pac_records(uint16_
 
 uint8_t published_audio_capabilities_service_client_get_source_pac_records(uint16_t pacs_cid, pacs_client_characteristic_index_t index);
 
+uint8_t published_audio_capabilities_service_client_disconnect(pacs_client_connection_t * connection);
 
 /**
  * @brief Deinit Published Audio Capabilities Service Client
