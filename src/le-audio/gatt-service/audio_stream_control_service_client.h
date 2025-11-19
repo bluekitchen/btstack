@@ -51,6 +51,10 @@
 extern "C" {
 #endif
 
+#define AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS  3
+#define ASCS_SINK_ENDPOINT_MAX_NUM                        3
+#define ASCS_SOURCE_ENDPOINT_MAX_NUM                      3
+#define ASCS_MAX_NUM_CHARACTERISTICS (AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS + ASCS_SINK_ENDPOINT_MAX_NUM + ASCS_SOURCE_ENDPOINT_MAX_NUM - 2)
 
 typedef enum {
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_IDLE = 0,
@@ -68,10 +72,10 @@ typedef enum {
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_DESCRIPTORS_RESULT,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_NOTIFICATION_REGISTERED,
-    
+
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_ID_READ,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_ASE_ID_READ,
-
+    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_STATE_W4_CONNECTION,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_READY,
 
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_CONFIGURATION,
@@ -94,11 +98,21 @@ typedef struct {
 
 typedef struct {
     btstack_linked_item_t item;
-    
+
+    gatt_service_client_connection_t basic_connection;
+    btstack_packet_handler_t packet_handler;
+    audio_stream_control_service_client_state_t  state;
+
+    // Used for read characteristic queries
+    uint8_t characteristic_index;
+
+    gatt_service_client_characteristic_t characteristics_storage[ASCS_MAX_NUM_CHARACTERISTICS];
+    btstack_context_callback_registration_t gatt_query_can_send_now;
+
+
     hci_con_handle_t  con_handle;
     uint16_t          cid;
     uint16_t          mtu;
-    audio_stream_control_service_client_state_t  state;
     
     // service
     uint16_t start_handle;
@@ -128,17 +142,9 @@ typedef struct {
 /* API_START */
 
 /**
- * @brief Init Audio Stream Control Service Client and register callback for events:
- * - LEAUDIO_SUBEVENT_ASCS_CLIENT_CONNECTED
- * - LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED
- * - LEAUDIO_SUBEVENT_ASCS_CLIENT_CODEC_CONFIGURATION
- * - LEAUDIO_SUBEVENT_ASCS_CLIENT_QOS_CONFIGURATION
- * - LEAUDIO_SUBEVENT_ASCS_CLIENT_METADATA
- * - LEAUDIO_SUBEVENT_ASCS_CLIENT_STREAMENDPOINT_STATE
- * - LEAUDIO_SUBEVENT_ASCS_CLIENT_CONTROL_POINT_OPERATION_RESPONSE
- * @param packet_handler
+ * @brief Init Audio Stream Control Service Client
  */
-void audio_stream_control_service_client_init(btstack_packet_handler_t packet_handler);
+void audio_stream_control_service_client_init(void);
 
 /**
  * @brief Connect to remote ASCS server and subscribe for notifications on audio stream endpoints (ASEs). 
@@ -149,19 +155,29 @@ void audio_stream_control_service_client_init(btstack_packet_handler_t packet_ha
  * stream endpoint characteristics must be provided by the application. 
  * NOTE: The number of actual stream endpoint characteristics will be limited by the size of the streamendpoint_characteristics
  * array, i.e. by streamendpoint_characteristics_num input parameter.
- * 
+ *
+ *  Register callback for events:
+ * - LEAUDIO_SUBEVENT_ASCS_CLIENT_CONNECTED
+ * - LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED
+ * - LEAUDIO_SUBEVENT_ASCS_CLIENT_CODEC_CONFIGURATION
+ * - LEAUDIO_SUBEVENT_ASCS_CLIENT_QOS_CONFIGURATION
+ * - LEAUDIO_SUBEVENT_ASCS_CLIENT_METADATA
+ * - LEAUDIO_SUBEVENT_ASCS_CLIENT_STREAMENDPOINT_STATE
+ * - LEAUDIO_SUBEVENT_ASCS_CLIENT_CONTROL_POINT_OPERATION_RESPONSE
+ *
+ * @param  con_handle
+ * @param  packet_handler                        callback for events
  * @param  connection                            ascs_client_connection_t struct provided by application
  * @param  streamendpoint_characteristics        ascs_streamendpoint_characteristic_t array provided by application
  * @param  streamendpoint_characteristics_num    size of the streamendpoint_characteristics array
- * @param  con_handle
  * @param  ascs_cid
  * @return status ERROR_CODE_SUCCESS if the HCI connection with the given con_handle is found, otherwise
  *                ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER
  */
-uint8_t audio_stream_control_service_client_connect(ascs_client_connection_t * connection, 
-    ascs_streamendpoint_characteristic_t * streamendpoint_characteristics, 
-    uint8_t streamendpoint_characteristics_num,
-    hci_con_handle_t con_handle, uint16_t * ascs_cid);
+uint8_t audio_stream_control_service_client_connect(hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
+                                                    ascs_client_connection_t * connection,
+                                                    ascs_streamendpoint_characteristic_t * streamendpoint_characteristics, uint8_t streamendpoint_characteristics_num,
+                                                    uint16_t * ascs_cid);
 
 
 /**
