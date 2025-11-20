@@ -56,6 +56,7 @@
 
 #define ASCS_CLIENT_MAX_VALUE_BUFFER_SIZE  100
 
+static gatt_service_client_t    ascs_client;
 static btstack_linked_list_t    ascs_client_connections;
 static uint16_t                 ascs_client_cid_counter = 0;
 
@@ -65,6 +66,16 @@ typedef enum {
     ASCS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_PAC,
     ASCS_CLIENT_CHARACTERISTIC_INDEX_RFU
 } ascs_client_characteristic_index_t;
+
+static const uint16_t ascs_uuid16s[] = {
+        ORG_BLUETOOTH_CHARACTERISTIC_ASE_CONTROL_POINT,
+        ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC,
+        ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC,
+};
 
 static void ascs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void ascs_client_run_for_connection(void * context);
@@ -236,16 +247,6 @@ static void ascs_client_connected(ascs_client_connection_t * connection, uint8_t
         ascs_client_emit_connection_established(connection, status);
         ascs_client_finalize_connection(connection);
     }
-}
-
-static void ascs_client_emit_disconnect(ascs_client_connection_t * connection){
-    uint8_t event[5];
-    uint16_t pos = 0;
-    event[pos++] = HCI_EVENT_LEAUDIO_META;
-    event[pos++] = sizeof(event) - 2;
-    event[pos++] = LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED;
-    little_endian_store_16(event, pos, connection->cid);
-    (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
 static void ascs_client_emit_control_point_operation_response(ascs_client_connection_t * connection, uint8_t opcode, uint8_t ase_id, uint8_t response_code, uint8_t reason){
@@ -1227,25 +1228,52 @@ static void ascs_client_reset(ascs_client_connection_t * connection){
     }
 }
 
-static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+static void ascs_client_replace_subevent_id_and_emit(btstack_packet_handler_t callback, uint8_t * packet, uint16_t size, uint8_t subevent_id){
+    UNUSED(size);
+    btstack_assert(callback != NULL);
+    // execute callback
+    packet[2] = subevent_id;
+    (*callback)(HCI_EVENT_PACKET, 0, packet, size);
+}
+
+
+static void ascs_client_packet_handler_internal(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
 
     if (packet_type != HCI_EVENT_PACKET) return;
-    
-    hci_con_handle_t con_handle;
     ascs_client_connection_t * connection;
-    
-    switch (hci_event_packet_get_type(packet)){
-        case HCI_EVENT_DISCONNECTION_COMPLETE:
-            con_handle = hci_event_disconnection_complete_get_connection_handle(packet);
-            connection = ascs_client_get_connection_for_con_handle(con_handle);
-            if (connection != NULL){
-                btstack_linked_list_remove(&ascs_client_connections, (btstack_linked_item_t *)connection);
-                
-                uint16_t cid = connection->cid;
-                ascs_client_reset(connection);
-                ascs_client_emit_disconnect(connection);
+    uint16_t connection_id;
+    uint8_t status;
+
+    switch(hci_event_packet_get_type(packet)){
+        case HCI_EVENT_GATTSERVICE_META:
+            switch (hci_event_gattservice_meta_get_subevent_code(packet)){
+                case GATTSERVICE_SUBEVENT_CLIENT_CONNECTED:
+                    connection_id = gattservice_subevent_client_connected_get_cid(packet);
+                    connection = ascs_client_get_connection_for_cid(connection_id);
+                    btstack_assert(connection != NULL);
+
+                    status = gattservice_subevent_client_connected_get_status(packet);
+                    ascs_client_connected(connection, status);
+
+#ifdef ENABLE_TESTING_SUPPORT
+                    gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection,
+                                                                          ascs_characteristic_names);
+                    printf("ascs Client: Query input state to retrieve and cache change counter\n");
+#endif
+                    break;
+
+                case GATTSERVICE_SUBEVENT_CLIENT_DISCONNECTED:
+                    connection_id = gattservice_subevent_client_disconnected_get_cid(packet);
+                    connection = ascs_client_get_connection_for_cid(connection_id);
+                    btstack_assert(connection != NULL);
+                    ascs_client_finalize_connection(connection);
+                    ascs_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED);
+                    break;
+
+                default:
+                    break;
             }
             break;
         default:
@@ -1253,12 +1281,9 @@ static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
     }
 }
 
-
 void audio_stream_control_service_client_init(void){
     ascs_client_value_buffer_used = false;
-
-    ascs_client_hci_event_callback_registration.callback = &ascs_client_event_handler;
-    hci_add_event_handler(&ascs_client_hci_event_callback_registration);
+    gatt_service_client_register_client_with_uuid16s(&ascs_client, &ascs_client_packet_handler_internal, ascs_uuid16s,  sizeof(ascs_uuid16s)/sizeof(uint16_t) );
 }
 
 
