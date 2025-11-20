@@ -5012,9 +5012,10 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_ASCS_CLIENT_CONNECTED                                    0x1Bu
 
 /**
- * @format 12
+ * @format 1H2
  * @param subevent_code
- * @param ascs_cid
+ * @param con_handle
+ * @param cid
 */
 #define LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED                                 0x1Cu
 
@@ -5148,9 +5149,10 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_PACS_CLIENT_CONNECTED                                        0x26u
 
 /**
- * @format 12
+ * @format 1H2
  * @param subevent_code
- * @param pacs_cid
+ * @param con_handle
+ * @param cid
 */
 #define LEAUDIO_SUBEVENT_PACS_CLIENT_DISCONNECTED                                     0x27u
 
