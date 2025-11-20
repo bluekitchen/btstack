@@ -321,7 +321,6 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
         return;
     }
 
-    // TODO: avoid out-of-bounds write. calculate size for serialized meta data, check remaining space before serialize
     uint8_t event[257];
     uint16_t event_size = sizeof(event);
 
@@ -379,6 +378,10 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
                 value_pos += parsed_bytes;
 
                 uint16_t stored_bytes = le_audio_util_metadata_serialize(&metadata, &event[event_pos], event_size - event_pos);
+                if (stored_bytes == 0) {
+                    log_error("Cannot serialize metadata, drop event");
+                    return;
+                }
                 event_pos += stored_bytes;
             }
         }
