@@ -412,6 +412,10 @@ static void ascs_util_emit_event_with_metadata(btstack_packet_handler_t ascs_eve
     pos += 2;
     event[pos++] = ase_id;
     uint16_t metadata_length = le_audio_util_metadata_serialize(metadata, &event[pos], sizeof(event) - pos);
+    if (metadata_length == 0) {
+        log_error("Cannot serialize metadata, drop event");
+        return;
+    }
     pos += metadata_length;
     
     (*ascs_event_callback)(HCI_EVENT_PACKET, 0, event, pos);
