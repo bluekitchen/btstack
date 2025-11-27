@@ -69,6 +69,20 @@ static const uint16_t pacs_uuid16s[] = {
         ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_PAC,
 };
 
+static const char * pacs_characteristic_names[] = {
+        "SINK_AUDIO_LOCATIONS",
+        "SOURCE_AUDIO_LOCATIONS",
+        "AVAILABLE_AUDIO_CONTEXTS",
+        "SUPPORTED_AUDIO_CONTEXTS",
+        "SINK_PAC",
+        "SINK_PAC",
+        "SINK_PAC",
+        "SOURCE_PAC",
+        "SOURCE_PAC",
+        "SOURCE_PAC",
+};
+
+
 // type(1) + field_length
 static uint8_t le_audio_specific_codec_capability_type_payload_length[] = {
     0, // LE_AUDIO_CODEC_CAPABILITY_TYPE_UNDEFINED
@@ -506,7 +520,6 @@ static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 }
 
 static void pacs_client_replace_subevent_id_and_emit(btstack_packet_handler_t callback, uint8_t * packet, uint16_t size, uint8_t subevent_id){
-    UNUSED(size);
     btstack_assert(callback != NULL);
     // execute callback
     packet[2] = subevent_id;
@@ -563,7 +576,7 @@ static void pacs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
 #ifdef ENABLE_TESTING_SUPPORT
                     gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection,
                                                                           pacs_characteristic_names);
-                    printf("PACS Client: Query input state to retrieve and cache change counter\n");
+                    printf("PACS Client connection done, status %0x02x\n", status);
 #endif
                     break;
 
