@@ -623,7 +623,7 @@ uint8_t published_audio_capabilities_service_client_connect(hci_con_handle_t con
         pacs_client_add_connection(connection);
         *pacs_cid = connection->basic_connection.cid;
     }
-    return ERROR_CODE_SUCCESS;
+    return status;
 }
 
 static uint8_t pacs_client_set_audio_locations_operation(
