@@ -1049,11 +1049,11 @@ static void stdin_process(char cmd){
             break;
         case 'i':
             printf("PACS Client: Get sink pacs\n");
-            status = published_audio_capabilities_service_client_get_sink_pac_records(pacs_cid, 0);
+            status = published_audio_capabilities_service_client_get_sink_pac_records(pacs_cid);
             break;
         case 'j':
             printf("PACS Client: Get source pacs\n");
-            status = published_audio_capabilities_service_client_get_source_pac_records(pacs_cid, 0);
+            status = published_audio_capabilities_service_client_get_source_pac_records(pacs_cid);
             break;
 
         case 'k':
@@ -1250,6 +1250,7 @@ int btstack_main(int argc, const char * argv[]){
     sm_event_callback_registration.callback = &hci_event_handler;
     sm_add_event_handler(&sm_event_callback_registration);
 
+    gatt_service_client_init();
     broadcast_audio_scan_service_client_init(&bass_client_event_handler);
     published_audio_capabilities_service_client_init();
     audio_stream_control_service_client_init();
