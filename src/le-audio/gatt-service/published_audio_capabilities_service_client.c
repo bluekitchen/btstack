@@ -389,18 +389,18 @@ static void pacs_client_run_for_connection(void * context){
         case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_WRITE_SERVER:
             connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_WRITE_RESPONSE;
             reverse_bytes(connection->value, value, connection->value_len);
-            status = gatt_client_write_value_of_characteristic(
+            status = gatt_client_write_value_of_characteristic_with_context(
                     &pacs_client_handle_gatt_client_event, connection->basic_connection.con_handle,
                     pacs_client_value_handle_for_index(connection),
-                    connection->value_len, &value[0]);
+                    connection->value_len, &value[0], pacs_client.service_id, connection_id);
             UNUSED(status);
             break;
 
         case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SERVER:
             connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_READ_RESPONSE;
-            status = gatt_client_read_value_of_characteristic_using_value_handle(
+            status = gatt_client_read_value_of_characteristic_using_value_handle_with_context(
                     &pacs_client_handle_gatt_client_event, connection->basic_connection.con_handle,
-                    pacs_client_value_handle_for_index(connection));
+                    pacs_client_value_handle_for_index(connection), pacs_client.service_id, connection_id);
             UNUSED(status);
             break;
 
