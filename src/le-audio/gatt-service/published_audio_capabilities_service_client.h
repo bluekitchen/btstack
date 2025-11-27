@@ -69,6 +69,11 @@ typedef enum {
     PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_WRITE_SERVER,
     PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_WRITE_RESPONSE,
 
+    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SINK_PACS,
+    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SINK_PACS_RESPONSE,
+    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SOURCE_PACS,
+    PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SOURCE_PACS_RESPONSE,
+
     PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W2_READ_SERVER,
     PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_READ_RESPONSE
 } published_audio_capabilities_service_client_state_t;
@@ -124,9 +129,9 @@ uint8_t published_audio_capabilities_service_client_get_available_audio_contexts
 
 uint8_t published_audio_capabilities_service_client_get_supported_audio_contexts(uint16_t pacs_cid);
 
-uint8_t published_audio_capabilities_service_client_get_sink_pac_records(uint16_t pacs_cid, pacs_client_characteristic_index_t index);
+uint8_t published_audio_capabilities_service_client_get_sink_pac_records(uint16_t pacs_cid);
 
-uint8_t published_audio_capabilities_service_client_get_source_pac_records(uint16_t pacs_cid, pacs_client_characteristic_index_t index);
+uint8_t published_audio_capabilities_service_client_get_source_pac_records(uint16_t pacs_cid);
 
 uint8_t published_audio_capabilities_service_client_disconnect(pacs_client_connection_t * connection);
 
