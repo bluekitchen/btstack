@@ -46,6 +46,7 @@
 #include <stdint.h>
 #include "le-audio/le_audio.h"
 #include "le-audio/gatt-service/audio_stream_control_service_util.h"
+#include "ble/gatt_service_client.h"
 
 #if defined __cplusplus
 extern "C" {
@@ -54,32 +55,15 @@ extern "C" {
 #define AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS  3
 #define ASCS_SINK_ENDPOINT_MAX_NUM                        3
 #define ASCS_SOURCE_ENDPOINT_MAX_NUM                      3
-#define ASCS_MAX_NUM_CHARACTERISTICS (AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS + ASCS_SINK_ENDPOINT_MAX_NUM + ASCS_SOURCE_ENDPOINT_MAX_NUM - 2)
+#define ASCS_STREAMENDPOINT_MAX_NUM (ASCS_SINK_ENDPOINT_MAX_NUM + ASCS_SOURCE_ENDPOINT_MAX_NUM)
+#define ASCS_MAX_NUM_CHARACTERISTICS (AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS + ASCS_STREAMENDPOINT_MAX_NUM - 2)
 
 typedef enum {
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_IDLE = 0,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_SERVICE_RESULT,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTICS,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_RESULT,
-
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_CONTROL_POINT_QUERY_CHARACTERISTIC_DESCRIPTOR,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_CONTROL_POINT_CHARACTERISTIC_DESCRIPTOR_RESULT,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_CONTROL_POINT_REGISTER_NOTIFICATION,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_CONTROL_POINT_NOTIFICATION_REGISTERED,
-
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTIC_DESCRIPTORS,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_DESCRIPTORS_RESULT,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_NOTIFICATION_REGISTERED,
-
+    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_STATE_W4_CONNECTION,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_ID_READ,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_ASE_ID_READ,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_STATE_W4_CONNECTION,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_READY,
-
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_CONFIGURATION,
-    AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_CONFIGURATION_RESULT,
 
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_READ,
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_ASE_READ,
@@ -107,23 +91,8 @@ typedef struct {
     uint8_t characteristic_index;
 
     gatt_service_client_characteristic_t    characteristics_storage[ASCS_MAX_NUM_CHARACTERISTICS];
+    ascs_streamendpoint_t                   ascs_streamendpoints1[ASCS_STREAMENDPOINT_MAX_NUM];
     btstack_context_callback_registration_t gatt_query_can_send_now;
-
-
-    hci_con_handle_t  con_handle;
-    uint16_t          cid;
-    uint16_t          mtu;
-    
-    // service
-    uint16_t start_handle;
-    uint16_t end_handle;
-    
-    // used for memory capacity checking
-    uint8_t  service_instances_num;
-    uint8_t  streamendpoints_instances_num;
-    
-    uint8_t  max_streamendpoints_num;
-    ascs_streamendpoint_t streamendpoints[ASCS_STREAMENDPOINTS_MAX_NUM];
 
     ascs_client_characteristic_t control_point;
 
@@ -167,15 +136,12 @@ void audio_stream_control_service_client_init(void);
  * @param  con_handle
  * @param  packet_handler                        callback for events
  * @param  connection                            ascs_client_connection_t struct provided by application
- * @param  streamendpoint_characteristics        ascs_streamendpoint_characteristic_t array provided by application
- * @param  streamendpoint_characteristics_num    size of the streamendpoint_characteristics array
  * @param  ascs_cid
  * @return status ERROR_CODE_SUCCESS if the HCI connection with the given con_handle is found, otherwise
  *                ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER
  */
 uint8_t audio_stream_control_service_client_connect(hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
                                                     ascs_client_connection_t * connection,
-                                                    ascs_streamendpoint_characteristic_t * streamendpoint_characteristics, uint8_t streamendpoint_characteristics_num,
                                                     uint16_t * ascs_cid);
 
 
