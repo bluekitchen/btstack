@@ -83,6 +83,7 @@ typedef enum {
     PACS_CLIENT_CHARACTERISTIC_INDEX_RFU
 } pacs_client_characteristic_index_t;
 
+#ifdef ENABLE_TESTING_SUPPORT
 static const char * pacs_characteristic_names[] = {
         "SINK_AUDIO_LOCATIONS",
         "SOURCE_AUDIO_LOCATIONS",
@@ -95,7 +96,7 @@ static const char * pacs_characteristic_names[] = {
         "SOURCE_PAC",
         "SOURCE_PAC",
 };
-
+#endif
 
 // type(1) + field_length
 static uint8_t le_audio_specific_codec_capability_type_payload_length[] = {
