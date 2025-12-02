@@ -74,7 +74,6 @@ static uint16_t pacs_cid;
 
 // ASCS
 static ascs_client_connection_t ascs_connection;
-static ascs_streamendpoint_characteristic_t streamendpoint_characteristics[ASCS_CLIENT_NUM_STREAMENDPOINTS];
 static uint16_t ascs_cid;
 static uint8_t  ase_id = 1;
 
@@ -924,7 +923,7 @@ static void stdin_process(char cmd){
             break;
 
         case 'u':
-            if (ase_id >= 4){
+            if (ase_id >= 15){
                 ase_id = 1;
             } else {
                 ase_id++;
@@ -934,7 +933,7 @@ static void stdin_process(char cmd){
 
         case 'x':
             menu_frame_duration_index++;
-            if (menu_frame_duration_index >= LE_AUDIO_CODEC_FRAME_DURATION_INDEX_10000US){
+            if (menu_frame_duration_index > LE_AUDIO_CODEC_FRAME_DURATION_INDEX_10000US){
                 menu_frame_duration_index = LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US;
             }
             print_config();
@@ -942,7 +941,7 @@ static void stdin_process(char cmd){
 
         case 'y':
             menu_sampling_frequency_index++;
-            if (menu_sampling_frequency_index >= LE_AUDIO_CODEC_SAMPLING_FREQUENCY_INDEX_384000_HZ){
+            if (menu_sampling_frequency_index > LE_AUDIO_CODEC_SAMPLING_FREQUENCY_INDEX_384000_HZ){
                 menu_sampling_frequency_index = LE_AUDIO_CODEC_SAMPLING_FREQUENCY_INDEX_8000_HZ;
             }
             print_config();
@@ -950,7 +949,7 @@ static void stdin_process(char cmd){
         
         case 'z':
             menu_audio_quality++;
-            if (menu_audio_quality >= LE_AUDIO_QUALITY_HIGH){
+            if (menu_audio_quality > LE_AUDIO_QUALITY_HIGH){
                 menu_audio_quality = LE_AUDIO_QUALITY_LOW;
             }
             print_config();
