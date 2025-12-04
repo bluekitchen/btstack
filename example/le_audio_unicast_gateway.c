@@ -566,6 +566,7 @@ static void app_run(void);
 static void loopback_disconnect_handler(btstack_timer_source_t * ts);
 static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void set_audio_config( const char *name );
+static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static void print_config(void) {
     static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", "Loopback (test)" };
@@ -779,7 +780,7 @@ static void run_for_server(server_t * server){
             if (server->cache_restored == false) {
                 printf("PACS Client %u: connect\n", server->server_id);
                 server->server_state = SERVER_PACS_W4_CONNECTED;
-                published_audio_capabilities_service_client_connect(&server->pacs_connection,server->acl_con_handle, &server->pacs_cid);
+                published_audio_capabilities_service_client_connect(server->acl_con_handle, &pacs_client_event_handler, &server->pacs_connection, &server->pacs_cid);
                 break;
             }
 
@@ -2023,7 +2024,7 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
             break;
 
         case LEAUDIO_SUBEVENT_PACS_CLIENT_DISCONNECTED:
-            server = server_for_pacs_cid(leaudio_subevent_pacs_client_disconnected_get_pacs_cid(packet));
+            server = server_for_pacs_cid(leaudio_subevent_pacs_client_disconnected_get_cid(packet));
             if (server != NULL){
                 server->pacs_cid = 0;
                 printf("PACS Client %u: disconnected\n", server->server_id);
@@ -2062,13 +2063,13 @@ static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                 case SERVER_PACS_W4_AUDIO_LOCATIONS_SOURCE:
                     printf("PACS Client %u: Get Sink PAC Record\n", server->server_id);
                     server->server_state = SERVER_PACS_W4_SINK_PACS;
-                    status = published_audio_capabilities_service_client_get_sink_pacs(server->pacs_cid);
+                    status = published_audio_capabilities_service_client_get_sink_pac_records(server->pacs_cid);
                     UNUSED(status);
                     break;
                 case SERVER_PACS_W4_SINK_PACS:
                     printf("PACS Client %u: Get Source PAC Record\n", server->server_id);
                     server->server_state = SERVER_PACS_W4_SOURCE_PACS;
-                    status = published_audio_capabilities_service_client_get_source_pacs(server->pacs_cid);
+                    status = published_audio_capabilities_service_client_get_source_pac_records(server->pacs_cid);
                     UNUSED(status);
                     break;
                 case SERVER_PACS_W4_SOURCE_PACS:
@@ -2595,7 +2596,7 @@ void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
             break;
 
         case LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED:
-            server = server_for_ascs_cid(leaudio_subevent_ascs_client_disconnected_get_ascs_cid(packet));
+            server = server_for_ascs_cid(leaudio_subevent_ascs_client_disconnected_get_cid(packet));
             if (server != NULL) {
                 printf("ASCS Client %u: disconnected\n", server->server_id);
             }
@@ -3142,7 +3143,7 @@ int btstack_main(int argc, char * const *argv){
     audio_input_control_service_client_init(); // required by vcs client
     audio_stream_control_service_client_init(&ascs_client_event_handler);
     coordinated_set_identification_service_client_init(&csis_client_event_handler);
-    published_audio_capabilities_service_client_init(&pacs_client_event_handler);
+    published_audio_capabilities_service_client_init();
     volume_control_service_client_init();
     volume_offset_control_service_client_init(); // required by vcs client
 
