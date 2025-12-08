@@ -50,7 +50,7 @@ PTS IXIT Configuration:
 - BAP/UCL/SCC/BV-113-C: c, d, z, K, y, l, M, n, r, R
 - BAP/UCL/SCC/BV-115-C: c, d, z, K, y, l, M, Q
 - BAP/UCL/SCC/BV-116-C: c, d, z, K, y, l, M, Q
-- BAP/UCL/SCC/BV-117-C: c, d, z, K, y, l, M, n, Q
+- BAP/UCL/SCC/BV-117-C: c, d, (u, u, ..., u), y, x, K, l, M, n, Q
 
 ### BAP/UCL/P
 - BAP/UCL/PD/BV-01-C: c, d, x, y, K, l, 
