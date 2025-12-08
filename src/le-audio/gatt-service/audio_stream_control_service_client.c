@@ -207,6 +207,19 @@ static void ascs_client_emit_ase(ascs_client_connection_t * connection, ascs_str
     ascs_client_emit_streamendpoint_state(connection, ase_id, streamendpoint->state);
 }
 
+static le_audio_role_t ascs_client_get_streamendpoint_role(uint8_t streamendpoint_index){
+    uint16_t characteristic_index = streamendpoint_index + 1;
+    uint16_t uuid = gatt_service_client_characteristic_uuid16_for_index(&ascs_client, characteristic_index);
+    switch (uuid) {
+        case ORG_BLUETOOTH_CHARACTERISTIC_SINK_ASE:
+            return LE_AUDIO_ROLE_SINK;
+        case ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_ASE:
+             return LE_AUDIO_ROLE_SOURCE;
+        default:
+             return LE_AUDIO_ROLE_INVALID;
+    }
+}
+
 static void ascs_client_emit_connection_established(ascs_client_connection_t * connection, uint8_t status){
     uint8_t event[9 + 2 + ASCS_STREAMENDPOINTS_MAX_NUM];
     uint16_t pos = 0;
@@ -224,7 +237,7 @@ static void ascs_client_emit_connection_established(ascs_client_connection_t * c
 
     uint8_t i;
     for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++){
-        if (connection->ascs_streamendpoints1[i].role == LE_AUDIO_ROLE_SINK){
+        if (ascs_client_get_streamendpoint_role(i) == LE_AUDIO_ROLE_SINK){
             event[ase_num_index] += 1;
             event[pos++] = connection->ascs_streamendpoints1[i].ase_id;
         }
@@ -234,7 +247,7 @@ static void ascs_client_emit_connection_established(ascs_client_connection_t * c
     event[pos++] = 0;
 
     for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++){
-        if (connection->ascs_streamendpoints1[i].role == LE_AUDIO_ROLE_SOURCE){
+        if (ascs_client_get_streamendpoint_role(i) == LE_AUDIO_ROLE_SOURCE){
             event[ase_num_index] += 1;
             event[pos++] = connection->ascs_streamendpoints1[i].ase_id;
         }
@@ -945,21 +958,6 @@ uint8_t audio_stream_control_service_client_get_ase_id(uint16_t ascs_cid, uint8_
         return ASCS_ASE_ID_INVALID;
     }
     return connection->ascs_streamendpoints1[ase_index].ase_id;
-}
-
-
-le_audio_role_t audio_stream_control_service_client_get_ase_role(uint16_t ascs_cid, uint8_t ase_id){
-    ascs_client_connection_t * connection = ascs_client_get_connection_for_cid(ascs_cid);
-    if (connection == NULL){
-        return LE_AUDIO_ROLE_INVALID;
-    }
-
-    ascs_streamendpoint_t * streamendpoint = ascs_client_get_streamendpoint_for_ase_id(connection, ase_id);
-    if (streamendpoint == NULL){
-        return LE_AUDIO_ROLE_INVALID;
-    }
-
-    return streamendpoint->role;
 }
 
 void audio_stream_control_service_client_deinit(void){
