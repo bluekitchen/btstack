@@ -194,12 +194,10 @@ typedef struct {
 typedef struct {
     ascs_streamendpoint_characteristic_t * ase_characteristic;
     uint8_t  ase_id;
-    le_audio_role_t role;
 
     uint16_t ase_characteristic_client_configuration;
 
     ascs_state_t state;
-
     // Codec Configuration
     ascs_server_codec_configuration_t  codec_configuration;
     // QoS Configuration
