@@ -154,8 +154,6 @@ static void ascs_client_streamendpoint_reset(ascs_streamendpoint_t * streamendpo
     memset(&streamendpoint->qos_configuration, 0, sizeof(ascs_qos_configuration_t));
     memset(&streamendpoint->metadata, 0, sizeof(le_audio_metadata_t));
     streamendpoint->ase_id = 0;
-    streamendpoint->role = LE_AUDIO_ROLE_INVALID;
-
     streamendpoint->state = ASCS_STATE_IDLE;
 }
 
@@ -556,6 +554,10 @@ uint8_t audio_stream_control_service_client_connect( hci_con_handle_t con_handle
     connection->packet_handler = packet_handler;
     connection->gatt_query_can_send_now.callback = &ascs_client_run_for_connection;
     connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_STATE_W4_CONNECTION;
+    uint8_t i;
+    for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++) {
+        ascs_client_streamendpoint_reset(&connection->ascs_streamendpoints1[i]);
+    }
 
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &ascs_client,
@@ -926,7 +928,8 @@ static void ascs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
             value_length =  gatt_event_notification_get_value_length(packet);
             value        =  gatt_event_notification_get_value(packet);
 
-            if (connection->control_point.value_handle != value_handle){
+            uint16_t  index = gatt_service_client_characteristic_index_for_value_handle(&connection->basic_connection, value_handle);
+            if (index == ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT){
                 ascs_client_emit_gatt_server_control_point_notification(connection, value, value_length);
             } else {
                 ascs_streamendpoint_t * streamendpoint = ascs_client_get_streamendpoint_for_value_handle(connection, value_handle);

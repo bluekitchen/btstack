@@ -94,8 +94,6 @@ typedef struct {
     ascs_streamendpoint_t                   ascs_streamendpoints1[ASCS_STREAMENDPOINT_MAX_NUM];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
-    ascs_client_characteristic_t control_point;
-
     // used for notification registration and read/write requests
     uint8_t streamendpoints_index;
 
