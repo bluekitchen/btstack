@@ -404,7 +404,7 @@ static void bap_service_client_setup_cig(void){
     cig_params.max_transport_latency_p_to_c = 40;
     uint8_t i;
     for (i=0; i < num_cis; i++){
-        cig_params.cis_params[i].cis_id = 1+i;
+        cig_params.cis_params[i].cis_id = i;
         cig_params.cis_params[i].max_sdu_c_to_p = cis_num_channels * cis_octets_per_frame;
         cig_params.cis_params[i].max_sdu_p_to_c = 0;
         cig_params.cis_params[i].phy_c_to_p = 2;  // 2M
