@@ -115,6 +115,22 @@ static ascs_client_connection_t * ascs_client_get_connection_for_cid(uint16_t ci
     return NULL;
 }
 
+static le_audio_role_t ascs_client_get_streamendpoint_role(uint8_t streamendpoint_index){
+    if (streamendpoint_index >= ASCS_STREAMENDPOINT_MAX_NUM){
+        return LE_AUDIO_ROLE_INVALID;
+    }
+    uint8_t characteristic_index = streamendpoint_index + 1;
+    uint16_t uuid = gatt_service_client_characteristic_uuid16_for_index(&ascs_client, characteristic_index);
+    switch (uuid) {
+        case ORG_BLUETOOTH_CHARACTERISTIC_SINK_ASE:
+            return LE_AUDIO_ROLE_SINK;
+        case ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_ASE:
+            return LE_AUDIO_ROLE_SOURCE;
+        default:
+            return LE_AUDIO_ROLE_INVALID;
+    }
+}
+
 static uint8_t ascs_client_get_streamendpoints_index_for_characteristic_index(ascs_client_characteristic_index_t characteristic_index){
     if (characteristic_index == ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT){
         return GATT_SERVICE_CLIENT_INVALID_INDEX;
@@ -128,7 +144,7 @@ static uint8_t ascs_client_get_streamendpoints_index_for_characteristic_index(as
 
 static ascs_streamendpoint_t * ascs_client_get_streamendpoint_for_characteristic_index(ascs_client_connection_t * connection, ascs_client_characteristic_index_t characteristic_index){
     uint8_t streamendpoints_index = ascs_client_get_streamendpoints_index_for_characteristic_index(characteristic_index);
-    if (streamendpoints_index == ASCS_CLIENT_CHARACTERISTIC_INDEX_RFU){
+    if (streamendpoints_index == GATT_SERVICE_CLIENT_INVALID_INDEX){
         return NULL;
     }
     return &connection->ascs_streamendpoints[streamendpoints_index];
@@ -139,14 +155,12 @@ static ascs_streamendpoint_t * ascs_client_get_streamendpoint_for_value_handle(a
     return ascs_client_get_streamendpoint_for_characteristic_index(connection, (ascs_client_characteristic_index_t)characteristic_index);
 }
 
-
-
 static uint8_t ascs_client_get_characteristic_index_for_ase_id(ascs_client_connection_t * connection, uint8_t ase_id){
     uint8_t i;
     for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++){
         ascs_streamendpoint_t * streamendpoint = &connection->ascs_streamendpoints[i];
         if (streamendpoint->ase_id == ase_id){
-            return i;
+            return i + 1;
         }
     }
     return GATT_SERVICE_CLIENT_INVALID_INDEX;
@@ -160,8 +174,8 @@ static void ascs_client_streamendpoint_reset(ascs_streamendpoint_t * streamendpo
     memset(&streamendpoint->codec_configuration, 0, sizeof(ascs_server_codec_configuration_t));
     memset(&streamendpoint->qos_configuration, 0, sizeof(ascs_qos_configuration_t));
     memset(&streamendpoint->metadata, 0, sizeof(le_audio_metadata_t));
-    streamendpoint->ase_id = 0;
-    streamendpoint->state = ASCS_STATE_IDLE;
+    streamendpoint->ase_id = ASCS_ASE_ID_INVALID;
+    streamendpoint->state  = ASCS_STATE_IDLE;
 }
 
 static void ascs_client_finalize_connection(ascs_client_connection_t * connection){
@@ -210,19 +224,6 @@ static void ascs_client_emit_ase(ascs_client_connection_t * connection, ascs_str
             break;           
     }
     ascs_client_emit_streamendpoint_state(connection, ase_id, streamendpoint->state);
-}
-
-static le_audio_role_t ascs_client_get_streamendpoint_role(uint8_t streamendpoint_index){
-    uint16_t characteristic_index = streamendpoint_index + 1;
-    uint16_t uuid = gatt_service_client_characteristic_uuid16_for_index(&ascs_client, characteristic_index);
-    switch (uuid) {
-        case ORG_BLUETOOTH_CHARACTERISTIC_SINK_ASE:
-            return LE_AUDIO_ROLE_SINK;
-        case ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_ASE:
-             return LE_AUDIO_ROLE_SOURCE;
-        default:
-             return LE_AUDIO_ROLE_INVALID;
-    }
 }
 
 static void ascs_client_emit_connection_established(ascs_client_connection_t * connection, uint8_t status){
@@ -426,7 +427,7 @@ static void ascs_client_run_for_connection(void * context){
         case AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_WRITE_WITHOUT_RESPONSE:{
             connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_READY;
             (void) gatt_client_write_value_of_characteristic_without_response(connection->basic_connection.con_handle,
-                                                                              connection->characteristics_storage[(uint8_t)ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT].value_handle,
+                                                                              connection->characteristics_storage[connection->characteristic_index].value_handle,
                                                                               ascs_client_value_buffer_len,
                                                                               ascs_client_value_buffer);
             ascs_client_value_buffer_used = false;
@@ -482,7 +483,7 @@ static bool ascs_client_handle_query_complete(ascs_client_connection_t * connect
     return false;
 }
 
-static uint8_t ascs_client_request_write_without_response(ascs_client_connection_t * connection, ascs_client_characteristic_index_t characteristic_index){
+static uint8_t ascs_client_request_write_without_response(ascs_client_connection_t *connection) {
     if (ascs_client_value_buffer_used){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
@@ -490,7 +491,7 @@ static uint8_t ascs_client_request_write_without_response(ascs_client_connection
     ascs_client_value_buffer_len  = ascs_client_serialize_ase(connection, ascs_client_value_buffer, ascs_client_get_value_buffer_size(connection));
     ascs_client_value_buffer_used = true;
 
-    connection->characteristic_index = characteristic_index;
+    connection->characteristic_index = (uint8_t) ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT;
     connection->gatt_query_can_send_now.context = (void *)(uintptr_t) connection->basic_connection.cid;
     connection->gatt_query_can_send_now.callback = ascs_client_run_for_connection;
 
@@ -634,7 +635,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_configure_codec(uint1
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_CONFIG_CODEC;
     connection->codec_configuration = codec_configuration;
-    return ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    return ascs_client_request_write_without_response(connection);
 }
 
 /**
@@ -660,7 +661,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_configure_qos(uint16_
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_CONFIG_QOS;
     connection->qos_configuration = qos_configuration;
-    ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    ascs_client_request_write_without_response(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -687,8 +688,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_metadata_update(uint1
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_UPDATE_METADATA;
     connection->metadata = metadata;
-
-    ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    ascs_client_request_write_without_response(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -712,8 +712,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_enable(uint16_t ascs_
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_ENABLE;
     connection->metadata = metadata;
-
-    ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    ascs_client_request_write_without_response(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -736,8 +735,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_receiver_start_ready(
     connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_WRITE_WITHOUT_RESPONSE;
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_RECEIVER_START_READY;
-
-    ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    ascs_client_request_write_without_response(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -760,8 +758,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_receiver_stop_ready(u
     connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_WRITE_WITHOUT_RESPONSE;
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_RECEIVER_STOP_READY;
-
-    ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    ascs_client_request_write_without_response(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -787,8 +784,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_release(uint16_t ascs
     connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_WRITE_WITHOUT_RESPONSE;
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_RELEASE;
-
-    ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    ascs_client_request_write_without_response(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -811,7 +807,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_disable(uint16_t ascs
     connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_WRITE_WITHOUT_RESPONSE;
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_DISABLE;
-    ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    ascs_client_request_write_without_response(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -834,7 +830,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_released(uint16_t asc
     connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_WRITE_WITHOUT_RESPONSE;
     connection->characteristic_index  = characteristic_index;
     connection->command_opcode = ASCS_OPCODE_RELEASED;
-    ascs_client_request_write_without_response(connection, ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT);
+    ascs_client_request_write_without_response(connection);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -936,17 +932,18 @@ void audio_stream_control_service_client_init(void){
     gatt_service_client_register_client_with_uuid16s(&ascs_client, &ascs_client_packet_handler_internal, ascs_uuid16s,  sizeof(ascs_uuid16s)/sizeof(uint16_t) );
 }
 
-
-uint8_t audio_stream_control_service_client_get_ase_id(uint16_t ascs_cid, uint8_t ase_index){
+uint8_t audio_stream_control_service_client_get_ase_id(uint16_t ascs_cid, uint8_t streamendpoint_index){
     ascs_client_connection_t * connection = ascs_client_get_connection_for_cid(ascs_cid);
     if (connection == NULL){
         return ASCS_ASE_ID_INVALID;
     }
-
-    if (ase_index >= ASCS_SOURCE_ENDPOINT_MAX_NUM){
+    if (streamendpoint_index == ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT){
         return ASCS_ASE_ID_INVALID;
     }
-    return connection->ascs_streamendpoints[ase_index].ase_id;
+    if (streamendpoint_index >= ASCS_CLIENT_CHARACTERISTIC_INDEX_RFU){
+        return ASCS_ASE_ID_INVALID;
+    }
+    return connection->ascs_streamendpoints[streamendpoint_index].ase_id;
 }
 
 void audio_stream_control_service_client_deinit(void){

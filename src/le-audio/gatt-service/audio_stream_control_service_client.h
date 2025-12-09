@@ -147,7 +147,7 @@ uint8_t audio_stream_control_service_client_connect(hci_con_handle_t con_handle,
  * 
  * @param  ascs_cid
  * @param  streamendpoint_index 
- * @return ASCS_ASE_ID_INVALID if no HCI connection with the given ascs_cid is found or ASE index is invalid, othewise streamendpoint ID
+ * @return ASCS_ASE_ID_INVALID: if no HCI connection with the given ascs_cid is found or ASE index is invalid, otherwise streamendpoint ID
  */
 uint8_t audio_stream_control_service_client_get_ase_id(uint16_t ascs_cid, uint8_t ase_index);
 
