@@ -115,12 +115,19 @@ static ascs_client_connection_t * ascs_client_get_connection_for_cid(uint16_t ci
     return NULL;
 }
 
-static ascs_streamendpoint_t * ascs_client_get_streamendpoint_for_value_handle(ascs_client_connection_t * connection, uint16_t value_handle){
-    uint16_t  index = gatt_service_client_characteristic_index_for_value_handle(&connection->basic_connection, value_handle);
-    if (index == GATT_SERVICE_CLIENT_INVALID_INDEX){
+static ascs_streamendpoint_t * ascs_client_get_streamendpoint_for_characteristic_index(ascs_client_connection_t * connection, ascs_client_characteristic_index_t characteristic_index){
+    if (characteristic_index == ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT){
         return NULL;
     }
-    return &connection->ascs_streamendpoints[index - 1];
+    if (characteristic_index >= ASCS_CLIENT_CHARACTERISTIC_INDEX_RFU){
+        return NULL;
+    }
+    return &connection->ascs_streamendpoints[(uint8_t)characteristic_index - 1];
+}
+
+static ascs_streamendpoint_t * ascs_client_get_streamendpoint_for_value_handle(ascs_client_connection_t * connection, uint16_t value_handle){
+    uint16_t characteristic_index = gatt_service_client_characteristic_index_for_value_handle(&connection->basic_connection, value_handle);
+    return ascs_client_get_streamendpoint_for_characteristic_index(connection, (ascs_client_characteristic_index_t)characteristic_index);
 }
 
 static ascs_streamendpoint_t * ascs_client_get_streamendpoint_for_ase_id(ascs_client_connection_t * connection, uint8_t ase_id){
