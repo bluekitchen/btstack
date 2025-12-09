@@ -116,7 +116,7 @@ static ascs_client_connection_t * ascs_client_get_connection_for_cid(uint16_t ci
 }
 
 static le_audio_role_t ascs_client_get_streamendpoint_role(uint8_t streamendpoint_index){
-    if (streamendpoint_index >= ASCS_STREAMENDPOINT_MAX_NUM){
+    if (streamendpoint_index >= ASCS_STREAMENDPOINTS_MAX_NUM){
         return LE_AUDIO_ROLE_INVALID;
     }
     uint8_t characteristic_index = streamendpoint_index + 1;
@@ -157,7 +157,7 @@ static ascs_streamendpoint_t * ascs_client_get_streamendpoint_for_value_handle(a
 
 static uint8_t ascs_client_get_characteristic_index_for_ase_id(ascs_client_connection_t * connection, uint8_t ase_id){
     uint8_t i;
-    for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++){
+    for (i = 0; i < ASCS_STREAMENDPOINTS_MAX_NUM; i++){
         ascs_streamendpoint_t * streamendpoint = &connection->ascs_streamendpoints[i];
         if (streamendpoint->ase_id == ase_id){
             return i + 1;
@@ -180,7 +180,7 @@ static void ascs_client_streamendpoint_reset(ascs_streamendpoint_t * streamendpo
 
 static void ascs_client_finalize_connection(ascs_client_connection_t * connection){
     uint8_t i;
-    for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++) {
+    for (i = 0; i < ASCS_STREAMENDPOINTS_MAX_NUM; i++) {
         ascs_client_streamendpoint_reset(&connection->ascs_streamendpoints[i]);
     }
     btstack_linked_list_remove(&ascs_client_connections, (btstack_linked_item_t*) connection);
@@ -242,7 +242,7 @@ static void ascs_client_emit_connection_established(ascs_client_connection_t * c
     event[pos++] = 0;
 
     uint8_t i;
-    for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++){
+    for (i = 0; i < ASCS_STREAMENDPOINTS_MAX_NUM; i++){
         if (ascs_client_get_streamendpoint_role(i) == LE_AUDIO_ROLE_SINK){
             event[ase_num_index] += 1;
             event[pos++] = connection->ascs_streamendpoints[i].ase_id;
@@ -252,7 +252,7 @@ static void ascs_client_emit_connection_established(ascs_client_connection_t * c
     ase_num_index = pos;
     event[pos++] = 0;
 
-    for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++){
+    for (i = 0; i < ASCS_STREAMENDPOINTS_MAX_NUM; i++){
         if (ascs_client_get_streamendpoint_role(i) == LE_AUDIO_ROLE_SOURCE){
             event[ase_num_index] += 1;
             event[pos++] = connection->ascs_streamendpoints[i].ase_id;
@@ -456,9 +456,9 @@ static bool ascs_client_handle_query_complete(ascs_client_connection_t * connect
     UNUSED(status);
     switch (connection->state){
         case AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_ASE_ID_READ:
-            if (connection->characteristic_index < (ASCS_MAX_NUM_CHARACTERISTICS - 1)){
+            if (connection->characteristic_index < (ASCS_CHARACTERISTICS_MAX_NUM - 1)){
                     int i;
-                    for (i = connection->characteristic_index + 1; i < (ASCS_MAX_NUM_CHARACTERISTICS - 1); i++){
+                    for (i = connection->characteristic_index + 1; i < (ASCS_CHARACTERISTICS_MAX_NUM - 1); i++){
                         if (connection->characteristics_storage[i].value_handle == 0){
                             continue;
                         }
@@ -565,7 +565,7 @@ uint8_t audio_stream_control_service_client_connect( hci_con_handle_t con_handle
     connection->gatt_query_can_send_now.callback = &ascs_client_run_for_connection;
     connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_STATE_W4_CONNECTION;
     uint8_t i;
-    for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++) {
+    for (i = 0; i < ASCS_STREAMENDPOINTS_MAX_NUM; i++) {
         ascs_client_streamendpoint_reset(&connection->ascs_streamendpoints[i]);
     }
 
@@ -574,7 +574,7 @@ uint8_t audio_stream_control_service_client_connect( hci_con_handle_t con_handle
                                                                              &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_AUDIO_STREAM_CONTROL_SERVICE,
                                                                              connection->characteristics_storage,
-                                                                             ASCS_MAX_NUM_CHARACTERISTICS);
+                                                                             ASCS_CHARACTERISTICS_MAX_NUM);
 
     if (status == ERROR_CODE_SUCCESS){
         btstack_linked_list_add(&ascs_client_connections, (btstack_linked_item_t*) connection);
@@ -870,7 +870,7 @@ static void ascs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                                                                               ascs_characteristic_names);
 #endif
                         int i;
-                        for (i = connection->characteristic_index + 1; i < (ASCS_MAX_NUM_CHARACTERISTICS - 1); i++){
+                        for (i = connection->characteristic_index + 1; i < (ASCS_CHARACTERISTICS_MAX_NUM - 1); i++){
                             if (connection->characteristics_storage[i].value_handle == 0){
                                 continue;
                             }
@@ -954,7 +954,7 @@ void audio_stream_control_service_client_deinit(void){
     while (btstack_linked_list_iterator_has_next(&it)){
         ascs_client_connection_t * connection = (ascs_client_connection_t *)btstack_linked_list_iterator_next(&it);
         uint8_t i;
-        for (i = 0; i < ASCS_SOURCE_ENDPOINT_MAX_NUM; i++){
+        for (i = 0; i < ASCS_SOURCE_ENDPOINTS_MAX_NUM; i++){
             gatt_client_stop_listening_for_characteristic_value_updates(&connection->ascs_streamendpoints[i].notification_listener);
         }
         btstack_linked_list_remove(&ascs_client_connections, (btstack_linked_item_t *)connection);
@@ -1001,7 +1001,7 @@ le_audio_role_t audio_stream_control_service_client_get_ase_role(uint16_t ascs_c
         return LE_AUDIO_ROLE_INVALID;
     }
     uint8_t i;
-    for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++){
+    for (i = 0; i < ASCS_STREAMENDPOINTS_MAX_NUM; i++){
         ascs_streamendpoint_t * streamendpoint = &connection->ascs_streamendpoints[i];
         if (streamendpoint->ase_id == ase_id){
             return ascs_client_get_streamendpoint_role(i);

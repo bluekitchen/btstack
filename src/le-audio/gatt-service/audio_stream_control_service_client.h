@@ -53,10 +53,10 @@ extern "C" {
 #endif
 
 #define AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS  3
-#define ASCS_SINK_ENDPOINT_MAX_NUM                        3
-#define ASCS_SOURCE_ENDPOINT_MAX_NUM                      3
-#define ASCS_STREAMENDPOINT_MAX_NUM (ASCS_SINK_ENDPOINT_MAX_NUM + ASCS_SOURCE_ENDPOINT_MAX_NUM)
-#define ASCS_MAX_NUM_CHARACTERISTICS (AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS + ASCS_STREAMENDPOINT_MAX_NUM - 2)
+#define ASCS_SINK_ENDPOINTS_MAX_NUM                        3
+#define ASCS_SOURCE_ENDPOINTS_MAX_NUM                      3
+#define ASCS_STREAMENDPOINTS_MAX_NUM (ASCS_SINK_ENDPOINTS_MAX_NUM + ASCS_SOURCE_ENDPOINTS_MAX_NUM)
+#define ASCS_CHARACTERISTICS_MAX_NUM (AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS + ASCS_STREAMENDPOINTS_MAX_NUM - 2)
 
 typedef enum {
     AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_IDLE = 0,
@@ -88,8 +88,8 @@ typedef struct {
     audio_stream_control_service_client_state_t  state;
 
 
-    gatt_service_client_characteristic_t    characteristics_storage[ASCS_MAX_NUM_CHARACTERISTICS];
-    ascs_streamendpoint_t                   ascs_streamendpoints[ASCS_STREAMENDPOINT_MAX_NUM];
+    gatt_service_client_characteristic_t    characteristics_storage[ASCS_CHARACTERISTICS_MAX_NUM];
+    ascs_streamendpoint_t                   ascs_streamendpoints[ASCS_CHARACTERISTICS_MAX_NUM];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
     // Used for read/write requests
