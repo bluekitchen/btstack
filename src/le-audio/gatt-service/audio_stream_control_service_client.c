@@ -348,7 +348,7 @@ static void ascs_client_emit_gatt_server_streamendpoint_notification(ascs_client
     }
 }
 
-static uint16_t asce_client_codec_configuration_request_serialize(
+static uint16_t ascs_client_codec_configuration_request_serialize(
         const ascs_client_codec_configuration_t *codec_configuration, uint8_t * value, uint16_t value_size){
     btstack_assert(value_size > 6);
 
@@ -381,7 +381,8 @@ static uint16_t ascs_client_serialize_ase(ascs_client_connection_t * connection,
 
     switch (connection->command_opcode){
         case ASCS_OPCODE_CONFIG_CODEC:
-            pos += asce_client_codec_configuration_request_serialize(connection->codec_configuration, &value[pos], value_size - pos);
+            pos += ascs_client_codec_configuration_request_serialize(connection->codec_configuration, &value[pos],
+                                                                     value_size - pos);
             break;
         case ASCS_OPCODE_CONFIG_QOS:
             pos += ascs_util_qos_configuration_serialize(connection->qos_configuration, &value[pos], value_size - pos);
