@@ -87,21 +87,19 @@ typedef struct {
     btstack_packet_handler_t packet_handler;
     audio_stream_control_service_client_state_t  state;
 
-    // Used for read characteristic queries
-    uint8_t characteristic_index;
 
     gatt_service_client_characteristic_t    characteristics_storage[ASCS_MAX_NUM_CHARACTERISTICS];
     ascs_streamendpoint_t                   ascs_streamendpoints[ASCS_STREAMENDPOINT_MAX_NUM];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
-    // used for notification registration and read/write requests
-    uint8_t streamendpoints_index;
+    // Used for read/write requests
+    uint8_t characteristic_index;
 
     // used for write requests
     const ascs_client_codec_configuration_t * codec_configuration;
     const ascs_qos_configuration_t   * qos_configuration;
     const le_audio_metadata_t        * metadata;
-    ascs_opcode_t              command_opcode;
+    ascs_opcode_t                    command_opcode;
 
 } ascs_client_connection_t;
 
