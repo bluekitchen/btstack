@@ -83,8 +83,41 @@ typedef enum {
 } ascs_server_connection_state_t;
 
 typedef struct {
+    uint8_t  ase_id;
+    le_audio_role_t role;
+
+    uint16_t ase_characteristic_value_handle;
+    uint16_t ase_characteristic_end_handle;
+    uint16_t ase_characteristic_client_configuration_handle;
+    uint16_t ase_characteristic_properties;
+} ascs_streamendpoint_characteristic_t;
+
+typedef struct {
+    ascs_streamendpoint_characteristic_t * ase_characteristic;
+
+    uint16_t ase_characteristic_client_configuration;
+
+    ascs_state_t state;
+    // Codec Configuration
+    ascs_server_codec_configuration_t  codec_configuration;
+    // QoS Configuration
+    ascs_qos_configuration_t      qos_configuration;
+    // Enable Metadata
+    le_audio_metadata_t metadata;
+    // CIS Handle
+    hci_con_handle_t cis_handle;
+
+    // ASE value changed indicates that server
+    bool ase_characteristic_value_changed_w2_notify;
+
+    ascs_control_point_operation_response_t response;
+
+    gatt_client_notification_t notification_listener;
+} ascs_server_streamendpoint_t;
+
+typedef struct {
     hci_con_handle_t con_handle;
-    ascs_streamendpoint_t * streamendpoints;
+    ascs_server_streamendpoint_t * streamendpoints;
 
     ascs_server_connection_state_t state;
 
@@ -136,7 +169,7 @@ void audio_stream_control_service_server_metadata_using_mask_from_enable_event(c
 void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_connection_t *clients,
                                               uint8_t streamendpoint_characteristics_num,
                                               ascs_streamendpoint_characteristic_t *streamendpoint_characteristics,
-                                              uint8_t streamendpoints_num, ascs_streamendpoint_t *streamendpoints);
+                                              uint8_t streamendpoints_num, ascs_server_streamendpoint_t *streamendpoints);
 
 /**
  * @brief Register packet handler to receive events:
