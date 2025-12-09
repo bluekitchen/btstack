@@ -565,6 +565,7 @@ static void loopback_disconnect_handler(btstack_timer_source_t * ts);
 static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void set_audio_config( const char *name );
 static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 static void print_config(void) {
     static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", "Loopback (test)" };
@@ -791,10 +792,9 @@ static void run_for_server(server_t * server){
             // connect to ASCS
             printf("ASCS Client %u: connect\n", server->server_id);
             server->server_state = SERVER_ASCS_W4_CONNECTED;
-            audio_stream_control_service_client_connect(&server->ascs_connection,
-                                                        server->streamendpoint_characteristics,
-                                                        ASCS_CLIENT_NUM_STREAMENDPOINTS,
-                                                        server->acl_con_handle, &server->ascs_cid);
+            audio_stream_control_service_client_connect(server->acl_con_handle, &ascs_client_event_handler,
+                                                        &server->ascs_connection,
+                                                        &server->ascs_cid);
             break;
         case SERVER_ASCS_W2_CONFIGURE_CODEC:
             // print_server_state( server->server_state );
@@ -2546,7 +2546,7 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
     }
 }
 
-void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
 
@@ -3139,7 +3139,7 @@ int btstack_main(int argc, char * const *argv){
 
     // LE Audio Service Clients
     audio_input_control_service_client_init(); // required by vcs client
-    audio_stream_control_service_client_init(&ascs_client_event_handler);
+    audio_stream_control_service_client_init();
     coordinated_set_identification_service_client_init(&csis_client_event_handler);
     published_audio_capabilities_service_client_init();
     volume_control_service_client_init();
