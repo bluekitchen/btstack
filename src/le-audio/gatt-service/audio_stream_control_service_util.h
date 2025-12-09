@@ -53,7 +53,12 @@ extern "C" {
 
 #define ASCS_ASE_ID_INVALID                                                         0x00
 #define ASCS_INVALID_RESPONSES_MAX_NUM                                                 3
-#define ASCS_STREAMENDPOINTS_MAX_NUM                                                  10
+
+#define AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS   3
+#define ASCS_SINK_ENDPOINTS_MAX_NUM                        3
+#define ASCS_SOURCE_ENDPOINTS_MAX_NUM                      3
+#define ASCS_STREAMENDPOINTS_MAX_NUM (ASCS_SINK_ENDPOINTS_MAX_NUM + ASCS_SOURCE_ENDPOINTS_MAX_NUM)
+#define ASCS_CHARACTERISTICS_MAX_NUM (AUDIO_STREAM_CONTROL_SERVICE_NUM_CHARACTERISTICS + ASCS_STREAMENDPOINTS_MAX_NUM - 2)
 
 #define ASCS_STREAMENDPOINT_STATE_MAX_SIZE 5
 
