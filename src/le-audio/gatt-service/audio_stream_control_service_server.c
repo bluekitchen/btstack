@@ -81,7 +81,7 @@ static uint16_t ascs_source_available_audio_contexts_mask;
 static uint16_t ascs_autonomous_operation_bitmap;
 
 #ifdef ENABLE_TESTING_SUPPORT
-static void dump_streamendpoint(ascs_server_connection_t * client, ascs_streamendpoint_t * streamendpoint){
+static void dump_streamendpoint(ascs_server_connection_t * client, ascs_server_streamendpoint_t * streamendpoint){
     printf("Streamendpoint (con_handle 0x%02x): \n", client->con_handle);
     printf("    - id              %d\n", streamendpoint->ase_characteristic->ase_id);
     printf("    - value handle 0x%02x\n", streamendpoint->ase_characteristic->ase_characteristic_value_handle);
@@ -250,7 +250,7 @@ static ascs_server_connection_t * ascs_server_get_remote_client_for_con_handle(h
 static void ascs_server_reset_client_streamendpoints(ascs_server_connection_t * connection){
     uint8_t i;
     for (i = 0; i < ascs_streamendpoint_chr_num; i++){
-        ascs_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
+        ascs_server_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
         streamendpoint->state = ASCS_STATE_IDLE;
         memset(&streamendpoint->codec_configuration, 0, sizeof(ascs_server_codec_configuration_t));
         memset(&streamendpoint->qos_configuration, 0, sizeof(ascs_qos_configuration_t));
@@ -292,7 +292,7 @@ static void ascs_server_control_point_response_invalid_length(ascs_server_connec
     connection->invalid_response_code = ASCS_ERROR_CODE_INVALID_LENGTH;
 }
 
-static void ascs_server_update_control_point_operation_response(ascs_streamendpoint_t * streamendpoint, uint8_t response_code, uint8_t reason){
+static void ascs_server_update_control_point_operation_response(ascs_server_streamendpoint_t * streamendpoint, uint8_t response_code, uint8_t reason){
     streamendpoint->response.response_code = response_code;
     streamendpoint->response.reason = reason;
     streamendpoint->response.available = true;
@@ -324,7 +324,7 @@ static ascs_server_connection_t * ascs_server_add_client(hci_con_handle_t con_ha
     return NULL;
 }
 
-static ascs_streamendpoint_t * ascs_server_get_streamendpoint_for_ase_id(ascs_server_connection_t * connection, uint8_t ase_id){
+static ascs_server_streamendpoint_t * ascs_server_get_streamendpoint_for_ase_id(ascs_server_connection_t * connection, uint8_t ase_id){
     uint8_t i;
     for (i = 0; i < ascs_streamendpoint_chr_num; i++){
         if (connection->streamendpoints[i].ase_characteristic->ase_id == ase_id){
@@ -335,11 +335,11 @@ static ascs_streamendpoint_t * ascs_server_get_streamendpoint_for_ase_id(ascs_se
     return NULL;
 }
 
-static bool ascs_server_streamendpoint_in_source_role(ascs_streamendpoint_t * streamendpoint){
+static bool ascs_server_streamendpoint_in_source_role(ascs_server_streamendpoint_t * streamendpoint){
     return streamendpoint->ase_characteristic->role == LE_AUDIO_ROLE_SOURCE;
 }
 
-static bool ascs_server_streamendpoint_can_transit_to_state(ascs_streamendpoint_t * streamendpoint, ascs_opcode_t opcode, ascs_state_t target_state){
+static bool ascs_server_streamendpoint_can_transit_to_state(ascs_server_streamendpoint_t * streamendpoint, ascs_opcode_t opcode, ascs_state_t target_state){
     btstack_assert(streamendpoint != NULL);
     switch (streamendpoint->state){
         case ASCS_STATE_IDLE:
@@ -451,7 +451,7 @@ static bool ascs_server_streamendpoint_can_transit_to_state(ascs_streamendpoint_
     }
 }
 
-static bool ascs_server_streamendpoint_cis_set(ascs_streamendpoint_t * streamendpoint){
+static bool ascs_server_streamendpoint_cis_set(ascs_server_streamendpoint_t * streamendpoint){
     switch (streamendpoint->state){
         case ASCS_STATE_CODEC_CONFIGURED:
         case ASCS_STATE_QOS_CONFIGURED:
@@ -465,7 +465,7 @@ static bool ascs_server_streamendpoint_cis_set(ascs_streamendpoint_t * streamend
     }
 }
 
-static bool ascs_server_request_successfully_processed(ascs_streamendpoint_t * streamendpoint){
+static bool ascs_server_request_successfully_processed(ascs_server_streamendpoint_t * streamendpoint){
     if (streamendpoint == NULL){
         return false;
     }
@@ -557,7 +557,7 @@ static uint16_t ascs_server_codec_configuration_serialize(ascs_server_codec_conf
     return pos;
 }
 
-static uint16_t ascs_server_ase_serialize(ascs_streamendpoint_t * streamendpoint, uint8_t * value, uint16_t value_size){
+static uint16_t ascs_server_ase_serialize(ascs_server_streamendpoint_t * streamendpoint, uint8_t * value, uint16_t value_size){
     UNUSED(value_size);
     uint16_t pos = 0;
 
@@ -608,7 +608,7 @@ static uint16_t ascs_server_read_callback(hci_con_handle_t con_handle, uint16_t 
 
     uint8_t i;
     for (i = 0; i < ascs_streamendpoint_chr_num; i++){
-        ascs_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
+        ascs_server_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
         btstack_assert(streamendpoint != NULL);
 
         if (attribute_handle == streamendpoint->ase_characteristic->ase_characteristic_value_handle){
@@ -673,7 +673,7 @@ static void ascs_server_can_send_now(void * context){
 
         uint8_t i;
         for (i = 0; i < ascs_streamendpoint_chr_num; i++){
-            ascs_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
+            ascs_server_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
             log_info("ascs_server_can_send_now - streamendpoint %u, notify %x", streamendpoint->ase_characteristic->ase_id, streamendpoint->ase_characteristic_value_changed_w2_notify);
 
             if (!streamendpoint->ase_characteristic_value_changed_w2_notify){
@@ -691,7 +691,7 @@ static void ascs_server_can_send_now(void * context){
 
         // more?
         for (i = 0; i < ascs_streamendpoint_chr_num; i++) {
-            ascs_streamendpoint_t *streamendpoint = &connection->streamendpoints[i];
+            ascs_server_streamendpoint_t *streamendpoint = &connection->streamendpoints[i];
             if (streamendpoint->ase_characteristic_value_changed_w2_notify) {
                 log_info("ascs_server_can_send_now - streamendpoint %u, still needs notify %x", streamendpoint->ase_characteristic->ase_id, streamendpoint->ase_characteristic_value_changed_w2_notify);
                 connection->scheduled_tasks |= ASCS_TASK_SEND_CODEC_CONFIGURATION_VALUE_CHANGED;
@@ -798,7 +798,7 @@ static bool ascs_server_control_point_operation_has_valid_length(ascs_opcode_t o
     return (pos == buffer_size);
 }
 
-static void ascs_server_control_point_operation_prepare_response_for_codec_configuration(ascs_streamendpoint_t * streamendpoint, ascs_client_codec_configuration_t codec_config){
+static void ascs_server_control_point_operation_prepare_response_for_codec_configuration(ascs_server_streamendpoint_t * streamendpoint, ascs_client_codec_configuration_t codec_config){
     if (!ascs_server_streamendpoint_can_transit_to_state(streamendpoint, ASCS_OPCODE_CONFIG_CODEC, ASCS_STATE_CODEC_CONFIGURED)){
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_ASE_STATE_MACHINE_TRANSITION, 0);
         return;
@@ -887,7 +887,7 @@ static void ascs_server_control_point_operation_prepare_response_for_codec_confi
     }
 }
 
-static void ascs_control_point_operation_prepare_response_for_qos_configuration(ascs_streamendpoint_t * streamendpoint, ascs_server_connection_t * connection, ascs_qos_configuration_t qos_config){
+static void ascs_control_point_operation_prepare_response_for_qos_configuration(ascs_server_streamendpoint_t * streamendpoint, ascs_server_connection_t * connection, ascs_qos_configuration_t qos_config){
     if (!ascs_server_streamendpoint_can_transit_to_state(streamendpoint, ASCS_OPCODE_CONFIG_QOS, ASCS_STATE_QOS_CONFIGURED)){
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_ASE_STATE_MACHINE_TRANSITION, 0);
         return;
@@ -949,7 +949,7 @@ static void ascs_control_point_operation_prepare_response_for_qos_configuration(
     ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_SUCCESS, 0);
 }
 
-static void ascs_server_control_point_operation_prepare_response_for_target_state(ascs_streamendpoint_t * streamendpoint, ascs_opcode_t response_opcode, ascs_state_t target_state){
+static void ascs_server_control_point_operation_prepare_response_for_target_state(ascs_server_streamendpoint_t * streamendpoint, ascs_opcode_t response_opcode, ascs_state_t target_state){
     if (target_state == ASCS_STATE_DISABLING && !ascs_server_streamendpoint_in_source_role(streamendpoint)) {
         target_state = ASCS_STATE_QOS_CONFIGURED;
     }
@@ -961,7 +961,7 @@ static void ascs_server_control_point_operation_prepare_response_for_target_stat
     ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_SUCCESS, 0);
 }
 
-static void ascs_server_control_point_operation_validate_metadata(ascs_streamendpoint_t *streamendpoint, const le_audio_metadata_t *metadata) {
+static void ascs_server_control_point_operation_validate_metadata(ascs_server_streamendpoint_t *streamendpoint, const le_audio_metadata_t *metadata) {
     if ((metadata->metadata_mask & (1 << LE_AUDIO_METADATA_TYPE_RFU)) != 0){
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_UNSUPPORTED_METADATA, metadata->unsupported_type);
         return;
@@ -1019,7 +1019,7 @@ static void ascs_server_control_point_operation_validate_metadata(ascs_streamend
     ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_SUCCESS, 0);
 }
 
-static void ascs_server_control_point_operation_prepare_response_for_enable(ascs_streamendpoint_t * streamendpoint, ascs_opcode_t response_opcode, le_audio_metadata_t * metadata) {
+static void ascs_server_control_point_operation_prepare_response_for_enable(ascs_server_streamendpoint_t * streamendpoint, ascs_opcode_t response_opcode, le_audio_metadata_t * metadata) {
     // validate state transition
     ascs_server_control_point_operation_prepare_response_for_target_state(streamendpoint, response_opcode, ASCS_STATE_ENABLING);
     if (ascs_server_request_successfully_processed(streamendpoint) == false) {
@@ -1030,7 +1030,7 @@ static void ascs_server_control_point_operation_prepare_response_for_enable(ascs
     ascs_server_control_point_operation_validate_metadata(streamendpoint, metadata);
 }
 
-static void ascs_server_control_point_operation_prepare_response_for_metadata_update(ascs_streamendpoint_t * streamendpoint, le_audio_metadata_t * metadata){
+static void ascs_server_control_point_operation_prepare_response_for_metadata_update(ascs_server_streamendpoint_t * streamendpoint, le_audio_metadata_t * metadata){
     // validate state
     switch (streamendpoint->state){
         case ASCS_STATE_ENABLING:
@@ -1045,7 +1045,7 @@ static void ascs_server_control_point_operation_prepare_response_for_metadata_up
     ascs_server_control_point_operation_validate_metadata(streamendpoint, metadata);
 }
 
-static void ascs_server_control_point_operation_prepare_response_for_start_ready(ascs_streamendpoint_t * streamendpoint){
+static void ascs_server_control_point_operation_prepare_response_for_start_ready(ascs_server_streamendpoint_t * streamendpoint){
     if (streamendpoint->ase_characteristic->role == LE_AUDIO_ROLE_SINK){
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_ASE_DIRECTION, 0);
         return;
@@ -1058,7 +1058,7 @@ static void ascs_server_control_point_operation_prepare_response_for_start_ready
     ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_SUCCESS, 0);
 }
 
-static void ascs_server_control_point_operation_prepare_response_for_stop_ready(ascs_streamendpoint_t * streamendpoint){
+static void ascs_server_control_point_operation_prepare_response_for_stop_ready(ascs_server_streamendpoint_t * streamendpoint){
     if (streamendpoint->ase_characteristic->role == LE_AUDIO_ROLE_SINK){
         ascs_server_update_control_point_operation_response(streamendpoint, ASCS_ERROR_CODE_INVALID_ASE_DIRECTION, 0);
         return;
@@ -1121,7 +1121,7 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
     uint16_t data_offset = pos;
     uint8_t ase_id;
     uint8_t  i;
-    ascs_streamendpoint_t * streamendpoint;
+    ascs_server_streamendpoint_t * streamendpoint;
 
     // 1. as first schedule opcode operation answer via notification,
     // 2. then inform server on these (connection) codec configuration recommendations via LEAUDIO_SUBEVENT_ASCS_CLIENT_CODEC_CONFIGURATION_RECEIVED event
@@ -1453,7 +1453,7 @@ static int ascs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
 
     uint8_t i;
     for (i = 0; i < ascs_streamendpoint_chr_num; i++){
-        ascs_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
+        ascs_server_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
 
         if (attribute_handle == streamendpoint->ase_characteristic->ase_characteristic_client_configuration_handle){
             streamendpoint->ase_characteristic_client_configuration = little_endian_read_16(buffer, 0);
@@ -1534,7 +1534,7 @@ static void ascs_server_streamendpoint_init(
 void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_connection_t *clients,
                                               uint8_t streamendpoint_characteristics_num,
                                               ascs_streamendpoint_characteristic_t *streamendpoint_characteristics,
-                                              uint8_t streamendpoints_num, ascs_streamendpoint_t *streamendpoints) {
+                                              uint8_t streamendpoints_num, ascs_server_streamendpoint_t *streamendpoints) {
 
     btstack_assert(streamendpoint_characteristics_num != 0);
     btstack_assert(streamendpoint_characteristics_num <= ASCS_STREAMENDPOINTS_MAX_NUM);
@@ -1644,7 +1644,7 @@ void audio_stream_control_service_server_register_codec_configuration_request_ca
     ascs_server_codec_config_callback = audio_stream_control_service_server_respond_codec_config_request;
 }
 
-static void ascs_server_streamendpoint_schedule_value_changed_task(ascs_server_connection_t * client, ascs_streamendpoint_t * streamendpoint){
+static void ascs_server_streamendpoint_schedule_value_changed_task(ascs_server_connection_t * client, ascs_server_streamendpoint_t * streamendpoint){
     btstack_assert(streamendpoint != NULL);
     // skip if already scheduled
     if (streamendpoint->ase_characteristic_value_changed_w2_notify == true){
@@ -1659,13 +1659,13 @@ static void ascs_server_streamendpoint_schedule_value_changed_task(ascs_server_c
     }
 }
 
-static bool ascs_server_streamendpoint_transit_to_state(hci_con_handle_t con_handle, uint8_t ase_id, ascs_opcode_t opcode, ascs_state_t target_state, ascs_server_connection_t ** out_client, ascs_streamendpoint_t ** out_streamendpoint){
+static bool ascs_server_streamendpoint_transit_to_state(hci_con_handle_t con_handle, uint8_t ase_id, ascs_opcode_t opcode, ascs_state_t target_state, ascs_server_connection_t ** out_client, ascs_server_streamendpoint_t ** out_streamendpoint){
     ascs_server_connection_t * client = ascs_server_get_remote_client_for_con_handle(con_handle);
     if (client == NULL){
         log_info("no client found for con_handle 0x%02x", con_handle);
         return false;
     }
-    ascs_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
+    ascs_server_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
     if (streamendpoint == NULL){
         log_info("no streamendpoint found %d for con_handle 0x%02x", ase_id, con_handle);
         return false;
@@ -1684,7 +1684,7 @@ static bool ascs_server_streamendpoint_transit_to_state(hci_con_handle_t con_han
 
 void audio_stream_control_service_server_streamendpoint_configure_codec(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_server_codec_configuration_t *codec_configuration){
     ascs_server_connection_t  * client;
-    ascs_streamendpoint_t * streamendpoint;
+    ascs_server_streamendpoint_t * streamendpoint;
     if (!ascs_server_streamendpoint_transit_to_state(con_handle, ase_id, ASCS_OPCODE_CONFIG_CODEC, ASCS_STATE_CODEC_CONFIGURED, &client, &streamendpoint)){
         return;
     }
@@ -1695,7 +1695,7 @@ void audio_stream_control_service_server_streamendpoint_configure_codec(hci_con_
 
 void audio_stream_control_service_server_streamendpoint_configure_qos(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_qos_configuration_t *qos_configuration){
     ascs_server_connection_t  * client;
-    ascs_streamendpoint_t * streamendpoint;
+    ascs_server_streamendpoint_t * streamendpoint;
 
     if (!ascs_server_streamendpoint_transit_to_state(con_handle, ase_id, ASCS_OPCODE_CONFIG_QOS, ASCS_STATE_QOS_CONFIGURED, &client, &streamendpoint)){
         return;
@@ -1706,7 +1706,7 @@ void audio_stream_control_service_server_streamendpoint_configure_qos(hci_con_ha
 
 void audio_stream_control_service_server_streamendpoint_enable(hci_con_handle_t con_handle, uint8_t ase_id, const le_audio_metadata_t *metadata){
     ascs_server_connection_t  * client;
-    ascs_streamendpoint_t * streamendpoint;
+    ascs_server_streamendpoint_t * streamendpoint;
 
     if (!ascs_server_streamendpoint_transit_to_state(con_handle, ase_id, ASCS_OPCODE_ENABLE, ASCS_STATE_ENABLING, &client, &streamendpoint)){
         return;
@@ -1718,7 +1718,7 @@ void audio_stream_control_service_server_streamendpoint_enable(hci_con_handle_t 
 
 void audio_stream_control_service_server_streamendpoint_receiver_start_ready(hci_con_handle_t con_handle, uint8_t ase_id){
     ascs_server_connection_t  * client;
-    ascs_streamendpoint_t * streamendpoint;
+    ascs_server_streamendpoint_t * streamendpoint;
 
     if (!ascs_server_streamendpoint_transit_to_state(con_handle, ase_id, ASCS_OPCODE_RECEIVER_START_READY, ASCS_STATE_STREAMING, &client, &streamendpoint)){
         return;
@@ -1732,7 +1732,7 @@ void audio_stream_control_service_server_streamendpoint_disable(hci_con_handle_t
     if (client == NULL){
         return;
     }
-    ascs_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
+    ascs_server_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
     if (streamendpoint == NULL){
         return;
     }
@@ -1754,7 +1754,7 @@ void audio_stream_control_service_server_streamendpoint_disable(hci_con_handle_t
 
 void audio_stream_control_service_server_streamendpoint_receiver_stop_ready(hci_con_handle_t con_handle, uint8_t ase_id){
     ascs_server_connection_t  * client;
-    ascs_streamendpoint_t * streamendpoint;
+    ascs_server_streamendpoint_t * streamendpoint;
 
     if (!ascs_server_streamendpoint_transit_to_state(con_handle, ase_id, ASCS_OPCODE_RECEIVER_STOP_READY, ASCS_STATE_QOS_CONFIGURED, &client, &streamendpoint)){
         return;
@@ -1773,7 +1773,7 @@ static void ascs_server_released_timer_handler(btstack_timer_source_t * ts){
     }
     uint8_t i;
     for (i = 0; i < ascs_streamendpoint_chr_num; i++){
-        ascs_streamendpoint_t * streamendpoint = &client->streamendpoints[i];
+        ascs_server_streamendpoint_t * streamendpoint = &client->streamendpoints[i];
         if (streamendpoint == NULL){
             continue;
         }
@@ -1785,7 +1785,7 @@ static void ascs_server_released_timer_handler(btstack_timer_source_t * ts){
 
 void audio_stream_control_service_server_streamendpoint_release(hci_con_handle_t con_handle, uint8_t ase_id){
     ascs_server_connection_t  * client;
-    ascs_streamendpoint_t * streamendpoint;
+    ascs_server_streamendpoint_t * streamendpoint;
 
     if (!ascs_server_streamendpoint_transit_to_state(con_handle, ase_id, ASCS_OPCODE_RELEASE, ASCS_STATE_RELEASING, &client, &streamendpoint)){
         return;
@@ -1804,7 +1804,7 @@ void audio_stream_control_service_server_streamendpoint_release(hci_con_handle_t
 
 void audio_stream_control_service_server_streamendpoint_released(hci_con_handle_t con_handle, uint8_t ase_id, bool caching){
     ascs_server_connection_t  * client;
-    ascs_streamendpoint_t * streamendpoint;
+    ascs_server_streamendpoint_t * streamendpoint;
 
     ascs_state_t target_state = caching ? ASCS_STATE_CODEC_CONFIGURED : ASCS_STATE_IDLE;
 
@@ -1820,7 +1820,7 @@ void audio_stream_control_service_server_streamendpoint_metadata_update(hci_con_
     if (client == NULL){
         return;
     }
-    ascs_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
+    ascs_server_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
     if (streamendpoint == NULL){
         return;
     }
@@ -1841,7 +1841,7 @@ void audio_stream_control_service_server_streamendpoint_cis_accepted(hci_con_han
     if (client_connection != NULL){
         uint8_t i;
         for (i=0;i<ASCS_STREAMENDPOINTS_MAX_NUM;i++){
-            ascs_streamendpoint_t * streamendpoint = &client_connection->streamendpoints[i];
+            ascs_server_streamendpoint_t * streamendpoint = &client_connection->streamendpoints[i];
             switch (streamendpoint->state){
                 case ASCS_STATE_QOS_CONFIGURED:
                 case ASCS_STATE_ENABLING:
@@ -1864,7 +1864,7 @@ void audio_stream_control_service_server_streamendpoint_cis_lost(hci_con_handle_
     if (client == NULL){
         return;
     }
-    ascs_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
+    ascs_server_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
     if (streamendpoint == NULL){
         return;
     }
@@ -1890,7 +1890,7 @@ hci_con_handle_t audio_stream_control_service_server_streamendpoint_cis_get_hand
     if (client == NULL){
         return HCI_CON_HANDLE_INVALID;
     }
-    ascs_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
+    ascs_server_streamendpoint_t * streamendpoint = ascs_server_get_streamendpoint_for_ase_id(client, ase_id);
     if (streamendpoint == NULL){
         return HCI_CON_HANDLE_INVALID;
     }
