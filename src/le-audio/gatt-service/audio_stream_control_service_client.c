@@ -1013,3 +1013,18 @@ uint8_t audio_stream_control_service_client_qos_configuration_for_cig_params(asc
     qos_config->presentation_delay_us = presentation_delay_us;
     return ERROR_CODE_SUCCESS;
 }
+
+le_audio_role_t audio_stream_control_service_client_get_ase_role(uint16_t ascs_cid, uint8_t ase_id){
+    ascs_client_connection_t * connection = ascs_client_get_connection_for_cid(ascs_cid);
+    if (connection == NULL){
+        return LE_AUDIO_ROLE_INVALID;
+    }
+    uint8_t i;
+    for (i = 0; i < ASCS_STREAMENDPOINT_MAX_NUM; i++){
+        ascs_streamendpoint_t * streamendpoint = &connection->ascs_streamendpoints1[i];
+        if (streamendpoint->ase_id == ase_id){
+            return ascs_client_get_streamendpoint_role(i);
+        }
+    }
+    return LE_AUDIO_ROLE_INVALID;
+}
