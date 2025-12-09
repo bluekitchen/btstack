@@ -168,7 +168,6 @@ static uint8_t ascs_client_get_characteristic_index_for_ase_id(ascs_client_conne
 
 static void ascs_client_streamendpoint_reset(ascs_streamendpoint_t * streamendpoint){
     streamendpoint->ase_characteristic_value_changed_w2_notify = false;
-    streamendpoint->ase_characteristic_client_configuration = 0;
     streamendpoint->cis_handle = HCI_CON_HANDLE_INVALID;
 
     memset(&streamendpoint->codec_configuration, 0, sizeof(ascs_server_codec_configuration_t));
@@ -946,17 +945,6 @@ uint8_t audio_stream_control_service_client_get_ase_id(uint16_t ascs_cid, uint8_
 
 void audio_stream_control_service_client_deinit(void){
     ascs_client_value_buffer_used = false;
-
-    btstack_linked_list_iterator_t it;    
-    btstack_linked_list_iterator_init(&it, (btstack_linked_list_t *) &ascs_client_connections);
-    while (btstack_linked_list_iterator_has_next(&it)){
-        ascs_client_connection_t * connection = (ascs_client_connection_t *)btstack_linked_list_iterator_next(&it);
-        uint8_t i;
-        for (i = 0; i < ASCS_SOURCE_ENDPOINTS_MAX_NUM; i++){
-            gatt_client_stop_listening_for_characteristic_value_updates(&connection->ascs_streamendpoints[i].notification_listener);
-        }
-        btstack_linked_list_remove(&ascs_client_connections, (btstack_linked_item_t *)connection);
-    }
 }
 
 uint8_t audio_stream_control_service_client_qos_configuration_for_cig_params(ascs_qos_configuration_t * qos_config, const le_audio_cig_params_t * cig_params,

@@ -66,13 +66,21 @@ typedef enum {
 } audio_stream_control_service_client_state_t;
 
 typedef struct {
-    uint16_t value_handle;
-    uint16_t client_configuration_handle; 
-    uint16_t properties;
-    uint16_t uuid16; 
-    uint16_t end_handle;
-    gatt_client_notification_t notification_listener;
-} ascs_client_characteristic_t;
+    uint8_t      ase_id;
+    ascs_state_t state;
+    // Codec Configuration
+    ascs_server_codec_configuration_t  codec_configuration;
+    // QoS Configuration
+    ascs_qos_configuration_t      qos_configuration;
+    // Enable Metadata
+    le_audio_metadata_t metadata;
+    // CIS Handle
+    hci_con_handle_t cis_handle;
+
+    // ASE value changed
+    bool ase_characteristic_value_changed_w2_notify;
+    ascs_control_point_operation_response_t response;
+} ascs_streamendpoint_t;
 
 typedef struct {
     btstack_linked_item_t item;
@@ -80,7 +88,6 @@ typedef struct {
     gatt_service_client_connection_t basic_connection;
     btstack_packet_handler_t packet_handler;
     audio_stream_control_service_client_state_t  state;
-
 
     gatt_service_client_characteristic_t    characteristics_storage[ASCS_CHARACTERISTICS_MAX_NUM];
     ascs_streamendpoint_t                   ascs_streamendpoints[ASCS_STREAMENDPOINTS_MAX_NUM];

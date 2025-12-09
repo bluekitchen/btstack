@@ -186,40 +186,6 @@ typedef struct {
     bool     available;
 } ascs_control_point_operation_response_t;
 
-typedef struct {
-    uint8_t  ase_id;
-    le_audio_role_t role;
-
-    uint16_t ase_characteristic_value_handle;
-    uint16_t ase_characteristic_end_handle;
-    uint16_t ase_characteristic_client_configuration_handle;
-    uint16_t ase_characteristic_properties;
-} ascs_streamendpoint_characteristic_t;
-
-typedef struct {
-    ascs_streamendpoint_characteristic_t * ase_characteristic;
-    uint8_t  ase_id;
-
-    uint16_t ase_characteristic_client_configuration;
-
-    ascs_state_t state;
-    // Codec Configuration
-    ascs_server_codec_configuration_t  codec_configuration;
-    // QoS Configuration
-    ascs_qos_configuration_t      qos_configuration;
-    // Enable Metadata
-    le_audio_metadata_t metadata;
-    // CIS Handle
-    hci_con_handle_t cis_handle;
-
-    // ASE value changed indicates that server 
-    bool ase_characteristic_value_changed_w2_notify;
-
-    ascs_control_point_operation_response_t response;
-
-    gatt_client_notification_t notification_listener;  
-} ascs_streamendpoint_t;
-
 char * ascs_util_ase_state2str(ascs_state_t state);
 
 uint16_t ascs_util_qos_configuration_parse(const uint8_t * buffer, uint8_t buffer_size, ascs_qos_configuration_t * qos_config);
