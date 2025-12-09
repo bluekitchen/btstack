@@ -80,6 +80,7 @@ static const uint16_t ascs_uuid16s[] = {
         ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_ASE,
 };
 
+#ifdef ENABLE_TESTING_SUPPORT
 static const char * ascs_characteristic_names[] = {
         "ASE_CONTROL_POINT",
         "SINK_ASE_1",
@@ -89,6 +90,7 @@ static const char * ascs_characteristic_names[] = {
         "SOURCE_ASE_2",
         "SOURCE_ASE_3",
 };
+#endif
 
 static void ascs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void ascs_client_run_for_connection(void * context);
