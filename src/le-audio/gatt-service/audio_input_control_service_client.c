@@ -129,7 +129,7 @@ static void aics_client_emit_string_value(aics_client_connection_t * connection,
                                           const uint8_t *data, uint8_t att_status) {
     btstack_assert(connection != NULL);
 
-    uint8_t event[AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH + 7];
+    uint8_t event[MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION + 7];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     pos++;                      // reserve event[1] for subevent size 

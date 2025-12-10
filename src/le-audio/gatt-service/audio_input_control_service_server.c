@@ -260,7 +260,7 @@ static void aics_server_emit_audio_input_description(aics_server_service_t * ser
     btstack_assert(service != NULL);
     btstack_assert(service->event_callback != NULL);
     
-    uint8_t event[8 + AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH];
+    uint8_t event[8 + MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION];
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
@@ -424,7 +424,7 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         switch ((aics_characteristic_index_t) index) {
             case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION:
                 btstack_strcpy(connection->service->audio_input_description,
-                               AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *) buffer);
+                               MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION, (char *) buffer);
                 service->audio_input_description_len = (uint8_t) strlen(
                         connection->service->audio_input_description);
                 aics_server_emit_audio_input_description(service, con_handle);
@@ -674,7 +674,7 @@ uint8_t audio_input_control_service_server_set_audio_input_description(uint16_t 
     if (service == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    btstack_strcpy(service->audio_input_description, AICS_MAX_AUDIO_INPUT_DESCRIPTION_LENGTH, (char *)audio_input_desc);
+    btstack_strcpy(service->audio_input_description, MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION, (char *)audio_input_desc);
     service->audio_input_description_len = (uint8_t) strlen(service->audio_input_description);
     aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION);
     return ERROR_CODE_SUCCESS;
