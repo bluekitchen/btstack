@@ -54,7 +54,7 @@
 extern "C" {
 #endif
 
-#define GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS    5
+#define GMAS_CHARACTERISTICS_MAX_COUNT    5
 
 /** 
  * @text The Gaming Audio Service Client 
@@ -80,9 +80,9 @@ typedef struct {
     uint8_t characteristic_index;
 
     // Used to store parameters for read characteristic
-    uint8_t data[GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS];
+    uint8_t data[GMAS_CHARACTERISTICS_MAX_COUNT];
 
-    gatt_service_client_characteristic_t characteristics_storage[GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS];
+    gatt_service_client_characteristic_t characteristics_storage[GMAS_CHARACTERISTICS_MAX_COUNT];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 } gmas_client_connection_t;
 
