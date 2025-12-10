@@ -51,9 +51,21 @@
 extern "C" {
 #endif
 
-#ifndef ASCS_SERVER_WRITE_LONG_MAX
-#define ASCS_SERVER_WRITE_LONG_MAX 100
+#ifndef MAX_SIZE_ASCS_SERVER_LONG_WRITE_BUFFER
+#define MAX_SIZE_ASCS_SERVER_LONG_WRITE_BUFFER                        100
 #endif
+#ifndef MAX_NR_ASCS_SERVER_SINK_ENDPOINTS
+#define MAX_NR_ASCS_SERVER_SINK_ENDPOINTS                               3
+#endif
+#ifndef MAX_NR_ASCS_SERVER_SOURCE_ENDPOINTS
+#define MAX_NR_ASCS_SERVER_SOURCE_ENDPOINTS                             3
+#endif
+
+#define ASCS_SERVER_FIXED_CHARACTERISTICS_COUNT                         1
+#define ASCS_SERVER_STREAMENDPOINTS_MAX_COUNT (MAX_NR_ASCS_SERVER_SINK_ENDPOINTS + MAX_NR_ASCS_SERVER_SOURCE_ENDPOINTS)
+#define ASCS_SERVER_CHARACTERISTICS_MAX_COUNT (ASCS_SERVER_FIXED_CHARACTERISTICS_COUNT + ASCS_SERVER_STREAMENDPOINTS_MAX_COUNT)
+
+#define ASCS_SERVER_INVALID_RESPONSES_MAX_COUNT                         3
 
 //#define ASCS_AUTONOMOUS_OPERATION_CODEC_CONFIGURATION     0x0001
 #define ASCS_AUTONOMOUS_OPERATION_QOS_CONFIGURATION       0x0002
@@ -121,8 +133,8 @@ typedef struct {
 
     ascs_server_connection_state_t state;
 
-    uint8_t  write_long_buffer[ASCS_SERVER_WRITE_LONG_MAX];
-    uint16_t write_long_length;
+    uint8_t  long_write_buffer[MAX_SIZE_ASCS_SERVER_LONG_WRITE_BUFFER];
+    uint16_t long_write_buffer_data_size;
 
     // High priority Control Point Operation responses - assumed that are handled serially
     // followed by lower priority characteristic value changes, handled asynchronously
@@ -135,7 +147,7 @@ typedef struct {
     uint8_t       response_ases_num;
     uint8_t       invalid_response_code; // reserved for ASCS_ERROR_CODE_INVALID_LENGTH and ASCS_ERROR_CODE_UNSUPPORTED_OPCODE
     uint8_t       invalid_ase_ids_num;
-    uint8_t       invalid_ase_ids[ASCS_STREAMENDPOINTS_MAX_NUM];
+    uint8_t       invalid_ase_ids[ASCS_SERVER_INVALID_RESPONSES_MAX_COUNT];
 
     btstack_timer_source_t  released_timer;
 } ascs_server_connection_t;
