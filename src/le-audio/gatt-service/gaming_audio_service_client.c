@@ -59,7 +59,7 @@ static void gmas_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 static void gmas_client_run_for_connection(void * context);
 
 // list of uuids
-static const uint16_t gmas_uuid16s[GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS] = {
+static const uint16_t gmas_uuid16s[GMAS_CHARACTERISTICS_MAX_COUNT] = {
     ORG_BLUETOOTH_CHARACTERISTIC_GMAP_ROLE,
     ORG_BLUETOOTH_CHARACTERISTIC_UGG_FEATURES,
     ORG_BLUETOOTH_CHARACTERISTIC_UGT_FEATURES,
@@ -109,7 +109,7 @@ static void gmas_client_emit_information_event(gmas_client_connection_t  * conne
     hci_event_builder_add_con_handle(&context, connection->basic_connection.con_handle);
     hci_event_builder_add_08(&context, att_status);
     uint8_t i;
-    for (i = 0; i < GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS; i++){
+    for (i = 0; i < GMAS_CHARACTERISTICS_MAX_COUNT; i++){
         hci_event_builder_add_08(&context, connection->data[i]);
     }
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, hci_event_builder_get_length(&context));
@@ -175,7 +175,7 @@ static void gmas_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
 #endif
 
                     
-                        memset(connection->data, 0, GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS);
+                        memset(connection->data, 0, GMAS_CHARACTERISTICS_MAX_COUNT);
                         status = gmas_client_request_read_characteristic(connection, GMAS_CLIENT_CHARACTERISTIC_INDEX_GMAP_ROLE);
                     }
 
@@ -316,7 +316,7 @@ uint8_t gaming_audio_service_client_query(
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &gmas_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_GAMING_AUDIO,
-                                                                             connection->characteristics_storage, GAMING_AUDIO_SERVICE_NUM_CHARACTERISTICS);
+                                                                             connection->characteristics_storage, GMAS_CHARACTERISTICS_MAX_COUNT);
 
     if (status == ERROR_CODE_SUCCESS){
         btstack_linked_list_add(&gmas_connections, (btstack_linked_item_t*) connection);
