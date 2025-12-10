@@ -84,11 +84,11 @@ typedef struct {
     // Used for read characteristic queries
     uint8_t characteristic_index;
     // Used to store parameters for write characteristic
-    // write preset name has max 1 + 1 + HAS_PRESET_RECORD_NAME_MAX_LENGTH bytes
-    uint8_t value_buffer[2 + HAS_PRESET_RECORD_NAME_MAX_LENGTH];
+    // write preset name has max 1 + 1 + MAX_SIZE_HAS_PRESET_RECORD_NAME bytes
+    uint8_t value_buffer[2 + MAX_SIZE_HAS_PRESET_RECORD_NAME];
     uint8_t value_len;
 
-    gatt_service_client_characteristic_t characteristics_storage[HEARING_ACCESS_SERVICE_NUM_CHARACTERISTICS];
+    gatt_service_client_characteristic_t characteristics_storage[HAS_CHARACTERISTICS_MAX_COUNT];
 
     // Application packet handler
     btstack_packet_handler_t events_packet_handler;

@@ -53,9 +53,12 @@
 extern "C" {
 #endif
 
-#define HEARING_ACCESS_SERVICE_MIN_ATT_MTU                                                           49
-#define HEARING_ACCESS_SERVICE_NUM_CHARACTERISTICS                                            3
-#define HAS_PRESET_RECORD_NAME_MAX_LENGTH                                                    40
+#ifndef MAX_SIZE_HAS_PRESET_RECORD_NAME
+#define MAX_SIZE_HAS_PRESET_RECORD_NAME                                                      40
+#endif
+
+#define HAS_CHARACTERISTICS_MAX_COUNT                                                         3
+#define HAS_MIN_ATT_MTU                                                                      49
 
 #define HAS_CONTROL_POINT_ATT_ERROR_RESPONSE_INVALID_OPCODE                                0x80
 #define HAS_CONTROL_POINT_ATT_ERROR_RESPONSE_WRITE_NAME_NOT_ALLOWED                        0x81
@@ -127,7 +130,7 @@ typedef enum {
 typedef struct {
     uint8_t index;
     uint8_t properties;
-    char    name[HAS_PRESET_RECORD_NAME_MAX_LENGTH];
+    char    name[MAX_SIZE_HAS_PRESET_RECORD_NAME];
     bool    active;
 
     // current preset change task, used in queue

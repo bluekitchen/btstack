@@ -705,8 +705,8 @@ static int has_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 }
 
                 has_server_persist_bitmap_update(index);
-                char name[HAS_PRESET_RECORD_NAME_MAX_LENGTH];
-                uint16_t name_size = btstack_min(HAS_PRESET_RECORD_NAME_MAX_LENGTH, buffer_size - pos + 1);
+                char name[MAX_SIZE_HAS_PRESET_RECORD_NAME];
+                uint16_t name_size = btstack_min(MAX_SIZE_HAS_PRESET_RECORD_NAME, buffer_size - pos + 1);
                 memcpy(name, &buffer[pos], name_size - 1);
                 name[name_size] = '\0';
 
@@ -957,7 +957,7 @@ static void has_server_can_send_now(void * context) {
         preset = preset_change_iterator_get_next(connection, &is_last_preset_record, &prev_index);
         btstack_assert(preset != NULL);                   
 
-        uint8_t value[6 + HAS_PRESET_RECORD_NAME_MAX_LENGTH];
+        uint8_t value[6 + MAX_SIZE_HAS_PRESET_RECORD_NAME];
         uint8_t pos = 0;
 
         if (preset_change_deleted(connection)){
@@ -1011,7 +1011,7 @@ static void has_server_can_send_now(void * context) {
             return;
         }
 
-        uint8_t value[6 + HAS_PRESET_RECORD_NAME_MAX_LENGTH];
+        uint8_t value[6 + MAX_SIZE_HAS_PRESET_RECORD_NAME];
         uint8_t pos = 0;
         value[pos++] = (uint8_t) HAS_OPCODE_READ_PRESET_RESPONSE;
         value[pos++] = is_last_preset_record ? 1u : 0u;
@@ -1043,7 +1043,7 @@ static void has_server_can_send_now(void * context) {
     if (preset->scheduled_task == HAS_NOTIFICATION_TASK_PRESET_RECORD_ADDED) {
         connection->scheduled_preset_record_change_notification = false;
 
-        uint8_t value[6 + HAS_PRESET_RECORD_NAME_MAX_LENGTH];
+        uint8_t value[6 + MAX_SIZE_HAS_PRESET_RECORD_NAME];
         uint8_t pos = 0;
         value[pos++] = (uint8_t) HAS_OPCODE_PRESET_CHANGED;
         value[pos++] = (uint8_t) HAS_CHANGEID_GENERIC_UPDATE;
@@ -1110,7 +1110,7 @@ static void has_server_can_send_now(void * context) {
     } else if (preset->scheduled_task == HAS_NOTIFICATION_TASK_PRESET_RECORD_UPDATE_NAME) {
         connection->scheduled_preset_record_change_notification = false;
 
-        uint8_t value[6 + HAS_PRESET_RECORD_NAME_MAX_LENGTH];
+        uint8_t value[6 + MAX_SIZE_HAS_PRESET_RECORD_NAME];
         uint8_t pos = 0;
         value[pos++] = (uint8_t) HAS_OPCODE_PRESET_CHANGED;
         value[pos++] = (uint8_t) HAS_CHANGEID_GENERIC_UPDATE;
@@ -1212,7 +1212,7 @@ uint8_t hearing_access_service_server_add_preset(uint8_t properties, char * name
     preset->scheduled_task = HAS_NOTIFICATION_TASK_PRESET_RECORD_ADDED;
     preset->index = index;
     preset->properties = properties;
-    btstack_strcpy(preset->name, HAS_PRESET_RECORD_NAME_MAX_LENGTH, name);
+    btstack_strcpy(preset->name, MAX_SIZE_HAS_PRESET_RECORD_NAME, name);
 
     preset->active = false;
     preset->con_handle = HCI_CON_HANDLE_INVALID;
@@ -1372,7 +1372,7 @@ uint8_t hearing_access_service_server_preset_record_set_name(uint8_t index, cons
     }
 
     preset->scheduled_task = HAS_NOTIFICATION_TASK_PRESET_RECORD_UPDATE_NAME;
-    btstack_strcpy(preset->name, HAS_PRESET_RECORD_NAME_MAX_LENGTH, name);
+    btstack_strcpy(preset->name, MAX_SIZE_HAS_PRESET_RECORD_NAME, name);
 
     has_server_persist_bitmap_update(index);
     if (!has_server_schedule_preset_record_task()){

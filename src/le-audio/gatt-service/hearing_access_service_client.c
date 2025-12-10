@@ -63,7 +63,7 @@ static void has_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
 static void has_client_run_for_connection(void * context);
 
 // list of uuids
-static const uint16_t has_uuid16s[HEARING_ACCESS_SERVICE_NUM_CHARACTERISTICS] = {
+static const uint16_t has_uuid16s[HAS_CHARACTERISTICS_MAX_COUNT] = {
     ORG_BLUETOOTH_CHARACTERISTIC_HEARING_AID_FEATURES,       
     ORG_BLUETOOTH_CHARACTERISTIC_HEARING_AID_PRESET_CONTROL_POINT,
     ORG_BLUETOOTH_CHARACTERISTIC_ACTIVE_PRESET_INDEX
@@ -191,7 +191,7 @@ static void has_client_emit_generic_update(has_client_connection_t * connection,
     uint8_t name_length  = preset_record_len - 2;
 
     // generate event
-    uint8_t event[12 + HAS_PRESET_RECORD_NAME_MAX_LENGTH + 1];
+    uint8_t event[12 + MAX_SIZE_HAS_PRESET_RECORD_NAME + 1];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = 0;
@@ -205,7 +205,7 @@ static void has_client_emit_generic_update(has_client_connection_t * connection,
     event[pos++] = properties & HEARING_AID_PRESET_PROPERTIES_MASK_WRITABLE;  // newly_added_preset_is_writable
     event[pos++] = properties & HEARING_AID_PRESET_PROPERTIES_MASK_AVAILABLE; // newly_added_preset_is_available
 
-    name_length = btstack_max(HAS_PRESET_RECORD_NAME_MAX_LENGTH, name_length);
+    name_length = btstack_max(MAX_SIZE_HAS_PRESET_RECORD_NAME, name_length);
     event[pos++] = name_length;
     memcpy(&event[pos], name, name_length);
     pos += name_length;
@@ -583,7 +583,7 @@ uint8_t hearing_access_service_client_connect(hci_con_handle_t con_handle,
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &has_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_HEARING_ACCESS,
-                                                                             connection->characteristics_storage, HEARING_ACCESS_SERVICE_NUM_CHARACTERISTICS);
+                                                                             connection->characteristics_storage, HAS_CHARACTERISTICS_MAX_COUNT);
     if (status == ERROR_CODE_SUCCESS){
         has_client_add_connection(connection);
         *out_has_cid = connection->basic_connection.cid;
@@ -648,7 +648,7 @@ uint8_t hearing_access_service_client_write_preset_name(uint16_t has_cid, uint8_
 
     connection->value_buffer[0] = (uint8_t)HAS_OPCODE_WRITE_PRESET_NAME;
     connection->value_buffer[1] = index;
-    uint8_t name_len = (uint8_t) btstack_min(strlen(name), HAS_PRESET_RECORD_NAME_MAX_LENGTH);
+    uint8_t name_len = (uint8_t) btstack_min(strlen(name), MAX_SIZE_HAS_PRESET_RECORD_NAME);
     memcpy(&connection->value_buffer[2], name, name_len);
     connection->value_len = 2 + name_len;
     return has_client_request_write_characteristic(connection, HAS_CLIENT_CHARACTERISTIC_INDEX_HEARING_AID_PRESET_CONTROL_POINT);
