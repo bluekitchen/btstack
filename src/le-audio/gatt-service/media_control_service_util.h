@@ -52,10 +52,10 @@
 #if defined __cplusplus
 extern "C" {
 #endif
+// number of characteristics in Media Control Service
+#define MCS_CLIENT_MAX_CHARACTERISTICS_COUNT                                          22
 
 #define MCS_SEARCH_CONTROL_POINT_ATT_ERROR_RESPONSE_VALUE_CHANGED_DURING_READ_LONG  0x80   
-
-#define MCS_SEARCH_CONTROL_POINT_COMMAND_MAX_LENGTH  100
 
 #define MEDIA_CONTROL_POINT_OPCODE_MASK_PLAY                0x00000001
 #define MEDIA_CONTROL_POINT_OPCODE_MASK_PAUSE               0x00000002
