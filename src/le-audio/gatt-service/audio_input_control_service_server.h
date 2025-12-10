@@ -71,7 +71,7 @@ typedef struct {
     hci_con_handle_t con_handle;
 
     att_service_handler_t service_handler;
-    uint16_t configurations[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+    uint16_t configurations[AICS_CHARACTERISTICS_MAX_COUNT];
 
     btstack_context_callback_registration_t  scheduled_tasks_callback;
     uint8_t scheduled_tasks;
@@ -88,7 +88,7 @@ typedef struct aics_service {
     uint16_t end_handle;
     uint16_t service_id;
 
-    aics_characteristic_t  characteristics[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+    aics_characteristic_t  characteristics[AICS_CHARACTERISTICS_MAX_COUNT];
 
     // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE
     uint8_t  audio_input_state_change_counter;

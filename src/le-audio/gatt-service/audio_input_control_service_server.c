@@ -68,7 +68,7 @@ typedef enum {
 } aics_characteristic_index_t;
 
 // list of uuids
-static const uint16_t aics_uuid16s[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
+static const uint16_t aics_uuid16s[AICS_CHARACTERISTICS_MAX_COUNT] = {
     ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE         , 
     ORG_BLUETOOTH_CHARACTERISTIC_GAIN_SETTINGS_ATTRIBUTE   , 
     ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_TYPE          , 
@@ -78,7 +78,7 @@ static const uint16_t aics_uuid16s[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTI
 };
 
 #ifdef ENABLE_TESTING_SUPPORT
-static const char * aics_uuid16_name[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
+static const char * aics_uuid16_name[AICS_CHARACTERISTICS_MAX_COUNT] = {
     "AUDIO_INPUT_STATE" ,
     "GAIN_SETTINGS_ATTRIBUTE" ,
     "AUDIO_INPUT_TYPE" ,
@@ -602,7 +602,7 @@ void audio_input_control_service_server_register_service(
     service->event_callback = packet_handler;
 
     uint16_t i;
-    for (i = 0; i < (uint8_t) AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++){
+    for (i = 0; i < (uint8_t) AICS_CHARACTERISTICS_MAX_COUNT; i++){
         // get characteristic value handle and client configuration handle
         service->characteristics[i].value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, aics_uuid16s[i]);
         service->characteristics[i].client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, aics_uuid16s[i]);
@@ -612,7 +612,7 @@ void audio_input_control_service_server_register_service(
 
 #ifdef ENABLE_TESTING_SUPPORT
     printf("AICS 0x%04X-0x%04X (%d-%d)\n", service->service_handler.start_handle , service->service_handler.end_handle, service->service_handler.start_handle , service->service_handler.end_handle);
-    for (i = 0; i < (uint8_t) AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++) {
+    for (i = 0; i < (uint8_t) AICS_CHARACTERISTICS_MAX_COUNT; i++) {
         if (service->characteristics[i].value_handle != 0) {
             printf("    - (%d) 0x%04X  v-handle %s\n", service->characteristics[i].value_handle, service->characteristics[i].value_handle, aics_uuid16_name[i]);
         }
