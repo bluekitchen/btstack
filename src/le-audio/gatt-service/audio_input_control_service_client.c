@@ -62,7 +62,7 @@ static void aics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 static void aics_client_run_for_connection(void * context);
 
 // list of uuids
-static const uint16_t aics_uuid16s[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
+static const uint16_t aics_uuid16s[AICS_CHARACTERISTICS_MAX_COUNT] = {
     ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_STATE,
     ORG_BLUETOOTH_CHARACTERISTIC_GAIN_SETTINGS_ATTRIBUTE,
     ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_TYPE,
@@ -692,7 +692,7 @@ uint8_t audio_input_control_service_client_connect(
                                                                                service_index,
                                                                                service_start_handle, service_end_handle,
                                                                                connection->characteristics_storage,
-                                                                               AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS);
+                                                                               AICS_CHARACTERISTICS_MAX_COUNT);
 
     if (status == ERROR_CODE_SUCCESS){
         aics_client_add_connection(connection);

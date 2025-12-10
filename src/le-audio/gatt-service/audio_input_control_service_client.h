@@ -91,7 +91,7 @@ typedef struct {
     } data;
     uint8_t  change_counter;
 
-    gatt_service_client_characteristic_t characteristics_storage[AUDIO_INPUT_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+    gatt_service_client_characteristic_t characteristics_storage[AICS_CHARACTERISTICS_MAX_COUNT];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 } aics_client_connection_t;
 
