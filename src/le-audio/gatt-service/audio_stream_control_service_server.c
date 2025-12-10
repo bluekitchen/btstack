@@ -267,7 +267,7 @@ static void ascs_server_control_point_response_init(ascs_server_connection_t * c
     connection->response_ases_num = 0;
     connection->invalid_response_code = ASCS_ERROR_CODE_SUCCESS;
 
-    memset(&connection->invalid_ase_ids, 0, ASCS_INVALID_RESPONSES_MAX_NUM);
+    memset(&connection->invalid_ase_ids, 0, ASCS_SERVER_INVALID_RESPONSES_MAX_COUNT);
 
     uint8_t i;
     for (i = 0; i < ascs_streamendpoint_chr_num; i++){
@@ -276,10 +276,10 @@ static void ascs_server_control_point_response_init(ascs_server_connection_t * c
 }
 
 static void ascs_server_control_point_response_add_invalid_ase_id(ascs_server_connection_t * connection, uint8_t ase_id){
-    btstack_assert(connection->invalid_ase_ids_num < ASCS_STREAMENDPOINTS_MAX_NUM - 1);
-
-    connection->invalid_ase_ids[connection->invalid_ase_ids_num] = ase_id;
-    connection->invalid_ase_ids_num++;
+    if (connection->invalid_ase_ids_num < ASCS_SERVER_INVALID_RESPONSES_MAX_COUNT){
+        connection->invalid_ase_ids[connection->invalid_ase_ids_num] = ase_id;
+        connection->invalid_ase_ids_num++;
+    }
 }
 
 static void ascs_server_control_point_response_unsupported_opcode(ascs_server_connection_t * connection){
@@ -306,7 +306,7 @@ static void ascs_server_reset_client(ascs_server_connection_t * connection){
     connection->response_ases_num = 0;
     connection->invalid_response_code = ASCS_ERROR_CODE_SUCCESS;
 
-    memset(&connection->invalid_ase_ids, 0, ASCS_INVALID_RESPONSES_MAX_NUM);
+    memset(&connection->invalid_ase_ids, 0, ASCS_SERVER_INVALID_RESPONSES_MAX_COUNT);
     ascs_server_reset_client_streamendpoints(connection);
 }
 
@@ -633,12 +633,13 @@ static void ascs_server_can_send_now(void * context){
     
     if ((connection->scheduled_tasks & ASCS_TASK_SEND_CONTROL_POINT_OPERATION_RESPONSE) != 0){
         connection->scheduled_tasks &= ~ASCS_TASK_SEND_CONTROL_POINT_OPERATION_RESPONSE;
-
-        uint8_t value[2+3*(ASCS_STREAMENDPOINTS_MAX_NUM + ASCS_INVALID_RESPONSES_MAX_NUM)];
+        // opcode(1) + Number_of_ASE(1) + 3 * ASCS_SERVER_STREAMENDPOINTS_MAX_COUNT -> 3 ==> (ASE_ID(1) + Response_Code(1) + Reason(1))
+        uint8_t value[2+3*(ASCS_SERVER_STREAMENDPOINTS_MAX_COUNT + ASCS_SERVER_INVALID_RESPONSES_MAX_COUNT)];
         uint8_t pos = 0;
 
         value[pos++] = connection->response_opcode;
         if (connection->invalid_response_code != ASCS_ERROR_CODE_SUCCESS){
+            // If the Response_Code value is 0x01 or 0x02, Number_of_ASEs shall be set to 0xFF
             value[pos++] = 0xFF;
             value[pos++] = 0;
             value[pos++] = connection->invalid_response_code;
@@ -1394,10 +1395,10 @@ static int ascs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 case ATT_TRANSACTION_MODE_ACTIVE:
                     // store in buffer
                     new_length = (uint32_t) offset + buffer_size;
-                    if (new_length <= sizeof(connection->write_long_buffer)){
+                    if (new_length <= MAX_SIZE_ASCS_SERVER_LONG_WRITE_BUFFER){
                         log_info("write long, offset %u, len %u -> new len %" PRIu32 "", offset, buffer_size, new_length);
-                        memcpy(&connection->write_long_buffer[offset], buffer, buffer_size);
-                        connection->write_long_length = new_length;
+                        memcpy(&connection->long_write_buffer[offset], buffer, buffer_size);
+                        connection->long_write_buffer_data_size = new_length;
                     } else {
                         return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                     }
@@ -1413,17 +1414,17 @@ static int ascs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         case ATT_TRANSACTION_MODE_EXECUTE:
             // execute control point operation
             if (connection != NULL){
-                uint16_t len = connection->write_long_length;
+                uint16_t len = connection->long_write_buffer_data_size;
                 log_info("execute new len %u", len);
-                connection->write_long_length = 0;
-                ascs_server_handle_control_point_write(connection, connection->write_long_buffer, len);
+                connection->long_write_buffer_data_size = 0;
+                ascs_server_handle_control_point_write(connection, connection->long_write_buffer, len);
                 return 0;
             }
             break;
         case ATT_TRANSACTION_MODE_CANCEL:
             // reset buffer on cancel
             if (connection != NULL) {
-                connection->write_long_length = 0;
+                connection->long_write_buffer_data_size = 0;
             }
             return 0;
         case ATT_TRANSACTION_MODE_NONE:
@@ -1514,7 +1515,7 @@ static void ascs_server_streamendpoint_init(
             break;
         }
 
-        btstack_assert(ascs_streamendpoint_chr_num < ASCS_STREAMENDPOINTS_MAX_NUM);
+        btstack_assert(ascs_streamendpoint_chr_num < ASCS_SERVER_STREAMENDPOINTS_MAX_COUNT);
         ascs_streamendpoint_characteristics[ascs_streamendpoint_chr_num] = streamendpoint_characteristics[ascs_streamendpoint_chr_num];
 
         ascs_streamendpoint_characteristic_t * streamendpoint_chr = &ascs_streamendpoint_characteristics[ascs_streamendpoint_chr_num];
@@ -1537,7 +1538,7 @@ void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_c
                                               uint8_t streamendpoints_num, ascs_server_streamendpoint_t *streamendpoints) {
 
     btstack_assert(streamendpoint_characteristics_num != 0);
-    btstack_assert(streamendpoint_characteristics_num <= ASCS_STREAMENDPOINTS_MAX_NUM);
+    btstack_assert(streamendpoint_characteristics_num <= ASCS_SERVER_STREAMENDPOINTS_MAX_COUNT);
     btstack_assert(streamendpoints_num >= streamendpoint_characteristics_num * clients_num);
     btstack_assert(clients_num != 0);
 
@@ -1840,7 +1841,7 @@ void audio_stream_control_service_server_streamendpoint_cis_accepted(hci_con_han
     ascs_server_connection_t * client_connection = ascs_server_get_remote_client_for_con_handle(acl_handle);
     if (client_connection != NULL){
         uint8_t i;
-        for (i=0;i<ASCS_STREAMENDPOINTS_MAX_NUM;i++){
+        for (i=0;i<ASCS_SERVER_STREAMENDPOINTS_MAX_COUNT;i++){
             ascs_server_streamendpoint_t * streamendpoint = &client_connection->streamendpoints[i];
             switch (streamendpoint->state){
                 case ASCS_STATE_QOS_CONFIGURED:
