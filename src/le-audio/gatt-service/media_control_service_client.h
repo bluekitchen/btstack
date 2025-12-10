@@ -56,8 +56,7 @@
 extern "C" {
 #endif
 
-// number of characteristics in Media Control Service
-#define MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS 22
+#define MAX_SIZE_MCS_CLIENT_SEARCH_CONTROL_POINT_COMMAND                  100
 
 /** 
  * @text The Media Control Service Client 
@@ -97,8 +96,8 @@ typedef struct {
     // Used to store param of media control point command
     int32_t  media_control_command_param;
 
-    uint8_t write_buffer[MCS_SEARCH_CONTROL_POINT_COMMAND_MAX_LENGTH];
-    uint8_t write_buffer_length;
+    uint8_t write_buffer[MAX_SIZE_MCS_CLIENT_SEARCH_CONTROL_POINT_COMMAND];
+    uint8_t write_buffer_data_size;
 } mcs_client_connection_t;
 
 /* API_START */
@@ -112,7 +111,7 @@ void media_control_service_client_init(void);
  /**
   * @brief Connect to Generic Media Control Service of remote device. The client will automatically register for notifications.
   * The mute state is received via LEAUDIO_SUBEVENT_MCS_CLIENT_MUTE event.
-  * The mute state can be 0 - off, 1 - on, 2 - disabeled and it is valid if the ATT status is equal to ATT_ERROR_SUCCESS,
+  * The mute state can be 0 - off, 1 - on, 2 - disabled and it is valid if the ATT status is equal to ATT_ERROR_SUCCESS,
   * see ATT errors (see bluetooth.h) for other values.
   *
   * Event LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED is emitted with status ERROR_CODE_SUCCESS on success, otherwise
@@ -122,7 +121,7 @@ void media_control_service_client_init(void);
   * @param connection
   * @param packet_handler
   * @param characteristics       storage for characteristics
-  * @param characteristics_num >= MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS
+  * @param characteristics_num >= MCS_CLIENT_MAX_CHARACTERISTICS_COUNT
   * @param mcs_cid
   * @return status ERROR_CODE_SUCCESS on success, otherwise ERROR_CODE_COMMAND_DISALLOWED if there is already a client associated with con_handle, or BTSTACK_MEMORY_ALLOC_FAILED
   */
@@ -135,7 +134,7 @@ void media_control_service_client_init(void);
  /**
  * @brief Connect to a Media Control Service instance of remote device. The client will automatically register for notifications.
  * The mute state is received via LEAUDIO_SUBEVENT_MCS_CLIENT_MUTE event.
- * The mute state can be 0 - off, 1 - on, 2 - disabeled and it is valid if the ATT status is equal to ATT_ERROR_SUCCESS,
+ * The mute state can be 0 - off, 1 - on, 2 - disabled and it is valid if the ATT status is equal to ATT_ERROR_SUCCESS,
  * see ATT errors (see bluetooth.h) for other values.
  *   
  * Event LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED is emitted with status ERROR_CODE_SUCCESS on success, otherwise
@@ -145,7 +144,7 @@ void media_control_service_client_init(void);
  * @param packet_handler
  * @param connection
  * @param characteristics       storage for characteristics
- * @param characteristics_num >= MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS
+ * @param characteristics_num >= MCS_CLIENT_MAX_CHARACTERISTICS_COUNT
  * @param mcs_cid
  * @return status ERROR_CODE_SUCCESS on success, otherwise ERROR_CODE_COMMAND_DISALLOWED if there is already a client associated with con_handle, or BTSTACK_MEMORY_ALLOC_FAILED 
  */

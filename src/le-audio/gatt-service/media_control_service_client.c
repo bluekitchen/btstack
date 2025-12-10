@@ -68,7 +68,7 @@ static void mcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
 static void mcs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
 // list of uuids
-static const uint16_t mcs_characteristics_desc16[MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS] = {
+static const uint16_t mcs_characteristics_desc16[MCS_CLIENT_MAX_CHARACTERISTICS_COUNT] = {
     ORG_BLUETOOTH_CHARACTERISTIC_MEDIA_PLAYER_NAME,
     ORG_BLUETOOTH_CHARACTERISTIC_MEDIA_PLAYER_ICON_OBJECT_ID,
     ORG_BLUETOOTH_CHARACTERISTIC_MEDIA_PLAYER_ICON_URL,
@@ -232,7 +232,7 @@ static uint16_t mcs_client_serialize_characteristic_value_for_write(mcs_client_c
             break;
 
         case ORG_BLUETOOTH_CHARACTERISTIC_SEARCH_CONTROL_POINT:
-            return connection->write_buffer_length;
+            return connection->write_buffer_data_size;
 
         default:
             btstack_assert(false);
@@ -1104,7 +1104,7 @@ uint8_t media_control_service_client_search_control_command_init(uint16_t mcs_ci
     }
 
     memset(connection->write_buffer, 0, sizeof(connection->write_buffer));
-    connection->write_buffer_length = 0;
+    connection->write_buffer_data_size = 0;
     return ERROR_CODE_SUCCESS;
 }
 
@@ -1113,23 +1113,22 @@ uint8_t media_control_service_client_search_control_command_add(uint16_t mcs_cid
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    uint8_t remaining_bytes = MCS_SEARCH_CONTROL_POINT_COMMAND_MAX_LENGTH  - connection->write_buffer_length;
+    uint8_t remaining_bytes = MAX_SIZE_MCS_CLIENT_SEARCH_CONTROL_POINT_COMMAND - connection->write_buffer_data_size;
     if (remaining_bytes < 2){
         return ERROR_CODE_MEMORY_CAPACITY_EXCEEDED;
     }
 
-
     if (data == NULL){
-        connection->write_buffer[connection->write_buffer_length++] = 1;
-        connection->write_buffer[connection->write_buffer_length++] = (uint8_t) type;
+        connection->write_buffer[connection->write_buffer_data_size++] = 1;
+        connection->write_buffer[connection->write_buffer_data_size++] = (uint8_t) type;
     } else {
         if ((unsigned)(remaining_bytes - 2) < strlen(data)){
             return ERROR_CODE_MEMORY_CAPACITY_EXCEEDED;
         } else {
-            connection->write_buffer[connection->write_buffer_length++] = 1 + strlen(data);
-            connection->write_buffer[connection->write_buffer_length++] = (uint8_t) type;
-            memcpy(&connection->write_buffer[connection->write_buffer_length], data, strlen(data));
-            connection->write_buffer_length += strlen(data);
+            connection->write_buffer[connection->write_buffer_data_size++] = 1 + strlen(data);
+            connection->write_buffer[connection->write_buffer_data_size++] = (uint8_t) type;
+            memcpy(&connection->write_buffer[connection->write_buffer_data_size], data, strlen(data));
+            connection->write_buffer_data_size += strlen(data);
         }
     }
     return ERROR_CODE_SUCCESS;
