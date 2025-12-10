@@ -396,7 +396,7 @@ static void mcs_server_emit_media_control_notification_task(media_control_servic
 static void mcs_server_emit_search_control_notification_task(media_control_service_server_t * media_player, uint8_t * buffer, uint16_t buffer_size){
     btstack_assert(media_player->event_callback != NULL);
     
-    uint8_t event[9 + MCS_SEARCH_CONTROL_POINT_COMMAND_MAX_LENGTH];
+    uint8_t event[9 + MAX_SIZE_MCS_SERVER_SEARCH_CONTROL_POINT_COMMAND];
     memset(event, 0, sizeof(event));
 
     uint8_t pos = 0;
@@ -745,7 +745,7 @@ static uint16_t mcs_server_read_callback(hci_con_handle_t con_handle, uint16_t a
         
         case MEDIA_PLAYER_ICON_OBJECT_ID:
             reverse_48(media_player->data.icon_object_id, value);
-            return att_read_callback_handle_blob(value, OTS_OBJECT_ID_LEN, offset, buffer, buffer_size);
+            return att_read_callback_handle_blob(value, OTS_OBJECT_ID_SIZE, offset, buffer, buffer_size);
 
 		case MEDIA_PLAYER_ICON_URL:
 			return att_read_callback_handle_blob((const uint8_t *)media_player->data.icon_url, strlen(media_player->data.icon_url), offset, buffer, buffer_size);
@@ -807,7 +807,7 @@ static uint16_t mcs_server_read_callback(hci_con_handle_t con_handle, uint16_t a
 }
 
 static bool mcs_search_control_buffer_is_valid(uint8_t * search_data, uint16_t search_data_len){
-    if (search_data_len > MCS_SEARCH_CONTROL_POINT_COMMAND_MAX_LENGTH){
+    if (search_data_len > MAX_SIZE_MCS_SERVER_SEARCH_CONTROL_POINT_COMMAND){
         return false;
     }
     if (search_data_len < 2){
@@ -1172,7 +1172,7 @@ uint8_t media_control_service_server_set_icon_object_id(uint16_t media_player_id
 	if (media_player == NULL){
 		return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
 	}
-	memcpy(media_player->data.icon_object_id, object_id, OTS_OBJECT_ID_LEN);
+	memcpy(media_player->data.icon_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, MEDIA_PLAYER_ICON_OBJECT_ID);
 	return ERROR_CODE_SUCCESS;
 }
@@ -1184,7 +1184,7 @@ uint8_t media_control_service_server_set_parent_group_object_id(uint16_t media_p
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    memcpy(media_player->data.parent_group_object_id, object_id, OTS_OBJECT_ID_LEN);
+    memcpy(media_player->data.parent_group_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, PARENT_GROUP_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
 }
@@ -1196,7 +1196,7 @@ uint8_t media_control_service_server_set_current_group_object_id(uint16_t media_
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    memcpy(media_player->data.current_group_object_id, object_id, OTS_OBJECT_ID_LEN);
+    memcpy(media_player->data.current_group_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, CURRENT_GROUP_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
 }
@@ -1208,7 +1208,7 @@ uint8_t media_control_service_server_set_current_track_id(uint16_t media_player_
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    memcpy(media_player->data.current_track_object_id, object_id, OTS_OBJECT_ID_LEN);
+    memcpy(media_player->data.current_track_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, CURRENT_TRACK_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
 }
@@ -1220,7 +1220,7 @@ uint8_t media_control_service_server_set_next_track_id(uint16_t media_player_id,
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    memcpy(media_player->data.next_track_object_id, object_id, OTS_OBJECT_ID_LEN);
+    memcpy(media_player->data.next_track_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, NEXT_TRACK_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
 }
@@ -1231,10 +1231,10 @@ uint8_t media_control_service_server_set_current_track_segments_id(uint16_t medi
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
     if (object_id != NULL){
-        memcpy(media_player->data.current_track_segments_object_id, object_id, OTS_OBJECT_ID_LEN);
+        memcpy(media_player->data.current_track_segments_object_id, object_id, OTS_OBJECT_ID_SIZE);
     } else {
         ots_object_id_t null_object_id = {0,0,0,0,0,0};
-        memcpy(media_player->data.current_track_segments_object_id, &null_object_id, OTS_OBJECT_ID_LEN);
+        memcpy(media_player->data.current_track_segments_object_id, &null_object_id, OTS_OBJECT_ID_SIZE);
     }
     mcs_server_schedule_task(media_player, CURRENT_TRACK_SEGMENTS_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
