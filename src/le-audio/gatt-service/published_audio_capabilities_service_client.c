@@ -55,8 +55,8 @@ static btstack_linked_list_t pacs_connections;
 
 static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
-#if PACS_SOURCE_ENDPOINT_RECORDS_MAX_NUM > 10 || PACS_SINK_ENDPOINT_RECORDS_MAX_NUM > 10
-#error "PACS_SOURCE_ENDPOINT_RECORDS_MAX_NUM and PACS_SOURCE_ENDPOINT_RECORDS_MAX_NUM must be <= 5. Please extend code below for larger values"
+#if MAX_NR_PACS_SOURCE_ENDPOINT_RECORDS > 10 || MAX_NR_PACS_SINK_ENDPOINT_RECORDS > 10
+#error "MAX_NR_PACS_SOURCE_ENDPOINT_RECORDS and MAX_NR_PACS_SINK_ENDPOINT_RECORDS must be <= 5. Please extend code below for larger values"
 #endif
 
 // helper macros
@@ -84,8 +84,8 @@ static const uint16_t pacs_uuid16s[] = {
     ORG_BLUETOOTH_CHARACTERISTIC_SOURCE_AUDIO_LOCATIONS,
     ORG_BLUETOOTH_CHARACTERISTIC_AVAILABLE_AUDIO_CONTEXTS,
     ORG_BLUETOOTH_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS,
-    REPEAT(PACS_SINK_ENDPOINT_RECORDS_MAX_NUM,   MAKE_SINK_PAC_UUID)
-    REPEAT(PACS_SOURCE_ENDPOINT_RECORDS_MAX_NUM, MAKE_SOURCE_PAC_UUID)
+    REPEAT(MAX_NR_PACS_SINK_ENDPOINT_RECORDS, MAKE_SINK_PAC_UUID)
+    REPEAT(MAX_NR_PACS_SOURCE_ENDPOINT_RECORDS, MAKE_SOURCE_PAC_UUID)
 };
 
 #define MAKE_SINK_PAC_INDEX(n)   PACS_CLIENT_CHARACTERISTIC_INDEX_SINK_PAC_##n,
@@ -95,8 +95,8 @@ typedef enum {
     PACS_CLIENT_CHARACTERISTIC_INDEX_SOURCE_AUDIO_LOCATIONS,
     PACS_CLIENT_CHARACTERISTIC_INDEX_AVAILABLE_AUDIO_CONTEXTS,
     PACS_CLIENT_CHARACTERISTIC_INDEX_SUPPORTED_AUDIO_CONTEXTS,
-    REPEAT(PACS_SINK_ENDPOINT_RECORDS_MAX_NUM,   MAKE_SINK_PAC_INDEX)
-    REPEAT(PACS_SOURCE_ENDPOINT_RECORDS_MAX_NUM, MAKE_SOURCE_PAC_INDEX)
+    REPEAT(MAX_NR_PACS_SINK_ENDPOINT_RECORDS, MAKE_SINK_PAC_INDEX)
+    REPEAT(MAX_NR_PACS_SOURCE_ENDPOINT_RECORDS, MAKE_SOURCE_PAC_INDEX)
     PACS_CLIENT_CHARACTERISTIC_INDEX_RFU
 } pacs_client_characteristic_index_t;
 
@@ -108,8 +108,8 @@ static const char * pacs_characteristic_names[] = {
     "SOURCE_AUDIO_LOCATIONS",
     "AVAILABLE_AUDIO_CONTEXTS",
     "SUPPORTED_AUDIO_CONTEXTS",
-    REPEAT(PACS_SINK_ENDPOINT_RECORDS_MAX_NUM,   MAKE_SINK_PAC_STRING)
-    REPEAT(PACS_SOURCE_ENDPOINT_RECORDS_MAX_NUM, MAKE_SOURCE_PAC_STRING)
+    REPEAT(MAX_NR_PACS_SINK_ENDPOINT_RECORDS, MAKE_SINK_PAC_STRING)
+    REPEAT(MAX_NR_PACS_SOURCE_ENDPOINT_RECORDS, MAKE_SOURCE_PAC_STRING)
 };
 #endif
 
@@ -483,14 +483,14 @@ static uint8_t pacs_client_request_send_gatt_query(pacs_client_connection_t * co
 static bool pacs_client_lookup_next_pac_record_index(pacs_client_connection_t * connection, uint16_t uuid16){
     // get next SINK or SOURCE characteristic
     uint8_t pacs_characteristic_index = connection->characteristic_index;
-    if (pacs_characteristic_index < (PACS_MAX_NUM_CHARACTERISTICS - 1)){
+    if (pacs_characteristic_index < (PACS_CHARACTERISTICS_MAX_COUNT - 1)){
         pacs_characteristic_index++;
     } else {
         return false;
     }
 
     uint8_t i;
-    for (i = pacs_characteristic_index; i < PACS_MAX_NUM_CHARACTERISTICS; i++){
+    for (i = pacs_characteristic_index; i < PACS_CHARACTERISTICS_MAX_COUNT; i++){
         gatt_service_client_characteristic_t * pacs_characteristic = &connection->characteristics_storage[i];
 
         if ((pacs_client.characteristics_desc16[i] == uuid16) && (pacs_characteristic->value_handle != 0)){
@@ -735,11 +735,11 @@ uint8_t published_audio_capabilities_service_client_connect(hci_con_handle_t con
     connection->packet_handler = packet_handler;
 
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
-                                                                                 &pacs_client,
-                                                                                 &connection->basic_connection,
-                                                                                 ORG_BLUETOOTH_SERVICE_PUBLISHED_AUDIO_CAPABILITIES_SERVICE,
-                                                                                 connection->characteristics_storage,
-                                                                                 PACS_MAX_NUM_CHARACTERISTICS);
+                                                                             &pacs_client,
+                                                                             &connection->basic_connection,
+                                                                             ORG_BLUETOOTH_SERVICE_PUBLISHED_AUDIO_CAPABILITIES_SERVICE,
+                                                                             connection->characteristics_storage,
+                                                                             PACS_CHARACTERISTICS_MAX_COUNT);
 
     if (status == ERROR_CODE_SUCCESS){
         pacs_client_add_connection(connection);
