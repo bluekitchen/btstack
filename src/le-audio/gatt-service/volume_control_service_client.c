@@ -66,28 +66,21 @@ static void vcs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
 static void vcs_client_run_for_connection(void * context);
 
 // list of uuids
-static const uint16_t vcs_uuid16s[VOLUME_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
-    ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_STATE,       
-    ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_CONTROL_POINT,
-    ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_FLAGS
+const uint16_t vcs_uuid16s[VCS_CHARACTERISTICS_NUM] = {
+        ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_STATE,
+        ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_CONTROL_POINT,
+        ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_FLAGS
 };
-
-typedef enum {
-    VCS_CLIENT_CHARACTERISTIC_INDEX_START_GROUP = 0,
-    VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_STATE = 0,
-    VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT,
-    VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_FLAGS,
-    VCS_CLIENT_CHARACTERISTIC_INDEX_RFU
-} vcs_client_characteristic_index_t;
 
 #ifdef ENABLE_TESTING_SUPPORT
-static const char * vcs_characteristic_names[] = {
-    "VOLUME_STATE",
-    "VOLUME_CONTROL_POINT",
-    "VOLUME_FLAGS",
-    "RFU"
+const char * vcs_characteristic_names[] = {
+        "VOLUME_STATE",
+        "VOLUME_CONTROL_POINT",
+        "VOLUME_FLAGS",
+        "RFU"
 };
 #endif
+
 
 static uint8_t vcs_connect_to_next_free_aics_service(vcs_client_connection_t *connection) {
     return audio_input_control_service_client_connect_to_next_free_service(
@@ -230,14 +223,14 @@ static void vcs_client_emit_read_event(vcs_client_connection_t * connection, uin
     memset(null_data, 0, sizeof(null_data));
 
     switch (characteristic_index){
-        case VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_STATE:
+        case VCS_CHARACTERISTIC_INDEX_VOLUME_STATE:
             expected_data_size = 3;
             if (expected_data_size == data_size){
                 connection->change_counter = data[2];
             }
             subevent_id = LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE;
             break;
-        case VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_FLAGS:
+        case VCS_CHARACTERISTIC_INDEX_VOLUME_FLAGS:
             expected_data_size = 1;
             subevent_id = LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_FLAGS;
             break;
@@ -294,7 +287,7 @@ static void vcs_client_emit_notify_event(vcs_client_connection_t * connection, u
     }
 }
 
-static uint8_t vcs_client_can_query_characteristic(vcs_client_connection_t * connection, vcs_client_characteristic_index_t characteristic_index){
+static uint8_t vcs_client_can_query_characteristic(vcs_client_connection_t * connection, vcs_characteristic_index_t characteristic_index){
     uint8_t status = gatt_service_client_can_query_characteristic(&connection->basic_connection,
                                                                   (uint8_t) characteristic_index);
     if (status != ERROR_CODE_SUCCESS){
@@ -303,7 +296,7 @@ static uint8_t vcs_client_can_query_characteristic(vcs_client_connection_t * con
     return connection->state == VOLUME_CONTROL_SERVICE_CLIENT_STATE_READY ? ERROR_CODE_SUCCESS : ERROR_CODE_CONTROLLER_BUSY;
 }
 
-static uint8_t vcs_client_request_send_gatt_query(vcs_client_connection_t * connection, vcs_client_characteristic_index_t characteristic_index){
+static uint8_t vcs_client_request_send_gatt_query(vcs_client_connection_t * connection, vcs_characteristic_index_t characteristic_index){
     connection->characteristic_index = characteristic_index;
 
     vcs_client_handle_can_send_now.context = (void *)(uintptr_t)connection->basic_connection.cid;
@@ -314,7 +307,7 @@ static uint8_t vcs_client_request_send_gatt_query(vcs_client_connection_t * conn
     return status;
 }
 
-static uint8_t vcs_client_request_read_characteristic(uint16_t vcs_id, vcs_client_characteristic_index_t characteristic_index){
+static uint8_t vcs_client_request_read_characteristic(uint16_t vcs_id, vcs_characteristic_index_t characteristic_index){
     vcs_client_connection_t * connection = vcs_client_get_connection_for_cid(vcs_id);
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
@@ -328,7 +321,7 @@ static uint8_t vcs_client_request_read_characteristic(uint16_t vcs_id, vcs_clien
     return vcs_client_request_send_gatt_query(connection, characteristic_index);
 }
 
-static uint8_t vcs_client_request_write_characteristic(vcs_client_connection_t * connection, vcs_client_characteristic_index_t characteristic_index){
+static uint8_t vcs_client_request_write_characteristic(vcs_client_connection_t * connection, vcs_characteristic_index_t characteristic_index){
     connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
     return vcs_client_request_send_gatt_query(connection, characteristic_index);
 }
@@ -362,14 +355,14 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                                                                           vcs_characteristic_names);
 #endif
 
-                    if (connection->basic_connection.characteristics[VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_STATE].value_handle == 0){
+                    if (connection->basic_connection.characteristics[VCS_CHARACTERISTIC_INDEX_VOLUME_STATE].value_handle == 0){
                         connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_IDLE;
                         vcs_client_connected(connection, ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE);
                         break;
                     }
 
                     connection->state = VOLUME_CONTROL_SERVICE_CLIENT_STATE_W2_QUERY_CHANGE_COUNTER;
-                    vcs_client_request_send_gatt_query(connection, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_STATE);
+                    vcs_client_request_send_gatt_query(connection, VCS_CHARACTERISTIC_INDEX_VOLUME_STATE);
                     break;
 
                 case GATTSERVICE_SUBEVENT_CLIENT_DISCONNECTED:
@@ -688,7 +681,7 @@ static void vcs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
 static uint16_t vcs_client_serialize_characteristic_value_for_write(vcs_client_connection_t * connection, uint8_t ** out_value){
     uint8_t value_length = 0;
     switch (connection->characteristic_index){
-        case VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT:
+        case VCS_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT:
             switch ((aics_opcode_t)connection->data.data_bytes[0]){
                 case VCS_OPCODE_SET_ABSOLUTE_VOLUME:
                     value_length = 3;
@@ -816,7 +809,7 @@ uint8_t volume_control_service_client_connect(hci_con_handle_t con_handle,
                                                                              &vcs_connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_VOLUME_CONTROL,
                                                                              vcs_connection->characteristics_storage,
-                                                                             VOLUME_CONTROL_SERVICE_NUM_CHARACTERISTICS);
+                                                                             VCS_CHARACTERISTICS_NUM);
 
     if (status == ERROR_CODE_SUCCESS){
         *out_vcs_cid = vcs_connection->basic_connection.cid;
@@ -829,11 +822,11 @@ uint8_t volume_control_service_client_connect(hci_con_handle_t con_handle,
 
 
 uint8_t volume_control_service_client_read_volume_state(uint16_t vcs_cid){
-    return vcs_client_request_read_characteristic(vcs_cid, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_STATE);
+    return vcs_client_request_read_characteristic(vcs_cid, VCS_CHARACTERISTIC_INDEX_VOLUME_STATE);
 }
 
 uint8_t volume_control_service_client_read_volume_flags(uint16_t vcs_cid){
-    return vcs_client_request_read_characteristic(vcs_cid, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_FLAGS);
+    return vcs_client_request_read_characteristic(vcs_cid, VCS_CHARACTERISTIC_INDEX_VOLUME_FLAGS);
 }
 
 static uint8_t vcs_control_point_procedure_request(uint16_t vcs_cid, vcs_opcode_t opcode){
@@ -844,7 +837,7 @@ static uint8_t vcs_control_point_procedure_request(uint16_t vcs_cid, vcs_opcode_
     if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
-    uint8_t status = vcs_client_can_query_characteristic(connection, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
+    uint8_t status = vcs_client_can_query_characteristic(connection, VCS_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
     if (status != ERROR_CODE_SUCCESS){
         return status;
     }
@@ -854,7 +847,7 @@ static uint8_t vcs_control_point_procedure_request(uint16_t vcs_cid, vcs_opcode_
     }
     connection->data.data_bytes[0] = (uint8_t)opcode;
     connection->data.data_bytes[1] = connection->change_counter;
-    return vcs_client_request_write_characteristic(connection, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
+    return vcs_client_request_write_characteristic(connection, VCS_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
 }
 
 uint8_t volume_control_service_client_mute(uint16_t vcs_cid){
@@ -886,7 +879,7 @@ uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint
     if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
-    uint8_t status = vcs_client_can_query_characteristic(connection, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
+    uint8_t status = vcs_client_can_query_characteristic(connection, VCS_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
     if (status != ERROR_CODE_SUCCESS){
         return status;
     }
@@ -898,7 +891,7 @@ uint8_t volume_control_service_client_set_absolute_volume(uint16_t vcs_cid, uint
     connection->data.data_bytes[1] = connection->change_counter;
     connection->data.data_bytes[2] = volume_setting;
 
-    return vcs_client_request_write_characteristic(connection, VCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
+    return vcs_client_request_write_characteristic(connection, VCS_CHARACTERISTIC_INDEX_VOLUME_CONTROL_POINT);
 }
 
 
