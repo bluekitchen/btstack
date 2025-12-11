@@ -58,32 +58,6 @@
 static btstack_linked_list_t vocs_services;
 static uint16_t vocs_service_id_counter = 0;
 
-
-typedef enum {
-    VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE = 0,
-    VOCS_CHARACTERISTIC_INDEX_AUDIO_LOCATION,
-    VOCS_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT,
-    VOCS_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION,
-    VOCS_CHARACTERISTIC_INDEX_NUM
-} vocs_characteristic_index_t;
-
-// list of uuids
-static const uint16_t vocs_uuid16s[VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
-    ORG_BLUETOOTH_CHARACTERISTIC_OFFSET_STATE,
-    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_LOCATION,
-    ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_OFFSET_CONTROL_POINT,
-    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION
-};
-
-#ifdef ENABLE_TESTING_SUPPORT
-static const char * vocs_uuid16_name[VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
-    "OFFSET_STATE",
-    "AUDIO_LOCATION",
-    "VOLUME_OFFSET_CONTROL_POINT",
-    "AUDIO_OUTPUT_DESCRIPTION"
-};
-#endif
-
 static vocs_server_connection_t * vocs_server_connection_for_con_handle(vocs_server_service_t * service, hci_con_handle_t con_handle){
     if (service == NULL){
         return NULL;
@@ -161,7 +135,7 @@ static uint16_t vocs_server_read_callback(hci_con_handle_t con_handle, uint16_t 
     uint8_t index;
     uint8_t value[3];
 
-    for (index = 0; index < (uint8_t) VOCS_CHARACTERISTIC_INDEX_NUM; index++) {
+    for (index = 0; index < (uint8_t) VOCS_CHARACTERISTICS_NUM; index++) {
         if (attribute_handle == service->characteristics[index].client_configuration_handle){
             return att_read_callback_handle_little_endian_16(connection->configurations[index], offset, buffer, buffer_size);
         }
@@ -374,7 +348,7 @@ static int vocs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         }
     }
     uint8_t index;
-    for (index = 0; index < (uint8_t) VOCS_CHARACTERISTIC_INDEX_NUM; index++) {
+    for (index = 0; index < (uint8_t) VOCS_CHARACTERISTICS_NUM; index++) {
         if (attribute_handle == service->characteristics[index].client_configuration_handle){
             connection->configurations[index] = little_endian_read_16(buffer, 0);
             return 0;
@@ -520,7 +494,7 @@ void volume_offset_control_service_server_register_service(
     service->event_callback = packet_handler;
 
     uint16_t i;
-    for (i = 0; i < (uint8_t) VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++){
+    for (i = 0; i < (uint8_t) VOCS_CHARACTERISTICS_NUM; i++){
         // get characteristic value handle and client configuration handle
         service->characteristics[i].value_handle = gatt_server_get_value_handle_for_characteristic_with_uuid16(start_handle, end_handle, vocs_uuid16s[i]);
         service->characteristics[i].client_configuration_handle = gatt_server_get_client_configuration_handle_for_characteristic_with_uuid16(start_handle, end_handle, vocs_uuid16s[i]);
@@ -530,12 +504,12 @@ void volume_offset_control_service_server_register_service(
 
 #ifdef ENABLE_TESTING_SUPPORT
     printf("VOCS 0x%04X-0x%04X (%d-%d)\n", service->service_handler.start_handle , service->service_handler.end_handle, service->service_handler.start_handle , service->service_handler.end_handle);
-    for (i = 0; i < (uint8_t) VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS; i++) {
+    for (i = 0; i < (uint8_t) VOCS_CHARACTERISTICS_NUM; i++) {
         if (service->characteristics[i].value_handle != 0) {
-            printf("    - (%d) 0x%04X  v-handle %s\n", service->characteristics[i].value_handle, service->characteristics[i].value_handle, vocs_uuid16_name[i]);
+            printf("    - (%d) 0x%04X  v-handle %s\n", service->characteristics[i].value_handle, service->characteristics[i].value_handle, vocs_uuid16s_str[i]);
         }
         if (service->characteristics[i].client_configuration_handle != 0) {
-            printf("    - (%d) 0x%04X cc-handle %s\n", service->characteristics[i].client_configuration_handle, service->characteristics[i].client_configuration_handle, vocs_uuid16_name[i]);
+            printf("    - (%d) 0x%04X cc-handle %s\n", service->characteristics[i].client_configuration_handle, service->characteristics[i].client_configuration_handle, vocs_uuid16s_str[i]);
         }
     }
 #endif
