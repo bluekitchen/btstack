@@ -204,7 +204,7 @@ static olcp_result_code_t ots_server_operation_clear_marking(hci_con_handle_t co
 static ots_server_connection_t ots_server_connections_storage[OTS_SERVER_MAX_NUM_CLIENTS];
 
 
-static ots_filter_t ots_filters[OTS_MAX_NUM_FILTERS];
+static ots_filter_t ots_filters[MAX_NR_OTS_SERVER_FILTERS];
 
 static uint32_t     ots_operations_object_id_counter = 0;
 
@@ -768,7 +768,7 @@ static void ots_db_filter(){
 
         uint8_t filter_index;
         bool keep_object = true;
-        for (filter_index = 0; filter_index < OTS_MAX_NUM_FILTERS; filter_index++) {
+        for (filter_index = 0; filter_index < MAX_NR_OTS_SERVER_FILTERS; filter_index++) {
             if (keep_object == false){
                 continue;
             }
@@ -952,7 +952,7 @@ static void ots_db_get_next_object_id(ots_object_id_t * object_id_out){
     if (ots_operations_object_id_counter < 0x0100) {
         ots_operations_object_id_counter = 0x0100;
     }
-    memset((uint8_t *)object_id_out, 0, OTS_OBJECT_ID_LEN);
+    memset((uint8_t *)object_id_out, 0, OTS_OBJECT_ID_SIZE);
     little_endian_store_32((uint8_t *)object_id_out, 2, ots_operations_object_id_counter);
 }
 
@@ -992,7 +992,7 @@ ots_object_t * ots_db_object_add(ots_object_id_t * object_id, char * name, uint3
         return NULL;
     }
 
-    if (strlen(name) > OTS_MAX_STRING_LENGHT){
+    if (strlen(name) > MAX_SIZE_OTS_STRING){
         return NULL;
     }
 
@@ -1002,7 +1002,7 @@ ots_object_t * ots_db_object_add(ots_object_id_t * object_id, char * name, uint3
     }
 
     memcpy(&object->luid, object_id, sizeof(ots_object_id_t));
-    btstack_strcpy(object->name, OTS_MAX_STRING_LENGHT, name);
+    btstack_strcpy(object->name, MAX_SIZE_OTS_STRING, name);
     object->properties = properties;
     object->type = type_uuid16;
     object->current_size = current_size;
@@ -2333,7 +2333,7 @@ static void ots_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
     switch (hci_event_leaudio_meta_get_subevent_code(packet)) {
         case LEAUDIO_SUBEVENT_OTS_SERVER_FILTER:
             filter_index = leaudio_subevent_ots_server_filter_get_filter_index(packet);
-            btstack_assert(filter_index < OTS_MAX_NUM_FILTERS);
+            btstack_assert(filter_index < MAX_NR_OTS_SERVER_FILTERS);
 
             ots_filters[filter_index].type = (ots_filter_type_t)leaudio_subevent_ots_server_filter_get_filter_type(packet);
             ots_filters[filter_index].value_length = (ots_filter_type_t)leaudio_subevent_ots_server_filter_get_data_length(packet);
