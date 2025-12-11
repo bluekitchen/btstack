@@ -52,6 +52,10 @@
 extern "C" {
 #endif
 
+#ifndef MAX_NR_OTS_SERVER_FILTERS
+#define MAX_NR_OTS_SERVER_FILTERS                  3
+#endif
+
 /* API_START */
 
 typedef struct {
@@ -86,7 +90,6 @@ typedef struct {
 
     // L2CAP data transfer channel
     uint8_t  receive_buffer[150];
-    //uint16_t  receive_buffer_size;
     uint16_t initial_credits;
     uint16_t credit_based_cid;
     uint16_t remote_mtu;
@@ -109,7 +112,7 @@ typedef struct {
     ots_filter_type_t long_write_filter_type;
     uint8_t           long_write_filter_index;
     uint8_t           long_write_data_length;
-    uint8_t           long_write_data[OTS_MAX_STRING_LENGHT];
+    uint8_t           long_write_data[MAX_SIZE_OTS_STRING];
     uint16_t          long_write_attribute_handle;
 
     // used for OACP procedures

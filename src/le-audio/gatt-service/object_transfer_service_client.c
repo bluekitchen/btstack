@@ -75,63 +75,6 @@ static void ots_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
 static void ots_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void ots_client_run_for_connection(void * context);
 
-// list of uuids
-static const uint16_t ots_uuid16s[OBJECT_TRANSFER_SERVICE_NUM_CHARACTERISTICS] = {
-    ORG_BLUETOOTH_CHARACTERISTIC_OTS_FEATURE,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_NAME,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_TYPE,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_SIZE,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_FIRST_CREATED,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_LAST_MODIFIED,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_ID,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_PROPERTIES,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_ACTION_CONTROL_POINT,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_LIST_CONTROL_POINT,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_LIST_FILTER,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_LIST_FILTER,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_LIST_FILTER,
-    ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_CHANGED
-};
-
-typedef enum {
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OTS_FEATURE = 0,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_NAME,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_TYPE,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_SIZE,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_FIRST_CREATED,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_LAST_MODIFIED,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_ID,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_PROPERTIES,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_ACTION_CONTROL_POINT,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_LIST_CONTROL_POINT,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_LIST_FILTER_1,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_LIST_FILTER_2,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_LIST_FILTER_3,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_CHANGED,
-    OTS_CLIENT_CHARACTERISTIC_INDEX_INDEX_RFU
-} ots_client_characteristic_index_t;
-
-#ifdef ENABLE_TESTING_SUPPORT
-static const char * ots_characteristic_names[] = {
-    "OTS_FEATURE",
-    "OBJECT_NAME",
-    "OBJECT_TYPE",
-    "OBJECT_SIZE",
-    "OBJECT_FIRST_CREATED",
-    "OBJECT_LAST_MODIFIED",
-    "OBJECT_ID",
-    "OBJECT_PROPERTIES",
-    "OBJECT_ACTION_CONTROL_POINT",
-    "OBJECT_LIST_CONTROL_POINT",
-    "OBJECT_LIST_FILTER_1",
-    "OBJECT_LIST_FILTER_2",
-    "OBJECT_LIST_FILTER_3",
-    "OBJECT_CHANGED",
-    "RFU"
-};
-#endif
-
-
 static ots_client_connection_t * ots_client_get_connection_for_cid(uint16_t connection_cid){
     btstack_linked_list_iterator_t it;
     btstack_linked_list_iterator_init(&it,  &ots_connections);
@@ -285,7 +228,7 @@ static void ots_client_emit_string_value(ots_client_connection_t * connection, u
 
     btstack_assert(connection != NULL);
 
-    uint8_t event[OTS_MAX_STRING_LENGHT + 7];
+    uint8_t event[MAX_SIZE_OTS_STRING + 7];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     pos++;                      // reserve event[1] for subevent size
@@ -306,7 +249,7 @@ static void ots_client_emit_string_value(ots_client_connection_t * connection, u
 static void ots_client_emit_filter_value(ots_client_connection_t * connection, uint8_t filter_index, ots_filter_type_t filter_type, const uint8_t * data, uint8_t data_size, uint8_t att_status){
     btstack_assert(connection != NULL);
 
-    uint8_t event[OTS_MAX_STRING_LENGHT + 9];
+    uint8_t event[MAX_SIZE_OTS_STRING + 9];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = 7 + data_size;
@@ -461,9 +404,9 @@ static void ots_client_emit_read_event(ots_client_connection_t * connection, uin
             break;
 
         case OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_ID:
-            if (data_size == OTS_OBJECT_ID_LEN){
-                expected_data_size = OTS_OBJECT_ID_LEN;
-                reverse_bytes(data, emit_bytes, OTS_OBJECT_ID_LEN);
+            if (data_size == OTS_OBJECT_ID_SIZE){
+                expected_data_size = OTS_OBJECT_ID_SIZE;
+                reverse_bytes(data, emit_bytes, OTS_OBJECT_ID_SIZE);
             }
             ots_client_emit_variable_uint8_array(connection, LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_ID, emit_bytes, expected_data_size, att_status);
             break;
@@ -517,19 +460,19 @@ static void ots_client_emit_notify_event(ots_client_connection_t * connection, u
             &connection->basic_connection, value_handle);
     uint16_t characteristic_uuid16 = gatt_service_client_characteristic_uuid16_for_index(&ots_client,characteristic_index);
 
-    uint8_t  emit_bytes[2 + OTS_OBJECT_ID_LEN];
+    uint8_t  emit_bytes[2 + OTS_OBJECT_ID_SIZE];
 
     uint8_t pos = 0;
 
     switch (characteristic_uuid16){
         case ORG_BLUETOOTH_CHARACTERISTIC_OBJECT_CHANGED:
-            if (data_size == (OTS_OBJECT_ID_LEN + 1)) {
+            if (data_size == (OTS_OBJECT_ID_SIZE + 1)) {
                 ots_object_changed_flag_t flag = (ots_object_changed_flag_t) data[0];
                 if (flag < OTS_OBJECT_CHANGED_FLAG_RFU) {
                     emit_bytes[pos++] = data[0];
-                    emit_bytes[pos++] = OTS_OBJECT_ID_LEN;
-                    reverse_bytes(&data[1], emit_bytes + pos, OTS_OBJECT_ID_LEN);
-                    pos += OTS_OBJECT_ID_LEN;
+                    emit_bytes[pos++] = OTS_OBJECT_ID_SIZE;
+                    reverse_bytes(&data[1], emit_bytes + pos, OTS_OBJECT_ID_SIZE);
+                    pos += OTS_OBJECT_ID_SIZE;
                     ots_client_emit_uint8_array(connection, LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_CHANGED, emit_bytes, pos, att_status);
                 }
             }
@@ -768,9 +711,9 @@ static void ots_client_handle_gatt_client_event(uint8_t packet_type, uint16_t ch
                         connection->long_value_buffer_length = 0;
                     }
 
-                    if (offset < OTS_MAX_STRING_LENGHT){
+                    if (offset < MAX_SIZE_OTS_STRING){
                         uint8_t value_length = (uint8_t)gatt_event_long_characteristic_value_query_result_get_value_length(packet);
-                        uint8_t  dst_size = OTS_MAX_STRING_LENGHT - offset;
+                        uint8_t  dst_size = MAX_SIZE_OTS_STRING - offset;
                         uint16_t bytes_to_copy = (uint16_t) btstack_min(dst_size, value_length);
                         (void) memcpy(&connection->long_value_buffer[offset], gatt_event_long_characteristic_value_query_result_get_value(packet), bytes_to_copy);
                         connection->long_value_buffer_length = offset + bytes_to_copy;
@@ -937,12 +880,12 @@ uint8_t object_transfer_service_client_connect(
     connection->packet_handler = packet_handler;
 
     connection->state = OBJECT_TRANSFER_SERVICE_CLIENT_STATE_W4_CONNECTED;
-    memset(connection->characteristics_storage, 0, OBJECT_TRANSFER_SERVICE_NUM_CHARACTERISTICS * sizeof(gatt_service_client_characteristic_t));
+    memset(connection->characteristics_storage, 0, OTS_CLIENT_CHARACTERISTICS_COUNT * sizeof(gatt_service_client_characteristic_t));
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
                                                                              &ots_client, &connection->basic_connection,
                                                                              ORG_BLUETOOTH_SERVICE_OBJECT_TRANSFER,
                                                                              connection->characteristics_storage,
-                                                                             OBJECT_TRANSFER_SERVICE_NUM_CHARACTERISTICS);
+                                                                             OTS_CLIENT_CHARACTERISTICS_COUNT);
     if (status == ERROR_CODE_SUCCESS){
         ots_client_add_connection(connection);
         *ots_cid = connection->basic_connection.cid;
@@ -967,7 +910,7 @@ uint8_t object_transfer_service_client_connect_secondary_service(
     connection->packet_handler = packet_handler;
 
     connection->state = OBJECT_TRANSFER_SERVICE_CLIENT_STATE_W4_CONNECTED;
-    memset(connection->characteristics_storage, 0, OBJECT_TRANSFER_SERVICE_NUM_CHARACTERISTICS * sizeof(gatt_service_client_characteristic_t));
+    memset(connection->characteristics_storage, 0, OTS_CLIENT_CHARACTERISTICS_COUNT * sizeof(gatt_service_client_characteristic_t));
 
     uint8_t status = gatt_service_client_connect_secondary_service_with_uuid16(con_handle,
                                                                                &ots_client,
@@ -976,7 +919,7 @@ uint8_t object_transfer_service_client_connect_secondary_service(
                                                                                service_index,
                                                                                service_start_handle, service_end_handle,
                                                                                connection->characteristics_storage,
-                                                                               OBJECT_TRANSFER_SERVICE_NUM_CHARACTERISTICS);
+                                                                               OTS_CLIENT_CHARACTERISTICS_COUNT);
 
     if (status == ERROR_CODE_SUCCESS){
         ots_client_add_connection(connection);
@@ -1237,7 +1180,7 @@ uint8_t object_transfer_service_client_command_next(ots_client_connection_t * co
 }
 
 uint8_t object_transfer_service_client_command_goto(ots_client_connection_t * connection, ots_object_id_t * object_id){
-    return ots_write_object_list_control_point(connection, OLCP_OPCODE_GOTO, (uint8_t *) object_id, OTS_OBJECT_ID_LEN);
+    return ots_write_object_list_control_point(connection, OLCP_OPCODE_GOTO, (uint8_t *) object_id, OTS_OBJECT_ID_SIZE);
 }
 
 uint8_t object_transfer_service_client_command_order(ots_client_connection_t * connection, olcp_list_sort_order_t order){
