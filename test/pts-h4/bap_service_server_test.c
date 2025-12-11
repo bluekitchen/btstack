@@ -333,7 +333,7 @@ static uint8_t ase_id = 0;
 
 static ascs_streamendpoint_characteristic_t ascs_streamendpoint_characteristics[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
 static ascs_server_connection_t ascs_clients[ASCS_NUM_CLIENTS];
-static ascs_streamendpoint_t ascs_streamendpoints[ASCS_NUM_STREAMENDPOINTS];
+static ascs_server_streamendpoint_t ascs_streamendpoints[ASCS_NUM_STREAMENDPOINTS];
 
 // PSPX_sirk
 static uint8_t sirk[] = {
