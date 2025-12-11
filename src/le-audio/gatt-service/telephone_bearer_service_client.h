@@ -55,6 +55,10 @@
 extern "C" {
 #endif
 
+#ifndef MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER
+#define MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER 255
+#endif
+    
 typedef enum {
     TELEPHONE_BEARER_SERVICE_CLIENT_STATE_IDLE = 0,
     TELEPHONE_BEARER_SERVICE_CLIENT_STATE_W4_CONNECTED,
@@ -65,8 +69,6 @@ typedef enum {
     TELEPHONE_BEARER_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE,
     TELEPHONE_BEARER_SERVICE_CLIENT_STATE_W4_WRITE_CHARACTERISTIC_VALUE_RESULT   
 } telephone_bearer_service_client_state_t;
-
-#define TBS_CLIENT_SERIALISATION_BUFFER_SIZE 255
 
 typedef struct {
     btstack_linked_item_t item;
@@ -79,7 +81,7 @@ typedef struct {
     // Used for read characteristic queries
     uint8_t characteristic_index;
     // Used to store parameters for write characteristic
-    uint8_t serialisation_buffer[TBS_CLIENT_SERIALISATION_BUFFER_SIZE];
+    uint8_t serialisation_buffer[MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER];
     uint8_t data_size;
 
     gatt_service_client_characteristic_t characteristics_storage[TBS_CHARACTERISTICS_NUM];

@@ -371,7 +371,7 @@ uint8_t telephone_bearer_service_client_call_originate(uint16_t tbs_cid, uint8_t
         return ERROR_CODE_CONTROLLER_BUSY;
     }
 
-    uint16_t length = btstack_min(TBS_CLIENT_SERIALISATION_BUFFER_SIZE, strlen(uri));
+    uint16_t length = btstack_min(MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER, strlen(uri));
     uint8_t *out = connection->serialisation_buffer;
     out[0] = TBS_CONTROL_POINT_OPCODE_ORIGINATE;
     memcpy(&out[1], uri, length);
@@ -389,7 +389,7 @@ uint8_t telephone_bearer_service_client_call_join(uint16_t tbs_cid, const uint8_
         return ERROR_CODE_CONTROLLER_BUSY;
     }
 
-    uint16_t length = btstack_min(TBS_CLIENT_SERIALISATION_BUFFER_SIZE, size);
+    uint16_t length = btstack_min(MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER, size);
     uint8_t *out = connection->serialisation_buffer;
     out[0] = TBS_CONTROL_POINT_OPCODE_JOIN;
     memcpy(&out[1], call_index_list, length);
