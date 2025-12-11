@@ -63,33 +63,6 @@ static void vocs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
 static void vocs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void vocs_client_run_for_connection(void * context);
 
-// list of uuids
-static const uint16_t vocs_uuid16s[VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
-    ORG_BLUETOOTH_CHARACTERISTIC_OFFSET_STATE,
-    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_LOCATION,
-    ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_OFFSET_CONTROL_POINT,
-    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION
-};
-
-typedef enum {
-    VOCS_CLIENT_CHARACTERISTIC_INDEX_OFFSET_STATE = 0,
-    VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_LOCATION,
-    VOCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT,
-    VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION,
-    VOCS_CLIENT_CHARACTERISTIC_INDEX_RFU
-} vocs_client_characteristic_index_t;
-
-#ifdef ENABLE_TESTING_SUPPORT
-static const char * vocs_characteristic_names[] = {
-    "OFFSET_STATE",
-    "AUDIO_LOCATION",
-    "VOLUME_OFFSET_CONTROL_POINT",
-    "AUDIO_OUTPUT_DESCRIPTION",
-    "RFU"
-};
-#endif
-
-
 static vocs_client_connection_t * vocs_client_get_connection_for_cid(uint16_t connection_cid){
     btstack_linked_list_iterator_t it;
     btstack_linked_list_iterator_init(&it,  &vocs_connections);
@@ -219,7 +192,7 @@ static void vocs_client_emit_read_event(vocs_client_connection_t * connection, u
     memset(null_data, 0, sizeof(null_data));
 
     switch (characteristic_index){
-        case VOCS_CLIENT_CHARACTERISTIC_INDEX_OFFSET_STATE:
+        case VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE:
             subevent_id = LEAUDIO_SUBEVENT_VOCS_CLIENT_OFFSET_STATE;
             expected_data_size = 3;
             // UPDATE change_counter
@@ -228,12 +201,12 @@ static void vocs_client_emit_read_event(vocs_client_connection_t * connection, u
             }
             break;
         
-        case VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_LOCATION:
+        case VOCS_CHARACTERISTIC_INDEX_AUDIO_LOCATION:
             subevent_id = LEAUDIO_SUBEVENT_VOCS_CLIENT_AUDIO_LOCATION;
             expected_data_size = 4;
             break;
 
-        case VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION:
+        case VOCS_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION:
             subevent_id = LEAUDIO_SUBEVENT_VOCS_CLIENT_AUDIO_OUTPUT_DESCRIPTION;
             if (att_status == ATT_ERROR_SUCCESS){
                 vocs_client_emit_string_value(connection, subevent_id, data, data_size, att_status);
@@ -304,7 +277,7 @@ static void vocs_client_emit_notify_event(vocs_client_connection_t * connection,
     }
 }
 
-static uint8_t vocs_client_request_send_gatt_query(vocs_client_connection_t * connection, vocs_client_characteristic_index_t characteristic_index){
+static uint8_t vocs_client_request_send_gatt_query(vocs_client_connection_t * connection, vocs_characteristic_index_t characteristic_index){
     connection->characteristic_index = characteristic_index;
     connection->gatt_query_can_send_now.context = (void *)(uintptr_t) connection->basic_connection.cid;
     uint8_t status = gatt_client_request_to_send_gatt_query(&connection->gatt_query_can_send_now, connection->basic_connection.con_handle);
@@ -314,7 +287,7 @@ static uint8_t vocs_client_request_send_gatt_query(vocs_client_connection_t * co
     return status;
 }
 
-static uint8_t vocs_client_request_read_characteristic(vocs_client_connection_t * connection, vocs_client_characteristic_index_t characteristic_index){
+static uint8_t vocs_client_request_read_characteristic(vocs_client_connection_t * connection, vocs_characteristic_index_t characteristic_index){
     btstack_assert(connection != NULL);
     if (connection->basic_connection.con_handle == HCI_CON_HANDLE_INVALID){
         return ERROR_CODE_COMMAND_DISALLOWED;
@@ -333,12 +306,12 @@ static uint8_t vocs_client_request_read_characteristic(vocs_client_connection_t 
     return vocs_client_request_send_gatt_query(connection, characteristic_index);
 }
 
-static uint8_t vocs_client_request_write_characteristic_without_response(vocs_client_connection_t * connection, vocs_client_characteristic_index_t characteristic_index){
+static uint8_t vocs_client_request_write_characteristic_without_response(vocs_client_connection_t * connection, vocs_characteristic_index_t characteristic_index){
     connection->state = VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE_WITHOUT_RESPONSE;
     return vocs_client_request_send_gatt_query(connection, characteristic_index);
 }
 
-static uint8_t vocs_client_request_write_characteristic(vocs_client_connection_t * connection, vocs_client_characteristic_index_t characteristic_index){
+static uint8_t vocs_client_request_write_characteristic(vocs_client_connection_t * connection, vocs_characteristic_index_t characteristic_index){
     connection->state = VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
     return vocs_client_request_send_gatt_query(connection, characteristic_index);
 }
@@ -356,7 +329,7 @@ uint8_t volume_offset_control_service_client_write_volume_offset(vocs_client_con
     connection->data.data_bytes[1] = connection->change_counter;
     little_endian_store_16(connection->data.data_bytes, 2, (uint16_t)volume_offset);
 
-    return vocs_client_request_write_characteristic(connection, VOCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT);
+    return vocs_client_request_write_characteristic(connection, VOCS_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT);
 }
 
 uint8_t volume_offset_control_service_client_write_audio_location(vocs_client_connection_t * connection, uint32_t audio_location_bitmask){
@@ -370,19 +343,19 @@ uint8_t volume_offset_control_service_client_write_audio_location(vocs_client_co
     }
 
     little_endian_store_32(connection->data.data_bytes, 0, audio_location_bitmask);
-    return vocs_client_request_write_characteristic_without_response(connection, VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_LOCATION);
+    return vocs_client_request_write_characteristic_without_response(connection, VOCS_CHARACTERISTIC_INDEX_AUDIO_LOCATION);
 }
 
 uint8_t volume_offset_control_service_client_read_offset_state(vocs_client_connection_t * connection){
-    return vocs_client_request_read_characteristic(connection, VOCS_CLIENT_CHARACTERISTIC_INDEX_OFFSET_STATE);
+    return vocs_client_request_read_characteristic(connection, VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE);
 }
 
 uint8_t volume_offset_control_service_client_read_audio_location(vocs_client_connection_t * connection){
-    return vocs_client_request_read_characteristic(connection, VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_LOCATION);
+    return vocs_client_request_read_characteristic(connection, VOCS_CHARACTERISTIC_INDEX_AUDIO_LOCATION);
 }
 
 uint8_t volume_offset_control_service_client_read_audio_output_description(vocs_client_connection_t * connection){
-    return vocs_client_request_read_characteristic(connection, VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION);
+    return vocs_client_request_read_characteristic(connection, VOCS_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION);
 }
 
 static void vocs_client_packet_handler_internal(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -414,13 +387,13 @@ static void vocs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                     printf("VOCS Client: Query input state to retrieve and cache change counter\n");
 #endif
                     
-                    if (connection->basic_connection.characteristics[VOCS_CLIENT_CHARACTERISTIC_INDEX_OFFSET_STATE].value_handle == 0){
+                    if (connection->basic_connection.characteristics[VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE].value_handle == 0){
                         vocs_client_connected(connection, ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE);
                         break;
                     }
 
                     connection->state = VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_W2_QUERY_CHANGE_COUNTER;
-                    vocs_client_request_send_gatt_query(connection, VOCS_CLIENT_CHARACTERISTIC_INDEX_OFFSET_STATE);
+                    vocs_client_request_send_gatt_query(connection, VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE);
                     break;
 
                 case GATTSERVICE_SUBEVENT_CLIENT_DISCONNECTED:
@@ -466,7 +439,7 @@ static void vocs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 
             switch (connection->state){
                 case VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_W4_CHANGE_COUNTER_RESULT:
-                    btstack_assert(connection->characteristic_index == VOCS_CLIENT_CHARACTERISTIC_INDEX_OFFSET_STATE);
+                    btstack_assert(connection->characteristic_index == VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE);
                     
                     if (gatt_event_characteristic_value_query_result_get_value_length(packet) != 3) {
                         connection->state = VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_CHANGE_COUNTER_RESULT_READ_FAILED;
@@ -526,17 +499,17 @@ static void vocs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 static uint16_t vocs_client_serialize_characteristic_value_for_write(vocs_client_connection_t * connection, uint8_t ** out_value){
     uint8_t value_length = 0;
      switch (connection->characteristic_index){
-        case VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION:
+        case VOCS_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION:
             *out_value = (uint8_t *) connection->data.data_string;
             value_length = strlen(connection->data.data_string);
             break;
 
-        case VOCS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_LOCATION:
+        case VOCS_CHARACTERISTIC_INDEX_AUDIO_LOCATION:
             *out_value = (uint8_t *) connection->data.data_bytes;
             value_length = 4;
             break;
 
-        case VOCS_CLIENT_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT:
+        case VOCS_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT:
             switch ((vocs_opcode_t)connection->data.data_bytes[0]){
                 case VOCS_OPCODE_SET_VOLUME_OFFSET:
                     value_length = 4;
@@ -627,7 +600,7 @@ uint8_t volume_offset_control_service_client_connect(
                                                                                service_index,
                                                                                service_start_handle, service_end_handle,
                                                                                connection->characteristics_storage,
-                                                                               VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS);
+                                                                               VOCS_CHARACTERISTICS_NUM);
 
     if (status == ERROR_CODE_SUCCESS){
         vocs_client_add_connection(connection);
