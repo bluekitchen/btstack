@@ -486,7 +486,7 @@ static uint16_t ots_server_read_callback(hci_con_handle_t con_handle, uint16_t a
         uint8_t object_id[6];
         reverse_48((const uint8_t *)connection->current_object->luid, object_id);
 
-        return att_read_callback_handle_blob((const uint8_t *)object_id, OTS_OBJECT_ID_LEN, offset, buffer, buffer_size);
+        return att_read_callback_handle_blob((const uint8_t *)object_id, OTS_OBJECT_ID_SIZE, offset, buffer, buffer_size);
     } 
     if (attribute_handle == ots_server_get_value_handle_for_characteristic_index(OTS_OBJECT_PROPERTIES_INDEX)){
         uint8_t properties[4];
@@ -495,7 +495,7 @@ static uint16_t ots_server_read_callback(hci_con_handle_t con_handle, uint16_t a
     } 
 
     uint8_t i;
-    for (i = 0; i < OTS_MAX_NUM_FILTERS; i++){
+    for (i = 0; i < MAX_NR_OTS_SERVER_FILTERS; i++){
         if (attribute_handle == ots_server_get_value_handle_for_characteristic_index(OTS_OBJECT_LIST_FILTER1_INDEX + i)){
             return ots_server_store_filter_list(ots_server_operations->get_filter(connection->con_handle, i), i, buffer, buffer_size, offset);
         }
@@ -1151,7 +1151,7 @@ static uint8_t ots_server_filter_buffer_valid_write(uint8_t * buffer, uint16_t b
 static void ots_server_emit_filter_event(ots_server_connection_t * connection, uint8_t filter_index){
     btstack_assert(ots_server_event_callback != NULL);
 
-    uint8_t event[8 + OTS_MAX_STRING_LENGHT];
+    uint8_t event[8 + MAX_SIZE_OTS_STRING];
 
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
@@ -1229,7 +1229,7 @@ static int ots_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
             break;
 
         case ATT_TRANSACTION_MODE_EXECUTE:
-            for (i = 0; i < OTS_MAX_NUM_FILTERS; i++){
+            for (i = 0; i < MAX_NR_OTS_SERVER_FILTERS; i++){
                 uint16_t filter_value_handle = ots_server_get_value_handle_for_characteristic_index(OTS_OBJECT_LIST_FILTER1_INDEX + i);
 
                 if (connection->long_write_attribute_handle == filter_value_handle){
@@ -1285,7 +1285,7 @@ static int ots_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
         // handle long write
         switch (transaction_mode){
             case ATT_TRANSACTION_MODE_NONE:
-                if (buffer_size > OTS_MAX_STRING_LENGHT){
+                if (buffer_size > MAX_SIZE_OTS_STRING){
                     return ATT_ERROR_RESPONSE_OTS_WRITE_REQUEST_REJECTED;
                 }
 
@@ -1293,16 +1293,16 @@ static int ots_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                     return ATT_ERROR_RESPONSE_OTS_OBJECT_NAME_ALREADY_EXISTS;
                 }
 
-                btstack_strcpy(&connection->current_object->name[0], OTS_MAX_STRING_LENGHT, (const char *)buffer);
+                btstack_strcpy(&connection->current_object->name[0], MAX_SIZE_OTS_STRING, (const char *)buffer);
                 break;
 
             case ATT_TRANSACTION_MODE_ACTIVE:
-                if (total_value_len >= (OTS_MAX_STRING_LENGHT - 1)){
+                if (total_value_len >= (MAX_SIZE_OTS_STRING - 1)){
                     ots_server_reset_current_object_name(connection);
                     return ATT_ERROR_RESPONSE_OTS_WRITE_REQUEST_REJECTED;
                 }
                 if (offset == 0){
-                    memset(connection->long_write_data, 0, OTS_MAX_STRING_LENGHT);
+                    memset(connection->long_write_data, 0, MAX_SIZE_OTS_STRING);
                 }
                 memcpy(&connection->long_write_data[offset], (const char *)buffer, buffer_size);
                 break;
@@ -1334,7 +1334,7 @@ static int ots_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
         }
     } else {
         uint8_t status;
-        for (i = 0; i < OTS_MAX_NUM_FILTERS; i++){
+        for (i = 0; i < MAX_NR_OTS_SERVER_FILTERS; i++){
             if (attribute_handle == ots_server_get_value_handle_for_characteristic_index(OTS_OBJECT_LIST_FILTER1_INDEX + i)){
 
                 switch (transaction_mode){
@@ -1735,11 +1735,11 @@ uint8_t object_transfer_service_server_update_current_object_name(hci_con_handle
     }
     
     uint16_t name_length = strlen(name);
-    if (name_length > OTS_MAX_STRING_LENGHT){
+    if (name_length > MAX_SIZE_OTS_STRING){
         return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
 
-    btstack_strcpy(connection->current_object->name, OTS_MAX_STRING_LENGHT, name);
+    btstack_strcpy(connection->current_object->name, MAX_SIZE_OTS_STRING, name);
     connection->change_flags = (0 << OTS_OBJECT_CHANGED_FLAG_SOURCE_OF_CHANGE) | (1 << OTS_OBJECT_CHANGED_FLAG_OBJECT_METADATA_CHANGED);
     ots_server_schedule_task(connection, OTS_TASK_SEND_OBJECT_CHANGED_RESPONSE);
     return ERROR_CODE_SUCCESS;

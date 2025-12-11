@@ -55,6 +55,9 @@
 extern "C" {
 #endif
 
+#ifndef MAX_SIZE_OTS_CLIENT_STRING
+#define MAX_SIZE_OTS_CLIENT_STRING                60
+#endif
 
 /** 
  * @text The Object Transfer Service Client 
@@ -76,7 +79,6 @@ typedef enum {
     OBJECT_TRANSFER_SERVICE_CLIENT_STATE_W4_WRITE_CHARACTERISTIC_VALUE_RESULT,
     OBJECT_TRANSFER_SERVICE_CLIENT_STATE_W4_L2CAP_CBM_CHANNEL_OPENED
 } object_transfer_service_client_state_t;
-
 
 typedef struct {
     char name;
@@ -114,17 +116,17 @@ typedef struct {
 
     uint8_t data_length;
     union {
-        uint8_t  data_bytes[OTS_MAX_STRING_LENGHT + 1];
+        uint8_t  data_bytes[MAX_SIZE_OTS_STRING + 1];
         const char * data_string;
     } data;
 
     uint32_t oacp_features;
     uint32_t olcp_features;
 
-    gatt_service_client_characteristic_t characteristics_storage[OBJECT_TRANSFER_SERVICE_NUM_CHARACTERISTICS];
+    gatt_service_client_characteristic_t characteristics_storage[OTS_CLIENT_CHARACTERISTICS_COUNT];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
-    uint8_t long_value_buffer[OTS_MAX_STRING_LENGHT + 1];
+    uint8_t long_value_buffer[MAX_SIZE_OTS_STRING + 1];
     uint8_t long_value_buffer_length;
 
     btstack_timer_source_t operation_timer;
