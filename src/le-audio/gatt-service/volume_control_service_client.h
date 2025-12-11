@@ -100,7 +100,7 @@ typedef struct {
     uint8_t write_buffer[1];
     uint8_t change_counter;
 
-    gatt_service_client_characteristic_t characteristics_storage[VOLUME_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+    gatt_service_client_characteristic_t characteristics_storage[VCS_CHARACTERISTICS_NUM];
 
     aics_client_connection_t  * aics_connections_storage;
     uint8_t aics_connections_max_num;
