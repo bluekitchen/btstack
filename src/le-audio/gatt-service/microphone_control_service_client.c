@@ -64,14 +64,14 @@ static void mics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 static void mics_client_run_for_connection(void * context);
 
 // list of uuids
-static const uint16_t aics_uuid16s[MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS] = {
-    ORG_BLUETOOTH_CHARACTERISTIC_MUTE
-};
-
 typedef enum {
     MICS_CLIENT_CHARACTERISTIC_INDEX_MUTE = 0,
-    MICS_CLIENT_CHARACTERISTIC_INDEX_RFU
+    MICS_CLIENT_CHARACTERISTIC_COUNT
 } mics_client_characteristic_index_t;
+
+static const uint16_t aics_uuid16s[MICS_CLIENT_CHARACTERISTIC_COUNT] = {
+    ORG_BLUETOOTH_CHARACTERISTIC_MUTE
+};
 
 #ifdef ENABLE_TESTING_SUPPORT
 static const char * mics_characteristic_names[] = {
