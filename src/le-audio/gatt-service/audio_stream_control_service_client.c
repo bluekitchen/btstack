@@ -244,8 +244,10 @@ static void ascs_client_emit_connection_established(ascs_client_connection_t * c
     uint8_t i;
     for (i = 0; i < ASCS_STREAMENDPOINTS_MAX_NUM; i++){
         if (ascs_client_get_streamendpoint_role(i) == LE_AUDIO_ROLE_SINK){
-            event[ase_num_index] += 1;
-            event[pos++] = connection->ascs_streamendpoints[i].ase_id;
+            if (connection->ascs_streamendpoints[i].ase_id != ASCS_ASE_ID_INVALID) {
+                event[ase_num_index] += 1;
+                event[pos++] = connection->ascs_streamendpoints[i].ase_id;
+            }
         }
     }
 
@@ -254,8 +256,10 @@ static void ascs_client_emit_connection_established(ascs_client_connection_t * c
 
     for (i = 0; i < ASCS_STREAMENDPOINTS_MAX_NUM; i++){
         if (ascs_client_get_streamendpoint_role(i) == LE_AUDIO_ROLE_SOURCE){
-            event[ase_num_index] += 1;
-            event[pos++] = connection->ascs_streamendpoints[i].ase_id;
+            if (connection->ascs_streamendpoints[i].ase_id != ASCS_ASE_ID_INVALID) {
+                event[ase_num_index] += 1;
+                event[pos++] = connection->ascs_streamendpoints[i].ase_id;
+            }
         }
     }
 
