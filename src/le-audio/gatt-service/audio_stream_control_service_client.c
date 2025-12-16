@@ -456,17 +456,14 @@ static bool ascs_client_handle_query_complete(ascs_client_connection_t * connect
     UNUSED(status);
     switch (connection->state){
         case AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_ASE_ID_READ:
-            if (connection->characteristic_index < (ASCS_CHARACTERISTICS_MAX_NUM - 1)){
-                    int i;
-                    for (i = connection->characteristic_index + 1; i < (ASCS_CHARACTERISTICS_MAX_NUM - 1); i++){
-                        if (connection->characteristics_storage[i].value_handle == 0){
-                            continue;
-                        }
-                        connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_ID_READ;
-                        connection->characteristic_index = i;
-                        ascs_client_request_send_gatt_query(connection, connection->characteristic_index);
-                        return true;
-                    }
+            for (int i = connection->characteristic_index + 1; i < ASCS_CHARACTERISTICS_MAX_NUM; i++){
+                if (connection->characteristics_storage[i].value_handle == 0){
+                    continue;
+                }
+                connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_ID_READ;
+                connection->characteristic_index = i;
+                ascs_client_request_send_gatt_query(connection, connection->characteristic_index);
+                return true;
             }
             connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_READY;
             ascs_client_emit_connection_established(connection, ERROR_CODE_SUCCESS);
@@ -869,8 +866,7 @@ static void ascs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                         gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection,
                                                                               ascs_characteristic_names);
 #endif
-                        int i;
-                        for (i = connection->characteristic_index + 1; i < (ASCS_CHARACTERISTICS_MAX_NUM - 1); i++){
+                        for (int i = connection->characteristic_index + 1; i < ASCS_CHARACTERISTICS_MAX_NUM ; i++){
                             if (connection->characteristics_storage[i].value_handle == 0){
                                 continue;
                             }
