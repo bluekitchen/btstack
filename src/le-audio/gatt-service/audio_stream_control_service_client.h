@@ -83,7 +83,7 @@ typedef struct {
 
 
     gatt_service_client_characteristic_t    characteristics_storage[ASCS_CHARACTERISTICS_MAX_NUM];
-    ascs_streamendpoint_t                   ascs_streamendpoints[ASCS_CHARACTERISTICS_MAX_NUM];
+    ascs_streamendpoint_t                   ascs_streamendpoints[ASCS_STREAMENDPOINTS_MAX_NUM];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
     // Used for read/write requests
