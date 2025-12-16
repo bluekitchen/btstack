@@ -452,19 +452,25 @@ static uint8_t ascs_client_request_send_gatt_query(ascs_client_connection_t * co
     return status;
 }
 
+// @returns true if read was triggered
+static bool ascs_client_trigger_next_ase_read(ascs_client_connection_t * connection) {
+    for (int i = connection->characteristic_index + 1; i < ASCS_CHARACTERISTICS_MAX_NUM; i++){
+        if (connection->characteristics_storage[i].value_handle == 0){
+            continue;
+        }
+        connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_ID_READ;
+        connection->characteristic_index = i;
+        ascs_client_request_send_gatt_query(connection, connection->characteristic_index);
+        return true;
+    }
+    return false;
+}
+
 static bool ascs_client_handle_query_complete(ascs_client_connection_t * connection, uint8_t status){
     UNUSED(status);
     switch (connection->state){
         case AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W4_ASE_ID_READ:
-            for (int i = connection->characteristic_index + 1; i < ASCS_CHARACTERISTICS_MAX_NUM; i++){
-                if (connection->characteristics_storage[i].value_handle == 0){
-                    continue;
-                }
-                connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_ID_READ;
-                connection->characteristic_index = i;
-                ascs_client_request_send_gatt_query(connection, connection->characteristic_index);
-                return true;
-            }
+            if (ascs_client_trigger_next_ase_read(connection)) return true;
             connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_READY;
             ascs_client_emit_connection_established(connection, ERROR_CODE_SUCCESS);
             break;
@@ -866,15 +872,7 @@ static void ascs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                         gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection,
                                                                               ascs_characteristic_names);
 #endif
-                        for (int i = connection->characteristic_index + 1; i < ASCS_CHARACTERISTICS_MAX_NUM ; i++){
-                            if (connection->characteristics_storage[i].value_handle == 0){
-                                continue;
-                            }
-                            connection->characteristic_index = i;
-                            connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_W2_ASE_ID_READ;
-                            ascs_client_request_send_gatt_query(connection, connection->characteristic_index);
-                            return;
-                        }
+                        if (ascs_client_trigger_next_ase_read(connection)) return;
 
                         connection->state = AUDIO_STREAM_CONTROL_SERVICE_CLIENT_STATE_READY;
                         ascs_client_emit_connection_established(connection, ERROR_CODE_SUCCESS);
