@@ -864,7 +864,7 @@ static void ascs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                     status = gattservice_subevent_client_connected_get_status(packet);
 
                     if (status == ERROR_CODE_SUCCESS){
-                        connection->characteristic_index = (uint8_t)ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT + 1;
+                        connection->characteristic_index = (uint8_t)ASCS_CLIENT_CHARACTERISTIC_INDEX_ASE_CONTROL_POINT;
 #ifdef ENABLE_TESTING_SUPPORT
                         gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection,
                                                                               ascs_characteristic_names);
