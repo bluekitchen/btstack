@@ -571,13 +571,13 @@ static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
             switch (connection->state){
                 case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_WRITE_RESPONSE:
                 case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SERVER_READ_RESPONSE:
-                    pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
                     connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
+                    pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
                     break;
                 case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SINK_PACS_RESPONSE:
                     if (gatt_event_query_complete_get_att_status(packet) != ATT_ERROR_SUCCESS){
-                        pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
                         connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
+                        pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
                         break;
                     }
                     if (pacs_client_lookup_next_pac_record_index(connection, ORG_BLUETOOTH_CHARACTERISTIC_SINK_PAC)) {
@@ -585,15 +585,15 @@ static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
                         connection->gatt_query_can_send_now.context = (void *) (uintptr_t) connection->basic_connection.cid;
                         status = gatt_client_request_to_send_gatt_query(&connection->gatt_query_can_send_now, connection->basic_connection.con_handle);
                         if (status != ERROR_CODE_SUCCESS) {
+                            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
                             pacs_client_emit_pac_done(connection, LE_AUDIO_ROLE_SINK);
                             pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
-                            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
                             break;
                         }
                     }
+                    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
                     pacs_client_emit_pac_done(connection, LE_AUDIO_ROLE_SINK);
                     pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
-                    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
                     break;
                 case PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_W4_SOURCE_PACS_RESPONSE:
                     if (gatt_event_query_complete_get_att_status(packet) != ATT_ERROR_SUCCESS){
@@ -606,15 +606,15 @@ static void pacs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
                         connection->gatt_query_can_send_now.context = (void *) (uintptr_t) connection->basic_connection.cid;
                         status = gatt_client_request_to_send_gatt_query(&connection->gatt_query_can_send_now, connection->basic_connection.con_handle);
                         if (status != ERROR_CODE_SUCCESS) {
+                            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
                             pacs_client_emit_pac_done(connection, LE_AUDIO_ROLE_SOURCE);
                             pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
-                            connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
                             break;
                         }
                     }
+                    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
                     pacs_client_emit_pac_done(connection, LE_AUDIO_ROLE_SOURCE);
                     pacs_client_emit_operation_done(connection, gatt_event_query_complete_get_att_status(packet));
-                    connection->state = PUBLISHED_AUDIO_CAPABILITIES_SERVICE_CLIENT_STATE_READY;
                     break;
                 default:
                     break;
