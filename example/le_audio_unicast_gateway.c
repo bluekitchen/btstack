@@ -2584,11 +2584,13 @@ static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
                 server->ascs_num_source_ases_available = leaudio_subevent_ascs_client_connected_get_source_ase_num(packet);
                 server->ascs_num_sink_ases_used = 0;
                 server->ascs_num_source_ases_used = 0;
-                printf("ASCS Client %u: connected, con_handle 0x%04x, num Sink ASEs: %u, num Source ASEs: %u\n",
-                       server->server_id, con_handle, server->ascs_num_sink_ases_available, server->ascs_num_source_ases_available);
+                printf("ASCS Client %u: connected, con_handle 0x%4x\n", server->server_id, con_handle);
                 memcpy(server->ascs_sink_ase_ids, leaudio_subevent_ascs_client_connected_get_sink_ase_ids(packet), server->ascs_num_sink_ases_available);
                 memcpy(server->ascs_source_ase_ids, leaudio_subevent_ascs_client_connected_get_source_ase_ids(packet), server->ascs_num_source_ases_available);
-
+                printf("ASCS Client %u: Sink ASEs: ", server->server_id);
+                printf_hexdump(server->ascs_sink_ase_ids, server->ascs_num_sink_ases_available);
+                printf("ASCS Client %u: Source ASEs: ", server->server_id);
+                printf_hexdump(server->ascs_source_ase_ids, server->ascs_num_source_ases_available);
                 server->server_state = SERVER_ASCS_CONNECTED;
             }
             break;
