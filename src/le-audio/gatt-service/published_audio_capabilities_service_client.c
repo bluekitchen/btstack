@@ -113,6 +113,8 @@ static const char * pacs_characteristic_names[] = {
 };
 #endif
 
+#define LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE 10
+
 // type(1) + field_length
 static uint8_t le_audio_specific_codec_capability_type_payload_length[] = {
     0, // LE_AUDIO_CODEC_CAPABILITY_TYPE_UNDEFINED
@@ -307,7 +309,7 @@ static uint16_t le_audio_codec_capabilities_parse_tlv(const uint8_t * buffer, ui
 }
 
 static uint16_t le_audio_codec_capabilities_copy_to_event_buffer(pacs_codec_capability_t * codec_capability, uint8_t * event, uint16_t event_size){
-    if (event_size < 10){
+    if (event_size < LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE){
         return 0;
     }
 
@@ -346,7 +348,7 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
         return;
     }
 
-    uint8_t event[257];
+    uint8_t event[6 + LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE + LE_AUDIO_METADATA_SERIALIZE_MAX_SIZE];
     uint16_t event_size = sizeof(event);
 
     event[0] = HCI_EVENT_LEAUDIO_META;
@@ -383,6 +385,7 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
                 uint16_t parsed_bytes = le_audio_codec_capabilities_parse_tlv((uint8_t *)&value[value_pos], capability_len, &codec_capability);
                 value_pos += parsed_bytes;
 
+                // size: LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE
                 uint16_t stored_bytes = le_audio_codec_capabilities_copy_to_event_buffer(&codec_capability, &event[event_pos], event_size - event_pos);
                 event_pos += stored_bytes;
             }
@@ -402,11 +405,9 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
                 uint16_t parsed_bytes = le_audio_util_metadata_parse((uint8_t *) &value[value_pos], (value_len - value_pos), &metadata);
                 value_pos += parsed_bytes;
 
+                // size: LE_AUDIO_METADATA_SERIALIZE_MAX_SIZE
                 uint16_t stored_bytes = le_audio_util_metadata_serialize(&metadata, &event[event_pos], event_size - event_pos);
-                if (stored_bytes == 0) {
-                    log_error("Cannot serialize metadata, drop event");
-                    return;
-                }
+                btstack_assert(stored_bytes != 0);
                 event_pos += stored_bytes;
             }
         }
