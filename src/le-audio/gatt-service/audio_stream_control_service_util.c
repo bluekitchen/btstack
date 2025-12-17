@@ -398,11 +398,7 @@ static void ascs_util_emit_event_with_metadata(btstack_packet_handler_t ascs_eve
 
     btstack_assert(ascs_event_callback != NULL);
 
-    uint8_t event[25 + LE_AUDIO_PROGRAM_INFO_MAX_LENGTH
-            + LE_AUDIO_PROGRAM_INFO_URI_MAX_LENGTH
-            + LE_AUDIO_EXTENDED_METADATA_MAX_LENGHT
-            + LE_AUDIO_VENDOR_SPECIFIC_METADATA_MAX_LENGTH
-            + LE_CCIDS_MAX_NUM];
+    uint8_t event[6 + LE_AUDIO_METADATA_SERIALIZE_MAX_SIZE];
 
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
@@ -412,10 +408,7 @@ static void ascs_util_emit_event_with_metadata(btstack_packet_handler_t ascs_eve
     pos += 2;
     event[pos++] = ase_id;
     uint16_t metadata_length = le_audio_util_metadata_serialize(metadata, &event[pos], sizeof(event) - pos);
-    if (metadata_length == 0) {
-        log_error("Cannot serialize metadata, drop event");
-        return;
-    }
+    btstack_assert(metadata_length != 0);
     pos += metadata_length;
     
     (*ascs_event_callback)(HCI_EVENT_PACKET, 0, event, pos);
