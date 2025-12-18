@@ -348,7 +348,7 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
         return;
     }
 
-    uint8_t event[6 + LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE + LE_AUDIO_METADATA_SERIALIZE_MAX_SIZE];
+    uint8_t event[11 + LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE + LE_AUDIO_METADATA_SERIALIZE_MAX_SIZE];
     uint16_t event_size = sizeof(event);
 
     event[0] = HCI_EVENT_LEAUDIO_META;
