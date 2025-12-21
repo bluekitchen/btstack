@@ -29,6 +29,7 @@ SUBDIRS :=  \
 	gatt_client \
 	gatt_server \
 	gatt_service_server \
+	gatt-service-server-extra \
 	hfp \
 	hid_parser \
 	l2cap-cbm \
@@ -70,6 +71,7 @@ SUBDIRS_BLE := \
 	gatt_client \
 	gatt_server \
 	gatt_service_server \
+	gatt-service-server-extra \
 	hid_parser \
 	l2cap-cbm \
 	le_device_db_tlv \
