@@ -382,7 +382,7 @@ static void vocs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                     }
 
 #ifdef ENABLE_TESTING_SUPPORT
-                    gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection, vocs_uuid16s_str);
+                    gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection, vocs_util_characteristic_names());
                     printf("VOCS Client: Query input state to retrieve and cache change counter\n");
 #endif
                     

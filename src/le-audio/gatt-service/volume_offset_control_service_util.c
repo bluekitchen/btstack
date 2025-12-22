@@ -49,5 +49,29 @@
 #include "btstack_defines.h"
 #include "btstack_event.h"
 #include "btstack_util.h"
+#include "volume_offset_control_service_util.h"
+
+
+#ifdef ENABLE_TESTING_SUPPORT
+const char * vocs_uuid16s_str[VOCS_CHARACTERISTICS_NUM + 1] = {
+    "OFFSET_STATE",
+    "AUDIO_LOCATION",
+    "VOLUME_OFFSET_CONTROL_POINT",
+    "AUDIO_OUTPUT_DESCRIPTION",
+    "RFU"
+};
+
+const char * vocs_util_characteristic_name_for_index(uint8_t index){
+    if (index < VOCS_CHARACTERISTICS_NUM){
+        return vocs_uuid16s_str[index];
+    }
+    return vocs_uuid16s_str[VOCS_CHARACTERISTICS_NUM];
+}
+
+const char ** vocs_util_characteristic_names(void){
+    return vocs_uuid16s_str;
+}
+
+#endif
 
 //#include "le-audio/gatt-service/volume_offset_control_service_util.h"
