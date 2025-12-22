@@ -58,7 +58,9 @@ extern "C" {
  * To use with your application, add `#import <volume_offset_control_service.gatt>` to your .gatt file. 
  *
  */
-#define VOCS_MAX_NUM_SERVICES 5
+#ifndef MAX_NR_VOCS_SERVER_SERVICES
+#define MAX_NR_VOCS_SERVER_SERVICES                            5
+#endif
 
 #define VOCS_ERROR_CODE_INVALID_CHANGE_COUNTER          0x80
 #define VOCS_ERROR_CODE_OPCODE_NOT_SUPPORTED            0x81
@@ -75,7 +77,7 @@ typedef struct {
     hci_con_handle_t con_handle;
 
     att_service_handler_t service_handler;
-    uint16_t configurations[VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+    uint16_t configurations[VOCS_CHARACTERISTICS_NUM];
 
     btstack_context_callback_registration_t  scheduled_tasks_callback;
     uint8_t scheduled_tasks;
@@ -93,7 +95,7 @@ typedef struct vocs_service {
     uint16_t end_handle;
     uint16_t service_id;
 
-    vocs_characteristic_t  characteristics[VOLUME_OFFSET_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+    vocs_characteristic_t  characteristics[VOCS_CHARACTERISTICS_NUM];
 
     // ORG_BLUETOOTH_CHARACTERISTIC_OFFSET_STATE
     int16_t  volume_offset;
@@ -106,7 +108,7 @@ typedef struct vocs_service {
 
     // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION
     uint8_t audio_output_description_len;
-    char     audio_output_description[VOCS_MAX_AUDIO_OUTPUT_DESCRIPTION_LENGTH];
+    char     audio_output_description[MAX_SIZE_VOCS_AUDIO_OUTPUT_DESCRIPTION];
 
     btstack_packet_handler_t event_callback;
 

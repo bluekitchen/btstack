@@ -101,7 +101,7 @@ static void vocs_client_emit_string_value(vocs_client_connection_t * connection,
 
     btstack_assert(connection != NULL);
 
-    uint8_t event[VOCS_MAX_AUDIO_OUTPUT_DESCRIPTION_LENGTH + 7];
+    uint8_t event[MAX_SIZE_VOCS_AUDIO_OUTPUT_DESCRIPTION + 7];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     pos++;                      // reserve event[1] for subevent size 
@@ -382,8 +382,7 @@ static void vocs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                     }
 
 #ifdef ENABLE_TESTING_SUPPORT
-                    gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection,
-                                                                          vocs_characteristic_names);
+                    gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection, vocs_uuid16s_str);
                     printf("VOCS Client: Query input state to retrieve and cache change counter\n");
 #endif
                     
