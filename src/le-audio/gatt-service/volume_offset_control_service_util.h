@@ -66,23 +66,15 @@ typedef enum {
     VOCS_CHARACTERISTICS_NUM
 } vocs_characteristic_index_t;
 
+
 // list of uuids
-const uint16_t vocs_uuid16s[VOCS_CHARACTERISTICS_NUM] = {
-    ORG_BLUETOOTH_CHARACTERISTIC_OFFSET_STATE,
-    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_LOCATION,
-    ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_OFFSET_CONTROL_POINT,
-    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION
-};
+extern const uint16_t vocs_uuid16s[VOCS_CHARACTERISTICS_NUM];
 
 #ifdef ENABLE_TESTING_SUPPORT
-const char * vocs_uuid16s_str[] = {
-    "OFFSET_STATE",
-    "AUDIO_LOCATION",
-    "VOLUME_OFFSET_CONTROL_POINT",
-    "AUDIO_OUTPUT_DESCRIPTION",
-    "RFU"
-};
+const char * vocs_util_characteristic_name_for_index(uint8_t index);
+const char ** vocs_util_characteristic_names(void);
 #endif
+
 
 typedef enum {
     VOCS_OPCODE_START_GROUP         = 0x01,
