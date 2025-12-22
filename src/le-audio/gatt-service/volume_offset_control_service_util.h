@@ -48,12 +48,15 @@
 #include "bluetooth.h"
 #include "btstack_linked_list.h"
 #include "ble/gatt_client.h"
+#include "bluetooth_gatt.h"
 
 #if defined __cplusplus
 extern "C" {
 #endif
 
-#define VOCS_MAX_AUDIO_OUTPUT_DESCRIPTION_LENGTH                   30
+#ifndef MAX_SIZE_VOCS_AUDIO_OUTPUT_DESCRIPTION
+#define MAX_SIZE_VOCS_AUDIO_OUTPUT_DESCRIPTION                   30
+#endif
 
 typedef enum {
     VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE = 0,
