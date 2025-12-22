@@ -58,9 +58,17 @@ extern "C" {
  * To use with your application, add `#import <media_control_service.gatt>` to your .gatt file. 
  */
 
+#ifndef MAX_SIZE_MCS_SERVER_SEARCH_CONTROL_POINT_COMMAND
 #define MAX_SIZE_MCS_SERVER_SEARCH_CONTROL_POINT_COMMAND           100
+#endif
+
+#ifndef MAX_SIZE_MCS_SERVER_ICON_URL
 #define MAX_SIZE_MCS_SERVER_ICON_URL                                50
+#endif 
+
+#ifndef MAX_SIZE_MCS_SERVER_TRACK_TITLE
 #define MAX_SIZE_MCS_SERVER_TRACK_TITLE                             50
+#endif 
 
 typedef enum {
     MEDIA_PLAYER_NAME = 0,                    
