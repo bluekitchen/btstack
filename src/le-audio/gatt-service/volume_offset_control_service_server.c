@@ -314,7 +314,7 @@ static void vocs_server_emit_audio_output_description(vocs_server_service_t * se
     btstack_assert(service != NULL);
     btstack_assert(service->event_callback != NULL);
     
-    uint8_t event[8 + VOCS_MAX_AUDIO_OUTPUT_DESCRIPTION_LENGTH];
+    uint8_t event[8 + MAX_SIZE_VOCS_AUDIO_OUTPUT_DESCRIPTION];
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
