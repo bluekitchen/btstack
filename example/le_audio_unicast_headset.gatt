@@ -1,6 +1,9 @@
 PRIMARY_SERVICE, GAP_SERVICE
 CHARACTERISTIC, GAP_DEVICE_NAME, READ, "Unicast Headset"
 
+PRIMARY_SERVICE, GATT_SERVICE
+CHARACTERISTIC, GATT_DATABASE_HASH, READ,
+
 // Published Audio Capabilities Service
 #import <published_audio_capabilities_service.gatt>
 
