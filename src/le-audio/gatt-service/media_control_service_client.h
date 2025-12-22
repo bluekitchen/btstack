@@ -56,7 +56,9 @@
 extern "C" {
 #endif
 
+#ifndef MAX_SIZE_MCS_CLIENT_SEARCH_CONTROL_POINT_COMMAND
 #define MAX_SIZE_MCS_CLIENT_SEARCH_CONTROL_POINT_COMMAND                  100
+#endif 
 
 /** 
  * @text The Media Control Service Client 
