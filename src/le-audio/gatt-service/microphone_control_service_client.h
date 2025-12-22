@@ -56,7 +56,7 @@ extern "C" {
 #endif
 
 // number of characteristics in Media Control Service
-#define MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS 1
+#define MICS_CLIENT_CHARACTERISTICS_MAX_COUNT 1
 
 /** 
  * @text The Media Control Service Client 
@@ -94,7 +94,7 @@ typedef struct {
 
     uint8_t write_buffer[1];
 
-    gatt_service_client_characteristic_t characteristics_storage[MICROPHONE_CONTROL_SERVICE_NUM_CHARACTERISTICS];
+    gatt_service_client_characteristic_t characteristics_storage[MICS_CLIENT_CHARACTERISTICS_MAX_COUNT];
 
     aics_client_connection_t  * aics_connections_storage;
     uint8_t aics_connections_max_num;
