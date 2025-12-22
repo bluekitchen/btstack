@@ -55,10 +55,6 @@
 extern "C" {
 #endif
 
-#ifndef MAX_SIZE_OTS_CLIENT_STRING
-#define MAX_SIZE_OTS_CLIENT_STRING                60
-#endif
-
 /** 
  * @text The Object Transfer Service Client 
  */
