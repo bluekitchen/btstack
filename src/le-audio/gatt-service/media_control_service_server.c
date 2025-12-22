@@ -346,7 +346,6 @@ static msc_characteristic_id_t msc_server_find_index_for_attribute_handle(media_
 			return (msc_characteristic_id_t)i;
 		}
 	}
-	btstack_assert(false);
     return -1;
 }
 
