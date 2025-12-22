@@ -73,7 +73,7 @@ const uint16_t vcs_uuid16s[VCS_CHARACTERISTICS_NUM] = {
 };
 
 #ifdef ENABLE_TESTING_SUPPORT
-const char * vcs_characteristic_names[] = {
+const char * vcs_uuid16s_str[] = {
         "VOLUME_STATE",
         "VOLUME_CONTROL_POINT",
         "VOLUME_FLAGS",
@@ -351,8 +351,7 @@ static void vcs_client_packet_handler_internal(uint8_t packet_type, uint16_t cha
                     }
 
 #ifdef ENABLE_TESTING_SUPPORT
-                    gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection,
-                                                                          vcs_characteristic_names);
+                    gatt_service_client_dump_characteristic_value_handles(&connection->basic_connection, vcs_uuid16s_str);
 #endif
 
                     if (connection->basic_connection.characteristics[VCS_CHARACTERISTIC_INDEX_VOLUME_STATE].value_handle == 0){
