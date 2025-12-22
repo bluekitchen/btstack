@@ -296,7 +296,7 @@ static uint16_t tbs_server_serialize_current_call_list( memcat_t *storage, telep
     {
         tbs_call_data_t * call = (tbs_call_data_t *)btstack_linked_list_iterator_next(&it);
         const char * string = call->call_uri;
-        uint16_t uri_length = (uint16_t) strnlen(string, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH);
+        uint16_t uri_length = (uint16_t) strnlen(string, MAX_SIZE_TBS_SERVER_URI);
         uint8_t item_length = uri_length + 3;
 
         memcat_byte( storage, item_length );
@@ -329,7 +329,7 @@ static uint16_t tbs_server_serialize_incoming_call_target_bearer_uri( memcat_t *
     {
         tbs_call_data_t * call = (tbs_call_data_t *)btstack_linked_list_iterator_next(&it);
         const char *string = call->target_uri;
-        uint16_t uri_length = (uint16_t) strnlen(string, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH);
+        uint16_t uri_length = (uint16_t) strnlen(string, MAX_SIZE_TBS_SERVER_URI);
         if( (call->scheduled_tasks & index_mask) > 0 ) {
             memcat_byte( storage, call->id );
             memcat( storage, (const uint8_t *) string, uri_length );
@@ -346,7 +346,7 @@ static uint16_t tbs_server_serialize_first_incoming_call_target_bearer_uri( memc
     {
         tbs_call_data_t * call = (tbs_call_data_t *)btstack_linked_list_iterator_next(&it);
         const char *string = call->target_uri;
-        uint16_t uri_length = (uint16_t) strnlen(string, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH);
+        uint16_t uri_length = (uint16_t) strnlen(string, MAX_SIZE_TBS_SERVER_URI);
         if( uri_length > 0 ) {
             memcat_byte( storage, call->id );
             memcat( storage, (const uint8_t *) string, uri_length );
@@ -364,7 +364,7 @@ static uint16_t tbs_server_serialize_incoming_call( memcat_t *storage, telephone
     {
         tbs_call_data_t * call = (tbs_call_data_t *)btstack_linked_list_iterator_next(&it);
         const char *string = call->call_uri;
-        uint16_t uri_length = (uint16_t) strnlen(string, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH);
+        uint16_t uri_length = (uint16_t) strnlen(string, MAX_SIZE_TBS_SERVER_URI);
         if( (call->scheduled_tasks & index_mask) > 0 ) {
             memcat_byte( storage, call->id );
             memcat( storage, (const uint8_t *) string, uri_length );
@@ -381,7 +381,7 @@ static uint16_t tbs_server_serialize_first_incoming_call( memcat_t *storage, tel
     {
         tbs_call_data_t * call = (tbs_call_data_t *)btstack_linked_list_iterator_next(&it);
         const char * string = call->call_uri;
-        uint16_t uri_length = (uint16_t) strnlen(string, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH);
+        uint16_t uri_length = (uint16_t) strnlen(string, MAX_SIZE_TBS_SERVER_URI);
         if( uri_length > 0 ) {
             memcat_byte( storage, call->id );
             memcat( storage, (const uint8_t *) string, uri_length );
@@ -399,7 +399,7 @@ static uint16_t tbs_server_serialize_call_friendly_name( memcat_t *storage, tele
     {
         tbs_call_data_t * call = (tbs_call_data_t *)btstack_linked_list_iterator_next(&it);
         const char *string = call->friendly_name;
-        uint16_t uri_length = (uint16_t) strnlen(string, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH);
+        uint16_t uri_length = (uint16_t) strnlen(string, MAX_SIZE_TBS_SERVER_URI);
         if( (call->scheduled_tasks & index_mask) > 0 ) {
             memcat_byte( storage, call->id );
             memcat( storage, (const uint8_t *) string, uri_length );
@@ -416,7 +416,7 @@ static uint16_t tbs_server_serialize_first_call_friendly_name( memcat_t *storage
     {
         tbs_call_data_t * call = (tbs_call_data_t *)btstack_linked_list_iterator_next(&it);
         const char * string = call->friendly_name;
-        uint16_t uri_length = (uint16_t) strnlen(string, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH);
+        uint16_t uri_length = (uint16_t) strnlen(string, MAX_SIZE_TBS_SERVER_URI);
         if( uri_length > 0 ) {
             memcat_byte( storage, call->id );
             memcat( storage, (const uint8_t *) string, uri_length );
@@ -802,7 +802,7 @@ tbs_server_bearer_connection_emit_call_control_notification_task(telephone_beare
                                                                  uint16_t buffer_size) {
     UNUSED( opcode );
 
-    uint8_t event[TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH] = { 0 };
+    uint8_t event[MAX_SIZE_TBS_SERVER_URI] = {0 };
 
     uint8_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
@@ -813,7 +813,7 @@ tbs_server_bearer_connection_emit_call_control_notification_task(telephone_beare
     little_endian_store_16(event, pos, tbs_bearer->bearer_id);
     pos += 2;
 
-    uint16_t data_size = btstack_min(TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH-pos, buffer_size);
+    uint16_t data_size = btstack_min(MAX_SIZE_TBS_SERVER_URI - pos, buffer_size);
     uint8_t event_size = pos+data_size;
     memcpy(&event[pos], buffer, data_size);
 
@@ -962,7 +962,7 @@ static int tbs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 break;
             }
             btstack_assert(tbs_bearer->event_callback != NULL);
-            btstack_assert(buffer_size <= TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH);
+            btstack_assert(buffer_size <= MAX_SIZE_TBS_SERVER_URI);
             tbs_server_bearer_connection_emit_call_control_notification_task(tbs_bearer, con_handle, opcode, buffer, buffer_size);
             break;
         }
@@ -1193,7 +1193,7 @@ uint8_t telephone_bearer_service_server_call_uri( uint16_t bearer_id, uint16_t c
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
 
-    btstack_strcpy(call->call_uri, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, uri);
+    btstack_strcpy(call->call_uri, MAX_SIZE_TBS_SERVER_URI, uri);
 
     tbs_server_call_schedule_task(call, TBS_CHARACTERISTIC_INDEX_INCOMING_CALL);
     tbs_server_schedule_task(tbs_bearer, TBS_CHARACTERISTIC_INDEX_INCOMING_CALL);
@@ -1213,7 +1213,7 @@ uint8_t telephone_bearer_service_server_incoming_call_target_bearer_uri( uint16_
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
 
-    btstack_strcpy( call->target_uri, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, uri );
+    btstack_strcpy(call->target_uri, MAX_SIZE_TBS_SERVER_URI, uri );
 
     // update itself
     tbs_server_call_schedule_task(call, TBS_CHARACTERISTIC_INDEX_INCOMING_CALL_TARGET_BEARER_URI);
@@ -1231,7 +1231,7 @@ uint8_t telephone_bearer_service_server_call_friendly_name( uint16_t bearer_id, 
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
 
-    btstack_strcpy( call->friendly_name, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, uri );
+    btstack_strcpy(call->friendly_name, MAX_SIZE_TBS_SERVER_URI, uri );
 
     tbs_server_call_schedule_task(call, TBS_CHARACTERISTIC_INDEX_CALL_FRIENDLY_NAME);
     tbs_server_schedule_task(tbs_bearer, TBS_CHARACTERISTIC_INDEX_CALL_FRIENDLY_NAME);

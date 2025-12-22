@@ -59,11 +59,21 @@ extern "C" {
  *  '#import <generic_telephone_bearer_service.gatt' to your .gatt file
  */
 
-#define TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH                         (255-3)
-#define TELEPHONE_BEARER_SERVICE_PROVIDER_NAME_MAX_LENGTH               (30)
-#define TELEPHONE_BEARER_SERVICE_UNIFORM_CALLER_IDENTIFIER_MAX_LENGTH   (10)
-#define TELEPHONE_BEARER_SERVICE_URI_SCHEMES_LIST_MAX_LENGTH            (30)
-#define TELEPHONE_BEARER_SERVICE_CALL_CONTROL_POINT_NOTIFICATION_LENGTH (3)
+#ifndef MAX_SIZE_TBS_SERVER_URI
+#define MAX_SIZE_TBS_SERVER_URI                         (255-3)
+#endif
+#ifndef MAX_SIZE_TBS_SERVER_PROVIDER_NAME
+#define MAX_SIZE_TBS_SERVER_PROVIDER_NAME               (30)
+#endif
+#ifndef MAX_SIZE_TBS_SERVER_UNIFORM_CALLER_IDENTIFIER
+#define MAX_SIZE_TBS_SERVER_UNIFORM_CALLER_IDENTIFIER   (10)
+#endif
+#ifndef MAX_SIZE_TBS_SERVER_URI_SCHEMES_LIST
+#define MAX_SIZE_TBS_SERVER_URI_SCHEMES_LIST            (30)
+#endif
+#ifndef MAX_SIZE_TBS_SERVER_CALL_CONTROL_POINT_NOTIFICATION
+#define MAX_SIZE_TBS_SERVER_CALL_CONTROL_POINT_NOTIFICATION (3)
+#endif
 
 typedef enum {
     TBS_CALL_STATE_INCOMMING = 0,
@@ -101,9 +111,9 @@ typedef struct {
 
     tbs_call_state_t state;
     tbs_call_flag_t  flags;
-    char call_uri[TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH];
-    char target_uri[TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH];
-    char friendly_name[TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH];
+    char call_uri[MAX_SIZE_TBS_SERVER_URI];
+    char target_uri[MAX_SIZE_TBS_SERVER_URI];
+    char friendly_name[MAX_SIZE_TBS_SERVER_URI];
     uint8_t termination_reason;
 
     uint32_t scheduled_tasks;
@@ -115,9 +125,9 @@ typedef struct {
     uint16_t optional_opcodes_supported_bitmap;
     uint16_t status_flags;
     uint8_t  content_control_id;
-    char uri_schemes_list[TELEPHONE_BEARER_SERVICE_URI_SCHEMES_LIST_MAX_LENGTH];
-    char provider_name[TELEPHONE_BEARER_SERVICE_PROVIDER_NAME_MAX_LENGTH];
-    char uniform_caller_identifier[TELEPHONE_BEARER_SERVICE_UNIFORM_CALLER_IDENTIFIER_MAX_LENGTH];
+    char uri_schemes_list[MAX_SIZE_TBS_SERVER_URI_SCHEMES_LIST];
+    char provider_name[MAX_SIZE_TBS_SERVER_PROVIDER_NAME];
+    char uniform_caller_identifier[MAX_SIZE_TBS_SERVER_UNIFORM_CALLER_IDENTIFIER];
     uint8_t technology;
     uint8_t signal_strength;
     uint8_t signal_strength_reporting_interval;
@@ -132,7 +142,7 @@ typedef struct {
     uint16_t        client_configuration[TBS_CHARACTERISTICS_NUM];
 
     // Call Control Point Notification is response to write request by client
-    uint8_t call_control_point_notification[TELEPHONE_BEARER_SERVICE_CALL_CONTROL_POINT_NOTIFICATION_LENGTH];
+    uint8_t call_control_point_notification[MAX_SIZE_TBS_SERVER_CALL_CONTROL_POINT_NOTIFICATION];
 
     uint32_t        scheduled_tasks;
 } tbs_server_connection_t;
