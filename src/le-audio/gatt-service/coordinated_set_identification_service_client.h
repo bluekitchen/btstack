@@ -52,6 +52,8 @@
 extern "C" {
 #endif
 
+#define CSIS_CHARACTERISTICS_MAX_COUNT 4
+
 typedef enum {
     COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_IDLE = 0,
     COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE,
@@ -99,7 +101,7 @@ typedef struct {
     uint16_t start_handle;
     uint16_t end_handle;
     
-    csis_client_characteristic_t characteristics[4];
+    csis_client_characteristic_t characteristics[CSIS_CHARACTERISTICS_MAX_COUNT];
 
     // used for memory capacity checking
     uint8_t  service_instances_num;
