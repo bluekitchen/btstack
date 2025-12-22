@@ -113,7 +113,7 @@ static void object_transfer_service_client_setup(void){
     gatt_client_init();
     gatt_client_service_changed_callback_registration.callback = gatt_client_event_handler;
     gatt_client_add_service_changed_handler(&gatt_client_service_changed_callback_registration);
-\
+
     object_transfer_service_client_init();
 
     sm_init();
