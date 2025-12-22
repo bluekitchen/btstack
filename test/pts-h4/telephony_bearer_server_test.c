@@ -139,10 +139,10 @@ typedef struct {
     tbs_call_data_t data;
     uint16_t id;
     my_bearer_t *bearer;
-    char uri[TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH];
-    char target_uri[TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH];
-    char caller_id[TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH];
-    char friendly_name[TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH];
+    char uri[MAX_SIZE_TBS_SERVER_URI];
+    char target_uri[MAX_SIZE_TBS_SERVER_URI];
+    char caller_id[MAX_SIZE_TBS_SERVER_URI];
+    char friendly_name[MAX_SIZE_TBS_SERVER_URI];
 } my_call_data_t;
 
 typedef struct {
@@ -200,9 +200,9 @@ static btstack_hsm_state_t tbs_state_initial(my_call_data_t * const me, btstack_
             break;
         }
 
-        btstack_strcpy(me->friendly_name, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, out->friendly_name);
-        btstack_strcpy(me->caller_id, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, out->caller_id);
-        btstack_strcpy(me->target_uri, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, out->target_uri);
+        btstack_strcpy(me->friendly_name, MAX_SIZE_TBS_SERVER_URI, out->friendly_name);
+        btstack_strcpy(me->caller_id, MAX_SIZE_TBS_SERVER_URI, out->caller_id);
+        btstack_strcpy(me->target_uri, MAX_SIZE_TBS_SERVER_URI, out->target_uri);
 
         telephone_bearer_service_server_call_control_point_notification(bap_app_server_con_handle, bearer_id, call_id, opcode, TBS_CONTROL_POINT_RESULT_SUCCESS);
         status = TRAN(tbs_state_dialing);
@@ -211,14 +211,14 @@ static btstack_hsm_state_t tbs_state_initial(my_call_data_t * const me, btstack_
     case INCOMING_SIG: {
         tbs_call_event_t *in = (tbs_call_event_t*)e;
         printf("%s\n", in->friendly_name);
-        btstack_strcpy(me->friendly_name, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, in->friendly_name);
-        btstack_strcpy(me->caller_id, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, in->caller_id);
-        btstack_strcpy(me->target_uri, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, in->target_uri);
+        btstack_strcpy(me->friendly_name, MAX_SIZE_TBS_SERVER_URI, in->friendly_name);
+        btstack_strcpy(me->caller_id, MAX_SIZE_TBS_SERVER_URI, in->caller_id);
+        btstack_strcpy(me->target_uri, MAX_SIZE_TBS_SERVER_URI, in->target_uri);
 
         me->uri[0] = '\0';
-        btstack_strcat(me->uri, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, me->bearer->scheme);
-        btstack_strcat(me->uri, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, ":" );
-        btstack_strcat(me->uri, TELEPHONE_BEARER_SERVICE_URI_MAX_LENGTH, in->caller_id );
+        btstack_strcat(me->uri, MAX_SIZE_TBS_SERVER_URI, me->bearer->scheme);
+        btstack_strcat(me->uri, MAX_SIZE_TBS_SERVER_URI, ":" );
+        btstack_strcat(me->uri, MAX_SIZE_TBS_SERVER_URI, in->caller_id );
 
         status = TRAN(tbs_state_incoming);
         break;
