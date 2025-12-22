@@ -506,10 +506,10 @@ void volume_offset_control_service_server_register_service(
     printf("VOCS 0x%04X-0x%04X (%d-%d)\n", service->service_handler.start_handle , service->service_handler.end_handle, service->service_handler.start_handle , service->service_handler.end_handle);
     for (i = 0; i < (uint8_t) VOCS_CHARACTERISTICS_NUM; i++) {
         if (service->characteristics[i].value_handle != 0) {
-            printf("    - (%d) 0x%04X  v-handle %s\n", service->characteristics[i].value_handle, service->characteristics[i].value_handle, vocs_uuid16s_str[i]);
+            printf("    - (%d) 0x%04X  v-handle %s\n", service->characteristics[i].value_handle, service->characteristics[i].value_handle, vocs_util_characteristic_name_for_index(i));
         }
         if (service->characteristics[i].client_configuration_handle != 0) {
-            printf("    - (%d) 0x%04X cc-handle %s\n", service->characteristics[i].client_configuration_handle, service->characteristics[i].client_configuration_handle, vocs_uuid16s_str[i]);
+            printf("    - (%d) 0x%04X cc-handle %s\n", service->characteristics[i].client_configuration_handle, service->characteristics[i].client_configuration_handle, vocs_util_characteristic_name_for_index(i));
         }
     }
 #endif
