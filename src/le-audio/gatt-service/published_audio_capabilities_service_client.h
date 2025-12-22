@@ -53,13 +53,13 @@
 extern "C" {
 #endif
 
-#ifndef MAX_NR_PACS_SINK_ENDPOINT_RECORDS
-#define MAX_NR_PACS_SINK_ENDPOINT_RECORDS                        3
+#ifndef MAX_NR_PACS_CLIENT_SINK_ENDPOINT_RECORDS
+#define MAX_NR_PACS_CLIENT_SINK_ENDPOINT_RECORDS                        3
 #endif
-#ifndef MAX_NR_PACS_SOURCE_ENDPOINT_RECORDS
-#define MAX_NR_PACS_SOURCE_ENDPOINT_RECORDS                      3
+#ifndef MAX_NR_PACS_CLIENT_SOURCE_ENDPOINT_RECORDS
+#define MAX_NR_PACS_CLIENT_SOURCE_ENDPOINT_RECORDS                      3
 #endif
-#define PACS_CHARACTERISTICS_MAX_COUNT (4 + MAX_NR_PACS_SINK_ENDPOINT_RECORDS + MAX_NR_PACS_SINK_ENDPOINT_RECORDS)
+#define PACS_CLIENT_CHARACTERISTICS_MAX_COUNT (4 + MAX_NR_PACS_CLIENT_SINK_ENDPOINT_RECORDS + MAX_NR_PACS_CLIENT_SOURCE_ENDPOINT_RECORDS)
 
 /* API_START */
 typedef enum {
@@ -90,7 +90,7 @@ typedef struct {
     // Used for read characteristic queries
     uint8_t characteristic_index;
 
-    gatt_service_client_characteristic_t characteristics_storage[PACS_CHARACTERISTICS_MAX_COUNT];
+    gatt_service_client_characteristic_t characteristics_storage[PACS_CLIENT_CHARACTERISTICS_MAX_COUNT];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
     // user for write method
