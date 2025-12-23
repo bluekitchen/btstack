@@ -285,8 +285,8 @@ static btstack_timer_source_t loopback_single_packet_timer;
 #define ASCS_NUM_STREAMENDPOINTS (ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS * ASCS_NUM_CLIENTS)
 
 static ascs_streamendpoint_characteristic_t ascs_streamendpoint_characteristics[ASCS_NUM_STREAMENDPOINT_CHARACTERISTICS];
-static ascs_server_connection_t ascs_clients[ASCS_NUM_CLIENTS];
-static ascs_streamendpoint_t ascs_streamendpoints[ASCS_NUM_STREAMENDPOINTS];
+static ascs_server_connection_t     ascs_clients[ASCS_NUM_CLIENTS];
+static ascs_server_streamendpoint_t ascs_streamendpoints[ASCS_NUM_STREAMENDPOINTS];
 
 // ASCS application vars
 static uint8_t ascs_server_ready_sink_ase_ids[ASCS_NUM_STREAMENDPOINTS];
@@ -296,7 +296,7 @@ static uint8_t ascs_server_num_ready_sink_ases;
 #ifdef ENABLE_MCS_CLIENT
 static uint16_t mcs_cid;
 static mcs_client_connection_t mcs_client_connection;
-static gatt_service_client_characteristic_t mcs_client_characteristics[MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS];
+static gatt_service_client_characteristic_t mcs_client_characteristics[MCS_CLIENT_MAX_CHARACTERISTICS_COUNT];
 #endif
 
 // Bluetooth Audio Timesync
@@ -917,7 +917,7 @@ void mcs_client_connect(hci_con_handle_t con_handle){
     if (mcs_cid == 0) {
         printf("MCS Client: connect\n");
         media_control_service_client_connect_generic_player(con_handle, mcs_client_packet_handler,
-            &mcs_client_connection, mcs_client_characteristics, MEDIA_CONTROL_SERVICE_CLIENT_NUM_CHARACTERISTICS, &mcs_cid);
+            &mcs_client_connection, mcs_client_characteristics, MCS_CLIENT_MAX_CHARACTERISTICS_COUNT, &mcs_cid);
     }
 }
 
