@@ -72,11 +72,6 @@ static le_audio_demo_source_generator_t iso_gen;
 
 #define SET_DISCOVERY_TIMEOUT_MS 15000
 
-#define ASCS_CLIENT_NUM_STREAMENDPOINTS 5
-#if (ASCS_CLIENT_NUM_STREAMENDPOINTS > ASCS_STREAMENDPOINTS_MAX_NUM)
-#error "ASCS_CLIENT_NUM_STREAMENDPOINTS must be smaller or equal to ASCS_STREAMENDPOINTS_MAX_NUM from audio_stream_control_service_util.h"
-#endif
-
 #define PEER_NAME_LEN 31
 
 #define CIG_ID_INVALID 0xff
@@ -277,21 +272,21 @@ typedef struct {
 
     // ascs
     ascs_client_connection_t ascs_connection;
-    ascs_streamendpoint_characteristic_t streamendpoint_characteristics[ASCS_CLIENT_NUM_STREAMENDPOINTS];
+    ascs_streamendpoint_characteristic_t streamendpoint_characteristics[ASCS_CLIENT_STREAMENDPOINTS_MAX_COUNT];
     uint16_t ascs_cid;
 
     uint8_t  ascs_num_sink_ases_available;
     uint8_t  ascs_num_source_ases_available;
-    uint8_t  ascs_sink_ase_ids[ASCS_CLIENT_NUM_STREAMENDPOINTS];
-    uint8_t  ascs_source_ase_ids[ASCS_CLIENT_NUM_STREAMENDPOINTS];
+    uint8_t  ascs_sink_ase_ids[MAX_NR_ASCS_CLIENT_SINK_ENDPOINTS];
+    uint8_t  ascs_source_ase_ids[MAX_NR_ASCS_CLIENT_SOURCE_ENDPOINTS];
 
     uint8_t  ascs_num_sink_ases_used;
     uint8_t  ascs_num_source_ases_used;
-    uint8_t  ascs_ase_ids[ASCS_CLIENT_NUM_STREAMENDPOINTS];
-    uint8_t  ascs_ase_roles[ASCS_CLIENT_NUM_STREAMENDPOINTS];
-    bool     ascs_ase_streaming[ASCS_CLIENT_NUM_STREAMENDPOINTS];
-    uint8_t  ascs_ase_cis_ids[ASCS_CLIENT_NUM_STREAMENDPOINTS];
-    uint32_t ascs_ase_audio_locations_sink[ASCS_CLIENT_NUM_STREAMENDPOINTS];
+    uint8_t  ascs_ase_ids[ASCS_CLIENT_STREAMENDPOINTS_MAX_COUNT];
+    uint8_t  ascs_ase_roles[ASCS_CLIENT_STREAMENDPOINTS_MAX_COUNT];
+    bool     ascs_ase_streaming[ASCS_CLIENT_STREAMENDPOINTS_MAX_COUNT];
+    uint8_t  ascs_ase_cis_ids[ASCS_CLIENT_STREAMENDPOINTS_MAX_COUNT];
+    uint32_t ascs_ase_audio_locations_sink[ASCS_CLIENT_STREAMENDPOINTS_MAX_COUNT];
 
     uint8_t  ascs_selected_ases_num;
     bool     ascs_have_sink_ase;
