@@ -37,20 +37,21 @@
 
 #define BTSTACK_FILE__ "volume_offset_control_service_util.c"
 
-
 #ifdef ENABLE_TESTING_SUPPORT
 #include <stdio.h>
 #endif
 
-#include "ble/att_db.h"
-#include "ble/att_server.h"
+#include "btstack_config.h"
 #include "bluetooth_gatt.h"
-#include "btstack_debug.h"
-#include "btstack_defines.h"
-#include "btstack_event.h"
-#include "btstack_util.h"
+
 #include "volume_offset_control_service_util.h"
 
+const uint16_t vocs_uuid16s[VOCS_CHARACTERISTICS_NUM] = {
+    ORG_BLUETOOTH_CHARACTERISTIC_OFFSET_STATE,
+    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_LOCATION,
+    ORG_BLUETOOTH_CHARACTERISTIC_VOLUME_OFFSET_CONTROL_POINT,
+    ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_OUTPUT_DESCRIPTION
+};
 
 #ifdef ENABLE_TESTING_SUPPORT
 const char * vocs_uuid16s_str[VOCS_CHARACTERISTICS_NUM + 1] = {
