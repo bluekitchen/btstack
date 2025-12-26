@@ -86,10 +86,6 @@ typedef struct {
     gatt_service_client_characteristic_t    characteristics_storage[CSIS_CHARACTERISTICS_MAX_COUNT];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
-    hci_con_handle_t  con_handle;
-    uint16_t          cid;
-    uint16_t          mtu;
-    
     // service
     uint16_t start_handle;
     uint16_t end_handle;
