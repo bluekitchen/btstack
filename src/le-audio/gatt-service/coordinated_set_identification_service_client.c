@@ -369,7 +369,7 @@ static void csis_client_run_for_connection(void * context) {
             (void) gatt_client_read_value_of_characteristic_using_value_handle(
                 &csis_client_handle_gatt_client_event, 
                 connection->basic_connection.con_handle,
-                connection->characteristics[connection->characteristic_index].value_handle);
+                connection->characteristics_storage[connection->characteristic_index].value_handle);
             break;
 
         case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE:
@@ -379,7 +379,7 @@ static void csis_client_run_for_connection(void * context) {
             (void)gatt_client_write_value_of_characteristic(
                 &csis_client_handle_gatt_client_event,
                 connection->basic_connection.con_handle,
-                connection->characteristics[connection->characteristic_index].value_handle,
+                connection->characteristics_storage[connection->characteristic_index].value_handle,
                 1, 
                 value); 
             break;
@@ -555,7 +555,7 @@ static uint8_t csis_client_read_characteristics_value(uint16_t ascs_cid, csis_cl
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
 
-    if (connection->characteristics[index].value_handle == 0){
+    if (connection->characteristics_storage[index].value_handle == 0){
         return ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE;
     }
 
@@ -588,7 +588,7 @@ uint8_t coordinated_set_identification_service_client_write_member_lock(uint16_t
     if (connection->state != COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
-    if (connection->characteristics[CSIS_CHARACTERISTIC_INDEX_LOCK].value_handle == 0){
+    if (connection->characteristics_storage[CSIS_CHARACTERISTIC_INDEX_LOCK].value_handle == 0){
         return ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE;
     }
 
