@@ -96,6 +96,9 @@ static const char * known_headsets[] = {
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
 
+static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+
 static enum {
     APP_W4_WORKING,
     APP_IDLE,
@@ -753,7 +756,7 @@ static void run_for_server(server_t * server){
                 // connect to CSIS
                 printf("CSIS Client %u: connect\n", server->server_id);
                 server->server_state = SERVER_W4_CSIS_CONNECTED;
-                status = coordinated_set_identification_service_client_connect(&server->csis_connection, server->acl_con_handle, &server->csis_cid);
+                status = coordinated_set_identification_service_client_connect(server->acl_con_handle, &csis_client_event_handler, &server->csis_connection, &server->csis_cid);
             } else {
                 // skip CSIS queries
                 printf("Skipping CSIS queries\n");
@@ -1160,7 +1163,7 @@ static void app_run(void){
                 if (num_servers > 1){
                     // need more servers
                     app_state = APP_W4_COORDINATED_SET_ADV;
-                    coordinated_set_identification_service_client_find_members(rsi_entries, NR_RSI_ENTRIES, servers[0].cached.sirk);
+                    coordinated_set_identification_service_client_find_members(&csis_client_event_handler, rsi_entries, NR_RSI_ENTRIES, servers[0].cached.sirk);
                     printf("CAP client %u: look for %u more Set Members, timeout %u seconds\n", servers[0].server_id, num_servers - 1, SET_DISCOVERY_TIMEOUT_MS / 1000);
                     btstack_run_loop_remove_timer(&set_discovery_timer);
                     btstack_run_loop_set_timer_handler(&set_discovery_timer, &set_discovery_timeout_handler);
@@ -1318,7 +1321,7 @@ static void gateway_disconnect(void){
 static void le_audio_unicast_source_handle_adv(bd_addr_type_t adv_addr_type, bd_addr_t adv_addr, const uint8_t * adv_data, uint16_t adv_size){
     switch (app_state) {
         case APP_W4_COORDINATED_SET_ADV:
-            coordinated_set_identification_service_client_check_advertisement(adv_addr, adv_addr_type, adv_data, adv_size);
+            coordinated_set_identification_service_client_check_advertisement(&csis_client_event_handler, adv_addr, adv_addr_type, adv_data, adv_size);
             return;
         case APP_W4_UNICAST_SINK_ADV:
             break;
@@ -2280,7 +2283,7 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
             break;
 
         case LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED:
-            server = server_for_csis_cid(leaudio_subevent_csis_client_disconnected_get_csis_cid(packet));
+            server = server_for_csis_cid(leaudio_subevent_csis_client_disconnected_get_cid(packet));
             if (server != NULL){
                 server->csis_cid = 0;
                 printf("CSIS Client %u: disconnected\n", server->server_id);
@@ -3137,7 +3140,7 @@ int btstack_main(int argc, char * const *argv){
     // LE Audio Service Clients
     audio_input_control_service_client_init(); // required by vcs client
     audio_stream_control_service_client_init();
-    coordinated_set_identification_service_client_init(&csis_client_event_handler);
+    coordinated_set_identification_service_client_init();
     published_audio_capabilities_service_client_init();
     volume_control_service_client_init();
     volume_offset_control_service_client_init(); // required by vcs client
