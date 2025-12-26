@@ -19535,13 +19535,22 @@ static inline uint8_t leaudio_subevent_csis_client_connected_get_status(const ui
 }
 
 /**
- * @brief Get field csis_cid from event LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED
  * @param event packet
- * @return csis_cid
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_csis_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
+ * @brief Get field cid from event LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return cid
  * @note: btstack_type 2
  */
-static inline uint16_t leaudio_subevent_csis_client_disconnected_get_csis_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+static inline uint16_t leaudio_subevent_csis_client_disconnected_get_cid(const uint8_t * event){
+    return little_endian_read_16(event, 5);
 }
 
 /**
