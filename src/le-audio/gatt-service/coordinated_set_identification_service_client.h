@@ -46,6 +46,7 @@
 #include <stdint.h>
 #include "le-audio/le_audio.h"
 #include "ble/gatt_client.h"
+#include "ble/gatt_service_client.h"
 #include "le-audio/gatt-service/coordinated_set_identification_service_util.h"
 
 #if defined __cplusplus
@@ -56,6 +57,8 @@ extern "C" {
 
 typedef enum {
     COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_IDLE = 0,
+
+    COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CONNECTION,
     COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE,
     COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_SERVICE_RESULT,
     COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTICS,
@@ -91,11 +94,16 @@ typedef struct {
 
 typedef struct {
     btstack_linked_item_t item;
-    
+    gatt_service_client_connection_t basic_connection;
+    btstack_packet_handler_t packet_handler;
+    coordinated_set_identification_service_client_state_t  state;
+
+    gatt_service_client_characteristic_t    characteristics_storage[CSIS_CHARACTERISTICS_MAX_COUNT];
+    btstack_context_callback_registration_t gatt_query_can_send_now;
+
     hci_con_handle_t  con_handle;
     uint16_t          cid;
     uint16_t          mtu;
-    coordinated_set_identification_service_client_state_t  state;
     
     // service
     uint16_t start_handle;
@@ -138,22 +146,27 @@ typedef struct {
  * - LEAUDIO_SUBEVENT_CSIS_CLIENT_REMOTE_LOCK
  * - LEAUDIO_SUBEVENT_CSIS_CLIENT_COORDINATED_SET_SIZE
  * - LEAUDIO_SUBEVENT_CSIS_CLIENT_RANK
+ *
  * - LEAUDIO_SUBEVENT_CSIS_CLIENT_SIRK
  * - LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH
  *              
  * @param packet_handler
  */
-void coordinated_set_identification_service_client_init(btstack_packet_handler_t packet_handler);
+void coordinated_set_identification_service_client_init(void);
 
 /**
  * @brief Connect to remote CSIS Server. 
- * @param  connection                            
  * @param  con_handle
+ * @param  packet_handler
+ * @param  connection
  * @param  ascs_cid
  * @return ERROR_CODE_SUCCESS if the HCI connection with the given con_handle is found, otherwise
  *                ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER
  */
-uint8_t coordinated_set_identification_service_client_connect(csis_client_connection_t * connection, hci_con_handle_t con_handle, uint16_t * csis_cid);
+uint8_t coordinated_set_identification_service_client_connect(
+        hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
+        csis_client_connection_t * connection,
+        uint16_t * csis_cid);
 
 /**
  * @brief Read SIRK from remote CSIS server. The SIRK value is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_SIRK event.
@@ -216,43 +229,48 @@ bool coordinated_set_identification_service_client_get_adv_rsi(uint8_t const * c
 
 /**
  * @brief Check if the RSI matches the given SIRK value. The result is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH event. 
+ * @param packet_handler
  * @param  rsi
  * @param sirk
  * @return ERROR_CODE_SUCCESS if successful, otherwise
  *                - ERROR_CODE_COMMAND_DISALLOWED if there is an ongoing RSI calculation
  */
-uint8_t coordinated_set_identification_service_client_check_rsi(const uint8_t * rsi, const uint8_t * sirk);
+uint8_t coordinated_set_identification_service_client_check_rsi(btstack_packet_handler_t packet_handler, const uint8_t * rsi, const uint8_t * sirk);
 
 
 /**
  * @brief Find coordinated set members by SIRK. Prepare engine.
+ * @param packet_handler
  * @param rsi_entries storage for buffering RSI from advertisements
  * @param num_entries number of entries
  * @param sirk
  * @return status
  */
-uint8_t coordinated_set_identification_service_client_find_members(csis_client_rsi_entry_t * entries,
+uint8_t coordinated_set_identification_service_client_find_members(btstack_packet_handler_t packet_handler,
+                                                                   csis_client_rsi_entry_t * entries,
                                                                   uint8_t num_entries,
                                                                   uint8_t const * const sirk);
 
 /**
  * @brief Check if RSI in advertisement matches the given SIRK value. The result is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH event.
+ * @param packet_handler
  * @param addr      for LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH
  * @param addr_type for LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH
  * @param adv_data
  * @param adv_len
  * @return status
  */
-uint8_t coordinated_set_identification_service_client_check_advertisement(bd_addr_t addr, bd_addr_type_t addr_type,
+uint8_t coordinated_set_identification_service_client_check_advertisement(btstack_packet_handler_t packet_handler, bd_addr_t addr, bd_addr_type_t addr_type,
                                                                      uint8_t const * const adv_data, uint8_t adv_len);
 
 /**
  * @brief Check if RSI in advertisement matches the given SIRK value. The result is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH event.
+ * @param packet_handler
  * @param packet
  * @param size
  * @return status
  */
-uint8_t coordinated_set_identification_service_client_check_hci_event(uint8_t const * const packet, uint16_t size);
+uint8_t coordinated_set_identification_service_client_check_hci_event(btstack_packet_handler_t packet_handler, uint8_t const * const packet, uint16_t size);
 
 /**
  * @brief Deinit CSIS Client
