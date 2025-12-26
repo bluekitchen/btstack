@@ -123,7 +123,7 @@ void coordinated_set_identification_service_client_init(void);
  * @param  con_handle
  * @param  packet_handler
  * @param  connection
- * @param  ascs_cid
+ * @param  csis_cid
  * @return ERROR_CODE_SUCCESS if the HCI connection with the given con_handle is found, otherwise
  *                ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER
  */
@@ -134,53 +134,53 @@ uint8_t coordinated_set_identification_service_client_connect(
 
 /**
  * @brief Read SIRK from remote CSIS server. The SIRK value is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_SIRK event.
- * @param  ascs_cid
+ * @param  csis_cid
  * @return ERROR_CODE_SUCCESS if successful, otherwise
  *                - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if the HCI connection with the given con_handle is found
  *                - ERROR_CODE_COMMAND_DISALLOWED if the client is not connected
  *                - ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE if no appropriate characteristic is found on the remote server
  */
-uint8_t coordinated_set_identification_service_client_read_sirk(uint16_t ascs_cid);
+uint8_t coordinated_set_identification_service_client_read_sirk(uint16_t csis_cid);
 
 /**
  * @brief Read lock from remote CSIS server. The value is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_REMOTE_LOCK event.
- * @param  ascs_cid
+ * @param  csis_cid
  * @return ERROR_CODE_SUCCESS if successful, otherwise
  *                - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if the HCI connection with the given con_handle is found
  *                - ERROR_CODE_COMMAND_DISALLOWED if the client is not connected
  *                - ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE if no appropriate characteristic is found on the remote server
  */
-uint8_t coordinated_set_identification_service_client_read_member_lock(uint16_t ascs_cid);
+uint8_t coordinated_set_identification_service_client_read_member_lock(uint16_t csis_cid);
 
 /**
  * @brief Write lock on remote CSIS server. The status of write is reported via the LEAUDIO_SUBEVENT_CSIS_WRITE_LOCK_COMPLETE event. 
- * @param  ascs_cid
+ * @param  csis_cid
  * @return ERROR_CODE_SUCCESS if successful, otherwise
  *                - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if the HCI connection with the given con_handle is found
  *                - ERROR_CODE_COMMAND_DISALLOWED if the client is not connected
  *                - ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE if no appropriate characteristic is found on the remote server
  */
-uint8_t coordinated_set_identification_service_client_write_member_lock(uint16_t ascs_cid, csis_member_lock_t lock);
+uint8_t coordinated_set_identification_service_client_write_member_lock(uint16_t csis_cid, csis_member_lock_t lock);
 
 /**
  * @brief Read coordinated set size from remote CSIS server. The value is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_COORDINATED_SET_SIZE event.
- * @param  ascs_cid
+ * @param  csis_cid
  * @return ERROR_CODE_SUCCESS if succesful, otherwise
  *                - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if the HCI connection with the given con_handle is found
  *                - ERROR_CODE_COMMAND_DISALLOWED if the client is not connected
  *                - ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE if no appropriate characteristic is found on the remote server
  */
-uint8_t coordinated_set_identification_service_client_read_coordinated_set_size(uint16_t ascs_cid);
+uint8_t coordinated_set_identification_service_client_read_coordinated_set_size(uint16_t csis_cid);
 
 /**
  * @brief Read coordinator rank from remote CSIS server. The value is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RANK event.
- * @param  ascs_cid
+ * @param  csis_cid
  * @return ERROR_CODE_SUCCESS if successful, otherwise
  *                - ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if the HCI connection with the given con_handle is found
  *                - ERROR_CODE_COMMAND_DISALLOWED if the client is not connected
  *                - ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE if no appropriate characteristic is found on the remote server
  */
-uint8_t coordinated_set_identification_service_client_read_member_rank(uint16_t ascs_cid);
+uint8_t coordinated_set_identification_service_client_read_member_rank(uint16_t csis_cid);
 
 /**
  * @brief Get RSI from advertisement data
