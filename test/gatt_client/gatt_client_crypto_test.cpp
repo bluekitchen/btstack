@@ -77,7 +77,7 @@ static void csis_handle_client_event(uint8_t packet_type, uint16_t channel, uint
 TEST_GROUP(GATTClientCrypto){
     void setup(void){
         test = IDLE;
-        coordinated_set_identification_service_client_init(csis_handle_client_event);
+        coordinated_set_identification_service_client_init();
     }
 
     void reset_query_state(void){
@@ -87,13 +87,13 @@ TEST_GROUP(GATTClientCrypto){
 TEST(GATTClientCrypto, sirk_contains_rsi_test){
     test = SIRK_CONTAINS_RSI;
     uint8_t rsi[] = {0x6F, 0x6C, 0x99, 0x62, 0xCC, 0x86};
-    coordinated_set_identification_service_client_check_rsi(rsi, sirk);
+    coordinated_set_identification_service_client_check_rsi(&csis_handle_client_event, rsi, sirk);
 }
 
 TEST(GATTClientCrypto, sirk_does_not_contain_rsi_test){
     test = SIRK_DOES_NOT_CONTAIN_RSI;
     uint8_t rsi[] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66};
-    coordinated_set_identification_service_client_check_rsi(rsi, sirk);
+    coordinated_set_identification_service_client_check_rsi(&csis_handle_client_event, rsi, sirk);
 }
 
 int main (int argc, const char * argv[]){
