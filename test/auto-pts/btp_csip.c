@@ -56,6 +56,8 @@
 static btstack_packet_handler_t btp_csip_higher_layer_handler;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 
+static void btp_csip_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+
 static enum {
     BTP_CSIP_ORDERED_ACCESS_IDLE,
     BTP_CSIP_ORDERED_ACCESS_READ_LOCKS,
@@ -357,7 +359,7 @@ void btp_csip_init(void) {
     hci_event_callback_registration.callback = &btp_csip_hci_packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
 
-    coordinated_set_identification_service_client_init(&btp_csip_client_event_handler);
+    coordinated_set_identification_service_client_init();
 }
 
 void btp_csip_register_higher_layer(btstack_packet_handler_t handler){
@@ -365,6 +367,6 @@ void btp_csip_register_higher_layer(btstack_packet_handler_t handler){
 }
 
 void btp_csip_connect_to_server(server_t * server){
-    coordinated_set_identification_service_client_connect(&server->csis_connection, server->acl_con_handle, &server->csis_cid);
+    coordinated_set_identification_service_client_connect(server->acl_con_handle, &btp_csip_client_event_handler, &server->csis_connection, &server->csis_cid);
     MESSAGE("BTP_CSIP: connect 0x%04x, CSIS CID %u", server->acl_con_handle, server->csis_cid);
 }
