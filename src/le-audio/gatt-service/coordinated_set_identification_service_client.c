@@ -72,15 +72,6 @@ static const uint16_t csis_uuid16s[] = {
     ORG_BLUETOOTH_CHARACTERISTIC_RANK_CHARACTERISTIC,
 };
 
-#ifdef ENABLE_TESTING_SUPPORT
-static const char * csis_characteristic_names[] = {
-        "SIRK",
-        "SIZE",
-        "LOCK",
-        "RANK"
-};
-#endif
-
 // SIRK Calculation
 static btstack_crypto_aes128_cmac_t aes128_cmac_request;
 static uint8_t  s1[16];
@@ -120,23 +111,6 @@ static void csis_client_trigger_next_sirk_calculation(void);
 static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void csis_client_run_for_connection(void * context);
 
-#ifdef ENABLE_TESTING_SUPPORT
-static char * csis_characteristic_index_name[] = {
-    "SIRK",
-    "SIZE",
-    "LOCK",
-    "RANK",
-    "RFU"
-};
-
-static char * characteristic_index2name(csis_client_characteristic_index_t index){
-    if (index >= CSIS_CHARACTERISTIC_INDEX_RFU){
-        return csis_characteristic_index_name[4];
-    }
-    return csis_characteristic_index_name[(uint8_t) index];
-}
-#endif
-
 static csis_client_connection_t * csis_client_get_connection_for_con_handle(hci_con_handle_t con_handle){
     btstack_linked_list_iterator_t it;    
     btstack_linked_list_iterator_init(&it, (btstack_linked_list_t *) &csis_client_connections);
@@ -157,35 +131,6 @@ static csis_client_connection_t * csis_client_get_connection_for_cid(uint16_t cs
         return connection;
     }
     return NULL;
-}
-
-static csis_client_characteristic_index_t csis_get_characteristic_index_for_uuid16(uint16_t uuid16){
-    switch (uuid16){
-        case ORG_BLUETOOTH_CHARACTERISTIC_SET_IDENTITY_RESOLVING_KEY_CHARACTERISTIC:
-            return CSIS_CHARACTERISTIC_INDEX_SIRK;
-
-        case ORG_BLUETOOTH_CHARACTERISTIC_SIZE_CHARACTERISTIC:
-            return CSIS_CHARACTERISTIC_INDEX_SIZE;
-
-        case ORG_BLUETOOTH_CHARACTERISTIC_LOCK_CHARACTERISTIC:
-            return CSIS_CHARACTERISTIC_INDEX_LOCK;
-
-        case ORG_BLUETOOTH_CHARACTERISTIC_RANK_CHARACTERISTIC:
-            return CSIS_CHARACTERISTIC_INDEX_RANK;
-
-        default:
-            return CSIS_CHARACTERISTIC_INDEX_RFU;
-    }
-}
-
-static csis_client_characteristic_index_t csis_client_get_characteristic_index_for_value_handle(csis_client_connection_t * connection, uint16_t value_handle){
-    uint8_t i;
-    for (i = 0; i < (uint8_t)CSIS_CHARACTERISTIC_INDEX_RFU; i++){
-        if (connection->characteristics[i].value_handle == value_handle){
-            return (csis_client_characteristic_index_t)i;
-        }
-    }
-    return CSIS_CHARACTERISTIC_INDEX_RFU;
 }
 
 static void csis_client_finalize_connection(csis_client_connection_t * connection){
@@ -212,17 +157,6 @@ static void csis_client_emit_connection_established(csis_client_connection_t * c
     pos += 2;
     event[pos++] = status;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
-}
-
-static void csis_client_connected(csis_client_connection_t * connection, uint8_t status) {
-    if (status == ERROR_CODE_SUCCESS){
-        connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_READY;
-        csis_client_emit_connection_established(connection, status);
-    } else {
-        connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_IDLE;
-        csis_client_emit_connection_established(connection, status);
-        csis_client_finalize_connection(connection);
-    }
 }
 
 static void csis_client_emit_write_lock_complete(csis_client_connection_t * connection, uint8_t status){
@@ -424,142 +358,11 @@ static void csis_client_report_value_query_result(csis_client_connection_t *conn
     }
 }
 
-static void csis_client_handle_gatt_server_notification(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
-    UNUSED(packet_type); 
-    UNUSED(channel);
-    UNUSED(size);
-
-    if (hci_event_packet_get_type(packet) != GATT_EVENT_NOTIFICATION){
-        return;
-    }
-
-    csis_client_connection_t * connection = csis_client_get_connection_for_con_handle(gatt_event_notification_get_handle(packet));
-    if (connection == NULL){
-        return;
-    }
-
-    uint16_t value_handle = gatt_event_notification_get_value_handle(packet);
-    uint16_t value_length = gatt_event_notification_get_value_length(packet);
-    uint8_t * value = (uint8_t *)gatt_event_notification_get_value(packet);
-
-    // get index for value_handle
-    csis_client_characteristic_index_t index = csis_client_get_characteristic_index_for_value_handle(connection, value_handle);
-    csis_client_handle_value_query_result(connection, index, ATT_ERROR_SUCCESS, value, value_length);
-    csis_client_report_value_query_result(connection, index);
-}
-
-static uint8_t csis_client_register_notification(csis_client_connection_t * connection){
-    gatt_client_characteristic_t characteristic;
-    if (connection->characteristics[connection->characteristic_index].client_configuration_handle == 0){
-        return ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE;
-    }
-
-    characteristic.value_handle = connection->characteristics[connection->characteristic_index].value_handle;
-    characteristic.end_handle = connection->characteristics[connection->characteristic_index].end_handle;
-    characteristic.properties = connection->characteristics[connection->characteristic_index].properties;
-
-    uint8_t status = gatt_client_write_client_characteristic_configuration(
-                &csis_client_handle_gatt_client_event, 
-                connection->con_handle, 
-                &characteristic, 
-                GATT_CLIENT_CHARACTERISTICS_CONFIGURATION_NOTIFICATION);
-  
-    // notification supported, register for value updates
-    if (status == ERROR_CODE_SUCCESS){
-        gatt_client_listen_for_characteristic_value_updates(
-            &connection->characteristics[connection->characteristic_index].notification_listener, 
-            &csis_client_handle_gatt_server_notification, 
-            connection->con_handle, &characteristic);
-    } 
-    return status;
-}
-
 static void csis_client_run_for_connection(void * context) {
     csis_client_connection_t * connection = (csis_client_connection_t *) context;
-
-    uint8_t status;
-    gatt_client_characteristic_t characteristic;
-    gatt_client_service_t service;
     uint8_t value[1];
 
     switch (connection->state){
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_SERVICE:
-            connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_SERVICE_RESULT;
-            gatt_client_discover_primary_services_by_uuid16(&csis_client_handle_gatt_client_event, connection->con_handle, ORG_BLUETOOTH_SERVICE_COORDINATED_SET_IDENTIFICATION_SERVICE);
-            break;
-
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTICS:
-            connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_RESULT;
-            
-            service.start_group_handle = connection->start_handle;
-            service.end_group_handle = connection->end_handle;
-            service.uuid16 = ORG_BLUETOOTH_SERVICE_COORDINATED_SET_IDENTIFICATION_SERVICE;
-
-            gatt_client_discover_characteristics_for_service(
-                &csis_client_handle_gatt_client_event, 
-                connection->con_handle, 
-                &service);
-
-            break;
-        
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTIC_DESCRIPTORS:
-#ifdef ENABLE_TESTING_SUPPORT
-            printf("Read client characteristic descriptors [index %d]:\n", connection->characteristic_index);
-#endif
-            connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_DESCRIPTORS_RESULT;
-            characteristic.value_handle = connection->characteristics[connection->characteristic_index].value_handle;
-            characteristic.properties   = connection->characteristics[connection->characteristic_index].properties;
-            characteristic.end_handle   = connection->characteristics[connection->characteristic_index].end_handle;
-
-            (void) gatt_client_discover_characteristic_descriptors(&csis_client_handle_gatt_client_event, connection->con_handle, &characteristic);
-            break;
-
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_CONFIGURATION:
-#ifdef ENABLE_TESTING_SUPPORT
-            printf("Read client characteristic value [index %d, handle 0x%04X]:\n", connection->characteristic_index, connection->characteristics[connection->characteristic_index].client_configuration_handle);
-#endif
-            connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_CONFIGURATION_RESULT;
-
-            // result in GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT
-            (void) gatt_client_read_characteristic_descriptor_using_descriptor_handle(
-                &csis_client_handle_gatt_client_event,
-                connection->con_handle, 
-                connection->characteristics[connection->characteristic_index].client_configuration_handle);
-            break;
-
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION:
-            connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_NOTIFICATION_REGISTERED;
-    
-            status = csis_client_register_notification(connection);
-            switch (status) {
-                case ERROR_CODE_SUCCESS:
-#ifdef ENABLE_TESTING_SUPPORT
-                    printf("Register notification [index %d, handle 0x%04X]: %s\n",
-                           connection->characteristic_index,
-                           connection->characteristics[connection->characteristic_index].client_configuration_handle,
-                           characteristic_index2name((csis_client_characteristic_index_t) connection->characteristic_index));
-#endif
-                    return;
-                case ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE:
-#ifdef ENABLE_TESTING_SUPPORT
-                    printf("Notification not supported [index %d, handle 0x%04X]: %s\n",
-                           connection->characteristic_index,
-                           connection->characteristics[connection->characteristic_index].client_configuration_handle,
-                           characteristic_index2name((csis_client_characteristic_index_t) connection->characteristic_index));
-#endif
-                    return;
-                default:
-                    break;
-            }
-
-            if (connection->characteristics[connection->characteristic_index].client_configuration_handle != 0){
-                connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_CONFIGURATION;
-                break;
-            }
-            
-            csis_client_connected(connection, ERROR_CODE_SUCCESS);
-            break;
-
         case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_VALUE:
             connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_VALUE_READ;
 
@@ -586,73 +389,8 @@ static void csis_client_run_for_connection(void * context) {
     }
 }
 
-static bool csis_client_next_index_for_query(csis_client_connection_t *connection) {
-    bool next_query_found = false;
-    while (!next_query_found && (connection->characteristic_index < 3)) {
-        connection->characteristic_index++;
-        if (connection->characteristics[connection->characteristic_index].client_configuration_handle != 0) {
-            next_query_found = true;
-        }
-    }
-    return next_query_found;
-}
-
-static bool csis_client_handle_query_complete(csis_client_connection_t * connection, uint8_t status){
-    if (status != ATT_ERROR_SUCCESS){
-        switch (connection->state){
-            case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_SERVICE_RESULT:
-            case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_RESULT:
-                csis_client_connected(connection, gatt_client_att_status_to_error_code(status));
-                return false;
-            default:
-                break;
-        }
-    }
-
+static void csis_client_handle_query_complete(csis_client_connection_t * connection, uint8_t status){
     switch (connection->state){
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_SERVICE_RESULT:
-            if (connection->service_instances_num == 0){
-                csis_client_connected(connection, ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE);
-                return false;
-            }
-            connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTICS;
-            break;
-        
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_RESULT:
-            connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTIC_DESCRIPTORS;
-            connection->characteristic_index = 0;
-            break;
-
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_DESCRIPTORS_RESULT:
-            if (connection->characteristic_index < 3){
-                connection->characteristic_index++;
-                connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_QUERY_CHARACTERISTIC_DESCRIPTORS;
-                break;
-            }
-
-            connection->characteristic_index = 0;
-            if (csis_client_next_index_for_query(connection)){
-                connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION;
-            } else {
-                connection->characteristic_index = 0;
-                csis_client_connected(connection, ERROR_CODE_SUCCESS);
-            }
-            break;
-
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_NOTIFICATION_REGISTERED:
-            if (connection->characteristic_index < 2){
-                connection->characteristic_index++;
-                connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_REGISTER_NOTIFICATION;
-                break;
-            }
-
-            connection->characteristic_index = 0;
-            csis_client_connected(connection, ERROR_CODE_SUCCESS);
-            break;
-      
-        case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_CONFIGURATION_RESULT:
-            csis_client_connected(connection, ERROR_CODE_SUCCESS);
-            break;
 
         case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_VALUE_WRITTEN:
             connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_READY;
@@ -672,7 +410,6 @@ static bool csis_client_handle_query_complete(csis_client_connection_t * connect
             break;
 
     }
-    return true;
 }
 
 static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -681,12 +418,6 @@ static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
     UNUSED(size);
 
     csis_client_connection_t * connection = NULL;
-    gatt_client_service_t service;
-    gatt_client_characteristic_t characteristic;
-    gatt_client_characteristic_descriptor_t characteristic_descriptor;
-    uint8_t index;
-
-    bool request_gatt_query = false;
 
     switch(hci_event_packet_get_type(packet)){
         case GATT_EVENT_MTU:
@@ -695,95 +426,9 @@ static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
             connection->mtu = gatt_event_mtu_get_MTU(packet);
             break;
 
-        case GATT_EVENT_SERVICE_QUERY_RESULT:
-            connection = csis_client_get_connection_for_con_handle(gatt_event_service_query_result_get_handle(packet));
-            btstack_assert(connection != NULL);
-
-            if (connection->service_instances_num < 1){
-                gatt_event_service_query_result_get_service(packet, &service);
-                connection->start_handle = service.start_group_handle;
-                connection->end_handle   = service.end_group_handle;
-
-#ifdef ENABLE_TESTING_SUPPORT
-                printf("CSIS Service: start handle 0x%04X, end handle 0x%04X\n", connection->start_handle, connection->end_handle);
-#endif          
-                connection->service_instances_num++;
-            } else {
-                log_info("Found more then one CSIS Service instance. ");
-            }
-            break;
- 
-        case GATT_EVENT_CHARACTERISTIC_QUERY_RESULT:
-            connection = csis_client_get_connection_for_con_handle(gatt_event_characteristic_query_result_get_handle(packet));
-            btstack_assert(connection != NULL);
-
-            gatt_event_characteristic_query_result_get_characteristic(packet, &characteristic);
-            
-            switch (characteristic.uuid16){
-                case ORG_BLUETOOTH_CHARACTERISTIC_SET_IDENTITY_RESOLVING_KEY_CHARACTERISTIC:
-                case ORG_BLUETOOTH_CHARACTERISTIC_SIZE_CHARACTERISTIC:
-                case ORG_BLUETOOTH_CHARACTERISTIC_LOCK_CHARACTERISTIC:
-                case ORG_BLUETOOTH_CHARACTERISTIC_RANK_CHARACTERISTIC:
-                    index = (uint8_t)csis_get_characteristic_index_for_uuid16(characteristic.uuid16);
-                    break;
-
-                default:
-                    btstack_assert(false);
-                    return;
-            }
-
-            connection->characteristics[index].value_handle = characteristic.value_handle;
-            connection->characteristics[index].properties = characteristic.properties;
-            connection->characteristics[index].end_handle = characteristic.end_handle;
-            connection->characteristics[index].uuid16     = characteristic.uuid16;
-            
-
-#ifdef ENABLE_TESTING_SUPPORT
-            printf("CSIS Characteristic:\n    Attribute Handle 0x%04X, Properties 0x%02X, Handle 0x%04X, UUID 0x%04X, %s\n",
-                characteristic.start_handle, 
-                characteristic.properties, 
-                characteristic.value_handle, characteristic.uuid16, characteristic_index2name((csis_client_characteristic_index_t)index));
-            
-#endif
-            break;
-
-        case GATT_EVENT_ALL_CHARACTERISTIC_DESCRIPTORS_QUERY_RESULT:
-            connection = csis_client_get_connection_for_con_handle(gatt_event_all_characteristic_descriptors_query_result_get_handle(packet));
-            btstack_assert(connection != NULL);
-            gatt_event_all_characteristic_descriptors_query_result_get_characteristic_descriptor(packet, &characteristic_descriptor);
-            
-            if (characteristic_descriptor.uuid16 != ORG_BLUETOOTH_DESCRIPTOR_GATT_CLIENT_CHARACTERISTIC_CONFIGURATION){
-                break;
-            }
-            
-            switch (connection->state){
-                case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_DESCRIPTORS_RESULT:
-                    connection->characteristics[connection->characteristic_index].client_configuration_handle = characteristic_descriptor.handle;
-                    break;
-
-                default:
-                    btstack_assert(false);
-                    break;
-            }
-
-#ifdef ENABLE_TESTING_SUPPORT
-            printf("    CSIS Characteristic Configuration Descriptor:  Handle 0x%04X, UUID 0x%04X\n", 
-                characteristic_descriptor.handle,
-                characteristic_descriptor.uuid16);
-#endif
-            break;
-
         case GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT:
             connection = csis_client_get_connection_for_con_handle(gatt_event_characteristic_value_query_result_get_handle(packet));
             btstack_assert(connection != NULL);                
-
-            if (connection->state == COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_CONFIGURATION_RESULT){
-#ifdef ENABLE_TESTING_SUPPORT
-                printf("    Received CCC value: ");
-                printf_hexdump(gatt_event_characteristic_value_query_result_get_value(packet),  gatt_event_characteristic_value_query_result_get_value_length(packet));
-#endif  
-                break;
-            }
 
             csis_client_handle_value_query_result(connection, connection->characteristic_index, ATT_ERROR_SUCCESS,
                                                   gatt_event_characteristic_value_query_result_get_value(packet),
@@ -793,15 +438,11 @@ static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
         case GATT_EVENT_QUERY_COMPLETE:
             connection = csis_client_get_connection_for_con_handle(gatt_event_query_complete_get_handle(packet));
             btstack_assert(connection != NULL);
-            request_gatt_query = csis_client_handle_query_complete(connection, gatt_event_query_complete_get_att_status(packet));
+            csis_client_handle_query_complete(connection, gatt_event_query_complete_get_att_status(packet));
             break;
 
         default:
             break;
-    }
-
-    if (request_gatt_query && (connection != NULL)){
-        csis_client_request_to_send_gatt_query(connection);
     }
 }       
 
@@ -835,7 +476,8 @@ static void csis_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                     status = gattservice_subevent_client_connected_get_status(packet);
 
                     if (status == ERROR_CODE_SUCCESS){
-                        // TODO
+                        connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_READY;
+                        csis_client_emit_connection_established(connection, status);
                     } else {
                         connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_IDLE;
                         csis_client_emit_connection_established(connection, status);
@@ -864,7 +506,9 @@ static void csis_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
             value        =  gatt_event_notification_get_value(packet);
 
             uint16_t  index = gatt_service_client_characteristic_index_for_value_handle(&connection->basic_connection, value_handle);
-            // TODO
+            // get index for value_handle
+            csis_client_handle_value_query_result(connection, index, ATT_ERROR_SUCCESS, value, value_length);
+            csis_client_report_value_query_result(connection, index);
             break;
 
         default:
