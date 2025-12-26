@@ -546,8 +546,8 @@ uint8_t coordinated_set_identification_service_client_connect(
     return status;
 }
 
-static uint8_t csis_client_read_characteristics_value(uint16_t ascs_cid, csis_client_characteristic_index_t index){
-    csis_client_connection_t * connection = csis_client_get_connection_for_cid(ascs_cid);
+static uint8_t csis_client_read_characteristics_value(uint16_t csis_cid, csis_client_characteristic_index_t index){
+    csis_client_connection_t * connection = csis_client_get_connection_for_cid(csis_cid);
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
@@ -564,24 +564,24 @@ static uint8_t csis_client_read_characteristics_value(uint16_t ascs_cid, csis_cl
     return ERROR_CODE_SUCCESS;
 }
 
-uint8_t coordinated_set_identification_service_client_read_sirk(uint16_t ascs_cid){
-    return csis_client_read_characteristics_value(ascs_cid, CSIS_CHARACTERISTIC_INDEX_SIRK);
+uint8_t coordinated_set_identification_service_client_read_sirk(uint16_t csis_cid){
+    return csis_client_read_characteristics_value(csis_cid, CSIS_CHARACTERISTIC_INDEX_SIRK);
 }
 
-uint8_t coordinated_set_identification_service_client_read_coordinated_set_size(uint16_t ascs_cid){
-    return csis_client_read_characteristics_value(ascs_cid, CSIS_CHARACTERISTIC_INDEX_SIZE);
+uint8_t coordinated_set_identification_service_client_read_coordinated_set_size(uint16_t csis_cid){
+    return csis_client_read_characteristics_value(csis_cid, CSIS_CHARACTERISTIC_INDEX_SIZE);
 }
 
-uint8_t coordinated_set_identification_service_client_read_member_rank(uint16_t ascs_cid){
-    return csis_client_read_characteristics_value(ascs_cid, CSIS_CHARACTERISTIC_INDEX_RANK);
+uint8_t coordinated_set_identification_service_client_read_member_rank(uint16_t csis_cid){
+    return csis_client_read_characteristics_value(csis_cid, CSIS_CHARACTERISTIC_INDEX_RANK);
 }
 
-uint8_t coordinated_set_identification_service_client_read_member_lock(uint16_t ascs_cid){
-    return csis_client_read_characteristics_value(ascs_cid, CSIS_CHARACTERISTIC_INDEX_LOCK);
+uint8_t coordinated_set_identification_service_client_read_member_lock(uint16_t csis_cid){
+    return csis_client_read_characteristics_value(csis_cid, CSIS_CHARACTERISTIC_INDEX_LOCK);
 }
 
-uint8_t coordinated_set_identification_service_client_write_member_lock(uint16_t ascs_cid, csis_member_lock_t lock){
-    csis_client_connection_t * connection = csis_client_get_connection_for_cid(ascs_cid);
+uint8_t coordinated_set_identification_service_client_write_member_lock(uint16_t csis_cid, csis_member_lock_t lock){
+    csis_client_connection_t * connection = csis_client_get_connection_for_cid(csis_cid);
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
