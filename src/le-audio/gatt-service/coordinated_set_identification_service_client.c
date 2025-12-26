@@ -111,24 +111,14 @@ static void csis_client_trigger_next_sirk_calculation(void);
 static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void csis_client_run_for_connection(void * context);
 
-static csis_client_connection_t * csis_client_get_connection_for_con_handle(hci_con_handle_t con_handle){
+static csis_client_connection_t * csis_client_get_connection_for_cid(uint16_t cid){
     btstack_linked_list_iterator_t it;    
     btstack_linked_list_iterator_init(&it, (btstack_linked_list_t *) &csis_client_connections);
     while (btstack_linked_list_iterator_has_next(&it)){
         csis_client_connection_t * connection = (csis_client_connection_t *)btstack_linked_list_iterator_next(&it);
-        if (connection->con_handle != con_handle) continue;
-        return connection;
-    }
-    return NULL;
-}
-
-static csis_client_connection_t * csis_client_get_connection_for_cid(uint16_t csis_cid){
-    btstack_linked_list_iterator_t it;    
-    btstack_linked_list_iterator_init(&it, (btstack_linked_list_t *) &csis_client_connections);
-    while (btstack_linked_list_iterator_has_next(&it)){
-        csis_client_connection_t * connection = (csis_client_connection_t *)btstack_linked_list_iterator_next(&it);
-        if (connection->cid != csis_cid) continue;
-        return connection;
+        if (gatt_service_client_get_connection_id(&connection->basic_connection) == cid) {
+            return connection;
+        }
     }
     return NULL;
 }
@@ -137,10 +127,17 @@ static void csis_client_finalize_connection(csis_client_connection_t * connectio
     btstack_linked_list_remove(&csis_client_connections, (btstack_linked_item_t*) connection);
 }
 
-static void csis_client_request_to_send_gatt_query(csis_client_connection_t * connection) {
-    connection->can_send_query_registration.callback = &csis_client_run_for_connection;
-    connection->can_send_query_registration.context = connection;
-    gatt_client_request_to_send_gatt_query(&connection->can_send_query_registration, connection->con_handle);
+static uint8_t csis_client_request_to_send_gatt_query(csis_client_connection_t * connection, csis_client_characteristic_index_t characteristic_index) {
+    connection->characteristic_index = characteristic_index;
+    connection->gatt_query_can_send_now.context = (void *)(uintptr_t) connection->basic_connection.cid;
+    connection->gatt_query_can_send_now.callback = &csis_client_run_for_connection;
+
+    uint8_t status = gatt_client_request_to_send_gatt_query(&connection->gatt_query_can_send_now, connection->basic_connection.con_handle);
+
+    if (status != ERROR_CODE_SUCCESS){
+        connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_READY;
+    }
+    return status;
 }
 
 static void csis_client_emit_connection_established(csis_client_connection_t * connection, uint8_t status){
@@ -151,9 +148,9 @@ static void csis_client_emit_connection_established(csis_client_connection_t * c
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_CSIS_CLIENT_CONNECTED;
-    little_endian_store_16(event, pos, connection->con_handle);
+    little_endian_store_16(event, pos, connection->basic_connection.con_handle);
     pos += 2;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
@@ -167,7 +164,7 @@ static void csis_client_emit_write_lock_complete(csis_client_connection_t * conn
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_CSIS_CLIENT_LOCK_WRITE_COMPLETE;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     event[pos++] = connection->coordinator_lock;
@@ -182,7 +179,7 @@ static void csis_client_emit_read_remote_lock(csis_client_connection_t * connect
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_CSIS_CLIENT_LOCK;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     event[pos++] = data;
@@ -197,7 +194,7 @@ static void csis_client_emit_read_remote_coordinated_set_size(csis_client_connec
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_CSIS_CLIENT_COORDINATED_SET_SIZE;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     event[pos++] = data;
@@ -212,7 +209,7 @@ static void csis_client_emit_read_remote_rank(csis_client_connection_t * connect
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_CSIS_CLIENT_RANK;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     event[pos++] = data;
@@ -230,7 +227,7 @@ static void csis_client_emit_read_remote_sirk(csis_client_connection_t * connect
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_CSIS_CLIENT_SIRK;
-    little_endian_store_16(event, pos, connection->cid);
+    little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
     event[pos++] = status;
     event[pos++] = (uint8_t)remote_sirk_type;
@@ -270,9 +267,9 @@ static void csis_client_handle_s1(void * context){
         csis_client_sirk_decryption_ongoing = false;
     } else {
         // get connection LTK for decryption
-        sm_get_ltk(connection->con_handle, key_ltk);
+        sm_get_ltk(connection->basic_connection.con_handle, key_ltk);
         btstack_crypto_aes128_cmac_message(&aes128_cmac_request, s1, sizeof(key_ltk), key_ltk, T,
-                                           csis_client_handle_T, (void *)(uintptr_t) connection->cid);
+                                           csis_client_handle_T, (void *)(uintptr_t) connection->basic_connection.cid);
     }
 }
 
@@ -289,7 +286,7 @@ static void csis_client_trigger_next_sirk_calculation(void){
             // start calculation
             csis_client_sirk_decryption_ongoing = true;
             btstack_crypto_aes128_cmac_zero(&aes128_cmac_request, sizeof(s1_string), s1_string,
-                                            s1, &csis_client_handle_s1, (void *)(uintptr_t) connection->cid);
+                                            s1, &csis_client_handle_s1, (void *)(uintptr_t) connection->basic_connection.cid);
             break;
         }
     }
@@ -359,7 +356,10 @@ static void csis_client_report_value_query_result(csis_client_connection_t *conn
 }
 
 static void csis_client_run_for_connection(void * context) {
-    csis_client_connection_t * connection = (csis_client_connection_t *) context;
+    uint16_t connection_id = (uint16_t)(uintptr_t)context;
+    csis_client_connection_t * connection = csis_client_get_connection_for_cid(connection_id);
+    btstack_assert(connection != NULL);
+
     uint8_t value[1];
 
     switch (connection->state){
@@ -368,7 +368,7 @@ static void csis_client_run_for_connection(void * context) {
 
             (void) gatt_client_read_value_of_characteristic_using_value_handle(
                 &csis_client_handle_gatt_client_event, 
-                connection->con_handle, 
+                connection->basic_connection.con_handle,
                 connection->characteristics[connection->characteristic_index].value_handle);
             break;
 
@@ -378,7 +378,7 @@ static void csis_client_run_for_connection(void * context) {
 
             (void)gatt_client_write_value_of_characteristic(
                 &csis_client_handle_gatt_client_event,
-                connection->con_handle, 
+                connection->basic_connection.con_handle,
                 connection->characteristics[connection->characteristic_index].value_handle,
                 1, 
                 value); 
@@ -418,17 +418,13 @@ static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
     UNUSED(size);
 
     csis_client_connection_t * connection = NULL;
+    uint16_t connection_id;
 
     switch(hci_event_packet_get_type(packet)){
-        case GATT_EVENT_MTU:
-            connection = csis_client_get_connection_for_con_handle(gatt_event_mtu_get_handle(packet));
-            btstack_assert(connection != NULL);
-            connection->mtu = gatt_event_mtu_get_MTU(packet);
-            break;
-
         case GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT:
-            connection = csis_client_get_connection_for_con_handle(gatt_event_characteristic_value_query_result_get_handle(packet));
-            btstack_assert(connection != NULL);                
+            connection_id = (uint16_t)gatt_event_characteristic_value_query_result_get_connection_id(packet);
+            connection = csis_client_get_connection_for_cid(connection_id);
+            btstack_assert(connection != NULL);
 
             csis_client_handle_value_query_result(connection, connection->characteristic_index, ATT_ERROR_SUCCESS,
                                                   gatt_event_characteristic_value_query_result_get_value(packet),
@@ -436,7 +432,8 @@ static void csis_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
             break;
 
         case GATT_EVENT_QUERY_COMPLETE:
-            connection = csis_client_get_connection_for_con_handle(gatt_event_query_complete_get_handle(packet));
+            connection_id = (uint16_t)gatt_event_query_complete_get_connection_id(packet);
+            connection = csis_client_get_connection_for_cid(connection_id);
             btstack_assert(connection != NULL);
             csis_client_handle_query_complete(connection, gatt_event_query_complete_get_att_status(packet));
             break;
@@ -563,8 +560,7 @@ static uint8_t csis_client_read_characteristics_value(uint16_t ascs_cid, csis_cl
     }
 
     connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_VALUE;
-    connection->characteristic_index = index;
-    csis_client_request_to_send_gatt_query(connection);
+    csis_client_request_to_send_gatt_query(connection, index);
     return ERROR_CODE_SUCCESS;
 }
 
@@ -597,9 +593,8 @@ uint8_t coordinated_set_identification_service_client_write_member_lock(uint16_t
     }
 
     connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
-    connection->characteristic_index = CSIS_CHARACTERISTIC_INDEX_LOCK;
     connection->coordinator_lock = lock;
-    csis_client_request_to_send_gatt_query(connection);
+    csis_client_request_to_send_gatt_query(connection, CSIS_CHARACTERISTIC_INDEX_LOCK);
     return ERROR_CODE_SUCCESS;
 }
 
