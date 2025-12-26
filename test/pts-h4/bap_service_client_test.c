@@ -1185,7 +1185,7 @@ static void stdin_process(char cmd){
         case 'B':
             printf("CSIS: connect 0x%02x\n", bap_app_client_con_handle);
             btstack_assert(bap_app_client_con_handle != HCI_CON_HANDLE_INVALID);
-            status = coordinated_set_identification_service_client_connect(&csis_connection, bap_app_client_con_handle, &csis_cid);
+            status = coordinated_set_identification_service_client_connect(bap_app_client_con_handle, &csis_client_event_handler, &csis_connection, &csis_cid);
             break;
 
         case '0':
@@ -1253,7 +1253,7 @@ int btstack_main(int argc, const char * argv[]){
     broadcast_audio_scan_service_client_init(&bass_client_event_handler);
     published_audio_capabilities_service_client_init();
     audio_stream_control_service_client_init();
-    coordinated_set_identification_service_client_init(&csis_client_event_handler);
+    coordinated_set_identification_service_client_init();
 
     hci_event_callback_registration.callback = &hci_event_handler;
     hci_add_event_handler(&hci_event_callback_registration);
