@@ -69,15 +69,6 @@ typedef enum {
 } coordinated_set_identification_service_client_state_t;
 
 typedef struct {
-    uint16_t value_handle;
-    uint16_t client_configuration_handle; 
-    uint16_t properties;
-    uint16_t uuid16; 
-    uint16_t end_handle;
-    gatt_client_notification_t notification_listener;
-} csis_client_characteristic_t;
-
-typedef struct {
     btstack_linked_item_t item;
     gatt_service_client_connection_t basic_connection;
     btstack_packet_handler_t packet_handler;
@@ -86,14 +77,7 @@ typedef struct {
     gatt_service_client_characteristic_t    characteristics_storage[CSIS_CHARACTERISTICS_MAX_COUNT];
     btstack_context_callback_registration_t gatt_query_can_send_now;
 
-    // service
-    uint16_t start_handle;
-    uint16_t end_handle;
-    
-    csis_client_characteristic_t characteristics[CSIS_CHARACTERISTICS_MAX_COUNT];
-
-    // used for memory capacity checking
-    uint8_t  service_instances_num;
+    // used for queries
     uint8_t  characteristic_index;
 
     // remote sirk
@@ -108,7 +92,6 @@ typedef struct {
 
     // gatt client queries
     btstack_context_callback_registration_t can_send_query_registration;
-
 } csis_client_connection_t;
 
 typedef struct {
