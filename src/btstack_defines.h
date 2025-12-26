@@ -5286,9 +5286,10 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_CSIS_CLIENT_CONNECTED                                  0x33u
 
 /**
- * @format 12
+ * @format 1H2
  * @param subevent_code
- * @param csis_cid
+ * @param con_handle
+ * @param cid
 */
 #define LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED                               0x34u
 
