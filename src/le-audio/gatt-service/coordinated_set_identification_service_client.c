@@ -617,11 +617,9 @@ static void csis_client_handle_csis_hash(void * arg){
     (*csis_client_event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
-uint8_t coordinated_set_identification_service_client_check_rsi(btstack_packet_handler_t packet_handler, const uint8_t * rsi, const uint8_t * sirk){
+uint8_t coordinated_set_identification_service_client_find_members_check_rsi(const uint8_t *rsi, const uint8_t *sirk) {
     btstack_assert(rsi != NULL);
     btstack_assert(sirk != NULL);
-    btstack_assert(packet_handler != NULL);
-    csis_client_event_callback =  packet_handler;
 
     if (csis_client_rsi_calculation_ongoing){
         return ERROR_CODE_COMMAND_DISALLOWED;
