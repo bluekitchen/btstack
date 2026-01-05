@@ -187,20 +187,9 @@ uint8_t coordinated_set_identification_service_client_read_member_rank(uint16_t 
  * @param adv_data
  * @param adv_len
  * @param rsi
- * @return true if RSI was founnd
+ * @return true if RSI was found
  */
 bool coordinated_set_identification_service_client_get_adv_rsi(uint8_t const * const adv_data, uint8_t adv_len, uint8_t * const rsi);
-
-/**
- * @brief Check if the RSI matches the given SIRK value. The result is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH event. 
- * @param packet_handler
- * @param  rsi
- * @param sirk
- * @return ERROR_CODE_SUCCESS if successful, otherwise
- *                - ERROR_CODE_COMMAND_DISALLOWED if there is an ongoing RSI calculation
- */
-uint8_t coordinated_set_identification_service_client_check_rsi(btstack_packet_handler_t packet_handler, const uint8_t * rsi, const uint8_t * sirk);
-
 
 /**
  * @brief Init engine to find coordinated set members by SIRK.
@@ -214,6 +203,16 @@ uint8_t coordinated_set_identification_service_client_find_members_init(btstack_
                                                                         csis_client_rsi_entry_t * entries,
                                                                         uint8_t num_entries,
                                                                         uint8_t const * const sirk);
+
+/**
+ * @brief Check if the RSI matches the given SIRK value. The result is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH event.
+ * @param rsi
+ * @param sirk
+ * @return ERROR_CODE_SUCCESS if successful, otherwise
+ *                - ERROR_CODE_COMMAND_DISALLOWED if there is an ongoing RSI calculation
+ */
+uint8_t coordinated_set_identification_service_client_find_members_check_rsi(const uint8_t *rsi, const uint8_t *sirk);
+
 
 /**
  * @brief Check if RSI in advertisement matches the given SIRK value. The result is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH event.
