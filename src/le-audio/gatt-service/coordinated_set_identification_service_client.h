@@ -217,24 +217,21 @@ uint8_t coordinated_set_identification_service_client_find_members_init(btstack_
 
 /**
  * @brief Check if RSI in advertisement matches the given SIRK value. The result is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH event.
- * @param packet_handler
  * @param addr      for LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH
  * @param addr_type for LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH
  * @param adv_data
  * @param adv_len
  * @return status
  */
-uint8_t coordinated_set_identification_service_client_find_members_check_advertisement(btstack_packet_handler_t packet_handler, bd_addr_t addr, bd_addr_type_t addr_type,
-                                                                                       uint8_t const * const adv_data, uint8_t adv_len);
+uint8_t coordinated_set_identification_service_client_find_members_check_advertisement(bd_addr_t addr, bd_addr_type_t addr_type, uint8_t const *const adv_data, uint8_t adv_len);
 
 /**
  * @brief Check if RSI in advertisement matches the given SIRK value. The result is reported via the LEAUDIO_SUBEVENT_CSIS_CLIENT_RSI_MATCH event.
- * @param packet_handler
  * @param packet
  * @param size
  * @return status
  */
-uint8_t coordinated_set_identification_service_client_find_members_check_hci_event(btstack_packet_handler_t packet_handler, uint8_t const * const packet, uint16_t size);
+uint8_t coordinated_set_identification_service_client_find_members_check_hci_event(uint8_t const *const packet, uint16_t size);
 
 /**
  * @brief Deinit CSIS Client

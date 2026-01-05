@@ -736,11 +736,7 @@ uint8_t coordinated_set_identification_service_client_find_members_init(btstack_
     return ERROR_CODE_SUCCESS;
 }
 
-uint8_t coordinated_set_identification_service_client_find_members_check_advertisement(btstack_packet_handler_t packet_handler, bd_addr_t addr, bd_addr_type_t addr_type,
-                                                                                       uint8_t const * const adv_data, uint8_t adv_len){
-    btstack_assert(packet_handler != NULL);
-    csis_client_event_callback = packet_handler;
-
+uint8_t coordinated_set_identification_service_client_find_members_check_advertisement(bd_addr_t addr, bd_addr_type_t addr_type, uint8_t const *const adv_data, uint8_t adv_len) {
     if (csis_client_find_member_candidates < csis_client_find_member_num_entries){
         uint8_t rsi[6];
         if (coordinated_set_identification_service_client_get_adv_rsi(adv_data, adv_len, rsi)){
@@ -757,10 +753,8 @@ uint8_t coordinated_set_identification_service_client_find_members_check_adverti
     return ERROR_CODE_SUCCESS;
 }
 
-uint8_t coordinated_set_identification_service_client_find_members_check_hci_event(btstack_packet_handler_t packet_handler, uint8_t const * const packet, uint16_t size){
+uint8_t coordinated_set_identification_service_client_find_members_check_hci_event(uint8_t const *const packet, uint16_t size) {
     UNUSED(size);
-    btstack_assert(packet_handler != NULL);
-    csis_client_event_callback = packet_handler;
 
     bd_addr_t adv_addr;
     bd_addr_type_t adv_addr_type;
@@ -782,7 +776,7 @@ uint8_t coordinated_set_identification_service_client_find_members_check_hci_eve
         default:
             return ERROR_CODE_SUCCESS;
     }
-    return coordinated_set_identification_service_client_find_members_check_advertisement(packet_handler, adv_addr, adv_addr_type, adv_data, adv_size);
+    return coordinated_set_identification_service_client_find_members_check_advertisement(adv_addr, adv_addr_type, adv_data, adv_size);
 }
 
 void coordinated_set_identification_service_client_deinit(void){
