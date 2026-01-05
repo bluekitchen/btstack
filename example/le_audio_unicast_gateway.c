@@ -1163,7 +1163,7 @@ static void app_run(void){
                 if (num_servers > 1){
                     // need more servers
                     app_state = APP_W4_COORDINATED_SET_ADV;
-                    coordinated_set_identification_service_client_find_members(&csis_client_event_handler, rsi_entries, NR_RSI_ENTRIES, servers[0].cached.sirk);
+                    coordinated_set_identification_service_client_find_members_init(&csis_client_event_handler, rsi_entries, NR_RSI_ENTRIES, servers[0].cached.sirk);
                     printf("CAP client %u: look for %u more Set Members, timeout %u seconds\n", servers[0].server_id, num_servers - 1, SET_DISCOVERY_TIMEOUT_MS / 1000);
                     btstack_run_loop_remove_timer(&set_discovery_timer);
                     btstack_run_loop_set_timer_handler(&set_discovery_timer, &set_discovery_timeout_handler);
@@ -1321,7 +1321,7 @@ static void gateway_disconnect(void){
 static void le_audio_unicast_source_handle_adv(bd_addr_type_t adv_addr_type, bd_addr_t adv_addr, const uint8_t * adv_data, uint16_t adv_size){
     switch (app_state) {
         case APP_W4_COORDINATED_SET_ADV:
-            coordinated_set_identification_service_client_check_advertisement(&csis_client_event_handler, adv_addr, adv_addr_type, adv_data, adv_size);
+            coordinated_set_identification_service_client_find_members_check_advertisement(adv_addr, adv_addr_type, adv_data, adv_size);
             return;
         case APP_W4_UNICAST_SINK_ADV:
             break;
