@@ -366,22 +366,22 @@ static void csis_client_run_for_connection(void * context) {
         case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_VALUE:
             connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_VALUE_READ;
 
-            (void) gatt_client_read_value_of_characteristic_using_value_handle(
+            (void) gatt_client_read_value_of_characteristic_using_value_handle_with_context(
                 &csis_client_handle_gatt_client_event, 
                 connection->basic_connection.con_handle,
-                connection->characteristics_storage[connection->characteristic_index].value_handle);
+                connection->characteristics_storage[connection->characteristic_index].value_handle,
+                csis_client.service_id, connection_id);
             break;
 
         case COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE:
             connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W4_CHARACTERISTIC_VALUE_WRITTEN;
             value[0] = (uint8_t)connection->coordinator_lock;
 
-            (void)gatt_client_write_value_of_characteristic(
+            (void)gatt_client_write_value_of_characteristic_with_context(
                 &csis_client_handle_gatt_client_event,
                 connection->basic_connection.con_handle,
                 connection->characteristics_storage[connection->characteristic_index].value_handle,
-                1, 
-                value); 
+                1, value, csis_client.service_id, connection_id);
             break;
 
         default:
