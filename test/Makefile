@@ -17,6 +17,7 @@ SUBDIRS =  \
 	embedded \
 	flash_tlv \
 	gap \
+	gatt-client-extra \
 	gatt-service-client \
 	gatt_client \
 	gatt_server \
@@ -58,6 +59,7 @@ SUBDIRS_BLE = \
 	crypto \
 	embedded \
 	gap \
+	gatt-client-extra \
 	gatt-service-client \
 	gatt_client \
 	gatt_server \
