@@ -47,8 +47,6 @@
 #include "btstack.h"
 #include "btstack_config.h"
 
-#define BASS_CLIENT_NUM_SOURCES 3
-#define ASCS_CLIENT_NUM_STREAMENDPOINTS 4
 #define MAX_CHANNELS 2
 
 static btstack_packet_callback_registration_t hci_event_callback_registration;
@@ -63,7 +61,6 @@ static hci_con_handle_t bap_app_client_con_handle;
 
 // BASS
 static bass_client_connection_t bass_connection;
-static bass_client_source_t bass_sources[BASS_CLIENT_NUM_SOURCES];
 static uint16_t bass_cid;
 static uint8_t bass_source_id;
 static uint8_t broadcast_code [] = {0x01, 0x02, 0x68, 0x05, 0x53, 0xF1, 0x41, 0x5A, 0xA2, 0x65, 0xBB, 0xAF, 0xC6, 0xEA, 0x03, 0xB8, };
@@ -959,8 +956,7 @@ static void stdin_process(char cmd){
             printf("BASS: connect 0x%02x\n", bap_app_client_con_handle);
             btstack_assert(bap_app_client_con_handle != HCI_CON_HANDLE_INVALID);
             bap_app_client_state = BAP_APP_CLIENT_STATE_W4_BASS_CONNECTED;
-            status = broadcast_audio_scan_service_client_connect(bap_app_client_con_handle, &bass_client_event_handler, &bass_connection,
-                bass_sources, BASS_CLIENT_NUM_SOURCES, &bass_cid);
+            status = broadcast_audio_scan_service_client_connect(bap_app_client_con_handle, &bass_client_event_handler, &bass_connection, &bass_cid);
             break;
 
         case 'd':
