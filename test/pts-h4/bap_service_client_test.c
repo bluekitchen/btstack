@@ -959,8 +959,8 @@ static void stdin_process(char cmd){
             printf("BASS: connect 0x%02x\n", bap_app_client_con_handle);
             btstack_assert(bap_app_client_con_handle != HCI_CON_HANDLE_INVALID);
             bap_app_client_state = BAP_APP_CLIENT_STATE_W4_BASS_CONNECTED;
-            status = broadcast_audio_scan_service_client_connect(&bass_connection, 
-                bass_sources, BASS_CLIENT_NUM_SOURCES, bap_app_client_con_handle, &bass_cid);
+            status = broadcast_audio_scan_service_client_connect(bap_app_client_con_handle, &bass_client_event_handler, &bass_connection,
+                bass_sources, BASS_CLIENT_NUM_SOURCES, &bass_cid);
             break;
 
         case 'd':
@@ -1250,7 +1250,7 @@ int btstack_main(int argc, const char * argv[]){
     sm_add_event_handler(&sm_event_callback_registration);
 
     gatt_service_client_init();
-    broadcast_audio_scan_service_client_init(&bass_client_event_handler);
+    broadcast_audio_scan_service_client_init();
     published_audio_capabilities_service_client_init();
     audio_stream_control_service_client_init();
     coordinated_set_identification_service_client_init();
