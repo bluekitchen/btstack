@@ -560,8 +560,7 @@ static uint8_t csis_client_read_characteristics_value(uint16_t csis_cid, csis_cl
     }
 
     connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_READ_CHARACTERISTIC_VALUE;
-    csis_client_request_to_send_gatt_query(connection, index);
-    return ERROR_CODE_SUCCESS;
+    return csis_client_request_to_send_gatt_query(connection, index);
 }
 
 uint8_t coordinated_set_identification_service_client_read_sirk(uint16_t csis_cid){
@@ -594,8 +593,7 @@ uint8_t coordinated_set_identification_service_client_write_member_lock(uint16_t
 
     connection->state = COORDINATED_SET_IDENTIFICATION_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE;
     connection->coordinator_lock = lock;
-    csis_client_request_to_send_gatt_query(connection, CSIS_CHARACTERISTIC_INDEX_LOCK);
-    return ERROR_CODE_SUCCESS;
+    return csis_client_request_to_send_gatt_query(connection, CSIS_CHARACTERISTIC_INDEX_LOCK);
 }
 
 static void csis_client_handle_csis_hash(void * arg){
