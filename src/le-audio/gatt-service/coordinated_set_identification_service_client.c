@@ -763,13 +763,13 @@ uint8_t coordinated_set_identification_service_client_find_members_check_hci_eve
             adv_size = gap_event_advertising_report_get_data_length(packet);
             adv_data = gap_event_advertising_report_get_data(packet);
             gap_event_advertising_report_get_address(packet, adv_addr);
-            adv_addr_type = gap_event_advertising_report_get_address_type(packet);
+            adv_addr_type = (bd_addr_type_t) gap_event_advertising_report_get_address_type(packet);
             break;
         case GAP_EVENT_EXTENDED_ADVERTISING_REPORT:
             adv_size = gap_event_extended_advertising_report_get_data_length(packet);
             adv_data = gap_event_extended_advertising_report_get_data(packet);
             gap_event_extended_advertising_report_get_address(packet, adv_addr);
-            adv_addr_type = gap_event_extended_advertising_report_get_address_type(packet) & 1;
+            adv_addr_type = (bd_addr_type_t) (gap_event_extended_advertising_report_get_address_type(packet) & 1);
             break;
         default:
             return ERROR_CODE_SUCCESS;
