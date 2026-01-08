@@ -128,7 +128,6 @@ static hci_con_handle_t scan_delegator_handle;
 // BASS
 #define BASS_CLIENT_NUM_SOURCES 1
 static bass_client_connection_t bass_connection;
-static bass_client_source_t bass_sources[BASS_CLIENT_NUM_SOURCES];
 static bass_source_data_t bass_source_data;
 static uint16_t bass_cid;
 static uint8_t  bass_source_id;
@@ -583,10 +582,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     if (gap_subevent_le_connection_complete_get_status(packet) != ERROR_CODE_SUCCESS) break;
                     scan_delegator_handle = gap_subevent_le_connection_complete_get_connection_handle(packet);
                     printf("Connection complete, handle 0x%04x\n", scan_delegator_handle);
-                    broadcast_audio_scan_service_client_connect(&bass_connection,
-                                                                bass_sources,
-                                                                BASS_CLIENT_NUM_SOURCES,
-                                                                scan_delegator_handle,
+                    broadcast_audio_scan_service_client_connect(scan_delegator_handle,
+                                                                bass_packet_handler,
+                                                                &bass_connection,
                                                                 &bass_cid);
                     break;
                 default:
@@ -748,7 +746,7 @@ int btstack_main(int argc, const char * argv[]){
     sm_event_callback_registration.callback = &packet_handler;
     sm_add_event_handler(&sm_event_callback_registration);
 
-    broadcast_audio_scan_service_client_init(&bass_packet_handler);
+    broadcast_audio_scan_service_client_init();
 
     // turn on!
     hci_power_control(HCI_POWER_ON);
