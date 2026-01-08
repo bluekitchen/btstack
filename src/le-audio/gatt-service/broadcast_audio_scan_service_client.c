@@ -60,19 +60,37 @@ static btstack_linked_list_t bass_client_connections;
 
 static void bass_client_handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
+#if MAX_NR_BASS_RECEIVE_STATES > 10
+#error "MAX_NR_BASS_RECEIVE_STATES must be <= 10. Please extend code below for larger values"
+#endif
+
+// helper macros
+#define REPEAT_1(m)  m(1)
+#define REPEAT_2(m)  REPEAT_1(m) m(2)
+#define REPEAT_3(m)  REPEAT_2(m) m(3)
+#define REPEAT_4(m)  REPEAT_3(m) m(4)
+#define REPEAT_5(m)  REPEAT_4(m) m(5)
+#define REPEAT_6(m)  REPEAT_5(m) m(6)
+#define REPEAT_7(m)  REPEAT_6(m) m(7)
+#define REPEAT_8(m)  REPEAT_7(m) m(8)
+#define REPEAT_9(m)  REPEAT_8(m) m(9)
+#define REPEAT_10(m) REPEAT_9(m) m(10)
+
+#define REPEAT(n, m) REPEAT_I(n, m)
+#define REPEAT_I(n, m) REPEAT_##n(m)
+
+#define MAKE_BASS_RECEIVE_STATE_UUID(n)  ORG_BLUETOOTH_CHARACTERISTIC_BROADCAST_RECEIVE_STATE,
+#define MAKE_BASS_RECEIVE_STATE_INDEX(n) BASS_CHARACTERISTIC_INDEX_BROADCAST_RECEIVE_STATE_##n,
+
 typedef enum {
     BASS_CHARACTERISTIC_INDEX_BROADCAST_AUDIO_SCAN_CONTROL_POINT = 0,
-    BASS_CHARACTERISTIC_INDEX_BROADCAST_RECEIVE_STATE_1,
-    BASS_CHARACTERISTIC_INDEX_BROADCAST_RECEIVE_STATE_2,
-    BASS_CHARACTERISTIC_INDEX_BROADCAST_RECEIVE_STATE_3,
+    REPEAT(MAX_NR_BASS_RECEIVE_STATES, MAKE_BASS_RECEIVE_STATE_INDEX)
     BASS_CHARACTERISTIC_INDEX_RFU
 } bass_client_characteristic_index_t;
 
 static const uint16_t bass_uuid16s[] = {
     ORG_BLUETOOTH_CHARACTERISTIC_BROADCAST_AUDIO_SCAN_CONTROL_POINT,
-    ORG_BLUETOOTH_CHARACTERISTIC_BROADCAST_RECEIVE_STATE,
-    ORG_BLUETOOTH_CHARACTERISTIC_BROADCAST_RECEIVE_STATE,
-    ORG_BLUETOOTH_CHARACTERISTIC_BROADCAST_RECEIVE_STATE,
+    REPEAT(MAX_NR_BASS_RECEIVE_STATES, MAKE_BASS_RECEIVE_STATE_UUID)
 };
 
 
@@ -807,4 +825,3 @@ void broadcast_audio_scan_service_client_deinit(uint16_t bass_cid){
     // finalize connections
     bass_client_finalize_connection(connection);
 }
-
