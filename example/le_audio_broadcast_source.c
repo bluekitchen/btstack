@@ -625,9 +625,15 @@ static void start_broadcast() {
     period_adv_data_len = le_audio_base_builder_get_ad_data_size(&builder);
 
     // setup extended and periodic advertising
+#ifdef ENABLE_BOX_DEMO
+    demo_text_update("Setup extended and periodic advertising");
+#endif
     setup_advertising();
 
     // setup big
+#ifdef ENABLE_BOX_DEMO
+    demo_text_update("Setup BIG");
+#endif
     setup_big();
 
     // set timer for counter mode
@@ -708,6 +714,9 @@ static void handle_bis_can_send_now_event(const uint8_t * packet, uint16_t size)
             btstack_run_loop_add_timer(&loopback_single_packet_timer);
         } else {
             le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
+#ifdef ENABLE_BOX_DEMO
+            demo_handle_playback_audio(gen->pcm, gen->num_samples_per_frame);
+#endif
             hci_request_bis_can_send_now_events(big_params.big_handle);
         }
     }
@@ -729,6 +738,12 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     num_bis = 1;
                     menu_sampling_frequency = 5;
                     menu_variant = 4;
+                    start_broadcast();
+#elif defined(ENABLE_BOX_DEMO)
+                    num_bis = 2;
+                    menu_sampling_frequency = 5;
+                    menu_variant = 3;
+                    demo_text_update("BTstack up and running");
                     start_broadcast();
 #elif defined( NRF5340_BROADCAST_MODE )
                     num_bis = 1;
@@ -772,11 +787,23 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     }
 
                     app_state = APP_STREAMING;
+
+#ifdef ENABLE_BOX_DEMO
+                    demo_text_update("Start streaming");
+#else
                     printf("Start streaming\n");
+#endif
                     hci_request_bis_can_send_now_events(big_params.big_handle);
+#ifdef ENABLE_BOX_DEMO
+                    demo_handle_playback_started();
+#endif
                     break;
                 case GAP_SUBEVENT_BIG_TERMINATED:
+#ifdef ENABLE_BOX_DEMO
+                    demo_text_update("BIG terminated");
+#else
                     printf("BIG TERMINATED\n");
+#endif
                     switch (audio_source) {
                         case AUDIO_SOURCE_COUNTER:
                         case AUDIO_SOURCE_LOOPBACK:
