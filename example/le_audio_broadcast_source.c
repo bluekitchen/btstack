@@ -87,7 +87,9 @@ typedef enum {
 } broadcast_source_t;
 static broadcast_source_t broadcast_source = BROADCAST_SOURCE_PLAYER;
 
+#ifndef ENABLE_BOX_DEMO
 static btstack_audio_player_t audio_player[MAX_NUM_BIS];;
+#endif
 
 static int num_iso_generators;
 static le_audio_demo_source_generator_t iso_gen[MAX_NUM_BIS];
@@ -318,8 +320,6 @@ static uint32_t measurement_disconnect_time_ms = 15000;
 static btstack_timer_source_t measurement_disconnect_timer;
 static btstack_timer_source_t loopback_single_packet_timer;
 
-static void show_usage(void);
-
 static void print_config(void) {
     printf("Stereo streams: %2d Mono streams: %2d\n", num_stereo_streams, num_mono_streams);
     static const char * generator[] = { "Audio Player", "Counter Mode (test)", "Loopback (test)"};
@@ -534,6 +534,7 @@ static void measurement_disconnect_handler(btstack_timer_source_t * ts){
 
 #define LTV(n, v) LE_AUDIO_##n##_LENGTH, LE_AUDIO_##n, LE_AUDIO_##n##_DT(v)
 
+#ifndef ENABLE_BOX_DEMO
 static void update_demo_util_source(int i) {
     le_audio_demo_source_generator_t *gen = &iso_gen[i];
 
@@ -556,6 +557,7 @@ static void update_demo_util_source(int i) {
     // prepare first frame
     le_audio_demo_util_source_generate_iso_frame(gen, AUDIO_SOURCE_MODPLAYER);
 }
+#endif
 
 static void start_broadcast() {
     // use values from table
@@ -563,11 +565,22 @@ static void start_broadcast() {
     octets_per_frame      = codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame;
     frame_duration        = codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration;
 
+    number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
+
+#ifdef ENABLE_BOX_DEMO
+    // simplified version from below for single stereo audio generator
+    btstack_audio_generator_t * audio_generator = demo_playback_get_audio_generator();
+    uint8_t channels = 2;
+    num_iso_generators = 1;
+    le_audio_demo_source_generator_t *gen = &iso_gen[0];
+    le_audio_demo_util_source_configure(gen, channels, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
+    le_audio_demo_util_source_set_audio_generator(gen, audio_generator);
+    le_audio_demo_util_source_generate_iso_frame(gen, AUDIO_SOURCE_MODPLAYER);
+#else
     // generate playlist for audio player
     btstack_linked_list_t playlist = audio_player_demo_util_get_playlist_instance();
 
     num_iso_generators = 0;
-    number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
     for( int i=0, bis_count=num_bis, stereo_stream=num_stereo_streams; bis_count>0; ++i ) {
         uint8_t channels = (stereo_stream>0)?2:1;
         printf("gen[%d]( %d ) ", i, channels);
@@ -590,6 +603,7 @@ static void start_broadcast() {
     }
 
     printf("Song: %s\n", btstack_audio_player_get_current_song(&audio_player[0])->title);
+#endif
 
     // setup base
     uint8_t codec_id[] = { 0x06, 0x00, 0x00, 0x00, 0x00 }; // LC3
@@ -873,6 +887,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
     }
 }
 
+#ifndef ENABLE_BOX_DEMO
 static void show_usage(void){
     printf("\n--- LE Audio Broadcast Source Test Console ---\n");
     print_config();
@@ -961,7 +976,7 @@ static void stdin_process(char c){
             }
             start_broadcast();
             break;
-        case 'x':
+            case 'x':
             for (int i=0;i<num_iso_generators;i++) {
                 btstack_audio_player_next_song(&audio_player[i]);
             }
@@ -978,7 +993,7 @@ static void stdin_process(char c){
             break;
     }
 }
-
+#endif
 
 static const char short_options[] = "c:e:o:t:vVha:";
 
@@ -1142,6 +1157,8 @@ int btstack_main(int argc, char * argv[]){
     // turn on!
     hci_power_control(HCI_POWER_ON);
 
+#ifndef ENABLE_BOX_DEMO
     btstack_stdin_setup(stdin_process);
+#endif
     return 0;
 }
