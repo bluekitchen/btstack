@@ -1279,7 +1279,7 @@ static void stdin_process(char c){
             break;
     }
 }
-static const char short_options[] = "ha:";
+static const char short_options[] = "hc:";
 
 static const struct option long_options[] = {
     {"audio_config",            required_argument, NULL, 'c'},
