@@ -43,12 +43,13 @@
 
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 #include <btstack_debug.h>
 #include <getopt.h>
 #include <inttypes.h>
 
+#include "audio_player_demo_util.h"
 #include "bluetooth_data_types.h"
+#include "btstack_audio_player.h"
 #include "btstack_stdin.h"
 #include "btstack_event.h"
 #include "btstack_run_loop.h"
@@ -62,8 +63,6 @@
 #include "le-audio/le_audio_base_builder.h"
 #include "le-audio/broadcast_audio_uri_builder.h"
 
-#include "hxcmod.h"
-#include "mods/mod.h"
 #include "le_audio_demo_util_source.h"
 #include "qrcodegen.h"
 
@@ -81,6 +80,16 @@
 
 #define ADVERTISING_SID  0
 
+typedef enum {
+    BROADCAST_SOURCE_PLAYER = 0,
+    BROADCAST_SOURCE_COUNTER,
+    BROADCAST_SOURCE_LOOPBACK,
+} broadcast_source_t;
+static broadcast_source_t broadcast_source = BROADCAST_SOURCE_PLAYER;
+
+static btstack_audio_player_t audio_player[MAX_NUM_BIS];;
+
+static int num_iso_generators;
 static le_audio_demo_source_generator_t iso_gen[MAX_NUM_BIS];
 
 static le_advertising_set_t le_advertising_set;
@@ -168,11 +177,7 @@ static uint8_t encryption = 0;
 static uint8_t broadcast_code [] = {0x01, 0x02, 0x68, 0x05, 0x53, 0xF1, 0x41, 0x5A, 0xA2, 0x65, 0xBB, 0xAF, 0xC6, 0xEA, 0x03, 0xB8, };
 
 // audio producer
-#ifdef COUNT_MODE
-static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_COUNTER;
-#else
-static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_MODPLAYER;
-#endif
+static le_audio_demo_source_type_e audio_source = AUDIO_SOURCE_MODPLAYER;
 
 static enum {
     APP_IDLE,
@@ -317,14 +322,14 @@ static void show_usage(void);
 
 static void print_config(void) {
     printf("Stereo streams: %2d Mono streams: %2d\n", num_stereo_streams, num_mono_streams);
-    static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "File", "Recording", "Loopback (test)"};
+    static const char * generator[] = { "Audio Player", "Counter Mode (test)", "Loopback (test)"};
     printf("Config '%s_%u': %u, %s ms, %u octets - %s%s\n",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].name,
            num_bis,
            codec_configurations[menu_sampling_frequency].samplingrate_hz,
            codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
            codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame,
-           generator[audio_source],
+           generator[broadcast_source],
            encryption ? " (encrypted)" : "");
 }
 
@@ -529,32 +534,62 @@ static void measurement_disconnect_handler(btstack_timer_source_t * ts){
 
 #define LTV(n, v) LE_AUDIO_##n##_LENGTH, LE_AUDIO_##n, LE_AUDIO_##n##_DT(v)
 
+static void update_demo_util_source(int i) {
+    le_audio_demo_source_generator_t *gen = &iso_gen[i];
+
+    switch (broadcast_source) {
+        case BROADCAST_SOURCE_PLAYER:
+            le_audio_demo_util_source_set_audio_generator(gen, btstack_audio_player_get_generator(&audio_player[i]));
+            break;
+        case BROADCAST_SOURCE_COUNTER:
+            printf("BROADCAST_SOURCE_COUNTER not supported yet\n");
+            btstack_unreachable();
+            break;
+        case BROADCAST_SOURCE_LOOPBACK:
+            printf("BROADCAST_SOURCE_LOOPBACK not supported yet\n");
+            btstack_unreachable();
+            break;
+        default:
+            btstack_unreachable();
+            break;
+    };
+    // prepare first frame
+    le_audio_demo_util_source_generate_iso_frame(gen, AUDIO_SOURCE_MODPLAYER);
+}
+
 static void start_broadcast() {
     // use values from table
     sampling_frequency_hz = codec_configurations[menu_sampling_frequency].samplingrate_hz;
     octets_per_frame      = codec_configurations[menu_sampling_frequency].variants[menu_variant].octets_per_frame;
     frame_duration        = codec_configurations[menu_sampling_frequency].variants[menu_variant].frame_duration;
 
+    // generate playlist for audio player
+    btstack_linked_list_t playlist = audio_player_demo_util_get_playlist_instance();
+
+    num_iso_generators = 0;
     number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
     for( int i=0, bis_count=num_bis, stereo_stream=num_stereo_streams; bis_count>0; ++i ) {
-        le_audio_demo_source_generator_t *gen = &iso_gen[i];
         uint8_t channels = (stereo_stream>0)?2:1;
         printf("gen[%d]( %d ) ", i, channels);
+        btstack_audio_player_init(&audio_player[i], sampling_frequency_hz, channels, playlist);
+        btstack_audio_player_play(&audio_player[i]);
+
+        le_audio_demo_source_generator_t *gen = &iso_gen[i];
         le_audio_demo_util_source_configure(gen, channels, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
-        if (audio_source == AUDIO_SOURCE_MODPLAYER) {
-            const mod_title_t *title = (mod_title_t*)&mod_titles[i];
-            printf("loading mod title: \"%s\"\n", title->name);
-            le_audio_demo_source_mod_player_load(gen, (mod_title_t*) title);
-        }
+        num_iso_generators++;
+
         printf(" %" PRIu32 "Hz\n", gen->sampling_frequency_hz);
-        if (audio_source != AUDIO_SOURCE_LOOPBACK) {
-            le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
-        }
+
+        // configure and prepare first iso frame
+        update_demo_util_source(i);
+
         if( stereo_stream > 0 ) {
             --stereo_stream;
         }
         bis_count -= channels;
     }
+
+    printf("Song: %s\n", btstack_audio_player_get_current_song(&audio_player[0])->title);
 
     // setup base
     uint8_t codec_id[] = { 0x06, 0x00, 0x00, 0x00, 0x00 }; // LC3
@@ -637,9 +672,9 @@ static void start_broadcast() {
     setup_big();
 
     // set timer for counter mode
-    switch (audio_source) {
-        case AUDIO_SOURCE_COUNTER:
-        case AUDIO_SOURCE_LOOPBACK:
+    switch (broadcast_source) {
+        case BROADCAST_SOURCE_COUNTER:
+        case BROADCAST_SOURCE_LOOPBACK:
             btstack_run_loop_set_timer_handler(&measurement_disconnect_timer, measurement_disconnect_handler);
             btstack_run_loop_set_timer(&measurement_disconnect_timer, measurement_disconnect_time_ms);
             printf("Terminate BIG after %" PRIu32 " s\n", measurement_disconnect_time_ms / 1000);
@@ -696,8 +731,8 @@ static void handle_bis_can_send_now_event(const uint8_t * packet, uint16_t size)
             break;
         }
     }
-    switch (audio_source) {
-        case AUDIO_SOURCE_LOOPBACK:
+    switch (broadcast_source) {
+        case BROADCAST_SOURCE_LOOPBACK:
             loopback_source_count_send(bis_con_handles[bis_index]);
             break;
         default:
@@ -708,7 +743,7 @@ static void handle_bis_can_send_now_event(const uint8_t * packet, uint16_t size)
         // HCI LE Read TX ISO Sync does not work on NCS 2.7 or 2.7
         // bis_read_tx_time[0] = true;
         // we use timer to send individual packets
-        if (audio_source == AUDIO_SOURCE_LOOPBACK) {
+		if (broadcast_source == BROADCAST_SOURCE_LOOPBACK) {
             btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
             btstack_run_loop_set_timer(&loopback_single_packet_timer, 50);
             btstack_run_loop_add_timer(&loopback_single_packet_timer);
@@ -804,9 +839,10 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 #else
                     printf("BIG TERMINATED\n");
 #endif
-                    switch (audio_source) {
-                        case AUDIO_SOURCE_COUNTER:
-                        case AUDIO_SOURCE_LOOPBACK:
+
+                    switch (broadcast_source) {
+                        case BROADCAST_SOURCE_COUNTER:
+                        case BROADCAST_SOURCE_LOOPBACK:
                             // shut down
                             printf("EXIT\n");
                             btstack_run_loop_trigger_exit();
@@ -846,7 +882,7 @@ static void show_usage(void){
     printf("e - toggle encryption\n");
     printf("f - next sampling frequency\n");
     printf("v - next codec variant\n");
-    printf("x - toggle sine / modplayer / recording\n");
+    printf("x - next song\n");
     printf("s - start broadcast\n");
     printf("q - stop broadcast\n");
     printf("---\n");
@@ -926,21 +962,10 @@ static void stdin_process(char c){
             start_broadcast();
             break;
         case 'x':
-            switch (audio_source){
-                case AUDIO_SOURCE_MODPLAYER:
-                    audio_source = AUDIO_SOURCE_SINE;
-                    break;
-                case AUDIO_SOURCE_SINE:
-                    audio_source = AUDIO_SOURCE_RECORDING;
-                    break;
-                case AUDIO_SOURCE_RECORDING:
-                    audio_source = AUDIO_SOURCE_MODPLAYER;
-                    break;
-                default:
-                    btstack_unreachable();
-                    break;
+            for (int i=0;i<num_iso_generators;i++) {
+                btstack_audio_player_next_song(&audio_player[i]);
             }
-            print_config();
+            printf("Next song: %s\n", btstack_audio_player_get_current_song(&audio_player[0])->title);
             break;
         case 'q':
             stop_broadcast();
@@ -1039,14 +1064,12 @@ static void set_audio_config( const char *name ) {
 typedef struct {
     const char *name;
     int id;
-} audio_source_t;
+} broadcast_source_type_t;
 
-static const audio_source_t audio_source_types[] = {
-    { "sine",      AUDIO_SOURCE_SINE      },
-    { "mod",       AUDIO_SOURCE_MODPLAYER },
-    { "recording", AUDIO_SOURCE_RECORDING },
-    { "counter",   AUDIO_SOURCE_COUNTER   },
-    { "loopback",  AUDIO_SOURCE_LOOPBACK  },
+static const broadcast_source_type_t broadcast_source_types[] = {
+    { "player",    BROADCAST_SOURCE_PLAYER    },
+    { "counter",   BROADCAST_SOURCE_COUNTER   },
+    { "loopback",  BROADCAST_SOURCE_LOOPBACK  },
 };
 
 #ifdef ENABLE_BOX_DEMO
@@ -1076,9 +1099,9 @@ int btstack_main(int argc, char * argv[]){
                 set_qos_config( optarg );
                 break;
             case 'o':
-                for( uint8_t i=0; i<(uint8_t)(sizeof(audio_source_types)/sizeof(audio_source_t)); ++i ) {
-                    if( !strcmp( audio_source_types[i].name, optarg ) ) {
-                        audio_source = audio_source_types[i].id;
+                for( uint8_t i=0; i<(uint8_t)(sizeof(broadcast_source_types)/sizeof(broadcast_source_type_t)); ++i ) {
+                    if( !strcmp( broadcast_source_types[i].name, optarg ) ) {
+                        audio_source = broadcast_source_types[i].id;
                         break;
                     }
                 }
