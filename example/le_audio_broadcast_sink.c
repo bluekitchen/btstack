@@ -49,6 +49,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
+#include <getopt.h>
 
 #include "ad_parser.h"
 #include "ble/att_server.h"
@@ -75,6 +76,22 @@
 
 #include "le_audio_broadcast_sink.h"
 #include "le_audio_demo_util_sink.h"
+
+/* Additional functionality provided by:
+ * POSIX.2-1992 C Language Binding Option
+ */
+
+#if __DARWIN_C_LEVEL >= 199209L
+__BEGIN_DECLS
+size_t	 confstr(int, char *_LIBC_COUNT(__len), size_t __len) __DARWIN_ALIAS(confstr);
+
+int	 getopt(int __argc, char *_LIBC_CSTR const [_LIBC_COUNT(__argc)], const char *) __DARWIN_ALIAS(getopt);
+
+extern char *optarg;			/* getopt(3) external variables */
+extern int optind, opterr, optopt;
+__END_DECLS
+#endif /* __DARWIN_C_LEVEL >= 199209L */
+
 
 #ifdef ENABLE_BOX_DEMO
 #include "demo_ui.h"
@@ -187,6 +204,9 @@ static btstack_lc3_frame_duration_t frame_duration;
 static uint16_t octets_per_frame;
 static uint8_t  num_bis;
 
+// ui configuration
+static bool ui_wait_for_configuration;
+
 // Bluetooth Audio Timesync
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 #define ISO_TIME_SYNC_PERIOD_MS 100
@@ -223,7 +243,9 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
         // default: mono bitrate 96000, 10 ms with USB audio source, 120 octets per frame
         count_mode = 0;
         pts_mode   = 0;
+#ifndef ENABLE_BOX_DEMO
         num_bis    = 1;
+#endif
         sampling_frequency_hz = 48000;
         frame_duration = BTSTACK_LC3_FRAME_DURATION_10000US;
         octets_per_frame = 120;
@@ -500,6 +522,14 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 #endif
 
 #ifdef ENABLE_BOX_DEMO
+                    switch(demo_get_speaker_mode()){
+                        case DEMO_MODE_STEREO:
+                            num_bis = 2;
+                            break;
+                        default:
+                            num_bis = 1;
+                            break;
+                    }
                     start_scanning();
 #else
                     show_usage();
@@ -717,7 +747,18 @@ static void show_usage(void){
     printf("---\n");
 }
 
+static void app_configure(uint8_t option) {
+    // TODO
+}
+
 static void stdin_process(char c){
+    // handle config selection
+    if (ui_wait_for_configuration){
+        ui_wait_for_configuration = false;
+        // TODO
+        return;
+    }
+
     switch (c){
         case 'a':
         case 'b':
@@ -860,6 +901,30 @@ static void bass_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t 
     }
 }
 
+static const char short_options[] = "hc:";
+
+static const struct option long_options[] = {
+        {"audio_config",            required_argument, NULL, 'c'},
+        {"help",                    no_argument,       NULL, 'h'},
+        {NULL,                      no_argument,       NULL, '\0'}
+};
+
+static const char *help_options[] = {
+        "audio configuration",
+        "give this help",
+};
+
+static void usage(const char* filename)
+{
+    int i;
+    printf( "Usage: %s [OPTION]...\n", filename );
+    printf("Connect to a LE audio sink to receive broadcast audio.\n");
+    for( i=0; long_options[i].name != 0; i++)
+    {
+        printf("--%s|-%c\t\t%s\n", long_options[i].name, long_options[i].val, help_options[i] );
+    }
+}
+
 #ifdef ENABLE_BOX_DEMO
 #define btstack_main btstack_main_broadcast_sink
 #endif
@@ -896,6 +961,27 @@ int btstack_main(int argc, const char * argv[]){
     // turn on!
     hci_power_control(HCI_POWER_ON);
 
+    ui_wait_for_configuration = true;
     btstack_stdin_setup(stdin_process);
+    opterr = 0;
+    int opt;
+    while ((opt = getopt_long(argc, argv, short_options, long_options, NULL)) != -1)
+    {
+        if( opt == '?' ) {
+            optind++;
+            continue;
+        }
+        switch (opt)
+        {
+            case 'c':
+                app_configure( atoi(optarg) );
+                break;
+            case 'h':
+            default:
+                usage(argv[0]);
+                exit(EXIT_FAILURE);
+        }
+    }
+
     return 0;
 }
