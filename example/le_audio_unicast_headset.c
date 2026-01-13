@@ -226,6 +226,7 @@ static uint8_t app_config;
 //
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static btstack_packet_callback_registration_t sm_event_callback_registration;
+static void app_configure(uint8_t option);
 
 // remote info
 static hci_con_handle_t remote_handle;
@@ -558,6 +559,20 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
             switch(btstack_event_state_get_state(packet)) {
                 case HCI_STATE_WORKING:
                     list_configurations();
+#ifdef ENABLE_BOX_DEMO
+                    switch(demo_get_speaker_mode()){
+                        case DEMO_MODE_STEREO:
+                            app_configure(0);
+                            break;
+                        case DEMO_MODE_LEFT:
+                            app_configure(1);
+                            break;
+                        case DEMO_MODE_RIGHT:
+                            app_configure(2);
+                            break;
+                    }
+#endif
+
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
                     // init external timer capture setup
                     hal_audio_external_trigger_init();
