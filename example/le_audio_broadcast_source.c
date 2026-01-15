@@ -764,7 +764,7 @@ static void handle_bis_can_send_now_event(const uint8_t * packet, uint16_t size)
         } else {
             le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
 #ifdef ENABLE_BOX_DEMO
-            demo_handle_playback_audio(gen->pcm, gen->num_samples_per_frame);
+			demo_handle_playback_audio(channels, gen->num_samples_per_frame, gen->pcm);
 #endif
             hci_request_bis_can_send_now_events(big_params.big_handle);
         }
