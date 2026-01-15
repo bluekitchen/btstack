@@ -55,6 +55,8 @@
 
 #include "le_audio_unicast_gateway.h"
 
+#include "audio_player_demo_util.h"
+
 #ifdef ENABLE_BOX_DEMO
 #include "demo_ui.h"
 #endif
@@ -435,7 +437,6 @@ static uint8_t menu_sampling_frequency;
 static uint8_t menu_variant;
 
 // audio producer
-static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_MODPLAYER;
 static uint32_t loopback_disconnect_time_ms = 10000;
 static btstack_timer_source_t loopback_disconnect_timer;
 static void loopback_init();
@@ -443,6 +444,16 @@ static uint8_t loopback_in_cis_id;
 static uint8_t loopback_out_cis_id;
 static hci_con_handle_t loopback_in_cis_handle;
 static hci_con_handle_t loopback_out_cis_handle;
+typedef enum {
+    UNICAST_SOURCE_PLAYER = 0,
+    UNICAST_SOURCE_COUNTER,
+    UNICAST_SOURCE_LOOPBACK,
+} unicast_source_t;
+static unicast_source_t unicast_source = UNICAST_SOURCE_PLAYER;
+
+#ifndef ENABLE_BOX_DEMO
+static btstack_audio_player_t audio_player;;
+#endif
 
 // enumerate default codec configs
 static const struct {
@@ -562,17 +573,19 @@ static const qos_config_t qos_configs[] = {
     {  "48_6_2",  "48_6", 13, 100, 40000 },
 };
 
-
+#ifndef ENABLE_BOX_DEMO
 static void show_usage(void);
+#endif
 static void app_run(void);
 static void loopback_disconnect_handler(btstack_timer_source_t * ts);
 static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void set_audio_config( const char *name );
 static void pacs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
+static void app_start_unicast(void);
 
 static void print_config(void) {
-    static const char * generator[] = { "Counter Mode (test)", "Silence", "Sine", "Modplayer", "Recording", "Loopback (test)" };
+    static const char * generator[] = { "Audio Player", "Counter Mode (test)", "Loopback (test)"};
     if( audio_config != NULL ) {
         printf("Audio Config selected: %s\n", audio_config->name );
     }
@@ -582,7 +595,8 @@ static void print_config(void) {
             speaker_stream_config.sampling_frequency_hz,
             speaker_stream_config.frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? "7.5" : "10",
             speaker_stream_config.octets_per_frame,
-            generator[audio_source]);
+
+            generator[unicast_source]);
     }
     if( enable_microphone ) {
         printf("Microphone Config '%s' -> %u, %s ms, %u octets\n",
@@ -716,18 +730,36 @@ static void le_audio_unicast_gateway_restore_cache(server_t * server) {
 }
 
 static void configure_audio_stream(void) {
+    btstack_audio_generator_t * audio_generator;
+
+#ifdef ENABLE_BOX_DEMO
+    // get audio generator from demo
+    audio_generator = demo_playback_get_audio_generator();
+#else
+    // generate playlist for audio player
+    btstack_linked_list_t playlist = audio_player_demo_util_get_playlist_instance();
+
+    // setup audio player
+    btstack_audio_player_init(&audio_player, speaker_stream_config.sampling_frequency_hz, speaker_stream_config.channels, playlist);
+    btstack_audio_player_play(&audio_player);
+
+    // get audio generator from player
+    audio_generator = btstack_audio_player_get_generator(&audio_player);
+#endif
+
     uint8_t num_streams = cig_params.num_cis;
     uint8_t num_channels_per_stream = speaker_stream_config.channels / num_streams;
     printf("Audio Configuration Source:\n");
     printf(" - num_streams                            %d\n", num_streams);
     printf(" - num_channels_per_stream                %d\n", num_channels_per_stream);
     printf(" - speaker_stream_config.octets_per_frame %d\n", speaker_stream_config.octets_per_frame);
-    le_audio_demo_util_source_configure(
+    le_audio_demo_util_source_configure(&iso_gen,
             num_streams, num_channels_per_stream,
             speaker_stream_config.sampling_frequency_hz,
             speaker_stream_config.frame_duration,
             speaker_stream_config.octets_per_frame);
-    le_audio_demo_util_source_generate_iso_frame(audio_source);
+    le_audio_demo_util_source_set_audio_generator(&iso_gen, audio_generator);
+    le_audio_demo_util_source_generate_iso_frame(&iso_gen);
 
     // init sink
     if (!enable_microphone) {
@@ -812,13 +844,13 @@ static void run_for_server(server_t * server){
             ascs_codec_configuration_request.codec_configuration.vendor_specific_codec_id = 0;
             ascs_codec_configuration_request.codec_configuration.specific_codec_configuration.codec_configuration_mask = 0x3e;
 
-            switch (audio_source) {
-                case AUDIO_SOURCE_COUNTER:
+            switch (unicast_source) {
+                case UNICAST_SOURCE_COUNTER:
                     ascs_codec_configuration_request.codec_configuration.coding_format = HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC;
                     ascs_codec_configuration_request.codec_configuration.company_id = BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH;
                     ascs_codec_configuration_request.codec_configuration.vendor_specific_codec_id = BTSTACK_CODEC_ID_COUNTER;
                     break;
-                case AUDIO_SOURCE_LOOPBACK:
+                case UNICAST_SOURCE_LOOPBACK:
                     ascs_codec_configuration_request.codec_configuration.coding_format = HCI_AUDIO_CODING_FORMAT_VENDOR_SPECIFIC;
                     ascs_codec_configuration_request.codec_configuration.company_id = BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH;
                     ascs_codec_configuration_request.codec_configuration.vendor_specific_codec_id = BTSTACK_CODEC_ID_LOOPBACK;
@@ -1295,9 +1327,9 @@ static void try_transition_to_streaming() {
     app_state = APP_STREAMING;
 
     // configure audio source
-    switch( audio_source ) {
-        case AUDIO_SOURCE_COUNTER:
-        case AUDIO_SOURCE_LOOPBACK:
+                switch( unicast_source ) {
+                    case UNICAST_SOURCE_COUNTER:
+        case UNICAST_SOURCE_LOOPBACK:
             printf("Loopback: init\n");
             loopback_init();
             // set timer for test modes
@@ -1313,6 +1345,10 @@ static void try_transition_to_streaming() {
 
     printf("Streaming: request to send to CIG\n");
     hci_request_cis_can_send_now_events(cis_con_handles[0]);
+
+#ifdef ENABLE_BOX_DEMO
+    demo_handle_playback_started();
+#endif
 }
 
 static void gateway_disconnect(void){
@@ -1641,12 +1677,12 @@ static void handle_iso_can_send_now_event(const uint8_t *packet, uint16_t size) 
         hci_con_handle_t cis_con_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
         for (uint8_t i=0;i<cig_params.num_cis;i++){
             if (cis_con_handle == cis_con_handles[i]){
-                switch( audio_source ) {
-                    case AUDIO_SOURCE_COUNTER:
+                switch( unicast_source ) {
+                    case UNICAST_SOURCE_COUNTER:
                         loopback_source_count_send(cis_con_handle);
                         cis_read_tx_time[i] = true;
                         break;
-                    case AUDIO_SOURCE_LOOPBACK:
+                    case UNICAST_SOURCE_LOOPBACK:
                         if( loopback_sink_count_send(cis_con_handle) == 0 ) {
                             cis_read_tx_time[i] = true;
                         }
@@ -1656,11 +1692,10 @@ static void handle_iso_can_send_now_event(const uint8_t *packet, uint16_t size) 
                         le_audio_demo_util_source_send(&iso_gen, i, cis_con_handle);
                         // TODO: replace this quick fix
                         if (i == cig_params.num_cis-1) {
-                            if (generic_media_player.media_state == MCS_MEDIA_STATE_PAUSED){
-                                le_audio_demo_util_source_generate_iso_frame(&iso_gen, AUDIO_SOURCE_SILENCE);
-                            } else {
-                                le_audio_demo_util_source_generate_iso_frame(&iso_gen, audio_source);
-                            }
+                            le_audio_demo_util_source_generate_iso_frame(&iso_gen, AUDIO_SOURCE_MODPLAYER);
+#ifdef ENABLE_BOX_DEMO
+                            demo_handle_playback_audio(iso_gen.num_channels, iso_gen.num_samples_per_frame, iso_gen.pcm);
+#endif
                         }
                         cis_read_tx_time[i] = true;
                         break;
@@ -1682,11 +1717,11 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
             break;
         case HCI_ISO_DATA_PACKET:
             if (app_state == APP_STREAMING) {
-                switch( audio_source ) {
-                    case AUDIO_SOURCE_COUNTER:
+                switch( unicast_source ) {
+                    case UNICAST_SOURCE_COUNTER:
                         loopback_sink_count(0, packet, size);
                         break;
-                    case AUDIO_SOURCE_LOOPBACK:
+                    case UNICAST_SOURCE_LOOPBACK:
                         loopback_counter_store_samples( packet, size );
                         break;
                     default:
@@ -1694,11 +1729,10 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
                         break;
                 }
             }
-            break;
+	        break;
         default:
             break;
     }
-
 }
 
 static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -1723,7 +1757,10 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     app_state = APP_IDLE;
 #ifdef ENABLE_DEMO_MODE
                     // start unicast automatically, mod player
-                    start_unicast();
+                    app_start_unicast();
+#elif defined(ENABLE_BOX_DEMO)
+                    // start unicast automatically, mod player
+                    app_start_unicast();
 #else
                     show_usage();
                     printf("Please select sample frequency and variation, then start scanning for headphones\n");
@@ -1785,10 +1822,10 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
             //
             if (at_least_one_disconnected && servers_in_state(SERVER_IDLE)){
 
-                if (enable_microphone && (audio_source != AUDIO_SOURCE_COUNTER)) {
-                    switch( audio_source ) {
-                        case AUDIO_SOURCE_COUNTER:
-                        case AUDIO_SOURCE_LOOPBACK:
+                if (enable_microphone && (unicast_source != UNICAST_SOURCE_COUNTER)) {
+                    switch( unicast_source ) {
+                        case UNICAST_SOURCE_COUNTER:
+                        case UNICAST_SOURCE_LOOPBACK:
                             break;
                         default:
                             le_audio_demo_util_sink_close();
@@ -1806,9 +1843,9 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                 app_state = APP_IDLE;
 
                 btstack_run_loop_remove_timer(&loopback_disconnect_timer);
-                switch( audio_source ) {
-                    case AUDIO_SOURCE_COUNTER:
-                    case AUDIO_SOURCE_LOOPBACK:
+                switch( unicast_source ) {
+                    case UNICAST_SOURCE_COUNTER:
+                    case UNICAST_SOURCE_LOOPBACK:
                         // shut down
                         printf("EXIT\n");
                         btstack_run_loop_trigger_exit();
@@ -2524,18 +2561,11 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 case MEDIA_CONTROL_POINT_OPCODE_FIRST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_LAST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_GOTO_SEGMENT:
-                    // toggle audio
-                    switch (audio_source){
-                        case AUDIO_SOURCE_MODPLAYER:
-                            audio_source = AUDIO_SOURCE_SINE;
-                            break;
-                        case AUDIO_SOURCE_SINE:
-                            audio_source = AUDIO_SOURCE_MODPLAYER;
-                            break;
-                        default:
-                            break;
-                    }
-                    print_config();
+#ifdef ENABLE_BOX_DEMO
+                    // TODO: forward request to box demo / audio player
+#else
+                    btstack_audio_player_next_song(&audio_player);
+#endif
                     mcs_server_execute_track_operation(media_player, opcode, packet, size);
                     return;
 
@@ -2808,13 +2838,23 @@ static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
     app_run();
 }
 
+static void app_start_unicast(void) {
+    num_active_servers = 0;
+    cig_id = CIG_ID_INVALID;
+    app_state = APP_W4_UNICAST_SINK_ADV;
+    // start scanning
+    printf("Start scanning...\n");
+    app_start_scanning();
+}
+
+#ifndef ENABLE_BOX_DEMO
 static void show_usage(void){
     printf("\n--- LE Audio Unicast Source Test Console ---\n");
     print_config();
     printf("---\n");
     printf("f - next sampling frequency\n");
     printf("v - next codec variant\n");
-    printf("x - toggle sine / modplayer / recording\n");
+    printf("x - next song\n");
     printf("s - start scanning for headphones\n");
     printf("m - enable microphone (if available)\n");
     printf("n - enable speaker(s)\n");
@@ -2867,12 +2907,7 @@ static void stdin_process(char c){
                 printf("Cannot start scanning - not in idle state\n");
                 break;
             }
-            printf("Start scanning...\n");
-            num_active_servers = 0;
-            cig_id = CIG_ID_INVALID;
-            app_state = APP_W4_UNICAST_SINK_ADV;
-            // start scanning
-            app_start_scanning();
+            app_start_unicast();
             break;
         case 'm':
             if (app_state != APP_IDLE){
@@ -2891,27 +2926,12 @@ static void stdin_process(char c){
             print_config();
             break;
         case 'x':
-            switch (audio_source){
-                case AUDIO_SOURCE_MODPLAYER:
-                    audio_source = AUDIO_SOURCE_SINE;
-                    break;
-                case AUDIO_SOURCE_SINE:
-                    audio_source = AUDIO_SOURCE_RECORDING;
-                    break;
-                case AUDIO_SOURCE_RECORDING:
-                    audio_source = AUDIO_SOURCE_MODPLAYER;
-                    break;
-                case AUDIO_SOURCE_COUNTER:
-                    break;
-                default:
-                    btstack_unreachable();
-                    break;
-            }
-            print_config();
+            btstack_audio_player_next_song(&audio_player);
+            printf("Next song: %s\n", btstack_audio_player_get_current_song(&audio_player)->title);
             break;
         case 'c':
             printf("Enable Counter Mode -> sending test data\n");
-            audio_source = AUDIO_SOURCE_COUNTER;
+            unicast_source = UNICAST_SOURCE_COUNTER;
             print_config();
             break;
         case 'q':
@@ -2925,6 +2945,7 @@ static void stdin_process(char c){
             break;
     }
 }
+#endif
 
 static const char short_options[] = "c:se:mo:t:vVhd:f:a:";
 
@@ -3053,12 +3074,10 @@ typedef struct {
     int id;
 } audio_source_t;
 
-static const audio_source_t audio_source_types[] = {
-    { "sine",      AUDIO_SOURCE_SINE      },
-    { "mod",       AUDIO_SOURCE_MODPLAYER },
-    { "recording", AUDIO_SOURCE_RECORDING },
-    { "counter",   AUDIO_SOURCE_COUNTER   },
-    { "loopback",  AUDIO_SOURCE_LOOPBACK  },
+static const audio_source_t unicast_source_types[] = {
+    { "player",    UNICAST_SOURCE_PLAYER    },
+    { "counter",   UNICAST_SOURCE_COUNTER   },
+    { "loopback",  UNICAST_SOURCE_LOOPBACK  },
 };
 
 #ifdef ENABLE_BOX_DEMO
@@ -3102,9 +3121,9 @@ int btstack_main(int argc, char * const *argv){
             enable_microphone = true;
             break;
         case 'o':
-            for( uint8_t i=0; i<(uint8_t)(sizeof(audio_source_types)/sizeof(audio_source_t)); ++i ) {
-                if( !strcmp( audio_source_types[i].name, optarg ) ) {
-                    audio_source = audio_source_types[i].id;
+            for( uint8_t i=0; i<(uint8_t)(sizeof(unicast_source_types)/sizeof(audio_source_t)); ++i ) {
+                if( !strcmp( unicast_source_types[i].name, optarg ) ) {
+                    unicast_source = unicast_source_types[i].id;
                     break;
                 }
             }
@@ -3186,6 +3205,9 @@ int btstack_main(int argc, char * const *argv){
     // turn on!
     hci_power_control(HCI_POWER_ON);
 
+#ifndef ENABLE_BOX_DEMO
     btstack_stdin_setup(stdin_process);
+#endif
+
     return 0;
 }
