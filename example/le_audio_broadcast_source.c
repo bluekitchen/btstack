@@ -555,7 +555,7 @@ static void update_demo_util_source(int i) {
             break;
     };
     // prepare first frame
-    le_audio_demo_util_source_generate_iso_frame(gen, AUDIO_SOURCE_MODPLAYER);
+    le_audio_demo_util_source_generate_iso_frame(gen);
 }
 #endif
 
@@ -575,7 +575,7 @@ static void start_broadcast() {
     le_audio_demo_source_generator_t *gen = &iso_gen[0];
     le_audio_demo_util_source_configure(gen, channels, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
     le_audio_demo_util_source_set_audio_generator(gen, audio_generator);
-    le_audio_demo_util_source_generate_iso_frame(gen, AUDIO_SOURCE_MODPLAYER);
+    le_audio_demo_util_source_generate_iso_frame(gen);
 #else
     // generate playlist for audio player
     btstack_linked_list_t playlist = audio_player_demo_util_get_playlist_instance();
@@ -762,7 +762,7 @@ static void handle_bis_can_send_now_event(const uint8_t * packet, uint16_t size)
             btstack_run_loop_set_timer(&loopback_single_packet_timer, 50);
             btstack_run_loop_add_timer(&loopback_single_packet_timer);
         } else {
-            le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
+            le_audio_demo_util_source_generate_iso_frame(gen);
 #ifdef ENABLE_BOX_DEMO
 			demo_handle_playback_audio(channels, gen->num_samples_per_frame, gen->pcm);
 #endif
