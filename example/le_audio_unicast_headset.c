@@ -206,7 +206,7 @@ static pacs_record_t source_pac_records[] = {
         }
     }
 };
-static le_audio_demo_source_generator audio_source = AUDIO_SOURCE_SINE;
+static le_audio_demo_source_type_e audio_source = AUDIO_SOURCE_SINE;
 #endif
 
 static pacs_streamendpoint_t sink_node;
@@ -456,6 +456,7 @@ static void enter_streaming(void){
 #ifdef ENABLE_LOOPBACK_MODE
     // init loopback
     loopback_init();
+#endif
 
 #ifdef ENABLE_MICROPHONE
     if (source_num_channels > 0){
@@ -477,7 +478,6 @@ static void enter_streaming(void){
                 break;
         }
     }
-#endif
 #endif
 }
 
