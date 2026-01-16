@@ -958,6 +958,10 @@ int btstack_main(int argc, const char * argv[]){
     // setup audio processing
     le_audio_demo_util_sink_init("le_audio_broadcast_sink.wav");
 
+#ifdef ENABLE_BOX_DEMO
+    le_audio_demo_util_sink_set_visualizer(demo_handle_playback_audio);
+#endif
+
     // turn on!
     hci_power_control(HCI_POWER_ON);
 
