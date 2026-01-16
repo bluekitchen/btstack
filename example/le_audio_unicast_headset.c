@@ -400,6 +400,9 @@ static void start_advertising(void) {
     gap_extended_advertising_start(adv_handle, 0, 0);
 
     printf("Start Advertising, waiting for connection\n");
+#ifdef ENABLE_BOX_DEMO
+    demo_text_update("Waiting for connection...");
+#endif
 }
 
 void setup_pacs(uint8_t audio_location_mask) {
@@ -452,6 +455,10 @@ static void enter_streaming(void){
         }
     }
     playback_active = true;
+
+#ifdef ENABLE_BOX_DEMO
+    demo_handle_playback_started();
+#endif
 
 #ifdef ENABLE_LOOPBACK_MODE
     // init loopback
@@ -623,6 +630,9 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
         case SM_EVENT_JUST_WORKS_REQUEST:
             printf("Just Works requested\n");
             sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
+#ifdef ENABLE_BOX_DEMO
+            demo_text_update("Pairing");
+#endif
             break;
         case HCI_EVENT_DISCONNECTION_COMPLETE:
             if (hci_event_disconnection_complete_get_connection_handle(packet) == remote_handle){
@@ -692,6 +702,9 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     gap_subevent_le_connection_complete_get_peer_address(packet, event_addr);
                     remote_handle = gap_subevent_le_connection_complete_get_connection_handle(packet);
                     printf("Connected, remote %s, handle %04x\n", bd_addr_to_str(event_addr), remote_handle);
+#ifdef ENABLE_BOX_DEMO
+                    demo_text_update("Connected");
+#endif
                     break;
                 case GAP_SUBEVENT_CIS_CREATED:
                     // only look for cis handle
@@ -1181,6 +1194,10 @@ static void app_configure(uint8_t option) {
     setup_pacs(audio_location_mask);
     le_audio_demo_util_sink_init(filename);
     start_advertising();
+
+#ifdef ENABLE_BOX_DEMO
+    le_audio_demo_util_sink_set_visualizer(demo_handle_playback_audio);
+#endif
 
 #ifdef ENABLE_CSIS_SERVER
     coordinated_set_identification_service_server_set_size(set_size);
