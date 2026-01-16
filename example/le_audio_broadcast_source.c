@@ -316,6 +316,9 @@ static const audio_config_t *audio_config = NULL;
 static uint32_t measurement_disconnect_time_ms = 15000;
 static btstack_timer_source_t measurement_disconnect_timer;
 static btstack_timer_source_t loopback_single_packet_timer;
+#ifndef ENABLE_BOX_DEMO
+static void show_usage(void);
+#endif
 
 static void print_config(void) {
     printf("Stereo streams: %2d Mono streams: %2d\n", num_stereo_streams, num_mono_streams);
