@@ -166,6 +166,7 @@ static bool have_big_info;
 static bool have_broadcast_code;
 static bool standalone_mode;
 static uint32_t bis_sync_mask;
+static uint32_t ui_bis_sync_mask = 0xffffffffu;
 
 uint16_t samples_received;
 uint16_t samples_dropped;
@@ -243,9 +244,7 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
         // default: mono bitrate 96000, 10 ms with USB audio source, 120 octets per frame
         count_mode = 0;
         pts_mode   = 0;
-#ifndef ENABLE_BOX_DEMO
         num_bis    = 1;
-#endif
         sampling_frequency_hz = 48000;
         frame_duration = BTSTACK_LC3_FRAME_DURATION_10000US;
         octets_per_frame = 120;
@@ -330,25 +329,29 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
         printf("    - meta data[%u]: ", i);
         printf_hexdump(meta_data, metadata_length);
         uint8_t k;
-        for (k=0;k<num_bis;k++){
+        for (k=0;k<num_bis;k++) {
             printf("      - BIS %u\n", k);
             // Level 3: BIS Level
             uint8_t bis_index =  le_audio_base_parser_bis_get_index(&parser);
-            if ((bis_index == 0) || (bis_index > 30)){
-                continue;
+            if ((bis_index >= 1) && (bis_index <= 30)) {
+                uint32_t bis_mask = 1 << (bis_index - 1);
+                if ((ui_bis_sync_mask & bis_mask) == 0) {
+                    printf("        - bis index[%u][%u]: %u - skipped\n", i, k, bis_index);
+                } else {
+                    // collect bis sync mask
+                    bis_sync_mask |=  bis_mask;
+
+                    bass_source_new.subgroups[i].metadata_length = 0;
+                    memset(&bass_source_new.subgroups[i].metadata, 0, sizeof(le_audio_metadata_t));
+
+                    printf("        - bis index[%u][%u]: %u\n", i, k, bis_index);
+                    codec_specific_configuration_length = le_audio_base_parser_bis_get_codec_specific_configuration_length(&parser);
+                    codec_specific_configuration = le_audio_base_bis_parser_get_codec_specific_configuration(&parser);
+                    printf("        - codec specific config[%u][%u]: ", i, k);
+                    printf_hexdump(codec_specific_configuration, codec_specific_configuration_length);
+                }
             }
 
-            // collect bis sync mask
-            bis_sync_mask |=  1 << (bis_index - 1);
-
-            bass_source_new.subgroups[i].metadata_length = 0;
-            memset(&bass_source_new.subgroups[i].metadata, 0, sizeof(le_audio_metadata_t));
-
-            printf("        - bis index[%u][%u]: %u\n", i, k, bis_index);
-            codec_specific_configuration_length = le_audio_base_parser_bis_get_codec_specific_configuration_length(&parser);
-            codec_specific_configuration = le_audio_base_bis_parser_get_codec_specific_configuration(&parser);
-            printf("        - codec specific config[%u][%u]: ", i, k);
-            printf_hexdump(codec_specific_configuration, codec_specific_configuration_length);
             // parse next BIS
             le_audio_base_parser_bis_next(&parser);
         }
@@ -497,7 +500,6 @@ static void stop_pa_sync(void) {
             gap_disconnect(bis_con_handles[i]);
         }
     }
-
 }
 
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -522,14 +524,23 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 #endif
 
 #ifdef ENABLE_BOX_DEMO
-                    switch(demo_get_speaker_mode()){
+                    // configure visualizer
+                    le_audio_demo_util_sink_set_visualizer(demo_handle_playback_audio);
+                    // select bis to play
+                    switch (demo_get_speaker_mode()) {
                         case DEMO_MODE_STEREO:
-                            num_bis = 2;
+                            ui_bis_sync_mask = 3;
+                            break;
+                        case DEMO_MODE_LEFT:
+                            ui_bis_sync_mask = 1;
+                            break;
+                        case DEMO_MODE_RIGHT:
+                            ui_bis_sync_mask = 2;
                             break;
                         default:
-                            num_bis = 1;
-                            break;
+                            btstack_unreachable();
                     }
+                    printf("Demo: UI BIS Sync Mask: %u\n", ui_bis_sync_mask);
                     start_scanning();
 #else
                     show_usage();
@@ -737,8 +748,8 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 static void show_usage(void){
     printf("\n--- LE Audio Broadcast Sink Test Console ---\n");
     printf("a-f: select subgroup and start scanning\n");
-    // printf("1-%u: select single BIS channel\n", MAX_NR_BIS);
-    // printf("s - start scanning\n");
+    printf("l: configure as Left Speaker and start scanning\n");
+    printf("r: configure as Right Speaker and start scanning\n");
 #ifdef HAVE_LC3PLUS
     printf("q - use LC3plus decoder if 10 ms ISO interval is used\n");
 #endif
@@ -748,7 +759,11 @@ static void show_usage(void){
 }
 
 static void app_configure(uint8_t option) {
-    // TODO
+    switch (option) {
+        case 0:
+        case 1:
+        case 2:
+    }
 }
 
 static void stdin_process(char c){
@@ -769,6 +784,20 @@ static void stdin_process(char c){
             if (app_state != APP_IDLE) break;
             selected_subgroup = c - 'a';
             printf("Synchronize to BIG Subgroup #%u\n", selected_subgroup);
+            standalone_mode = true;
+            start_scanning();
+            break;
+        case 'l':
+            if (app_state != APP_IDLE) break;
+            selected_subgroup = 0;
+            printf("Synchronize to BIG Subgroup #0, Channel #0\n");
+            standalone_mode = true;
+            start_scanning();
+            break;
+        case 'r':
+            if (app_state != APP_IDLE) break;
+            selected_subgroup = 0;
+            printf("Synchronize to BIG Subgroup #0, Channel #1\n");
             standalone_mode = true;
             start_scanning();
             break;
@@ -957,10 +986,6 @@ int btstack_main(int argc, const char * argv[]){
 
     // setup audio processing
     le_audio_demo_util_sink_init("le_audio_broadcast_sink.wav");
-
-#ifdef ENABLE_BOX_DEMO
-    le_audio_demo_util_sink_set_visualizer(demo_handle_playback_audio);
-#endif
 
     // turn on!
     hci_power_control(HCI_POWER_ON);
