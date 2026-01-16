@@ -178,9 +178,6 @@ static uint8_t menu_variant;
 static uint8_t encryption = 0;
 static uint8_t broadcast_code [] = {0x01, 0x02, 0x68, 0x05, 0x53, 0xF1, 0x41, 0x5A, 0xA2, 0x65, 0xBB, 0xAF, 0xC6, 0xEA, 0x03, 0xB8, };
 
-// audio producer
-static le_audio_demo_source_type_e audio_source = AUDIO_SOURCE_MODPLAYER;
-
 static enum {
     APP_IDLE,
     APP_W4_CREATE_BIG_COMPLETE,
@@ -1116,7 +1113,7 @@ int btstack_main(int argc, char * argv[]){
             case 'o':
                 for( uint8_t i=0; i<(uint8_t)(sizeof(broadcast_source_types)/sizeof(broadcast_source_type_t)); ++i ) {
                     if( !strcmp( broadcast_source_types[i].name, optarg ) ) {
-                        audio_source = broadcast_source_types[i].id;
+                        broadcast_source = broadcast_source_types[i].id;
                         break;
                     }
                 }
