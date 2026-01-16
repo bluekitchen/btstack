@@ -1692,7 +1692,7 @@ static void handle_iso_can_send_now_event(const uint8_t *packet, uint16_t size) 
                         le_audio_demo_util_source_send(&iso_gen, i, cis_con_handle);
                         // TODO: replace this quick fix
                         if (i == cig_params.num_cis-1) {
-                            le_audio_demo_util_source_generate_iso_frame(&iso_gen, AUDIO_SOURCE_MODPLAYER);
+                            le_audio_demo_util_source_generate_iso_frame(&iso_gen);
 #ifdef ENABLE_BOX_DEMO
                             demo_handle_playback_audio(iso_gen.num_channels, iso_gen.num_samples_per_frame, iso_gen.pcm);
 #endif
