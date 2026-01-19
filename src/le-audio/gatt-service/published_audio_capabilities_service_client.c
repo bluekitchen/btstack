@@ -144,7 +144,7 @@ static pacs_client_connection_t * pacs_client_get_connection_for_cid(uint16_t ci
 
 static void pacs_client_emit_connection_established(pacs_client_connection_t * connection, uint8_t status){
     btstack_assert(connection != NULL);
-    uint8_t event[9];
+    uint8_t event[8];
     int pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
@@ -153,7 +153,6 @@ static void pacs_client_emit_connection_established(pacs_client_connection_t * c
     pos += 2;
     little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
-    event[pos++] = 0; // num included services
     event[pos++] = status;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
