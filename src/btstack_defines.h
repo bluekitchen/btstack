@@ -5630,11 +5630,10 @@ typedef SSIZE_T ssize_t;
 
 
 /**
- * @format 1H211
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
  * @param aics_cid
- * @param aics_index
  * @param status
 */
 #define LEAUDIO_SUBEVENT_AICS_CLIENT_CONNECTED                                        0x41u
