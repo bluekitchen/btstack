@@ -155,7 +155,7 @@ static uint16_t ots_client_value_handle_for_index(ots_client_connection_t * conn
 static void ots_client_emit_connection_established(ots_client_connection_t * connection, uint8_t status){
     btstack_assert(connection != NULL);
 
-    uint8_t event[17];
+    uint8_t event[16];
     int pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
@@ -164,12 +164,11 @@ static void ots_client_emit_connection_established(ots_client_connection_t * con
     pos += 2;
     little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
-    event[pos++] = 0; // num included services
+    event[pos++] = status;
     little_endian_store_32(event, pos, connection->oacp_features);
     pos += 4;
     little_endian_store_32(event, pos, connection->olcp_features);
     pos += 4;
-    event[pos++] = status;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
