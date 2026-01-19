@@ -5869,9 +5869,9 @@ typedef SSIZE_T ssize_t;
  * @param subevent_code
  * @param con_handle
  * @param vcs_cid
+ * @param status
  * @param aics_services_num
  * @param vocs_services_num
- * @param status
  */
 #define LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED                                         0x59u
 
