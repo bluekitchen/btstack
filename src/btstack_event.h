@@ -23103,22 +23103,13 @@ static inline uint16_t leaudio_subevent_tbs_client_connected_get_tbs_cid(const u
     return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field num_services from event LEAUDIO_SUBEVENT_TBS_CLIENT_CONNECTED
- * @param event packet
- * @return num_services
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_tbs_client_connected_get_num_services(const uint8_t * event){
-    return event[7];
-}
-/**
  * @brief Get field status from event LEAUDIO_SUBEVENT_TBS_CLIENT_CONNECTED
  * @param event packet
  * @return status
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_tbs_client_connected_get_status(const uint8_t * event){
-    return event[8];
+    return event[7];
 }
 
 /**
