@@ -6462,14 +6462,13 @@ typedef SSIZE_T ssize_t;
 
 
 /**
- * @format 1H21441
+ * @format 1H2144
  * @param subevent_code
  * @param con_handle
  * @param ots_cid
- * @param ots_index
+ * @param status
  * @param oacp_features
  * @param olcp_features
- * @param status
 */
 #define LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED                                        0x96u
 
