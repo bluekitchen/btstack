@@ -21704,21 +21704,21 @@ static inline uint16_t leaudio_subevent_mcs_client_connected_get_mcs_cid(const u
     return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field num_included_clients from event LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED
- * @param event packet
- * @return num_included_clients
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_mcs_client_connected_get_num_included_clients(const uint8_t * event){
-    return event[7];
-}
-/**
  * @brief Get field status from event LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED
  * @param event packet
  * @return status
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_mcs_client_connected_get_status(const uint8_t * event){
+    return event[7];
+}
+/**
+ * @brief Get field num_mics_clients from event LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED
+ * @param event packet
+ * @return num_mics_clients
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_mcs_client_connected_get_num_mics_clients(const uint8_t * event){
     return event[8];
 }
 
