@@ -6603,13 +6603,12 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_TBS_SERVER_CALL_DEREGISTER_DONE                            0xC1u
 
 /**
- * @format 1H211
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
  * @param tbs_cid
- * @param num_services
  * @param status
- */
+*/
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_CONNECTED                                       0xC2u
 
 /**
