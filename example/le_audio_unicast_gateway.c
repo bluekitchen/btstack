@@ -2285,7 +2285,7 @@ static void csis_client_event_handler(uint8_t packet_type, uint16_t channel, uin
             break;
 
         case LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED:
-            server = server_for_csis_cid(leaudio_subevent_csis_client_disconnected_get_cid(packet));
+            server = server_for_csis_cid(leaudio_subevent_csis_client_disconnected_get_csis_cid(packet));
             if (server != NULL){
                 server->csis_cid = 0;
                 printf("CSIS Client %u: disconnected\n", server->server_id);
