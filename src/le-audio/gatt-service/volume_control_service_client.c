@@ -161,9 +161,9 @@ static void vcs_client_emit_connection_established(vcs_client_connection_t * con
     pos += 2;
     little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
+    event[pos++] = status;
     event[pos++] = num_aics_clients; // num included services
     event[pos++] = num_vocs_clients; // num included services
-    event[pos++] = status;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
