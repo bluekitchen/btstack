@@ -6184,8 +6184,8 @@ typedef SSIZE_T ssize_t;
  * @param subevent_code
  * @param con_handle
  * @param mcs_cid
- * @param num_included_clients
  * @param status
+ * @param num_mics_clients
 */
 #define LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED                                        0x73u
 
