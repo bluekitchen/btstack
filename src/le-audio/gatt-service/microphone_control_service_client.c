@@ -128,8 +128,8 @@ static void mics_client_emit_connection_established(const mics_client_connection
     pos += 2;
     little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos += 2;
-    event[pos++] = num_included_clients; // num included services
     event[pos++] = status;
+    event[pos++] = num_included_clients; // num included services
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
