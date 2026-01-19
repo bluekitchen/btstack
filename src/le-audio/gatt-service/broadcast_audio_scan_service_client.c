@@ -616,7 +616,6 @@ static void bass_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                         bass_client_finalize_connection(connection);
                     }
                     break;
-                    break;
 
                 case GATTSERVICE_SUBEVENT_CLIENT_DISCONNECTED:
                     connection_id = gattservice_subevent_client_disconnected_get_cid(packet);
