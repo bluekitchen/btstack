@@ -20587,13 +20587,22 @@ static inline uint16_t leaudio_subevent_vcs_client_connected_get_vcs_cid(const u
     return little_endian_read_16(event, 5);
 }
 /**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_vcs_client_connected_get_status(const uint8_t * event){
+    return event[7];
+}
+/**
  * @brief Get field aics_services_num from event LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED
  * @param event packet
  * @return aics_services_num
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_vcs_client_connected_get_aics_services_num(const uint8_t * event){
-    return event[7];
+    return event[8];
 }
 /**
  * @brief Get field vocs_services_num from event LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED
@@ -20602,15 +20611,6 @@ static inline uint8_t leaudio_subevent_vcs_client_connected_get_aics_services_nu
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_vcs_client_connected_get_vocs_services_num(const uint8_t * event){
-    return event[8];
-}
-/**
- * @brief Get field status from event LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_vcs_client_connected_get_status(const uint8_t * event){
     return event[9];
 }
 
