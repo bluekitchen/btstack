@@ -5293,10 +5293,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_ASCS_CLIENT_CONNECTED                                    0x1Bu
 
 /**
- * @format 1H2
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
  * @param cid
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED                                 0x1Cu
 
@@ -5430,10 +5431,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_PACS_CLIENT_CONNECTED                                        0x26u
 
 /**
- * @format 1H2
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
  * @param cid
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_PACS_CLIENT_DISCONNECTED                                     0x27u
 
@@ -5567,10 +5569,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_CSIS_CLIENT_CONNECTED                                  0x33u
 
 /**
- * @format 1H2
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
- * @param cid
+ * @param csis_cid
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED                               0x34u
 
@@ -5696,10 +5699,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_AICS_CLIENT_CONNECTED                                        0x41u
 
 /**
- * @format 121
+ * @format 1H21
  * @param subevent_code
+ * @param con_handle
  * @param aics_cid
- * @param aics_index
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_AICS_CLIENT_DISCONNECTED                                     0x42u
 
@@ -5804,9 +5808,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_MICS_CLIENT_CONNECTED                                        0x4Cu
 
 /**
- * @format 12
+ * @format 1H21
  * @param subevent_code
+ * @param con_handle
  * @param mics_cid
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_MICS_CLIENT_DISCONNECTED                                     0x4Du
 
@@ -5930,12 +5936,13 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED                                         0x59u
 
 /**
- * @format 12
+ * @format 1H21
  * @param subevent_code
+ * @param con_handle
  * @param vcs_cid
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_VCS_CLIENT_DISCONNECTED                                      0x5Au
-
 
 /**
  * @format 121111
@@ -6109,10 +6116,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_VOCS_CLIENT_CONNECTED                                        0x6Bu
 
 /**
- * @format 121
+ * @format 1H21
  * @param subevent_code
+ * @param con_handle
  * @param vocs_cid
- * @param vocs_index
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_VOCS_CLIENT_DISCONNECTED                                     0x6Cu
 
@@ -6184,9 +6192,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED                                        0x73u
 
 /**
- * @format 12
+ * @format 1H21
  * @param subevent_code
+ * @param con_handle
  * @param mcs_cid
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_MCS_CLIENT_DISCONNECTED                                     0x74u
 
@@ -6466,10 +6476,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED                                        0x96u
 
 /**
- * @format 121
+ * @format 1H21
  * @param subevent_code
+ * @param con_handle
  * @param ots_cid
- * @param ots_index
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_OTS_CLIENT_DISCONNECTED                                     0x97u
 
@@ -6663,9 +6674,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_CONNECTED                                       0xC2u
 
 /**
- * @format 12
+ * @format 1H21
  * @param subevent_code
+ * @param con_handle
  * @param tbs_cid
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_DISCONNECTED                                    0xC3u
 
@@ -6851,9 +6864,11 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_HAS_CLIENT_CONNECTED                                       0xD6u
 
 /**
- * @format 12
+ * @format 1H21
  * @param subevent_code
+ * @param con_handle
  * @param has_cid
+ * @param status
 */
 #define LEAUDIO_SUBEVENT_HAS_CLIENT_DISCONNECTED                                    0xD7u
 

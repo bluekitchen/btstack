@@ -18179,6 +18179,15 @@ static inline hci_con_handle_t leaudio_subevent_ascs_client_disconnected_get_con
 static inline uint16_t leaudio_subevent_ascs_client_disconnected_get_cid(const uint8_t * event){
     return little_endian_read_16(event, 5);
 }
+/**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_ASCS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_ascs_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
+}
 
 /**
  * @brief Get field ascs_cid from event LEAUDIO_SUBEVENT_ASCS_CLIENT_CODEC_CONFIGURATION
@@ -18823,6 +18832,15 @@ static inline hci_con_handle_t leaudio_subevent_pacs_client_disconnected_get_con
 static inline uint16_t leaudio_subevent_pacs_client_disconnected_get_cid(const uint8_t * event){
     return little_endian_read_16(event, 5);
 }
+/**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_PACS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_pacs_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
+}
 
 /**
  * @brief Get field pacs_cid from event LEAUDIO_SUBEVENT_PACS_CLIENT_OPERATION_DONE
@@ -19353,13 +19371,22 @@ static inline hci_con_handle_t leaudio_subevent_csis_client_disconnected_get_con
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field cid from event LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED
+ * @brief Get field csis_cid from event LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED
  * @param event packet
- * @return cid
+ * @return csis_cid
  * @note: btstack_type 2
  */
-static inline uint16_t leaudio_subevent_csis_client_disconnected_get_cid(const uint8_t * event){
+static inline uint16_t leaudio_subevent_csis_client_disconnected_get_csis_cid(const uint8_t * event){
     return little_endian_read_16(event, 5);
+}
+/**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_CSIS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_csis_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
@@ -19745,22 +19772,31 @@ static inline uint8_t leaudio_subevent_aics_client_connected_get_status(const ui
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_AICS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_aics_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
  * @brief Get field aics_cid from event LEAUDIO_SUBEVENT_AICS_CLIENT_DISCONNECTED
  * @param event packet
  * @return aics_cid
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_aics_client_disconnected_get_aics_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+    return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field aics_index from event LEAUDIO_SUBEVENT_AICS_CLIENT_DISCONNECTED
+ * @brief Get field status from event LEAUDIO_SUBEVENT_AICS_CLIENT_DISCONNECTED
  * @param event packet
- * @return aics_index
+ * @return status
  * @note: btstack_type 1
  */
-static inline uint8_t leaudio_subevent_aics_client_disconnected_get_aics_index(const uint8_t * event){
-    return event[5];
+static inline uint8_t leaudio_subevent_aics_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
@@ -20125,13 +20161,31 @@ static inline uint8_t leaudio_subevent_mics_client_connected_get_status(const ui
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_MICS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_mics_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
  * @brief Get field mics_cid from event LEAUDIO_SUBEVENT_MICS_CLIENT_DISCONNECTED
  * @param event packet
  * @return mics_cid
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_mics_client_disconnected_get_mics_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+    return little_endian_read_16(event, 5);
+}
+/**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_MICS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_mics_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
@@ -20570,13 +20624,31 @@ static inline uint8_t leaudio_subevent_vcs_client_connected_get_status(const uin
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_VCS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_vcs_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
  * @brief Get field vcs_cid from event LEAUDIO_SUBEVENT_VCS_CLIENT_DISCONNECTED
  * @param event packet
  * @return vcs_cid
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_vcs_client_disconnected_get_vcs_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+    return little_endian_read_16(event, 5);
+}
+/**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_VCS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_vcs_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
@@ -21218,22 +21290,31 @@ static inline uint8_t leaudio_subevent_vocs_client_connected_get_status(const ui
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_VOCS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_vocs_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
  * @brief Get field vocs_cid from event LEAUDIO_SUBEVENT_VOCS_CLIENT_DISCONNECTED
  * @param event packet
  * @return vocs_cid
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_vocs_client_disconnected_get_vocs_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+    return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field vocs_index from event LEAUDIO_SUBEVENT_VOCS_CLIENT_DISCONNECTED
+ * @brief Get field status from event LEAUDIO_SUBEVENT_VOCS_CLIENT_DISCONNECTED
  * @param event packet
- * @return vocs_index
+ * @return status
  * @note: btstack_type 1
  */
-static inline uint8_t leaudio_subevent_vocs_client_disconnected_get_vocs_index(const uint8_t * event){
-    return event[5];
+static inline uint8_t leaudio_subevent_vocs_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
@@ -21469,13 +21550,31 @@ static inline uint8_t leaudio_subevent_mcs_client_connected_get_status(const uin
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_MCS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_mcs_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
  * @brief Get field mcs_cid from event LEAUDIO_SUBEVENT_MCS_CLIENT_DISCONNECTED
  * @param event packet
  * @return mcs_cid
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_mcs_client_disconnected_get_mcs_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+    return little_endian_read_16(event, 5);
+}
+/**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_MCS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_mcs_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
@@ -22284,22 +22383,31 @@ static inline uint8_t leaudio_subevent_ots_client_connected_get_status(const uin
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_OTS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_ots_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
  * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_DISCONNECTED
  * @param event packet
  * @return ots_cid
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_ots_client_disconnected_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+    return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field ots_index from event LEAUDIO_SUBEVENT_OTS_CLIENT_DISCONNECTED
+ * @brief Get field status from event LEAUDIO_SUBEVENT_OTS_CLIENT_DISCONNECTED
  * @param event packet
- * @return ots_index
+ * @return status
  * @note: btstack_type 1
  */
-static inline uint8_t leaudio_subevent_ots_client_disconnected_get_ots_index(const uint8_t * event){
-    return event[5];
+static inline uint8_t leaudio_subevent_ots_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
@@ -23032,13 +23140,31 @@ static inline uint8_t leaudio_subevent_tbs_client_connected_get_status(const uin
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_TBS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_tbs_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
  * @brief Get field tbs_cid from event LEAUDIO_SUBEVENT_TBS_CLIENT_DISCONNECTED
  * @param event packet
  * @return tbs_cid
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_tbs_client_disconnected_get_tbs_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+    return little_endian_read_16(event, 5);
+}
+/**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_TBS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_tbs_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
@@ -23691,13 +23817,31 @@ static inline uint8_t leaudio_subevent_has_client_connected_get_status(const uin
 }
 
 /**
+ * @brief Get field con_handle from event LEAUDIO_SUBEVENT_HAS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return con_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t leaudio_subevent_has_client_disconnected_get_con_handle(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
  * @brief Get field has_cid from event LEAUDIO_SUBEVENT_HAS_CLIENT_DISCONNECTED
  * @param event packet
  * @return has_cid
  * @note: btstack_type 2
  */
 static inline uint16_t leaudio_subevent_has_client_disconnected_get_has_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
+    return little_endian_read_16(event, 5);
+}
+/**
+ * @brief Get field status from event LEAUDIO_SUBEVENT_HAS_CLIENT_DISCONNECTED
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_has_client_disconnected_get_status(const uint8_t * event){
+    return event[7];
 }
 
 /**
