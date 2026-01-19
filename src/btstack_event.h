@@ -21453,22 +21453,13 @@ static inline uint16_t leaudio_subevent_vocs_client_connected_get_vocs_cid(const
     return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field vocs_index from event LEAUDIO_SUBEVENT_VOCS_CLIENT_CONNECTED
- * @param event packet
- * @return vocs_index
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_vocs_client_connected_get_vocs_index(const uint8_t * event){
-    return event[7];
-}
-/**
  * @brief Get field status from event LEAUDIO_SUBEVENT_VOCS_CLIENT_CONNECTED
  * @param event packet
  * @return status
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_vocs_client_connected_get_status(const uint8_t * event){
-    return event[8];
+    return event[7];
 }
 
 /**

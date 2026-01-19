@@ -6046,11 +6046,10 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_VOCS_SERVER_AUDIO_OUTPUT_DESCRIPTION                         0x6Au
 
 /**
- * @format 1H211
+ * @format 1H21
  * @param subevent_code
  * @param con_handle
  * @param vocs_cid
- * @param vocs_index
  * @param status
 */
 #define LEAUDIO_SUBEVENT_VOCS_CLIENT_CONNECTED                                        0x6Bu
