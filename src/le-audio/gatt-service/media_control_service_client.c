@@ -303,8 +303,8 @@ static void mcs_client_emit_connection_established(const mcs_client_connection_t
     pos += 2;
     little_endian_store_16(event, pos, gatt_service_client_get_connection_id(&connection->basic_connection));
     pos += 2;
-    event[pos++] = num_included_clients; // num included services
     event[pos++] = status;
+    event[pos++] = num_included_clients; // num included services
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
