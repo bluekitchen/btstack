@@ -20133,21 +20133,21 @@ static inline uint16_t leaudio_subevent_mics_client_connected_get_mics_cid(const
     return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field aics_services_num from event LEAUDIO_SUBEVENT_MICS_CLIENT_CONNECTED
- * @param event packet
- * @return aics_services_num
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_mics_client_connected_get_aics_services_num(const uint8_t * event){
-    return event[7];
-}
-/**
  * @brief Get field status from event LEAUDIO_SUBEVENT_MICS_CLIENT_CONNECTED
  * @param event packet
  * @return status
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_mics_client_connected_get_status(const uint8_t * event){
+    return event[7];
+}
+/**
+ * @brief Get field aics_services_num from event LEAUDIO_SUBEVENT_MICS_CLIENT_CONNECTED
+ * @param event packet
+ * @return aics_services_num
+ * @note: btstack_type 1
+ */
+static inline uint8_t leaudio_subevent_mics_client_connected_get_aics_services_num(const uint8_t * event){
     return event[8];
 }
 

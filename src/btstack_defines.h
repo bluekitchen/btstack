@@ -5801,8 +5801,8 @@ typedef SSIZE_T ssize_t;
  * @param subevent_code
  * @param con_handle
  * @param mics_cid
- * @param aics_services_num
  * @param status
+ * @param aics_services_num
  */
 #define LEAUDIO_SUBEVENT_MICS_CLIENT_CONNECTED                                        0x4Cu
 
