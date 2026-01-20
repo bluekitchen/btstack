@@ -2866,6 +2866,24 @@ static void app_start_unicast(void) {
 }
 
 #ifndef ENABLE_BOX_DEMO
+static
+#endif
+void le_audio_unicast_gateway_volume_up(void) {
+    for (int i=0;i<num_active_servers;i++) {
+        volume_control_service_client_relative_volume_up(servers[i].vcs_cid);
+    }
+}
+
+#ifndef ENABLE_BOX_DEMO
+static
+#endif
+void le_audio_unicast_gateway_volume_down(void) {
+    for (int i=0;i<num_active_servers;i++) {
+        volume_control_service_client_relative_volume_down(servers[i].vcs_cid);
+    }
+}
+
+#ifndef ENABLE_BOX_DEMO
 static void show_usage(void){
     printf("\n--- LE Audio Unicast Source Test Console ---\n");
     print_config();
@@ -2958,14 +2976,10 @@ static void stdin_process(char c){
             gateway_disconnect();
             break;
         case '[':
-            for (int i=0;i<num_active_servers;i++) {
-                volume_control_service_client_relative_volume_down(servers[i].vcs_cid);
-            }
+            le_audio_unicast_gateway_volume_down();
             break;
         case ']':
-            for (int i=0;i<num_active_servers;i++) {
-                volume_control_service_client_relative_volume_up(servers[i].vcs_cid);
-            }
+            le_audio_unicast_gateway_volume_up();
             break;
         case '\n':
         case '\r':
