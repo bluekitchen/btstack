@@ -2483,6 +2483,11 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 return;
             }
 
+#ifdef ENABLE_BOX_DEMO
+            demo_media_control(opcode);
+            break;
+#endif
+
             printf("MCS Server %u: Control Notification, opcode %s, (current state %s)\n",
                    media_player_id,
                    mcs_server_media_control_opcode2str(opcode),
@@ -2576,9 +2581,7 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 case MEDIA_CONTROL_POINT_OPCODE_FIRST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_LAST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_GOTO_SEGMENT:
-#ifdef ENABLE_BOX_DEMO
-                    // TODO: forward request to box demo / audio player
-#else
+#ifndef ENABLE_BOX_DEMO
                     btstack_audio_player_next_song(&audio_player);
 #endif
                     mcs_server_execute_track_operation(media_player, opcode, packet, size);
