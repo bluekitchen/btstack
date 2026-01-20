@@ -79,6 +79,8 @@
 
 // max config
 #define MAX_CHANNELS 2
+#define VOLUME_STEP 10
+
 
 // prototypes
 static void show_usage(void);
@@ -577,6 +579,8 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                         case DEMO_MODE_RIGHT:
                             app_configure(2);
                             break;
+                        default:
+                            btstack_unreachable();
                     }
 #endif
 
@@ -1242,12 +1246,11 @@ static void stdin_process(char c){
         return;
     }
 
-    uint8_t volume_step = 10;
     uint8_t status = ERROR_CODE_SUCCESS;
     switch (c){
         case '[':
-            if (playback_volume > volume_step){
-                playback_volume -= volume_step;
+            if (playback_volume > VOLUME_STEP){
+                playback_volume -= VOLUME_STEP;
             } else {
                 playback_volume = 0;
             }
@@ -1255,8 +1258,8 @@ static void stdin_process(char c){
             update_playback_volume();
             break;
         case ']':
-            if (playback_volume < (255 - volume_step)){
-                playback_volume += volume_step;
+            if (playback_volume < (255 - VOLUME_STEP)){
+                playback_volume += VOLUME_STEP;
             } else {
                 playback_volume = 255;
             }
@@ -1362,6 +1365,7 @@ int btstack_main(int argc, char * const argv[]){
 
     // VCS Server
     volume_control_service_server_init(255, VCS_MUTE_OFF);
+    volume_control_service_server_set_volume_change_step(VOLUME_STEP);
     volume_control_service_server_register_packet_handler(vcs_server_packet_handler);
 
 #ifdef ENABLE_CSIS_SERVER
