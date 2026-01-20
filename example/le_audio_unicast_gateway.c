@@ -2413,6 +2413,9 @@ static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint
                 volume = leaudio_subevent_vcs_client_volume_state_get_volume_setting(packet);
                 mute = leaudio_subevent_vcs_client_volume_state_get_mute(packet);
                 printf("VCS client %u: volume state %u, mute %u\n", server->server_id, volume, mute);
+#ifdef ENABLE_BOX_DEMO
+                demo_volume_update(volume);
+#endif
             }
             break;
         default:
