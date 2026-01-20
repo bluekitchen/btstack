@@ -2878,6 +2878,8 @@ static void show_usage(void){
     printf("n - enable speaker(s)\n");
     printf("c - enable counter mode - send test data instead of lc3 frames\n");
     printf("q - disconnect\n");
+    printf(" [ - volume down\n");
+    printf(" ] - volume up\n");
     printf("---\n");
 }
 
@@ -2954,6 +2956,16 @@ static void stdin_process(char c){
             break;
         case 'q':
             gateway_disconnect();
+            break;
+        case '[':
+            for (int i=0;i<num_active_servers;i++) {
+                volume_control_service_client_relative_volume_down(servers[i].vcs_cid);
+            }
+            break;
+        case ']':
+            for (int i=0;i<num_active_servers;i++) {
+                volume_control_service_client_relative_volume_up(servers[i].vcs_cid);
+            }
             break;
         case '\n':
         case '\r':
