@@ -787,6 +787,9 @@ static void run_for_server(server_t * server){
                    bd_addr_to_str(server->remote_addr),
                    server->remote_type == BD_ADDR_TYPE_LE_PUBLIC ? "public" : "random");
             gap_connect(server->remote_addr, server->remote_type);
+#ifdef ENABLE_BOX_DEMO
+            demo_text_update("Connecting");
+#endif
             break;
         case SERVER_ENCRYPTED:
             if (((audio_config == NULL) || (audio_config->dev_count > 1)) &&
@@ -795,6 +798,9 @@ static void run_for_server(server_t * server){
                 printf("CSIS Client %u: connect\n", server->server_id);
                 server->server_state = SERVER_W4_CSIS_CONNECTED;
                 status = coordinated_set_identification_service_client_connect(server->acl_con_handle, &csis_client_event_handler, &server->csis_connection, &server->csis_cid);
+#ifdef ENABLE_BOX_DEMO
+                demo_text_update("Query CSIS");
+#endif
             } else {
                 // skip CSIS queries
                 printf("Skipping CSIS queries\n");
@@ -962,6 +968,9 @@ static void app_start_scanning(void){
     // https://developer.nordicsemi.com/nRF_Connect_SDK/doc/latest/nrf/releases_and_maturity/known_issues.html#softdevice-controller
     gap_set_scan_parameters(0,480, 48);
     gap_start_scan();
+#ifdef ENABLE_BOX_DEMO
+    demo_text_update("Scanning");
+#endif
 }
 
 static void trigger_next_connect(void){
@@ -1033,6 +1042,9 @@ static void setup_cig_params_main(uint8_t num_cis){
     cig_id = 1;
 
     printf("CIG params -- num cis %u\n", num_cis);
+#ifdef ENABLE_BOX_DEMO
+    demo_text_update("Configure CIG");
+#endif
 
     cig_params.cig_id =  cig_id;
     cig_params.num_cis = num_cis;
@@ -1973,6 +1985,9 @@ static void sm_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
             server = server_for_acl_con_handle(sm_event_just_works_request_get_handle(packet));
             printf("GAP Client %u: Just works requested - auto-accept\n", server->server_id);
             sm_just_works_confirm(server->acl_con_handle);
+#ifdef ENABLE_BOX_DEMO
+            demo_text_update("Pairing");
+#endif
             break;
         case SM_EVENT_NUMERIC_COMPARISON_REQUEST:
             server = server_for_acl_con_handle(sm_event_numeric_comparison_request_get_handle(packet));
