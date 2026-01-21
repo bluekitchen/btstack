@@ -33,7 +33,7 @@ COMMON = 										\
 COMMON_OBJ_COVERAGE = $(addprefix build-coverage/,$(COMMON:.c=.o))
 COMMON_OBJ_ASAN     = $(addprefix build-asan/,    $(COMMON:.c=.o))
 
-all: build-coverage/microphone_control_service_server_test 	build-asan/microphone_control_service_server_test 	\
+all: coverage test
 
 build-coverage/microphone_control_service_server_test.o: build-coverage/microphone_control_service_server_test.h
 build-coverage/microphone_control_service_server_test: ${COMMON_OBJ_COVERAGE}
@@ -41,12 +41,10 @@ build-coverage/microphone_control_service_server_test: ${COMMON_OBJ_COVERAGE}
 build-asan/microphone_control_service_server_test.o: build-asan/microphone_control_service_server_test.h
 build-asan/microphone_control_service_server_test: ${COMMON_OBJ_ASAN}
 
-test: all
+test: build-asan/microphone_control_service_server_test
 	build-asan/microphone_control_service_server_test
 
-coverage: all
-	rm -f build-coverage/*.gcda
-	build-coverage/microphone_control_service_server_test
+coverage: build-coverage/microphone_control_service_server_test.info
 
 clean:
 	rm -rf build-coverage build-asan

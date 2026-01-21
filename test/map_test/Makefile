@@ -30,18 +30,16 @@ COMMON = \
 COMMON_OBJ_COVERAGE = $(addprefix build-coverage/,$(COMMON:.c=.o))
 COMMON_OBJ_ASAN     = $(addprefix build-asan/,    $(COMMON:.c=.o))
 
-all: build-coverage/map_xml_test build-asan/map_xml_test
+all: coverage test
 
 build-coverage/map_xml_test: ${COMMON_OBJ_COVERAGE}
 
 build-asan/map_xml_test: ${COMMON_OBJ_ASAN}
 
-test: all
+test: build-asan/map_xml_test
 	build-asan/map_xml_test
 	
-coverage: all
-	rm -f build-coverage/*.gcda
-	build-coverage/map_xml_test
+coverage: build-coverage/map_xml_test.info
 
 clean:
 	rm -rf build-coverage build-asan
