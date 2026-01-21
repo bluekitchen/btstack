@@ -30,30 +30,28 @@ COMMON = \
 	btstack_memory_pool.c       \
 	btstack_util.c              \
 	gatt_client.c               \
-	gatt_service_client.c 		\
+	gatt_service_client.c		\
 	hci_cmd.c                   \
 	hci_event_builder.c         \
 	hci_dump.c                  \
 	le_device_db_memory.c       \
-	rijndael.c  				\
-    uECC.c      				\
+	rijndael.c					\
+    uECC.c						\
 	coordinated_set_identification_service_client.c \
 	mock.c
 
 COMMON_OBJ_COVERAGE = $(addprefix build-coverage/,$(COMMON:.c=.o))
 COMMON_OBJ_ASAN     = $(addprefix build-asan/,    $(COMMON:.c=.o))
 
-all: build-coverage/gatt_client_crypto_test build-asan/gatt_client_crypto_test
+all: coverage test
 
 build-coverage/gatt_client_crypto_test: ${COMMON_OBJ_COVERAGE}
 build-asan/gatt_client_crypto_test: ${COMMON_OBJ_ASAN}
 
-test: all
-	build-asan/gatt_client_crypto_test
+test: build-asan/gatt_client_crypto_test
+	$<
 
-coverage: all
-	rm -f build-coverage/*.gcda
-	build-coverage/gatt_client_crypto_test
+coverage: build-coverage/gatt_client_crypto_test.info
 
 clean:
 	rm -rf build-coverage build-asan
