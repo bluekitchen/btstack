@@ -41,6 +41,5 @@ test: build-asan/map_xml_test
 	
 coverage: build-coverage/map_xml_test.info
 
-clean:
-	rm -rf build-coverage build-asan
+clean: clean-common
 	

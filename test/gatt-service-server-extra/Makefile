@@ -46,5 +46,4 @@ test: build-asan/microphone_control_service_server_test
 
 coverage: build-coverage/microphone_control_service_server_test.info
 
-clean:
-	rm -rf build-coverage build-asan
+clean: clean-common
