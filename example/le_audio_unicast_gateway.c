@@ -2547,6 +2547,9 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                         media_player->media_state = MCS_MEDIA_STATE_PLAYING;
                         mcs_seeking_speed_timer_start(media_player_id);
                     }
+#ifndef ENABLE_BOX_DEMO
+                    btstack_audio_player_play(&audio_player);
+#endif
                     return;
 
                 case MEDIA_CONTROL_POINT_OPCODE_PAUSE:
@@ -2560,6 +2563,9 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                         mcs_seeking_speed_timer_stop(media_player_id);
                     }
                     mcs_server_trigger_notifications_for_opcode(media_player, opcode);
+#ifndef ENABLE_BOX_DEMO
+                    btstack_audio_player_stop(&audio_player);
+#endif
                     return;
 
                 case MEDIA_CONTROL_POINT_OPCODE_STOP:
@@ -2568,6 +2574,9 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                         media_player->media_state = MCS_MEDIA_STATE_PAUSED;
                     }
                     mcs_server_execute_track_operation(media_player, opcode, packet, size);
+#ifndef ENABLE_BOX_DEMO
+                    btstack_audio_player_stop(&audio_player);
+#endif
                     return;
 
                 case MEDIA_CONTROL_POINT_OPCODE_MOVE_RELATIVE:
