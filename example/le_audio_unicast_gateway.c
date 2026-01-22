@@ -1743,6 +1743,12 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     }
                 }
 
+                // remove CIG if it was estalished
+                if (cig_id != CIG_ID_INVALID){
+                    printf("Remove CIG\n");
+                    gap_cig_remove(cig_id);
+                }
+
                 printf("Headset(s) disconnected\n");
                 app_state = APP_IDLE;
 
