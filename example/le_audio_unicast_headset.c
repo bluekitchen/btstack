@@ -1325,6 +1325,18 @@ static void usage(const char* filename)
 
 #ifdef ENABLE_BOX_DEMO
 #define btstack_main btstack_main_unicast_headset
+void le_audio_unicast_headset_play(void) {
+    media_control_service_client_command_play(mcs_cid);
+}
+void le_audio_unicast_headset_pause(void) {
+    media_control_service_client_command_pause(mcs_cid);
+}
+void le_audio_unicast_headset_next_track(void) {
+    media_control_service_client_command_next_track(mcs_cid);
+}
+void le_audio_unicast_headset_previous_track(void) {
+    media_control_service_client_command_previous_track(mcs_cid);
+}
 #endif
 
 int btstack_main(int argc, char * const argv[]);
