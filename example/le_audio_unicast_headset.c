@@ -946,9 +946,6 @@ static void mcs_client_packet_handler(uint8_t packet_type, uint16_t channel, uin
     if (packet_type != HCI_EVENT_PACKET) return;
     if (hci_event_packet_get_type(packet) != HCI_EVENT_LEAUDIO_META) return;
 
-    printf("MCS Client: ");
-    printf_hexdump(packet, size);
-
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
         case LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED:
             printf("MCS Client: connected, status 0x%02x, mcs id %u\n",
@@ -959,7 +956,22 @@ static void mcs_client_packet_handler(uint8_t packet_type, uint16_t channel, uin
             printf("MCS Client: disconnected\n");
             mcs_cid = 0;
             break;
+        case LEAUDIO_SUBEVENT_MCS_CLIENT_MEDIA_STATE:
+            switch (leaudio_subevent_mcs_client_media_state_get_state(packet)) {
+                case MCS_MEDIA_STATE_PLAYING:
+                    printf("MCS Client: PLAYING\n");
+                    break;
+                case MCS_MEDIA_STATE_PAUSED:
+                    printf("MCS Client: PAUSED\n");
+                    break;
+                default:
+                    printf("MCS Client: Unhandled Media State %0x\n", leaudio_subevent_mcs_client_media_state_get_state(packet));
+                    break;
+            }
+            break;
         default:
+            printf("MCS Client: ");
+            printf_hexdump(packet, size);
             break;
     }
 }
