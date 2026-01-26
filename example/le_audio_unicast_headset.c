@@ -960,9 +960,15 @@ static void mcs_client_packet_handler(uint8_t packet_type, uint16_t channel, uin
             switch (leaudio_subevent_mcs_client_media_state_get_state(packet)) {
                 case MCS_MEDIA_STATE_PLAYING:
                     printf("MCS Client: PLAYING\n");
+#ifdef ENABLE_BOX_DEMO
+                    demo_handle_playback_started();
+#endif
                     break;
                 case MCS_MEDIA_STATE_PAUSED:
                     printf("MCS Client: PAUSED\n");
+#ifdef ENABLE_BOX_DEMO
+                    demo_handle_playback_paused();
+#endif
                     break;
                 default:
                     printf("MCS Client: Unhandled Media State %0x\n", leaudio_subevent_mcs_client_media_state_get_state(packet));
