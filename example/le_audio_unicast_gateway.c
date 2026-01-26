@@ -1335,7 +1335,7 @@ static void try_transition_to_streaming() {
     printf("All CIS Established and IO Paths setup, start streaming\n");
 
     // update state
-    generic_media_player.media_state = MCS_MEDIA_STATE_PLAYING;
+    media_control_service_server_set_media_state(generic_media_player.id, MCS_MEDIA_STATE_PLAYING);
     app_state = APP_STREAMING;
 
     // configure audio source
@@ -2896,6 +2896,20 @@ void le_audio_unicast_gateway_volume_down(void) {
 }
 
 #ifndef ENABLE_BOX_DEMO
+static
+#endif
+void le_audio_unicast_gateway_play(void) {
+    media_control_service_server_set_media_state(generic_media_player.id, MCS_MEDIA_STATE_PLAYING);
+}
+
+#ifndef ENABLE_BOX_DEMO
+static
+#endif
+void le_audio_unicast_gateway_pause(void) {
+    media_control_service_server_set_media_state(generic_media_player.id, MCS_MEDIA_STATE_PAUSED);
+}
+
+#ifndef ENABLE_BOX_DEMO
 static void show_usage(void){
     printf("\n--- LE Audio Unicast Source Test Console ---\n");
     print_config();
@@ -2908,8 +2922,10 @@ static void show_usage(void){
     printf("n - enable speaker(s)\n");
     printf("c - enable counter mode - send test data instead of lc3 frames\n");
     printf("q - disconnect\n");
-    printf(" [ - volume down\n");
-    printf(" ] - volume up\n");
+    printf("k - play\n");
+    printf("l - pause\n");
+    printf("[ - volume down\n");
+    printf("] - volume up\n");
     printf("---\n");
 }
 
@@ -2986,6 +3002,14 @@ static void stdin_process(char c){
             break;
         case 'q':
             gateway_disconnect();
+            break;
+        case 'k':
+            btstack_audio_player_play(&audio_player);
+            le_audio_unicast_gateway_play();
+            break;
+        case 'l':
+            btstack_audio_player_stop(&audio_player);
+            le_audio_unicast_gateway_pause();
             break;
         case '[':
             le_audio_unicast_gateway_volume_down();
