@@ -946,6 +946,9 @@ static void mcs_client_packet_handler(uint8_t packet_type, uint16_t channel, uin
     if (packet_type != HCI_EVENT_PACKET) return;
     if (hci_event_packet_get_type(packet) != HCI_EVENT_LEAUDIO_META) return;
 
+    char track_title[32];
+    uint16_t track_title_length;
+
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
         case LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED:
             printf("MCS Client: connected, status 0x%02x, mcs id %u\n",
@@ -975,6 +978,12 @@ static void mcs_client_packet_handler(uint8_t packet_type, uint16_t channel, uin
                     break;
             }
             break;
+        case LEAUDIO_SUBEVENT_MCS_CLIENT_TRACK_TITLE:
+            track_title_length = leaudio_subevent_mcs_client_track_title_get_value_len(packet);
+            btstack_strcpy(track_title, sizeof(track_title),  (const char *)leaudio_subevent_mcs_client_track_title_get_value(packet));
+            printf("Track Title: %s\n", track_title);
+            break;
+
         default:
             printf("MCS Client: ");
             printf_hexdump(packet, size);
