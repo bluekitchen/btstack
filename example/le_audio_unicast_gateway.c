@@ -2940,6 +2940,7 @@ static void set_speaker_codec_menu() {
 }
 
 static void stdin_process(char c){
+    const btstack_audio_song_t * current_song;
     switch (c){
         case 'f':
             if (app_state != APP_IDLE){
@@ -2993,7 +2994,9 @@ static void stdin_process(char c){
             break;
         case 'x':
             btstack_audio_player_next_song(&audio_player);
-            printf("Next song: %s\n", btstack_audio_player_get_current_song(&audio_player)->title);
+            current_song =  btstack_audio_player_get_current_song(&audio_player);
+            printf("Next song: %s\n", current_song->title);
+            media_control_service_server_set_track_title(generic_media_player.id, current_song->title);
             break;
         case 'c':
             printf("Enable Counter Mode -> sending test data\n");
