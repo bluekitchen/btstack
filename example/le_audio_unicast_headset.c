@@ -947,7 +947,6 @@ static void mcs_client_packet_handler(uint8_t packet_type, uint16_t channel, uin
     if (hci_event_packet_get_type(packet) != HCI_EVENT_LEAUDIO_META) return;
 
     char track_title[32];
-    uint16_t track_title_length;
 
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
         case LEAUDIO_SUBEVENT_MCS_CLIENT_CONNECTED:
@@ -979,9 +978,14 @@ static void mcs_client_packet_handler(uint8_t packet_type, uint16_t channel, uin
             }
             break;
         case LEAUDIO_SUBEVENT_MCS_CLIENT_TRACK_TITLE:
-            track_title_length = leaudio_subevent_mcs_client_track_title_get_value_len(packet);
             btstack_strcpy(track_title, sizeof(track_title),  (const char *)leaudio_subevent_mcs_client_track_title_get_value(packet));
             printf("Track Title: %s\n", track_title);
+#ifdef ENABLE_BOX_DEMO
+            {
+                demo_playback_info_t playback_info = { .title = track_title,};
+                demo_handle_playback_info_update(&playback_info);
+            }
+#endif
             break;
 
         default:
