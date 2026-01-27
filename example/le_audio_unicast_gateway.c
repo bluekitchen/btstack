@@ -575,6 +575,7 @@ static const qos_config_t qos_configs[] = {
 
 #ifndef ENABLE_BOX_DEMO
 static void show_usage(void);
+static void le_audio_unicast_gateway_next_song(void);
 #endif
 static void app_run(void);
 static void loopback_disconnect_handler(btstack_timer_source_t * ts);
@@ -2596,7 +2597,7 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 case MEDIA_CONTROL_POINT_OPCODE_LAST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_GOTO_SEGMENT:
 #ifndef ENABLE_BOX_DEMO
-                    btstack_audio_player_next_song(&audio_player);
+                    le_audio_unicast_gateway_next_song();
 #endif
                     mcs_server_execute_track_operation(media_player, opcode, packet, size);
                     return;
@@ -2879,6 +2880,15 @@ static void app_start_unicast(void) {
 }
 
 #ifndef ENABLE_BOX_DEMO
+static void le_audio_unicast_gateway_next_song(void) {
+    btstack_audio_player_next_song(&audio_player);
+    const btstack_audio_song_t * current_song =  btstack_audio_player_get_current_song(&audio_player);
+    printf("Next song: %s\n", current_song->title);
+    media_control_service_server_set_track_title(generic_media_player.id, current_song->title);
+}
+#endif
+
+#ifndef ENABLE_BOX_DEMO
 static
 #endif
 void le_audio_unicast_gateway_volume_up(void) {
@@ -2941,7 +2951,6 @@ static void set_speaker_codec_menu() {
 }
 
 static void stdin_process(char c){
-    const btstack_audio_song_t * current_song;
     switch (c){
         case 'f':
             if (app_state != APP_IDLE){
@@ -2994,10 +3003,7 @@ static void stdin_process(char c){
             print_config();
             break;
         case 'x':
-            btstack_audio_player_next_song(&audio_player);
-            current_song =  btstack_audio_player_get_current_song(&audio_player);
-            printf("Next song: %s\n", current_song->title);
-            media_control_service_server_set_track_title(generic_media_player.id, current_song->title);
+            le_audio_unicast_gateway_next_song();
             break;
         case 'c':
             printf("Enable Counter Mode -> sending test data\n");
