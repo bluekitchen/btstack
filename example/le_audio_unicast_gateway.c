@@ -575,6 +575,7 @@ static const qos_config_t qos_configs[] = {
 
 #ifndef ENABLE_BOX_DEMO
 static void show_usage(void);
+static void le_audio_unicast_gateway_previous_song(void);
 static void le_audio_unicast_gateway_next_song(void);
 #endif
 static void app_run(void);
@@ -2587,13 +2588,19 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                     break;
 
                 case MEDIA_CONTROL_POINT_OPCODE_FIRST_TRACK:
-                case MEDIA_CONTROL_POINT_OPCODE_LAST_TRACK:
                 case MEDIA_CONTROL_POINT_OPCODE_PREVIOUS_TRACK:
+                case MEDIA_CONTROL_POINT_OPCODE_PREVIOUS_SEGMENT:
+                case MEDIA_CONTROL_POINT_OPCODE_FIRST_SEGMENT:
+#ifndef ENABLE_BOX_DEMO
+                    le_audio_unicast_gateway_previous_song();
+#endif
+                    mcs_server_execute_track_operation(media_player, opcode, packet, size);
+                    return;
+
+                case MEDIA_CONTROL_POINT_OPCODE_LAST_TRACK:
                 case MEDIA_CONTROL_POINT_OPCODE_NEXT_TRACK:
                 case MEDIA_CONTROL_POINT_OPCODE_GOTO_TRACK:
-                case MEDIA_CONTROL_POINT_OPCODE_PREVIOUS_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_NEXT_SEGMENT:
-                case MEDIA_CONTROL_POINT_OPCODE_FIRST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_LAST_SEGMENT:
                 case MEDIA_CONTROL_POINT_OPCODE_GOTO_SEGMENT:
 #ifndef ENABLE_BOX_DEMO
@@ -2880,11 +2887,20 @@ static void app_start_unicast(void) {
 }
 
 #ifndef ENABLE_BOX_DEMO
+static void le_audio_unicast_gateway_update_title(void) {
+    const btstack_audio_song_t * current_song =  btstack_audio_player_get_current_song(&audio_player);
+    printf("Song: %s\n", current_song->title);
+    media_control_service_server_set_track_title(generic_media_player.id, current_song->title);
+}
+
+static void le_audio_unicast_gateway_previous_song(void) {
+    btstack_audio_player_previous_song(&audio_player);
+    le_audio_unicast_gateway_update_title();
+}
+
 static void le_audio_unicast_gateway_next_song(void) {
     btstack_audio_player_next_song(&audio_player);
-    const btstack_audio_song_t * current_song =  btstack_audio_player_get_current_song(&audio_player);
-    printf("Next song: %s\n", current_song->title);
-    media_control_service_server_set_track_title(generic_media_player.id, current_song->title);
+    le_audio_unicast_gateway_update_title();
 }
 #endif
 
