@@ -332,7 +332,7 @@ typedef struct {
     uint8_t playback_speed_index;
     uint8_t seeking_speed_index;
     bool    seeking_forward;
-    mcs_media_state_t media_state;
+    // mcs_media_state_t media_state;
 } mcs_media_player_t;
 
 static mcs_media_player_t generic_media_player;
@@ -1364,7 +1364,7 @@ static void try_transition_to_streaming() {
     song_title = demo_playback_info_get()->title;
 #else
     const btstack_audio_song_t * current_song =  btstack_audio_player_get_current_song(&audio_player);
-    song_title = btstack_audio_song_t->title;
+    song_title = current_song->title;
 #endif
     media_control_service_server_set_track_title(generic_media_player.id, song_title);
 }
@@ -2475,6 +2475,7 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
     media_control_point_opcode_t opcode;
     uint16_t media_player_id;
     mcs_media_player_t * media_player;
+    mcs_media_state_t media_state;
     uint8_t status;
 
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
@@ -2497,12 +2498,13 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
             break;
 #endif
 
+            media_state = media_control_service_server_get_media_state(media_player_id);
             printf("MCS Server %u: Control Notification, opcode %s, (current state %s)\n",
                    media_player_id,
                    mcs_server_media_control_opcode2str(opcode),
-                   mcs_server_media_state2str(media_player->media_state));
+                   mcs_server_media_state2str(media_state));
 
-            if (media_player->media_state == MCS_MEDIA_STATE_INACTIVE){
+            if (media_state == MCS_MEDIA_STATE_INACTIVE){
                 switch (opcode){
                     case MEDIA_CONTROL_POINT_OPCODE_PLAY:
                     case MEDIA_CONTROL_POINT_OPCODE_PAUSE:
@@ -2537,20 +2539,18 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
 
                     status = media_control_service_server_set_media_state(media_player_id, MCS_MEDIA_STATE_SEEKING);
                     if (status == ERROR_CODE_SUCCESS){
-                        media_player->media_state = MCS_MEDIA_STATE_SEEKING;
                         mcs_seeking_speed_timer_start(media_player_id);
                     }
                     return;
 
                 case MEDIA_CONTROL_POINT_OPCODE_PLAY:
-                    if (media_player->media_state == MCS_MEDIA_STATE_PLAYING){
+                    if (media_state == MCS_MEDIA_STATE_PLAYING){
                         // ignore command
                         return;
                     }
                     mcs_seeking_speed_timer_stop(media_player_id);
                     status = media_control_service_server_set_media_state(media_player_id, MCS_MEDIA_STATE_PLAYING);
                     if (status == ERROR_CODE_SUCCESS){
-                        media_player->media_state = MCS_MEDIA_STATE_PLAYING;
                         mcs_seeking_speed_timer_start(media_player_id);
                     }
 #ifndef ENABLE_BOX_DEMO
@@ -2559,13 +2559,12 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                     return;
 
                 case MEDIA_CONTROL_POINT_OPCODE_PAUSE:
-                    if (media_player->media_state == MCS_MEDIA_STATE_PAUSED){
+                    if (media_state == MCS_MEDIA_STATE_PAUSED){
                         // ignore command
                         return;
                     }
                     status = media_control_service_server_set_media_state(media_player_id, MCS_MEDIA_STATE_PAUSED);
                     if (status == ERROR_CODE_SUCCESS){
-                        media_player->media_state = MCS_MEDIA_STATE_PAUSED;
                         mcs_seeking_speed_timer_stop(media_player_id);
                     }
                     mcs_server_trigger_notifications_for_opcode(media_player, opcode);
@@ -2576,9 +2575,6 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
 
                 case MEDIA_CONTROL_POINT_OPCODE_STOP:
                     status = media_control_service_server_set_media_state(media_player_id, MCS_MEDIA_STATE_PAUSED);
-                    if (status == ERROR_CODE_SUCCESS){
-                        media_player->media_state = MCS_MEDIA_STATE_PAUSED;
-                    }
                     mcs_server_execute_track_operation(media_player, opcode, packet, size);
 #ifndef ENABLE_BOX_DEMO
                     btstack_audio_player_stop(&audio_player);
@@ -2610,11 +2606,10 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
                 case MEDIA_CONTROL_POINT_OPCODE_FIRST_GROUP:
                 case MEDIA_CONTROL_POINT_OPCODE_LAST_GROUP:
                 case MEDIA_CONTROL_POINT_OPCODE_GOTO_GROUP:
-                    if (media_player->media_state == MCS_MEDIA_STATE_SEEKING){
+                    if (media_state == MCS_MEDIA_STATE_SEEKING){
                         status = media_control_service_server_set_media_state(media_player_id, MCS_MEDIA_STATE_PAUSED);
                         if (status == ERROR_CODE_SUCCESS){
                             mcs_seeking_speed_timer_stop(media_player_id);
-                            media_player->media_state = MCS_MEDIA_STATE_PAUSED;
                         }
                     }
 
