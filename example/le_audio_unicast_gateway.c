@@ -1358,9 +1358,15 @@ static void try_transition_to_streaming() {
     printf("Streaming: request to send to CIG\n");
     hci_request_cis_can_send_now_events(cis_con_handles[0]);
 
+    const char * song_title;
 #ifdef ENABLE_BOX_DEMO
     demo_handle_playback_started();
+    song_title = demo_playback_info_get()->title;
+#else
+    const btstack_audio_song_t * current_song =  btstack_audio_player_get_current_song(&audio_player);
+    song_title = btstack_audio_song_t->title;
 #endif
+    media_control_service_server_set_track_title(generic_media_player.id, song_title);
 }
 
 static void gateway_disconnect(void){
