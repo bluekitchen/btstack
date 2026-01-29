@@ -1368,6 +1368,7 @@ static void try_transition_to_streaming() {
     const btstack_audio_song_t * current_song =  btstack_audio_player_get_current_song(&audio_player);
     song_title = current_song->title;
 #endif
+    printf("MCS Server: set title %s\n", song_title);
     media_control_service_server_set_track_title(generic_media_player.id, song_title);
 }
 
