@@ -540,7 +540,7 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         default:
                             btstack_unreachable();
                     }
-                    printf("Demo: UI BIS Sync Mask: %u\n", ui_bis_sync_mask);
+                    printf("Demo: UI BIS Sync Mask: %" PRIx32 "\n", ui_bis_sync_mask);
                     start_scanning();
 #else
                     show_usage();
@@ -997,7 +997,7 @@ int btstack_main(int argc, const char * argv[]){
     btstack_stdin_setup(stdin_process);
     opterr = 0;
     int opt;
-    while ((opt = getopt_long(argc, argv, short_options, long_options, NULL)) != -1)
+    while ((opt = getopt_long(argc, (char* const *)argv, short_options, long_options, NULL)) != -1)
     {
         if( opt == '?' ) {
             optind++;
