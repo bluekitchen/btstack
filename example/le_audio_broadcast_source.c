@@ -63,6 +63,8 @@
 #include "le-audio/le_audio_base_builder.h"
 #include "le-audio/broadcast_audio_uri_builder.h"
 
+#include "mods/mod.h"
+
 #include "le_audio_demo_util_source.h"
 #include "qrcodegen.h"
 
