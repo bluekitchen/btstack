@@ -707,7 +707,7 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     remote_handle = gap_subevent_le_connection_complete_get_connection_handle(packet);
                     printf("Connected, remote %s, handle %04x\n", bd_addr_to_str(event_addr), remote_handle);
 #ifdef ENABLE_BOX_DEMO
-                    demo_text_update("Connected");
+                    demo_text_update("Ready for audio");
 #endif
                     break;
                 case GAP_SUBEVENT_CIS_CREATED:
@@ -953,6 +953,8 @@ static void mcs_client_packet_handler(uint8_t packet_type, uint16_t channel, uin
             printf("MCS Client: connected, status 0x%02x, mcs id %u\n",
                    leaudio_subevent_mcs_client_connected_get_status(packet),
                    leaudio_subevent_mcs_client_connected_get_mcs_cid(packet));
+            // get title right away
+            media_control_service_client_get_track_title(leaudio_subevent_mcs_client_connected_get_mcs_cid(packet));
             break;
         case LEAUDIO_SUBEVENT_MCS_CLIENT_DISCONNECTED:
             printf("MCS Client: disconnected\n");
