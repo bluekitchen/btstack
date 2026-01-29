@@ -711,11 +711,14 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         char buffer[100];
                         btstack_snprintf_best_effort(buffer, sizeof(buffer), "Broadcast Sync established.\n\nSample rate: %u hz\nChannels: %u", sampling_frequency_hz, big_sync_params.num_bis);
                         demo_text_update(buffer);
+
+                        // TODO: move to actual audio playback start
+                        demo_handle_playback_started();
+
+                        // set title to Auracast
+                        demo_playback_info_t playback_info = { .title = "Auracast"};
+                        demo_handle_playback_info_update(&playback_info);
                     }
-
-                    // TODO: move to actual audio playback start
-                    demo_handle_playback_started();
-
 #endif
                     gap_periodic_advertising_terminate_sync(sync_handle);
 
