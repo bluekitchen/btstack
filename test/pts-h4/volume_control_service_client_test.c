@@ -103,6 +103,11 @@ static void volume_control_service_client_setup(void){
     // GATT Client setup
     gatt_client_init();
     
+    gatt_service_client_init();
+
+    volume_offset_control_service_client_init();
+    audio_input_control_service_client_init();
+
     volume_control_service_client_init();
     microphone_control_service_client_init();
 
