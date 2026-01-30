@@ -128,16 +128,17 @@ uint8_t audio_input_control_service_client_connect(
     aics_client_connection_t * connection);
 
 /**
- *
+ * @brief Connect to a number of Audio Input Control Service instances of remote device.
+ * The start_handle, end_handle, service_index fields in the connection_storage items must be initialized
  * @param con_handle
  * @param packet_handler
  * @param connections_storage
  * @param connections_num
- * @param out_connections_index
+ * @param inout_connections_index must be 0
  * @return
  */
 uint8_t audio_input_control_service_client_connect_to_next_free_service(hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
-                                                                        aics_client_connection_t * connections_storage, uint8_t connections_num, uint8_t * out_connections_index);
+                                                                        aics_client_connection_t * connections_storage, uint8_t connections_num, uint8_t * inout_connections_index);
 /**
  * Get audio input description. The result is emitted via the LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION event.
  * If the att_status field of this event is equal to ATT_ERROR_SUCCESS, the read is successful.
