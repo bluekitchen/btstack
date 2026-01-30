@@ -647,9 +647,9 @@ void audio_input_control_service_client_init(void){
 
 uint8_t audio_input_control_service_client_connect_to_next_free_service(hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
                                                                         aics_client_connection_t * connections_storage, uint8_t connections_num, uint8_t * out_connections_index){
-    uint8_t status = ERROR_CODE_CONNECTION_FAILED_TO_BE_ESTABLISHED;
+    uint8_t status = ERROR_CODE_MEMORY_CAPACITY_EXCEEDED;
     uint16_t index = *out_connections_index;
-    while (index < (connections_num - 1)) {
+    while (index < connections_num) {
         status = audio_input_control_service_client_connect(
                 con_handle,
                 packet_handler,
@@ -664,9 +664,6 @@ uint8_t audio_input_control_service_client_connect_to_next_free_service(hci_con_
         if (status == ERROR_CODE_SUCCESS){
             return status;
         }
-    }
-    if (index >= (connections_num - 1)){
-        status = ERROR_CODE_MEMORY_CAPACITY_EXCEEDED;
     }
     return status;
 }
