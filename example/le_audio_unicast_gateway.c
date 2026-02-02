@@ -684,11 +684,14 @@ static void servers_set_state(server_state_t state){
 }
 
 // Application-level caching
+#ifdef ENABLE_APP_CACHING
 static uint32_t le_audio_unicast_gateway_tag_for_index(uint8_t index) {
     return (((uint8_t)'L') << 24u) | (((uint8_t)'A') << 16u) | (((uint8_t)'G') << 8u) | index;
 }
+#endif
 
 static void le_audio_unicast_gateway_handle_deleted_bonding(int device_index) {
+#ifdef ENABLE_APP_CACHING
     log_info("Delete application level caching for %u", device_index);
     const btstack_tlv_t * tlv_impl = NULL;
     void * tlv_context;
@@ -699,9 +702,11 @@ static void le_audio_unicast_gateway_handle_deleted_bonding(int device_index) {
     if (len != 0) {
         tlv_impl->delete_tag(tlv_context, tag);
     }
+#endif
 }
 
 static void le_audio_unicast_gateway_csis_and_pacs_completed(server_t *server) {
+#ifdef ENABLE_APP_CACHING
     int index = sm_le_device_index(server->acl_con_handle);
     if (index >= 0) {
         log_info("Cache application-level data for %u", index);
@@ -712,9 +717,11 @@ static void le_audio_unicast_gateway_csis_and_pacs_completed(server_t *server) {
         uint32_t tag = le_audio_unicast_gateway_tag_for_index(index);
         tlv_impl->store_tag(tlv_context, tag, (const uint8_t *) &server->cached, sizeof(le_audio_unicast_gateway_cache_t));
     }
+#endif
 }
 
 static void le_audio_unicast_gateway_restore_cache(server_t * server) {
+#ifdef ENABLE_APP_CACHING
     int index = sm_le_device_index(server->acl_con_handle);
     if (index >= 0) {
         log_info("Restore application-level data for %u", index);
@@ -729,6 +736,7 @@ static void le_audio_unicast_gateway_restore_cache(server_t * server) {
             server->cache_restored = true;
         }
     }
+#endif
 }
 
 static void configure_audio_stream(void) {
