@@ -1101,6 +1101,14 @@ static const broadcast_source_type_t broadcast_source_types[] = {
 };
 
 #ifdef ENABLE_BOX_DEMO
+void le_audio_broadcast_source_update_playback_info(void) {
+    if (app_state == APP_STREAMING) {
+        // get current song, update periodic advertising
+        const char * song_title = demo_playback_info_get()->title;
+        setup_periodic_advertising_data(song_title);
+        gap_periodic_advertising_set_data(adv_handle, period_adv_data_len, period_adv_data);
+    }
+}
 #define btstack_main btstack_main_broadcast_source
 #endif
 
