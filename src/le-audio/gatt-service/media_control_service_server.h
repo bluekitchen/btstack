@@ -116,11 +116,11 @@ typedef struct {
     uint16_t  client_configuration;
 } msc_characteristic_t;
 
-struct aics_mcs_serviceservice;
+struct mcs_service;
 
 /* API_START */
 
-typedef struct mcs_service {
+typedef struct {
     char * name;
     bool name_value_changed;
     
@@ -174,11 +174,8 @@ typedef struct {
     struct mcs_service * service;
 } mcs_server_connection_t;
 
-typedef struct {
+typedef struct mcs_service {
     btstack_linked_item_t item;
-
-    hci_con_handle_t            con_handle;
-    
     att_service_handler_t       service;
     uint16_t                    player_id;
     msc_characteristic_t        characteristics[NUM_MCS_CHARACTERISTICS];
@@ -191,7 +188,6 @@ typedef struct {
     mcs_media_player_data_t  data;
     btstack_timer_source_t   seeking_speed_timer;
 
-    uint16_t connections_num;
     mcs_server_connection_t connections[MAX_NR_MCS_SERVER_CONNECTIONS];
 } media_control_service_server_t;
 
