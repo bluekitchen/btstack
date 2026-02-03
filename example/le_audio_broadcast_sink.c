@@ -236,34 +236,7 @@ static void iso_time_sync_handler(struct btstack_timer_source *ts){
 }
 #endif
 
-static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size){
-    UNUSED(size);
-    // nRF534_audio quirk - no BASE in periodic advertisement
-    if (nrf5340_audio_demo){
-        // hard coded config LC3
-        // default: mono bitrate 96000, 10 ms with USB audio source, 120 octets per frame
-        count_mode = 0;
-        pts_mode   = 0;
-        num_bis    = 1;
-        sampling_frequency_hz = 48000;
-        frame_duration = BTSTACK_LC3_FRAME_DURATION_10000US;
-        octets_per_frame = 120;
-        have_base = true;
-        return;
-    }
-
-    // periodic advertisement contains the BASE
-    // TODO: BASE might be split across multiple advertisements
-    const uint8_t * adv_data = hci_subevent_le_periodic_advertising_report_get_data(packet);
-    uint16_t adv_size = hci_subevent_le_periodic_advertising_report_get_data_length(packet);
-    uint8_t adv_status = hci_subevent_le_periodic_advertising_report_get_data_status(packet);
-
-    if (adv_status != 0) {
-        printf("Periodic Advertisement (status %u): ", adv_status);
-        printf_hexdump(adv_data, adv_size);
-        return;
-    }
-
+static void handle_base_for_sync(const uint8_t * adv_data, uint16_t adv_size) {
     le_audio_base_parser_t parser;
     bool ok = le_audio_base_parser_init(&parser, adv_data, adv_size);
     if (ok == false){
@@ -355,9 +328,80 @@ static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size)
             // parse next BIS
             le_audio_base_parser_bis_next(&parser);
         }
-        
+
         // parse next subgroup
         le_audio_base_parser_subgroup_next(&parser);
+    }
+}
+
+static void handle_base_while_streaming(const uint8_t * adv_data, uint16_t adv_size) {
+    le_audio_base_parser_t parser;
+    bool ok = le_audio_base_parser_init(&parser, adv_data, adv_size);
+    if (ok == false){
+        return;
+    }
+    printf("BASE:\n");
+    uint8_t num_subgroups = le_audio_base_parser_get_num_subgroups(&parser);
+    printf("- num subgroups: %u\n", num_subgroups);
+    uint8_t i;
+    for (i=0;i<num_subgroups;i++){
+        bool active_subgroup = i == selected_subgroup;
+        // Level 2: Subgroup Level
+        printf("  - Subgroup %u %s\n", i, active_subgroup ? "(selected)" : "(ignored)");
+        if (active_subgroup == false) {
+            le_audio_base_parser_subgroup_next(&parser);
+            continue;
+        }
+        uint8_t metadata_length = le_audio_base_parser_subgroup_get_metadata_length(&parser);
+        const uint8_t * meta_data = le_audio_base_subgroup_parser_get_metadata(&parser);
+        printf("    - meta data[%u]: ", i);
+        printf_hexdump(meta_data, metadata_length);
+
+        // parse next subgroup
+        le_audio_base_parser_subgroup_next(&parser);
+    }
+}
+
+static void handle_periodic_advertisement(const uint8_t * packet, uint16_t size){
+    UNUSED(size);
+    // nRF534_audio quirk - no BASE in periodic advertisement
+    if (nrf5340_audio_demo){
+        // hard coded config LC3
+        // default: mono bitrate 96000, 10 ms with USB audio source, 120 octets per frame
+        count_mode = 0;
+        pts_mode   = 0;
+        num_bis    = 1;
+        sampling_frequency_hz = 48000;
+        frame_duration = BTSTACK_LC3_FRAME_DURATION_10000US;
+        octets_per_frame = 120;
+        have_base = true;
+        return;
+    }
+
+    // periodic advertisement contains the BASE
+    // TODO: BASE might be split across multiple advertisements
+    const uint8_t * adv_data = hci_subevent_le_periodic_advertising_report_get_data(packet);
+    uint16_t adv_size = hci_subevent_le_periodic_advertising_report_get_data_length(packet);
+    uint8_t adv_status = hci_subevent_le_periodic_advertising_report_get_data_status(packet);
+
+    if (adv_status != 0) {
+        printf("Periodic Advertisement (status %u): ", adv_status);
+        printf_hexdump(adv_data, adv_size);
+        return;
+    }
+
+    switch (app_state) {
+        case APP_W4_PA_AND_BIG_INFO:
+            if (have_base == false) {
+                handle_base_for_sync(adv_data, adv_size);
+            }
+            break;
+        case APP_STREAMING:
+            handle_base_while_streaming(adv_data, adv_size);
+            break;
+        default:
+            // ignore
+            break;
     }
 }
 
@@ -661,9 +705,8 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     pa_sync_established();
                     break;
                 case HCI_SUBEVENT_LE_PERIODIC_ADVERTISING_REPORT:
-                    if (app_state != APP_W4_PA_AND_BIG_INFO) break;
-                    if (have_base) break;
                     handle_periodic_advertisement(packet, size);
+                    if (app_state != APP_W4_PA_AND_BIG_INFO) break;
                     if (have_base && have_big_info){
                         got_base_and_big_info();
                     }
