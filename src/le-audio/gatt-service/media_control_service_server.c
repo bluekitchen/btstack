@@ -502,8 +502,8 @@ static void mcs_server_can_send_now(void * context){
 
         att_server_notify(connection->con_handle,
             media_player->characteristics[MEDIA_PLAYER_NAME].value_handle, 
-            (uint8_t *)media_player->data.name, 
-            mcs_server_max_value_len(connection->con_handle, strlen(media_player->data.name)));
+            (uint8_t *)media_player->data.player_name,
+            mcs_server_max_value_len(connection->con_handle, strlen(media_player->data.player_name)));
     
     } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_CHANGED) != 0){
         connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_CHANGED;
@@ -777,7 +777,7 @@ static uint16_t mcs_server_read_callback(hci_con_handle_t con_handle, uint16_t a
                     media_player->data.name_value_changed = false;
                 }
             }
-            return att_read_callback_handle_blob((const uint8_t *)media_player->data.name, strlen(media_player->data.name), offset, buffer, buffer_size);
+            return att_read_callback_handle_blob((const uint8_t *)media_player->data.player_name, strlen(media_player->data.player_name), offset, buffer, buffer_size);
 		
         case TRACK_TITLE:
              if (buffer == NULL){
@@ -917,7 +917,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
     switch (characteristic_id){
 		case MEDIA_PLAYER_NAME: 
-			btstack_strcpy(media_player->data.name, sizeof(media_player->data.name), (const char *)buffer);
+			btstack_strcpy(media_player->data.player_name, sizeof(media_player->data.player_name), (const char *)buffer);
 			mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
 			break;
 
@@ -1114,7 +1114,7 @@ static uint8_t mcs_server_register_player(uint16_t service_uuid, media_control_s
     media_player->service.start_handle   = mcs_services_start_handle;
     media_player->service.end_handle     = mcs_services_end_handle;
     media_player->media_control_point_opcodes_supported = media_control_point_opcodes_supported;
-    media_player->data.name = "";
+    media_player->data.player_name[0] = '\0';
     // get characteristic value handles
     uint16_t i;
     for (i = 0; i < NUM_MCS_CHARACTERISTICS; i++){
@@ -1217,7 +1217,7 @@ uint8_t media_control_service_server_set_media_player_name(uint16_t media_player
 	}
 
     media_player->data.name_value_changed = true;
-	media_player->data.name = name;
+	btstack_strcpy(media_player->data.player_name, sizeof(media_player->data.player_name), name);
 	mcs_server_schedule_task(media_player, MEDIA_PLAYER_NAME);
 	return ERROR_CODE_SUCCESS;
 }
