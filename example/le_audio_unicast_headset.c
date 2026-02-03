@@ -1039,15 +1039,11 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
             con_handle = leaudio_subevent_ascs_server_connected_get_con_handle(packet);
             status =     leaudio_subevent_ascs_server_connected_get_status(packet);
             printf("ASCS Server: connected, con_handle 0x%04x, status 0x%02x\n", con_handle, status);
-#ifdef ENABLE_MCS_CLIENT
-            if (speaker_configurations[app_config].channel_id < 2){
-                mcs_client_connect(con_handle);
-            } else {
-                printf("MCS: Only left/stereo speaker connect to MCS Server -> don't connect\n");
-            }
-#endif
             ascs_server_num_ready_sink_ases = 0;
             num_cis = 0;
+#ifdef ENABLE_MCS_CLIENT
+            mcs_client_connect(con_handle);
+#endif
 #ifdef ENABLE_LOOPBACK_MODE
             loopback_in_cis_id = 0xff;
             loopback_out_cis_id = 0xff;
