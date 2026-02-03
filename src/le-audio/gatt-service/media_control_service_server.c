@@ -285,6 +285,14 @@ static void mcs_server_reset_media_player(media_control_service_server_t * media
     
     media_player->data.name_value_changed = false;
     media_player->data.track_title_value_changed = false;
+
+    memset(media_player->connections, 0, MAX_NR_MCS_SERVER_CONNECTIONS);
+    uint8_t i;
+    for (i = 0; i < MAX_NR_MCS_SERVER_CONNECTIONS; i++){
+        media_player->connections[i].con_handle = HCI_CON_HANDLE_INVALID;
+        media_player->connections[i].scheduled_tasks = 0;
+    }
+    media_player->connections_num = 0;
 }
 
 static media_control_service_server_t * msc_server_media_player_registered(uint16_t start_handle){

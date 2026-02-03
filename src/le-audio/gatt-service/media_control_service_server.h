@@ -58,6 +58,9 @@ extern "C" {
  * To use with your application, add `#import <media_control_service.gatt>` to your .gatt file. 
  */
 
+#define MCS_SERVER_CHARACTERISTICS_COUNT                           22
+#define MAX_NR_MCS_SERVER_CONNECTIONS                               3
+
 #ifndef MAX_SIZE_MCS_SERVER_SEARCH_CONTROL_POINT_COMMAND
 #define MAX_SIZE_MCS_SERVER_SEARCH_CONTROL_POINT_COMMAND           100
 #endif
@@ -113,9 +116,11 @@ typedef struct {
     uint16_t  client_configuration;
 } msc_characteristic_t;
 
+struct aics_mcs_serviceservice;
 
 /* API_START */
-typedef struct {
+
+typedef struct mcs_service {
     char * name;
     bool name_value_changed;
     
@@ -158,6 +163,18 @@ typedef struct {
 
 
 typedef struct {
+    hci_con_handle_t con_handle;
+
+    att_service_handler_t service_handler;
+    uint16_t configurations[MCS_SERVER_CHARACTERISTICS_COUNT];
+
+    btstack_context_callback_registration_t  scheduled_tasks_callback;
+    uint8_t scheduled_tasks;
+
+    struct mcs_service * service;
+} mcs_server_connection_t;
+
+typedef struct {
     btstack_linked_item_t item;
 
     hci_con_handle_t            con_handle;
@@ -173,6 +190,9 @@ typedef struct {
     btstack_packet_handler_t event_callback;
     mcs_media_player_data_t  data;
     btstack_timer_source_t   seeking_speed_timer;
+
+    uint16_t connections_num;
+    mcs_server_connection_t connections[MAX_NR_MCS_SERVER_CONNECTIONS];
 } media_control_service_server_t;
 
 typedef struct {
