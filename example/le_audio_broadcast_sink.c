@@ -720,8 +720,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                         demo_handle_playback_info_update(&playback_info);
                     }
 #endif
-                    gap_periodic_advertising_terminate_sync(sync_handle);
-
                     // update BIS Sync state
                     bass_sources[0].data.subgroups[0].bis_sync_state = bis_sync_mask;
                     broadcast_audio_scan_service_server_set_pa_sync_state(0, LE_AUDIO_PA_SYNC_STATE_SYNCHRONIZED_TO_PA);
