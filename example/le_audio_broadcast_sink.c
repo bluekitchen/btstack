@@ -357,6 +357,32 @@ static void handle_base_while_streaming(const uint8_t * adv_data, uint16_t adv_s
         printf("    - meta data[%u]: ", i);
         printf_hexdump(meta_data, metadata_length);
 
+        uint8_t metadata_offset = 0;
+        while ((metadata_offset + 1) < metadata_length) {
+            uint8_t ltv_len = meta_data[metadata_offset++];
+            if (ltv_len == 0) continue;
+            uint8_t ltv_type = meta_data[metadata_offset];
+            char title[32];
+            uint8_t title_length;
+            switch (ltv_type) {
+                case LE_AUDIO_METADATA_TYPE_PROGRAM_INFO:
+                    title_length = btstack_min(ltv_len-1, sizeof(title)-1);
+                    memcpy(title, &meta_data[metadata_offset+1], title_length);
+                    title[title_length] = '\0';
+                    printf("Song: %s\n", title);
+#ifdef ENABLE_BOX_DEMO
+                    {
+                        demo_playback_info_t playback_info = { .title = title};
+                        demo_handle_playback_info_update(&playback_info);
+                    }
+#endif
+                    break;
+                default:
+                    break;
+            }
+            metadata_offset += ltv_len;
+        }
+
         // parse next subgroup
         le_audio_base_parser_subgroup_next(&parser);
     }
@@ -805,8 +831,13 @@ static void show_usage(void){
 static void app_configure(uint8_t option) {
     switch (option) {
         case 0:
+            break;
         case 1:
+            break;
         case 2:
+            break;
+        default:
+            break;
     }
 }
 
