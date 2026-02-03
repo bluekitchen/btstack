@@ -211,7 +211,7 @@ static void vocs_server_can_send_now(void * context){
                 continue;
             }
             if (registered_service->connections[i].scheduled_tasks != 0){
-                att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
+                att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, registered_service->connections[i].con_handle);
                 return;
             }
         }
