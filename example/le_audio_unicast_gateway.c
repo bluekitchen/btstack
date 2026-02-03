@@ -2911,6 +2911,12 @@ static void le_audio_unicast_gateway_next_song(void) {
     btstack_audio_player_next_song(&audio_player);
     le_audio_unicast_gateway_update_title();
 }
+#else
+void le_audio_unicast_gateway_update_playback_info(void) {
+    const char * song_title = demo_playback_info_get()->title;
+    printf("Song: %s\n", song_title);
+    media_control_service_server_set_track_title(generic_media_player.id, song_title);
+}
 #endif
 
 #ifndef ENABLE_BOX_DEMO
