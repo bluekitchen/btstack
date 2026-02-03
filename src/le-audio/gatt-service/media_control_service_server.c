@@ -158,6 +158,36 @@ static char * media_control_characteristic_names[] = {
 
 static void mcs_server_schedule_task(media_control_service_server_t * media_player, msc_characteristic_id_t characteristic_id);
 
+static mcs_server_connection_t * mcs_server_connection_for_con_handle(media_control_service_server_t * service, hci_con_handle_t con_handle){
+    if (service == NULL){
+        return NULL;
+    }
+
+    uint16_t i;
+    for (i = 0; i < MAX_NR_MCS_SERVER_CONNECTIONS; i++){
+        if (service->connections[i].con_handle == con_handle){
+            return &service->connections[i];
+        }
+    }
+    return NULL;
+}
+
+static mcs_server_connection_t * mcs_server_add_connection_for_con_handle(media_control_service_server_t * service, hci_con_handle_t con_handle){
+    if (service == NULL){
+        return NULL;
+    }
+
+    uint16_t i;
+    for (i = 0; i < MAX_NR_MCS_SERVER_CONNECTIONS; i++){
+        if (service->connections[i].con_handle == HCI_CON_HANDLE_INVALID){
+            service->connections[i].con_handle = con_handle;
+            service->connections[i].service = service;
+            return &service->connections[i];
+        }
+    }
+    return NULL;
+}
+
 static uint8_t mcs_media_control_point_opcode_index(media_control_point_opcode_t opcode){
     switch (opcode){
         case MEDIA_CONTROL_POINT_OPCODE_PLAY:
@@ -276,7 +306,6 @@ static bool mcs_media_control_point_opcode_supported(media_control_service_serve
 }
 
 static void mcs_server_reset_media_player(media_control_service_server_t * media_player){
-    media_player->con_handle = HCI_CON_HANDLE_INVALID;
     media_player->scheduled_tasks = 0;
 
     memset(&media_player->data, 0, sizeof(mcs_media_player_data_t));
@@ -292,7 +321,6 @@ static void mcs_server_reset_media_player(media_control_service_server_t * media
         media_player->connections[i].con_handle = HCI_CON_HANDLE_INVALID;
         media_player->connections[i].scheduled_tasks = 0;
     }
-    media_player->connections_num = 0;
 }
 
 static media_control_service_server_t * msc_server_media_player_registered(uint16_t start_handle){
@@ -312,18 +340,6 @@ static media_control_service_server_t * msc_server_find_media_player_for_id(uint
     while (btstack_linked_list_iterator_has_next(&it)){
         media_control_service_server_t * media_player = (media_control_service_server_t *)btstack_linked_list_iterator_next(&it);
         if (media_player_id == media_player->player_id){
-        	return media_player;
-        } 
-    }
-    return NULL;
-}
-
-static media_control_service_server_t * msc_server_find_media_player_for_con_handle(hci_con_handle_t con_handle){
-    btstack_linked_list_iterator_t it;    
-    btstack_linked_list_iterator_init(&it, &mcs_media_players);
-    while (btstack_linked_list_iterator_has_next(&it)){
-        media_control_service_server_t * media_player = (media_control_service_server_t *)btstack_linked_list_iterator_next(&it);
-        if (con_handle == media_player->con_handle){
         	return media_player;
         } 
     }
@@ -357,7 +373,7 @@ static msc_characteristic_id_t msc_server_find_index_for_attribute_handle(media_
     return -1;
 }
 
-static void mcs_server_emit_media_value_changed(media_control_service_server_t * media_player, msc_characteristic_id_t characteristic_id){
+static void mcs_server_emit_media_value_changed(media_control_service_server_t * media_player, hci_con_handle_t con_handle, msc_characteristic_id_t characteristic_id){
     btstack_assert(media_player->event_callback != NULL);
     
     uint8_t event[9];
@@ -367,7 +383,7 @@ static void mcs_server_emit_media_value_changed(media_control_service_server_t *
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_MCS_SERVER_VALUE_CHANGED;
-    little_endian_store_16(event, pos, media_player->con_handle);
+    little_endian_store_16(event, pos, con_handle);
     pos += 2;
     little_endian_store_16(event, pos, media_player->player_id);
     pos += 2;
@@ -377,7 +393,7 @@ static void mcs_server_emit_media_value_changed(media_control_service_server_t *
     (*media_player->event_callback)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
-static void mcs_server_emit_media_control_notification_task(media_control_service_server_t * media_player, media_control_point_opcode_t opcode, uint8_t * buffer, uint16_t buffer_size){
+static void mcs_server_emit_media_control_notification_task(media_control_service_server_t * media_player, hci_con_handle_t con_handle, media_control_point_opcode_t opcode, uint8_t * buffer, uint16_t buffer_size){
     btstack_assert(media_player->event_callback != NULL);
     
     uint8_t event[13];
@@ -387,7 +403,7 @@ static void mcs_server_emit_media_control_notification_task(media_control_servic
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_MCS_SERVER_MEDIA_CONTROL_POINT_NOTIFICATION_TASK;
-    little_endian_store_16(event, pos, media_player->con_handle);
+    little_endian_store_16(event, pos, con_handle);
     pos += 2;
     little_endian_store_16(event, pos, media_player->player_id);
     pos += 2;
@@ -401,7 +417,7 @@ static void mcs_server_emit_media_control_notification_task(media_control_servic
     (*media_player->event_callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
-static void mcs_server_emit_search_control_notification_task(media_control_service_server_t * media_player, uint8_t * buffer, uint16_t buffer_size){
+static void mcs_server_emit_search_control_notification_task(media_control_service_server_t * media_player, hci_con_handle_t con_handle, uint8_t * buffer, uint16_t buffer_size){
     btstack_assert(media_player->event_callback != NULL);
     
     uint8_t event[9 + MAX_SIZE_MCS_SERVER_SEARCH_CONTROL_POINT_COMMAND];
@@ -411,7 +427,7 @@ static void mcs_server_emit_search_control_notification_task(media_control_servi
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
     event[pos++] = LEAUDIO_SUBEVENT_MCS_SERVER_SEARCH_CONTROL_POINT_NOTIFICATION_TASK;
-    little_endian_store_16(event, pos, media_player->con_handle);
+    little_endian_store_16(event, pos, con_handle);
     pos += 2;
     little_endian_store_16(event, pos, media_player->player_id);
     pos += 2;
@@ -421,16 +437,6 @@ static void mcs_server_emit_search_control_notification_task(media_control_servi
     pos += buffer_size;
 
     (*media_player->event_callback)(HCI_EVENT_PACKET, 0, event, pos);
-}
-
-static void mcs_server_set_con_handle(media_control_service_server_t * media_player, uint16_t characteristic_index, hci_con_handle_t con_handle, uint16_t configuration){
-    media_player->characteristics[characteristic_index].client_configuration = configuration;
-    if (configuration == 0){
-        media_player->con_handle = HCI_CON_HANDLE_INVALID;
-    } else {
-        media_player->con_handle = con_handle;
-        //mcs_server_schedule_task(media_player, characteristic_index);
-    }
 }
 
 static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -443,13 +449,20 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
 
     hci_con_handle_t con_handle;
     media_control_service_server_t * media_player;
+    btstack_linked_list_iterator_t it;
+    mcs_server_connection_t * connection = NULL;
 
     switch (hci_event_packet_get_type(packet)) {
         case HCI_EVENT_DISCONNECTION_COMPLETE:
             con_handle = hci_event_disconnection_complete_get_connection_handle(packet);
-            media_player = msc_server_find_media_player_for_con_handle(con_handle);
-            if (media_player != NULL){
-                mcs_server_reset_media_player(media_player);
+            btstack_linked_list_iterator_init(&it, &mcs_media_players);
+
+            while (btstack_linked_list_iterator_has_next(&it) && (connection == NULL)){
+                media_player = (media_control_service_server_t*) btstack_linked_list_iterator_next(&it);
+                connection = mcs_server_connection_for_con_handle(media_player, con_handle);
+                if (connection != NULL) {
+                    connection->con_handle = HCI_CON_HANDLE_INVALID;
+                }
             }
             break;
         default:
@@ -467,240 +480,262 @@ static uint16_t mcs_server_max_value_len(hci_con_handle_t con_handle, uint16_t v
 }
 
 static void mcs_server_can_send_now(void * context){
-    media_control_service_server_t * media_player = (media_control_service_server_t *) context;
+    mcs_server_connection_t * connection = (mcs_server_connection_t *) context;
+    if (connection == NULL){
+        return;
+    }
+    if (connection->service == NULL){
+        return;
+    }
 
-    if (media_player->con_handle == HCI_CON_HANDLE_INVALID){
-        media_player->scheduled_tasks = 0;
+    media_control_service_server_t * media_player = connection->service;
+
+    if (connection->con_handle == HCI_CON_HANDLE_INVALID){
+        connection->scheduled_tasks = 0;
         return;
     }
 
     // uint32_t scheduled_tasks = media_player->scheduled_tasks;
 
-    if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_PLAYER_NAME) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_PLAYER_NAME;
+    if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_PLAYER_NAME) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_PLAYER_NAME;
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[MEDIA_PLAYER_NAME].value_handle, 
             (uint8_t *)media_player->data.name, 
-            mcs_server_max_value_len(media_player->con_handle, strlen(media_player->data.name)));
+            mcs_server_max_value_len(connection->con_handle, strlen(media_player->data.name)));
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_CHANGED) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_CHANGED;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_CHANGED) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_CHANGED;
         
-    	att_server_notify(media_player->con_handle, 
+    	att_server_notify(connection->con_handle,
             media_player->characteristics[TRACK_CHANGED].value_handle,
             NULL, 0);
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_TITLE) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_TITLE;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_TITLE) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_TITLE;
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[TRACK_TITLE].value_handle, 
             (uint8_t *)media_player->data.track_title, 
-            mcs_server_max_value_len(media_player->con_handle, strlen(media_player->data.track_title)));
+            mcs_server_max_value_len(connection->con_handle, strlen(media_player->data.track_title)));
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_DURATION) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_DURATION;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_DURATION) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_DURATION;
         uint8_t value[4];
         little_endian_store_32(value, 0, media_player->data.track_duration_10ms);
         
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[TRACK_DURATION].value_handle, 
             (uint8_t *)value, sizeof(value));
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYBACK_SPEED) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYBACK_SPEED;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYBACK_SPEED) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYBACK_SPEED;
         uint8_t value[4];
         little_endian_store_32(value, 0, media_player->data.playback_speed);
         
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[PLAYBACK_SPEED].value_handle, 
             (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_POSITION) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_POSITION;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_TRACK_POSITION) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_TRACK_POSITION;
         uint8_t value[4];
         little_endian_store_32(value, 0, media_player->data.track_position_10ms);
         
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[TRACK_POSITION].value_handle, 
             (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYBACK_SPEED) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYBACK_SPEED;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYBACK_SPEED) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYBACK_SPEED;
         uint8_t value[1];
         value[0] = media_player->data.playback_speed;
         
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[PLAYBACK_SPEED].value_handle, 
             (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_SEEKING_SPEED) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_SEEKING_SPEED;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_SEEKING_SPEED) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_SEEKING_SPEED;
         uint8_t value[1];
         value[0] = media_player->data.seeking_speed;
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[SEEKING_SPEED].value_handle, 
             (uint8_t *)value, sizeof(value));
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID;
 
         uint8_t value[6];
         reverse_48(media_player->data.current_track_object_id, value);
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[CURRENT_TRACK_OBJECT_ID].value_handle, 
             value,
             sizeof(media_player->data.current_track_object_id));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_NEXT_TRACK_OBJECT_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_NEXT_TRACK_OBJECT_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_NEXT_TRACK_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_NEXT_TRACK_OBJECT_ID;
         uint8_t value[6];
         reverse_48(media_player->data.next_track_object_id, value);
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[NEXT_TRACK_OBJECT_ID].value_handle, 
             value,
             sizeof(media_player->data.next_track_object_id));
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID;
         
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[CURRENT_TRACK_OBJECT_ID].value_handle, 
             media_player->data.current_track_object_id, 
             sizeof(media_player->data.current_track_object_id));
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_PARENT_GROUP_OBJECT_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PARENT_GROUP_OBJECT_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_PARENT_GROUP_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PARENT_GROUP_OBJECT_ID;
         uint8_t value[6];
         reverse_48(media_player->data.parent_group_object_id, value);
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[PARENT_GROUP_OBJECT_ID].value_handle,
                           value,
             sizeof(media_player->data.parent_group_object_id));
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_GROUP_OBJECT_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_GROUP_OBJECT_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_GROUP_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_GROUP_OBJECT_ID;
 
         uint8_t value[6];
         reverse_48(media_player->data.current_group_object_id, value);
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[CURRENT_GROUP_OBJECT_ID].value_handle,
                           value,
             sizeof(media_player->data.current_group_object_id));
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_SEARCH_RESULTS_OBJECT_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_SEARCH_RESULTS_OBJECT_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_SEARCH_RESULTS_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_SEARCH_RESULTS_OBJECT_ID;
         uint8_t value[6];
         reverse_48(media_player->data.search_results_object_id, value);
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[SEARCH_RESULTS_OBJECT_ID].value_handle,
                           value, media_player->data.search_results_object_id_len);
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYING_ORDER) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYING_ORDER;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYING_ORDER) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYING_ORDER;
         uint8_t value[1];
         value[0] = (uint8_t)media_player->data.playing_order;
         
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[PLAYING_ORDER].value_handle, 
             (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_STATE) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_STATE;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_STATE) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_STATE;
         uint8_t value[1];
         value[0] = (uint8_t)media_player->data.media_state;
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[MEDIA_STATE].value_handle, 
             (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT_OPCODES_SUPPORTED) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT_OPCODES_SUPPORTED;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT_OPCODES_SUPPORTED) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT_OPCODES_SUPPORTED;
         uint8_t value[2];
         little_endian_store_16(value, 0, media_player->media_control_point_opcodes_supported);
         
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[MEDIA_CONTROL_POINT_OPCODES_SUPPORTED].value_handle, 
             (uint8_t *)value, sizeof(value));
     
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT;
         uint8_t value[2];
         value[0] = media_player->data.media_control_point_requested_opcode;
         value[1] = media_player->data.media_control_point_result_code;
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[MEDIA_CONTROL_POINT].value_handle, 
             (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_SEARCH_CONTROL_POINT) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_SEARCH_CONTROL_POINT;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_SEARCH_CONTROL_POINT) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_SEARCH_CONTROL_POINT;
         uint8_t value[1];
         value[0] = media_player->data.search_control_point_result_code;
 
-        att_server_notify(media_player->con_handle, 
+        att_server_notify(connection->con_handle,
             media_player->characteristics[SEARCH_CONTROL_POINT].value_handle, 
             (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_PLAYER_ICON_OBJECT_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_PLAYER_ICON_OBJECT_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_PLAYER_ICON_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_PLAYER_ICON_OBJECT_ID;
         uint8_t value[6];
         reverse_48(media_player->data.icon_object_id, value);
 
-        att_server_notify(media_player->con_handle,
+        att_server_notify(connection->con_handle,
                           media_player->characteristics[MEDIA_PLAYER_ICON_OBJECT_ID].value_handle,
                           (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_TRACK_SEGMENTS_OBJECT_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_SEGMENTS_OBJECT_ID;
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_SEGMENTS_OBJECT_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_TRACK_SEGMENTS_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_SEGMENTS_OBJECT_ID;
         uint8_t value[6];
         reverse_48(media_player->data.current_track_segments_object_id, value);
 
-        att_server_notify(media_player->con_handle,
+        att_server_notify(connection->con_handle,
                           media_player->characteristics[CURRENT_TRACK_SEGMENTS_OBJECT_ID].value_handle,
                           (uint8_t *)value, sizeof(value));
 
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_CONTENT_CONTROL_ID) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CONTENT_CONTROL_ID;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_CONTENT_CONTROL_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CONTENT_CONTROL_ID;
         // TODO
-    } else if ((media_player->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_PLAYER_ICON_URL) != 0){
-        media_player->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_PLAYER_ICON_URL;
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_PLAYER_ICON_URL) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_PLAYER_ICON_URL;
         // TODO
     }
 
-    if (media_player->scheduled_tasks != 0){
-        att_server_register_can_send_now_callback(&media_player->scheduled_tasks_callback, media_player->con_handle);
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it, &mcs_media_players);
+    while (btstack_linked_list_iterator_has_next(&it)){
+        media_control_service_server_t  * media_player = (media_control_service_server_t*) btstack_linked_list_iterator_next(&it);
+        uint16_t i;
+        for (i = 0; i < MAX_NR_MCS_SERVER_CONNECTIONS; i++){
+            connection = &media_player->connections[i];
+            if (connection->con_handle == HCI_CON_HANDLE_INVALID){
+                continue;
+            }
+            if (connection->scheduled_tasks != 0){
+                att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
+                return;
+            }
+        }
     }
 }
 
 static void mcs_server_schedule_task(media_control_service_server_t * media_player, msc_characteristic_id_t characteristic_id){
-    if (media_player->characteristics[characteristic_id].client_configuration == 0){
-        return;
-    }
+    uint16_t i;
+    for (i = 0; i < MAX_NR_MCS_SERVER_CONNECTIONS; i++){
+        mcs_server_connection_t * connection = &media_player->connections[i];
+        if (connection->con_handle == HCI_CON_HANDLE_INVALID){
+            continue;
+        }
+        if (connection->configurations[characteristic_id] == 0){
+            continue;
+        }
+        uint32_t task_bit_mask = 1 << ((uint8_t)characteristic_id);
 
-    if (media_player->con_handle == HCI_CON_HANDLE_INVALID){
-        return;
-    }
-    
-    uint32_t task_bit_mask = 1 << ((uint8_t)characteristic_id);
+        // skip if already scheduled
+        if ((connection->scheduled_tasks & task_bit_mask) != 0){
+            return;
+        }
 
-    // skip if already scheduled
-    if ((media_player->scheduled_tasks & task_bit_mask) != 0){
-        return;
-    }
+        uint32_t scheduled_tasks = connection->scheduled_tasks;
+        connection->scheduled_tasks |= task_bit_mask;
 
-    uint32_t scheduled_tasks = media_player->scheduled_tasks;
-    media_player->scheduled_tasks |= task_bit_mask;
-
-    if (scheduled_tasks == 0){
-        media_player->scheduled_tasks_callback.callback = &mcs_server_can_send_now;
-        media_player->scheduled_tasks_callback.context  = (void*) media_player;
-        att_server_register_can_send_now_callback(&media_player->scheduled_tasks_callback, media_player->con_handle);
+        if (scheduled_tasks == 0){
+            connection->scheduled_tasks_callback.callback = &mcs_server_can_send_now;
+            connection->scheduled_tasks_callback.context  = (void*) connection;
+            att_server_register_can_send_now_callback(&connection->scheduled_tasks_callback, connection->con_handle);
+        }
     }
 }
 
@@ -711,6 +746,13 @@ static uint16_t mcs_server_read_callback(hci_con_handle_t con_handle, uint16_t a
 	if (media_player == NULL) {
 		return 0;
 	}
+    mcs_server_connection_t * connection = mcs_server_connection_for_con_handle(media_player, con_handle);
+    if (connection == NULL){
+        connection = mcs_server_add_connection_for_con_handle(media_player, con_handle);
+        if (connection == NULL){
+            return 0;
+        }
+    }
 
 	handle_type_t type = -1;
 	msc_characteristic_id_t characteristic_id = msc_server_find_index_for_attribute_handle(media_player, attribute_handle, &type);
@@ -848,7 +890,14 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 	if (media_player == NULL) {
 		return 0;
 	}
-	
+    mcs_server_connection_t * connection = mcs_server_connection_for_con_handle(media_player, con_handle);
+    if (connection == NULL){
+        connection = mcs_server_add_connection_for_con_handle(media_player, con_handle);
+        if (connection == NULL){
+            return 0;
+        }
+    }
+
 	handle_type_t type = -1;
 	msc_characteristic_id_t characteristic_id = msc_server_find_index_for_attribute_handle(media_player, attribute_handle, &type);
     media_control_point_opcode_t      media_control_point_opcode;
@@ -857,8 +906,8 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
 	switch (type){
 		case HANDLE_TYPE_CHARACTERISTIC_CCD:
-            mcs_server_set_con_handle(media_player, (uint16_t)characteristic_id, con_handle, little_endian_read_16(buffer, 0));
-			return 0;
+            connection->configurations[characteristic_id] = little_endian_read_16(buffer, 0);
+            return 0;
 		default:
 			break;
 	}
@@ -869,7 +918,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
     switch (characteristic_id){
 		case MEDIA_PLAYER_NAME: 
 			btstack_strcpy(media_player->data.name, sizeof(media_player->data.name), (const char *)buffer);
-			mcs_server_emit_media_value_changed(media_player, characteristic_id);
+			mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
 			break;
 
         case TRACK_POSITION:
@@ -881,13 +930,13 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 value = -value;
                 if (value <= (int32_t)media_player->data.track_duration_10ms) {
                     media_player->data.track_position_10ms = media_player->data.track_duration_10ms - value;
-                    mcs_server_emit_media_value_changed(media_player, characteristic_id);
+                    mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
                     mcs_server_schedule_task(media_player, characteristic_id);
                 }
             } else {
                 if (value <= (int32_t)media_player->data.track_duration_10ms){
                     media_player->data.track_position_10ms = (int32_t) little_endian_read_32(buffer, 0);
-                    mcs_server_emit_media_value_changed(media_player, characteristic_id);
+                    mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
                     mcs_server_schedule_task(media_player, characteristic_id);
                 }
             }
@@ -899,7 +948,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 break;
             }
             media_player->data.playback_speed = (int8_t)buffer[0]; 
-            mcs_server_emit_media_value_changed(media_player, characteristic_id);
+            mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
             break;
 
         case CURRENT_TRACK_OBJECT_ID:
@@ -907,7 +956,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 break;
             }
             reverse_48(buffer, media_player->data.current_track_object_id);
-            mcs_server_emit_media_value_changed(media_player, characteristic_id);
+            mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
             break;
         
         case NEXT_TRACK_OBJECT_ID:
@@ -915,7 +964,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 break;
             }
             reverse_48(buffer, media_player->data.next_track_object_id);
-            mcs_server_emit_media_value_changed(media_player, characteristic_id);
+            mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
             break;
 
         case CURRENT_GROUP_OBJECT_ID:
@@ -923,7 +972,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 break;
             }
             reverse_48(buffer, media_player->data.current_group_object_id);
-            mcs_server_emit_media_value_changed(media_player, characteristic_id);
+            mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
             break;
 
         case PLAYING_ORDER:
@@ -936,14 +985,14 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 break;
             }
             media_player->data.playing_order = playing_order;
-            mcs_server_emit_media_value_changed(media_player, characteristic_id);
+            mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
             break;
 
         case SEARCH_CONTROL_POINT:
             if (mcs_search_control_buffer_is_valid(buffer, buffer_size)){
                 media_player->data.search_control_point_result_code = SEARCH_CONTROL_POINT_ERROR_CODE_SUCCESS;
                 mcs_server_schedule_task(media_player, characteristic_id);
-                mcs_server_emit_search_control_notification_task(media_player, buffer, buffer_size);
+                mcs_server_emit_search_control_notification_task(media_player, con_handle, buffer, buffer_size);
             } else {
                 media_player->data.search_control_point_result_code = SEARCH_CONTROL_POINT_ERROR_CODE_FAILURE;
                 media_player->data.search_results_object_id_len = 0;
@@ -994,7 +1043,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 media_player->data.media_control_point_result_code      = media_control_point_result_code;
                 mcs_server_schedule_task(media_player, characteristic_id);
             } else {
-                mcs_server_emit_media_control_notification_task(media_player, media_control_point_opcode, &buffer[1], media_control_poind_data_length);
+                mcs_server_emit_media_control_notification_task(media_player, con_handle, media_control_point_opcode, &buffer[1], media_control_poind_data_length);
             }
             break;
 		default:
