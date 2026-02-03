@@ -46,6 +46,7 @@
 #include <btstack_debug.h>
 #include <getopt.h>
 #include <inttypes.h>
+#include <string.h>
 
 #include "audio_player_demo_util.h"
 #include "bluetooth_data_types.h"
@@ -561,7 +562,7 @@ static void update_demo_util_source(int i) {
 }
 #endif
 
-static void setup_periodic_advertising_data(void) {
+static void setup_periodic_advertising_data(const char *program_info) {
     // setup base
     uint8_t codec_id[] = { 0x06, 0x00, 0x00, 0x00, 0x00 }; // LC3
     uint8_t subgroup_codec_specific_configuration[] = {
@@ -602,6 +603,15 @@ static void setup_periodic_advertising_data(void) {
         subgroup_metadata[subgroup_metadata_len++] = (uint8_t)subgroup_language[2];
         subgroup_metadata[subgroup_metadata_len++] = (uint8_t)subgroup_language[1];
         subgroup_metadata[subgroup_metadata_len++] = (uint8_t)subgroup_language[0];
+
+        if (program_info != NULL) {
+            size_t program_info_len = btstack_min( strlen(program_info), sizeof(subgroup_metadata) - subgroup_metadata_len - 2);
+            subgroup_metadata[subgroup_metadata_len++] = (uint8_t)(1 + program_info_len);
+            subgroup_metadata[subgroup_metadata_len++] = LE_AUDIO_METADATA_TYPE_PROGRAM_INFO;
+            memcpy(&subgroup_metadata[subgroup_metadata_len], program_info, program_info_len);
+            subgroup_metadata_len += (uint8_t)program_info_len;
+        }
+
         printf("add subgroup\n");
         le_audio_base_builder_add_subgroup(&builder, codec_id,
                                            sizeof(subgroup_codec_specific_configuration),
@@ -630,6 +640,7 @@ static void start_broadcast() {
 
     number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
 
+    const char * song_title;
 #ifdef ENABLE_BOX_DEMO
     // simplified version from below for single stereo audio generator
     btstack_audio_generator_t * audio_generator = demo_playback_get_audio_generator();
@@ -639,6 +650,8 @@ static void start_broadcast() {
     le_audio_demo_util_source_configure(gen, channels, 1, sampling_frequency_hz, frame_duration, octets_per_frame);
     le_audio_demo_util_source_set_audio_generator(gen, audio_generator);
     le_audio_demo_util_source_generate_iso_frame(gen);
+
+    song_title = demo_playback_info_get()->title;
 #else
     // generate playlist for audio player
     btstack_linked_list_t playlist = audio_player_demo_util_get_playlist_instance();
@@ -664,11 +677,12 @@ static void start_broadcast() {
         }
         bis_count -= channels;
     }
-
-    printf("Song: %s\n", btstack_audio_player_get_current_song(&audio_player[0])->title);
+    song_title = btstack_audio_player_get_current_song(&audio_player[0])->title;
+    printf("Song: %s\n", song_title);
 #endif
 
-    setup_periodic_advertising_data();
+
+    setup_periodic_advertising_data(song_title);
 
     // setup extended and periodic advertising
 #ifdef ENABLE_BOX_DEMO
@@ -973,11 +987,13 @@ static void stdin_process(char c){
             }
             start_broadcast();
             break;
-            case 'x':
+        case 'x':
             for (int i=0;i<num_iso_generators;i++) {
                 btstack_audio_player_next_song(&audio_player[i]);
             }
             printf("Next song: %s\n", btstack_audio_player_get_current_song(&audio_player[0])->title);
+            setup_periodic_advertising_data(btstack_audio_player_get_current_song(&audio_player[0])->title);
+            gap_periodic_advertising_set_data(adv_handle, period_adv_data_len, period_adv_data);
             break;
         case 'q':
             stop_broadcast();
