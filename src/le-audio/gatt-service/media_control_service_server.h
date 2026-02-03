@@ -71,7 +71,12 @@ extern "C" {
 
 #ifndef MAX_SIZE_MCS_SERVER_TRACK_TITLE
 #define MAX_SIZE_MCS_SERVER_TRACK_TITLE                             50
-#endif 
+#endif
+
+#ifndef MAX_SIZE_MCS_SERVER_PLAYER_NAME
+#define MAX_SIZE_MCS_SERVER_PLAYER_NAME                             30
+#endif
+
 
 typedef enum {
     MEDIA_PLAYER_NAME = 0,                    
@@ -121,7 +126,7 @@ struct mcs_service;
 /* API_START */
 
 typedef struct {
-    char * name;
+    char player_name[MAX_SIZE_MCS_SERVER_TRACK_TITLE];
     bool name_value_changed;
     
     char track_title[MAX_SIZE_MCS_SERVER_TRACK_TITLE];
