@@ -561,6 +561,67 @@ static void update_demo_util_source(int i) {
 }
 #endif
 
+static void setup_periodic_advertising_data(void) {
+    // setup base
+    uint8_t codec_id[] = { 0x06, 0x00, 0x00, 0x00, 0x00 }; // LC3
+    uint8_t subgroup_codec_specific_configuration[] = {
+        LTV(CODEC_CONFIGURATION_TYPE_SAMPLING_FREQUENCY, codec_configurations[menu_sampling_frequency].samplingrate_index),
+        LTV(CODEC_CONFIGURATION_TYPE_FRAME_DURATION, (frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US) ? LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US : LE_AUDIO_CODEC_FRAME_DURATION_INDEX_10000US),
+        LTV(CODEC_CONFIGURATION_TYPE_OCTETS_PER_CODEC_FRAME, octets_per_frame),
+    };
+    const char *subgroup_languages[] = {
+        "spa",
+        "eng",
+        "deu",
+        "ell",
+        "fra",
+    };
+    uint8_t bis_codec_specific_configuration_1[] = {
+        LTV(CODEC_CONFIGURATION_TYPE_AUDIO_CHANNEL_ALLOCATION, LE_AUDIO_LOCATION_MASK_FRONT_LEFT),
+    };
+    uint8_t bis_codec_specific_configuration_2[] = {
+        LTV(CODEC_CONFIGURATION_TYPE_AUDIO_CHANNEL_ALLOCATION, LE_AUDIO_LOCATION_MASK_FRONT_RIGHT)
+    };
+    le_audio_base_builder_t builder;
+    le_audio_base_builder_init(&builder, period_adv_data, sizeof(period_adv_data), 40000);
+
+    for(int bis_count=num_bis, bis_index=1, stereo_streams=num_stereo_streams; bis_count>0;) {
+        uint8_t peer_stream_index = bis_index-1;
+        const char *subgroup_language = subgroup_languages[peer_stream_index];
+        uint8_t subgroup_metadata[32];
+        uint8_t subgroup_metadata_len = 0;
+        uint16_t streaming_audio_contexts = LE_AUDIO_CONTEXT_MASK_MEDIA;
+
+        subgroup_metadata[subgroup_metadata_len++] = LE_AUDIO_METADATA_TYPE_STREAMING_AUDIO_CONTEXTS_LENGTH;
+        subgroup_metadata[subgroup_metadata_len++] = LE_AUDIO_METADATA_TYPE_STREAMING_AUDIO_CONTEXTS;
+        subgroup_metadata[subgroup_metadata_len++] = (uint8_t)(streaming_audio_contexts & 0xFF);
+        subgroup_metadata[subgroup_metadata_len++] = (uint8_t)((streaming_audio_contexts >> 8) & 0xFF);
+
+        subgroup_metadata[subgroup_metadata_len++] = LE_AUDIO_METADATA_TYPE_LANGUAGE_LENGTH;
+        subgroup_metadata[subgroup_metadata_len++] = LE_AUDIO_METADATA_TYPE_LANGUAGE;
+        subgroup_metadata[subgroup_metadata_len++] = (uint8_t)subgroup_language[2];
+        subgroup_metadata[subgroup_metadata_len++] = (uint8_t)subgroup_language[1];
+        subgroup_metadata[subgroup_metadata_len++] = (uint8_t)subgroup_language[0];
+        printf("add subgroup\n");
+        le_audio_base_builder_add_subgroup(&builder, codec_id,
+                                           sizeof(subgroup_codec_specific_configuration),
+                                           subgroup_codec_specific_configuration,
+                                           subgroup_metadata_len, subgroup_metadata);
+        printf("add bis %d\n", bis_index);
+        le_audio_base_builder_add_bis(&builder, bis_index, sizeof(bis_codec_specific_configuration_1),
+                                      bis_codec_specific_configuration_1);
+        --bis_count; ++bis_index;
+        if( stereo_streams > 0) {
+            --stereo_streams;
+            printf("add bis %d\n", bis_index);
+            le_audio_base_builder_add_bis(&builder, bis_index, sizeof(bis_codec_specific_configuration_2),
+                                          bis_codec_specific_configuration_2);
+            --bis_count; ++bis_index;
+        }
+    }
+    period_adv_data_len = le_audio_base_builder_get_ad_data_size(&builder);
+}
+
 static void start_broadcast() {
     // use values from table
     sampling_frequency_hz = codec_configurations[menu_sampling_frequency].samplingrate_hz;
@@ -607,73 +668,7 @@ static void start_broadcast() {
     printf("Song: %s\n", btstack_audio_player_get_current_song(&audio_player[0])->title);
 #endif
 
-    // setup base
-    uint8_t codec_id[] = { 0x06, 0x00, 0x00, 0x00, 0x00 }; // LC3
-    uint8_t subgroup_codec_specific_configuration[] = {
-            LTV(CODEC_CONFIGURATION_TYPE_SAMPLING_FREQUENCY, codec_configurations[menu_sampling_frequency].samplingrate_index),
-            LTV(CODEC_CONFIGURATION_TYPE_FRAME_DURATION, (frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US) ? LE_AUDIO_CODEC_FRAME_DURATION_INDEX_7500US : LE_AUDIO_CODEC_FRAME_DURATION_INDEX_10000US),
-            LTV(CODEC_CONFIGURATION_TYPE_OCTETS_PER_CODEC_FRAME, octets_per_frame),
-    };
-    uint8_t subgroup_metadataA[] = {
-            LTV(METADATA_TYPE_STREAMING_AUDIO_CONTEXTS, LE_AUDIO_CONTEXT_MASK_MEDIA),
-            LTV(METADATA_TYPE_LANGUAGE, "spa"),
-    };
-    uint8_t subgroup_metadataB[] = {
-            LTV(METADATA_TYPE_STREAMING_AUDIO_CONTEXTS, LE_AUDIO_CONTEXT_MASK_MEDIA),
-            LTV(METADATA_TYPE_LANGUAGE, "eng"),
-    };
-    uint8_t subgroup_metadataC[] = {
-            LTV(METADATA_TYPE_STREAMING_AUDIO_CONTEXTS, LE_AUDIO_CONTEXT_MASK_MEDIA),
-            LTV(METADATA_TYPE_LANGUAGE, "deu"),
-    };
-    uint8_t subgroup_metadataD[] = {
-            LTV(METADATA_TYPE_STREAMING_AUDIO_CONTEXTS, LE_AUDIO_CONTEXT_MASK_MEDIA),
-            LTV(METADATA_TYPE_LANGUAGE, "ell"),
-    };
-    uint8_t subgroup_metadataE[] = {
-            LTV(METADATA_TYPE_STREAMING_AUDIO_CONTEXTS, LE_AUDIO_CONTEXT_MASK_MEDIA),
-            LTV(METADATA_TYPE_LANGUAGE, "fra"),
-    };
-
-    struct {
-        uint8_t len;
-        uint8_t *data;
-    } subgroup_metadata_peer_stream[] = {
-            { sizeof(subgroup_metadataA), subgroup_metadataA },
-            { sizeof(subgroup_metadataB), subgroup_metadataB },
-            { sizeof(subgroup_metadataC), subgroup_metadataC },
-            { sizeof(subgroup_metadataD), subgroup_metadataD },
-            { sizeof(subgroup_metadataE), subgroup_metadataE },
-    };
-    uint8_t bis_codec_specific_configuration_1[] = {
-            LTV(CODEC_CONFIGURATION_TYPE_AUDIO_CHANNEL_ALLOCATION, LE_AUDIO_LOCATION_MASK_FRONT_LEFT),
-    };
-    uint8_t bis_codec_specific_configuration_2[] = {
-            LTV(CODEC_CONFIGURATION_TYPE_AUDIO_CHANNEL_ALLOCATION, LE_AUDIO_LOCATION_MASK_FRONT_RIGHT)
-    };
-    le_audio_base_builder_t builder;
-    le_audio_base_builder_init(&builder, period_adv_data, sizeof(period_adv_data), 40000);
-
-    for(int bis_count=num_bis, bis_index=1, stereo_streams=num_stereo_streams; bis_count>0;) {
-        uint8_t peer_stream_index = bis_index-1;
-        printf("add subgroup\n");
-        le_audio_base_builder_add_subgroup(&builder, codec_id,
-                sizeof(subgroup_codec_specific_configuration),
-                subgroup_codec_specific_configuration,
-                subgroup_metadata_peer_stream[peer_stream_index].len, subgroup_metadata_peer_stream[peer_stream_index].data);
-        printf("add bis %d\n", bis_index);
-        le_audio_base_builder_add_bis(&builder, bis_index, sizeof(bis_codec_specific_configuration_1),
-                bis_codec_specific_configuration_1);
-        --bis_count; ++bis_index;
-        if( stereo_streams > 0) {
-            --stereo_streams;
-            printf("add bis %d\n", bis_index);
-            le_audio_base_builder_add_bis(&builder, bis_index, sizeof(bis_codec_specific_configuration_2),
-                    bis_codec_specific_configuration_2);
-            --bis_count; ++bis_index;
-        }
-    }
-    period_adv_data_len = le_audio_base_builder_get_ad_data_size(&builder);
+    setup_periodic_advertising_data();
 
     // setup extended and periodic advertising
 #ifdef ENABLE_BOX_DEMO
