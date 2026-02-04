@@ -146,13 +146,13 @@ static const uint8_t adv_sid = 0;
 static uint8_t       adv_handle = 0;
 static le_advertising_set_t le_advertising_set;
 
-static const le_extended_advertising_parameters_t extended_params = {
-        .advertising_event_properties = 0x13,  //  scannable & connectable
+static le_extended_advertising_parameters_t extended_params = {
+        .advertising_event_properties = 0x1,  //  connectable
         .primary_advertising_interval_min = 0x030, // 30 ms
         .primary_advertising_interval_max = 0x030, // 30 ms
         .primary_advertising_channel_map = 7,
-        .own_address_type = 0,
-        .peer_address_type = 0,
+        .own_address_type = BD_ADDR_TYPE_LE_PUBLIC,
+        .peer_address_type = BD_ADDR_TYPE_LE_PUBLIC,
         .peer_address =  { 0 },
         .advertising_filter_policy = 0,
         .advertising_tx_power = 10, // 10 dBm
@@ -672,9 +672,22 @@ static uint32_t mcs_track_num_segments(mcs_track_t * track) {
 }
 
 static void setup_advertising(void) {
+    bd_addr_t local_addr;
+    gap_local_bd_addr(local_addr);
+    bool local_address_invalid = btstack_is_null_bd_addr( local_addr );
+    if (local_address_invalid) {
+        extended_params.own_address_type = BD_ADDR_TYPE_LE_RANDOM;
+    }
     gap_extended_advertising_setup(&le_advertising_set, &extended_params, &adv_handle);
+    if (local_address_invalid) {
+        // assume nRF5340 in which case main already set a random address
+        uint8_t local_addr_type;
+        gap_le_get_own_address(&local_addr_type, local_addr);
+        gap_extended_advertising_set_random_address( adv_handle, local_addr );
+    }
     gap_extended_advertising_set_adv_data(adv_handle, sizeof(adv_data), adv_data);
     gap_extended_advertising_start(adv_handle, 0, 0);
+    gap_set_max_number_peripheral_connections(2);
 }
 
 static void ots_dump_object(ots_object_t * object){
@@ -1850,6 +1863,15 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
     bap_app_server_connection_t * connection;
 
     switch (hci_event_packet_get_type(packet)) {
+        case BTSTACK_EVENT_STATE:
+            switch(btstack_event_state_get_state(packet)) {
+                case HCI_STATE_WORKING:
+                    setup_advertising();
+                    break;
+                default:
+                    break;
+            }
+            break;
         case ATT_EVENT_CAN_SEND_NOW:
             // att_server_notify(con_handle, ATT_CHARACTERISTIC_0000FF11_0000_1000_8000_00805F9B34FB_01_VALUE_HANDLE, (uint8_t*) counter_string, counter_string_len);
             break;
@@ -2875,6 +2897,10 @@ int btstack_main(void)
     // setup le device db
     le_device_db_init();
 
+    // register for HCI events
+    hci_event_callback_registration.callback = &packet_handler;
+    hci_add_event_handler(&hci_event_callback_registration);
+
     // setup SM: Display only
     sm_init();
     // register for SM events
@@ -2917,11 +2943,6 @@ int btstack_main(void)
     // register for HCI events
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
-
-    gap_set_max_number_peripheral_connections(2);
-    // setup advertisements
-    setup_advertising();
-    gap_periodic_advertising_sync_transfer_set_default_parameters(2, 0, 0x2000, 0);
 
     bap_server_app_connections_init();
 
