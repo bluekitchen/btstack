@@ -2189,20 +2189,10 @@ static void mcs_seeking_speed_timer_timeout_handler(btstack_timer_source_t * tim
     }
 
     mcs_server_trigger_notifications(media_player);
-    log_info("timer restart");
 
     // enforce fixed interval
-#if 0
     btstack_run_loop_set_timer(&mcs_seeking_speed_timer, MCS_MEDIA_PLAYER_TIMEOUT_IN_MS);
-#else
-#ifdef ENABLE_TESTING_SUPPORT_REPLAY
-        mcs_seeking_speed_timer.timeout += MCS_MEDIA_PLAYER_TIMEOUT_IN_MS * 1000;
-#else
-        mcs_seeking_speed_timer.timeout += MCS_MEDIA_PLAYER_TIMEOUT_IN_MS;
-#endif
-#endif
     btstack_run_loop_add_timer(&mcs_seeking_speed_timer);
-
 }
 
 static void mcs_seeking_speed_timer_start(uint16_t media_player_id){
