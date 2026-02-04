@@ -938,7 +938,8 @@ static void show_usage(void){
     bd_addr_t      iut_address;
     gap_le_get_own_address(&iut_address_type, iut_address);
 
-    printf("IUT: addr type %u, addr %s", iut_address_type, bd_addr_to_str(iut_address));
+    printf("IUT: addr type %u, addr ", iut_address_type);
+    for (uint8_t i=0;i<6;i++) printf("%02x", iut_address[i]);
 
     printf("\n## Telephony Bearer Test Console\n");
    
