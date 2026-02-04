@@ -474,8 +474,6 @@ static void mics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
             connection = mics_client_get_connection_for_cid(connection_id);
             btstack_assert(connection != NULL);
 
-            connection->state = MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_READY;
-
             switch (connection->state){
                 case MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_W4_INCLUDED_SERVICES_RESULT:
                     if (connection->aics_connections_num == 0) {
@@ -491,16 +489,20 @@ static void mics_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
                     if (status != ERROR_CODE_SUCCESS){
                         // No free AICS services
                         mics_client_connected(connection, ERROR_CODE_SUCCESS);
-                        return;
+                        break;
                     }
                     break;
 
+                case MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_W2_WRITE_CHARACTERISTIC_VALUE:
+                case MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_W4_WRITE_CHARACTERISTIC_VALUE_RESULT:
+                    connection->state = MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_READY;
+                    mics_client_emit_done_event(connection, connection->characteristic_index, gatt_event_query_complete_get_att_status(packet));
+                    break;
+
                 default:
+                    connection->state = MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_READY;
                     break;
             }
-
-            connection->state = MICROPHONE_CONTROL_SERVICE_CLIENT_STATE_READY;
-            mics_client_emit_done_event(connection, connection->characteristic_index, gatt_event_query_complete_get_att_status(packet));
             break;
 
         default:
