@@ -60,7 +60,6 @@ typedef struct advertising_report {
 
 static enum {
     APP_STATE_IDLE,
-    APP_STATE_W4_SCAN_RESULT,
     APP_STATE_W4_CONNECT,
     APP_STATE_CONNECTED
 } app_state;
@@ -184,25 +183,7 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
         case BTSTACK_EVENT_STATE:
             // BTstack activated, get started
             if (btstack_event_state_get_state(packet) != HCI_STATE_WORKING) break;
-            printf("BTstack activated, start scanning\n");
-            // app_state = APP_STATE_W4_SCAN_RESULT;
-            // gap_start_scan();
-            break;
-
-        case GAP_EVENT_ADVERTISING_REPORT:
-            if (app_state != APP_STATE_W4_SCAN_RESULT) return;
-
-            gap_event_advertising_report_get_address(packet, address);
-            dump_advertising_report(packet);
-
-            if (memcmp(address, public_pts_address, 6) != 0){
-                break;
-            }
-            // stop scanning, and connect to the device
-            app_state = APP_STATE_W4_CONNECT;
-            gap_stop_scan();
-            printf("Stop scan. Connect to device with addr %s.\n", bd_addr_to_str(report.address));
-            gap_connect(report.address,report.address_type);
+            show_usage();
             break;
 
         case HCI_EVENT_META_GAP:
@@ -226,10 +207,6 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
 
             microphone_control_service_client_disconnect(mics_cid);
             printf("Disconnected\n");
-
-//            printf("Restart scan.\n");
-//            app_state = APP_STATE_W4_SCAN_RESULT;
-//            gap_start_scan();
             break;
         default:
             break;
