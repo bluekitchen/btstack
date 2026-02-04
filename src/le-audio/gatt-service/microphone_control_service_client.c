@@ -172,7 +172,7 @@ static void mics_client_emit_done_event(mics_client_connection_t * connection, u
     uint16_t cid = connection->basic_connection.cid;
     uint16_t characteristic_uuid16 = gatt_service_client_characteristic_uuid16_for_index(&mics_client, index);
 
-    uint8_t event[8];
+    uint8_t event[9];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
     event[pos++] = sizeof(event) - 2;
@@ -180,6 +180,7 @@ static void mics_client_emit_done_event(mics_client_connection_t * connection, u
 
     little_endian_store_16(event, pos, cid);
     pos+= 2;
+    event[pos++] = 0xFF;
     little_endian_store_16(event, pos, characteristic_uuid16);
     pos+= 2;
     event[pos++] = status;
