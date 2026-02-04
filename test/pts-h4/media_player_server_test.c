@@ -429,10 +429,10 @@ typedef struct {
 
 static uint16_t current_media_player_id;
 static btstack_timer_source_t mcs_seeking_speed_timer;
-static mcs_media_player_t media_player1;
 static mcs_media_player_t generic_media_player;
+static mcs_media_player_t media_player;
 
-static void mcs_seeking_speed_timer_stop(uint16_t media_player_id);
+static void mcs_seeking_speed_timer_stop(uint16_t  media_player_id);
 static void mcs_seeking_speed_timer_start(uint16_t media_player_id);
 
 // MCS Test
@@ -1399,9 +1399,10 @@ static olcp_result_code_t ots_server_operation_clear_marking(hci_con_handle_t co
 // OTS Server Operations - END
 
 static mcs_media_player_t * mcs_get_media_player_for_id(uint16_t media_player_id){
-    if (media_player_id == media_player1.id){
-        return &media_player1;
+    if (media_player_id == media_player.id){
+        return &media_player;
     }
+
     if (media_player_id == generic_media_player.id){
         return &generic_media_player;
     }
@@ -2914,23 +2915,18 @@ int btstack_main(void)
     // setup MCS
     media_control_service_server_init();
 
-    media_control_service_server_register_generic_player(&media_player1.media_server,
-                                                         &mcs_server_packet_handler, 0x1FFFFF,
-                                                         &media_player1.id);
-
-//    media_control_service_server_register_player(&media_player1.media_server,
-//        &mcs_server_packet_handler, 0, //0x1FFFFF,
-//        &media_player1.id);
-
-    mcs_server_init_media_player(&media_player1);
-
     media_control_service_server_register_generic_player(&generic_media_player.media_server,
-                                                         &mcs_server_packet_handler, 0, //0x1FFFFF,
+                                                         &mcs_server_packet_handler, 0x1FFFFF,
                                                          &generic_media_player.id);
 
-    mcs_server_init_media_player(&generic_media_player);
+    media_control_service_server_register_player(&media_player.media_server,
+                                                 &mcs_server_packet_handler, 0, //0x1FFFFF,
+                                                 &media_player.id);
 
-    mcs_server_set_current_media_player(&media_player1);
+    mcs_server_init_media_player(&generic_media_player);
+    mcs_server_init_media_player(&media_player);
+
+    mcs_server_set_current_media_player(&media_player);
 
     // setup OTS
     object_transfer_service_server_init(0x3FF, 0x0F, 
