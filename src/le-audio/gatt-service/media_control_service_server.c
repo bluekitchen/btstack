@@ -641,8 +641,8 @@ static void mcs_server_can_send_now(void * context){
 
     } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT_OPCODES_SUPPORTED) != 0){
         connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_CONTROL_POINT_OPCODES_SUPPORTED;
-        uint8_t value[2];
-        little_endian_store_16(value, 0, media_player->media_control_point_opcodes_supported);
+        uint8_t value[4];
+        little_endian_store_32(value, 0, media_player->media_control_point_opcodes_supported);
         
         att_server_notify(connection->con_handle,
             media_player->characteristics[MEDIA_CONTROL_POINT_OPCODES_SUPPORTED].value_handle, 
@@ -696,7 +696,7 @@ static void mcs_server_can_send_now(void * context){
     btstack_linked_list_iterator_t it;
     btstack_linked_list_iterator_init(&it, &mcs_media_players);
     while (btstack_linked_list_iterator_has_next(&it)){
-        media_control_service_server_t  * media_player = (media_control_service_server_t*) btstack_linked_list_iterator_next(&it);
+        media_player = (media_control_service_server_t*) btstack_linked_list_iterator_next(&it);
         uint16_t i;
         for (i = 0; i < MAX_NR_MCS_SERVER_CONNECTIONS; i++){
             connection = &media_player->connections[i];
@@ -759,7 +759,7 @@ static uint16_t mcs_server_read_callback(hci_con_handle_t con_handle, uint16_t a
 
 	switch (type){
 		case HANDLE_TYPE_CHARACTERISTIC_CCD:
-			return att_read_callback_handle_little_endian_16(media_player->characteristics[characteristic_id].client_configuration, offset, buffer, buffer_size);
+			return att_read_callback_handle_little_endian_16(connection->configurations[characteristic_id], offset, buffer, buffer_size);
 		default:
 			break;
 	}

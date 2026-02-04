@@ -114,11 +114,8 @@ typedef enum {
 
 
 typedef struct {
-    // uint8_t * data;
-    // uint16_t  len;
     uint16_t  value_handle;
     uint16_t  client_configuration_handle;
-    uint16_t  client_configuration;
 } msc_characteristic_t;
 
 struct mcs_service;
