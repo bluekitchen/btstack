@@ -752,6 +752,7 @@ int btstack_main(int argc, const char * argv[]){
     l2cap_init();
 
     gatt_client_init();
+    gatt_service_client_init();
 
     le_device_db_init();
     

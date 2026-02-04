@@ -94,6 +94,7 @@ static void telephone_bearer_service_client_setup(void){
 
     // GATT Client setup
     gatt_client_init();
+    gatt_service_client_init();
     
     telephone_bearer_service_client_init();
 
@@ -559,6 +560,5 @@ int btstack_main(int argc, const char * argv[]){
     hci_power_control(HCI_POWER_ON);
     return 0;
 }
-
 
 

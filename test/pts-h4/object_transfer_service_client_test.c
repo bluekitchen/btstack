@@ -111,6 +111,7 @@ static void object_transfer_service_client_setup(void){
 
     // GATT Client setup
     gatt_client_init();
+    gatt_service_client_init();
     gatt_client_service_changed_callback_registration.callback = gatt_client_event_handler;
     gatt_client_add_service_changed_handler(&gatt_client_service_changed_callback_registration);
 
@@ -841,6 +842,5 @@ int btstack_main(int argc, const char * argv[]){
     hci_power_control(HCI_POWER_ON);
     return 0;
 }
-
 
 
