@@ -218,7 +218,6 @@ static ots_server_connection_t * ots_server_find_or_add_connection_for_con_handl
     if (free_connection){
         free_connection->con_handle = con_handle;
     }
-    btstack_linked_list_add((btstack_linked_list_t *) &ots_connections, (btstack_linked_item_t *) free_connection);
     return free_connection;
 }
 
