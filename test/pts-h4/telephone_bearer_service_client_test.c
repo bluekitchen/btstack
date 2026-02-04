@@ -71,7 +71,8 @@ static btstack_packet_callback_registration_t sm_event_callback_registration;
 static hci_con_handle_t connection_handle;
 static uint16_t tbs_cid;
 
-static bd_addr_t public_pts_address = {0xC0, 0x07, 0xE8, 0x56, 0x28, 0xB3};
+static const char * public_pts_address_string = "C007E85628B3";
+static bd_addr_t public_pts_address;
 static int       public_pts_address_type = 0;
 static bd_addr_t current_pts_address;
 static int       current_pts_address_type;
@@ -550,6 +551,8 @@ int btstack_main(int argc, const char * argv[]){
 
     btstack_stdin_setup(stdin_process);
 
+    sscanf_bd_addr(public_pts_address_string, public_pts_address);
+
     telephone_bearer_service_client_setup();
     memcpy(current_pts_address, public_pts_address, 6);
     current_pts_address_type = public_pts_address_type;
@@ -560,5 +563,4 @@ int btstack_main(int argc, const char * argv[]){
     hci_power_control(HCI_POWER_ON);
     return 0;
 }
-
 

@@ -73,7 +73,8 @@ static hci_con_handle_t connection_handle;
 static uint16_t ots_cid;
 
 
-static bd_addr_t public_pts_address = {0xC0, 0x07, 0xE8, 0x41, 0x45, 0x91};
+static const char * public_pts_address_string = "C007E8414591";
+static bd_addr_t public_pts_address;
 static int       public_pts_address_type = 0;
 static bd_addr_t current_pts_address;
 static int       current_pts_address_type;
@@ -832,6 +833,8 @@ int btstack_main(int argc, const char * argv[]){
 
     btstack_stdin_setup(stdin_process);
 
+    sscanf_bd_addr(public_pts_address_string, public_pts_address);
+
     object_transfer_service_client_setup();
     memcpy(current_pts_address, public_pts_address, 6);
     current_pts_address_type = public_pts_address_type;
@@ -842,5 +845,4 @@ int btstack_main(int argc, const char * argv[]){
     hci_power_control(HCI_POWER_ON);
     return 0;
 }
-
 
