@@ -1069,6 +1069,9 @@ int btstack_main(int argc, char * argv[]){
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
 
+    // register for BIS Can Send Now events
+    hci_register_iso_packet_handler(&packet_handler);
+
     // setup audio processing
     for( int i=0; i<MAX_NUM_BIS; ++i) {
         le_audio_demo_source_generator_t *gen = &iso_gen[i];
