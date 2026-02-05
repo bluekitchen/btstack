@@ -667,12 +667,6 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
             }
             break;
 
-#ifdef ENABLE_MICROPHONE
-        case HCI_EVENT_CIS_CAN_SEND_NOW:
-            handle_iso_can_send_now_event(packet, size);
-            break;
-#endif
-
         case HCI_EVENT_META_GAP:
             switch (hci_event_gap_meta_get_subevent_code(packet)){
                 case GAP_SUBEVENT_LE_CONNECTION_COMPLETE:
@@ -793,32 +787,46 @@ static int loopback_sink_count_send( hci_con_handle_t con_handle ) {
 }
 #endif
 
-static void iso_packet_handler(uint8_t packet_type, uint16_t a_channel, uint8_t *packet, uint16_t size){
-    UNUSED(packet_type);
-    UNUSED(a_channel);
+static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(channel);
 
     if (playback_active == false) return;
 
-    uint16_t header = little_endian_read_16(packet, 0);
-    hci_con_handle_t con_handle = header & 0x0fff;
+    uint16_t header;
+    hci_con_handle_t con_handle;
 
-    // infer stream from con handle - only works for up to 2 channels
-    uint8_t stream_index = (con_handle == cis_con_handles[0]) ? 0 : 1;
-
-    switch(headset_mode) {
-#ifdef ENABLE_LOOPBACK_MODE
-        case BTSTACK_CODEC_ID_COUNTER:
+    switch (packet_type) {
 #ifdef ENABLE_MICROPHONE
-            if (con_handle == loopback_in_cis_handle){
-                loopback_counter_store_samples(packet, size);
-            }
+        case HCI_EVENT_PACKET:
+            handle_iso_can_send_now_event(packet, size);
+            break;
+#endif
+        case HCI_ISO_DATA_PACKET:
+
+            header = little_endian_read_16(packet, 0);
+            con_handle = header & 0x0fff;
+
+            // infer stream from con handle - only works for up to 2 channels
+            uint8_t stream_index = (con_handle == cis_con_handles[0]) ? 0 : 1;
+
+            switch(headset_mode) {
+#ifdef ENABLE_LOOPBACK_MODE
+                case BTSTACK_CODEC_ID_COUNTER:
+#ifdef ENABLE_MICROPHONE
+                    if (con_handle == loopback_in_cis_handle){
+                        loopback_counter_store_samples(packet, size);
+                    }
 #else
-            le_audio_demo_util_sink_count(stream_index, packet, size);
+                    le_audio_demo_util_sink_count(stream_index, packet, size);
 #endif
-           break;
+                    break;
 #endif
+                default:
+                    le_audio_demo_util_sink_receive(stream_index, packet, size);
+                    break;
+            }
+            break;
         default:
-            le_audio_demo_util_sink_receive(stream_index, packet, size);
             break;
     }
 }
