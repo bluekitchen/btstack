@@ -1670,22 +1670,31 @@ static void handle_iso_can_send_now_event(const uint8_t *packet, uint16_t size) 
 }
 
 static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
-    UNUSED(packet_type);
     UNUSED(channel);
 
-    if (app_state == APP_STREAMING) {
-        switch( audio_source ) {
-            case AUDIO_SOURCE_COUNTER:
-                loopback_sink_count(0, packet, size);
+    switch (packet_type) {
+        case HCI_EVENT_PACKET:
+            handle_iso_can_send_now_event(packet, size);
             break;
-            case AUDIO_SOURCE_LOOPBACK:
-                loopback_counter_store_samples( packet, size );
+        case HCI_ISO_DATA_PACKET:
+            if (app_state == APP_STREAMING) {
+                switch( audio_source ) {
+                    case AUDIO_SOURCE_COUNTER:
+                        loopback_sink_count(0, packet, size);
+                        break;
+                    case AUDIO_SOURCE_LOOPBACK:
+                        loopback_counter_store_samples( packet, size );
+                        break;
+                    default:
+                        le_audio_demo_util_sink_receive(0, packet, size);
+                        break;
+                }
+            }
             break;
-            default:
-                le_audio_demo_util_sink_receive(0, packet, size);
+        default:
             break;
-        }
     }
+
 }
 
 static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -1890,10 +1899,6 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     break;
             }
             break;
-        case HCI_EVENT_CIS_CAN_SEND_NOW:
-            handle_iso_can_send_now_event(packet, size);
-            break;
-
         default:
             break;
     }
