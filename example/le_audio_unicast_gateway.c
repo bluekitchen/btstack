@@ -1629,6 +1629,44 @@ static void loopback_sink_count(uint8_t stream_index, uint8_t *packet, uint16_t 
     }
 }
 
+static void handle_iso_can_send_now_event(const uint8_t *packet, uint16_t size) {
+    UNUSED(size);
+    if (app_state == APP_STREAMING){
+        hci_con_handle_t cis_con_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
+        for (uint8_t i=0;i<cig_params.num_cis;i++){
+            if (cis_con_handle == cis_con_handles[i]){
+                switch( audio_source ) {
+                    case AUDIO_SOURCE_COUNTER:
+                        loopback_source_count_send(cis_con_handle);
+                        cis_read_tx_time[i] = true;
+                        break;
+                    case AUDIO_SOURCE_LOOPBACK:
+                        if( loopback_sink_count_send(cis_con_handle) == 0 ) {
+                            cis_read_tx_time[i] = true;
+                        }
+                        break;
+                    default:
+                        // allow to send
+                        le_audio_demo_util_source_send(&iso_gen, i, cis_con_handle);
+                        // TODO: replace this quick fix
+                        if (i == cig_params.num_cis-1) {
+                            if (generic_media_player.media_state == MCS_MEDIA_STATE_PAUSED){
+                                le_audio_demo_util_source_generate_iso_frame(&iso_gen, AUDIO_SOURCE_SILENCE);
+                            } else {
+                                le_audio_demo_util_source_generate_iso_frame(&iso_gen, audio_source);
+                            }
+                        }
+                        cis_read_tx_time[i] = true;
+                        break;
+                }
+            }
+        }
+        if (hci_event_cis_can_send_now_get_group_complete(packet)) {
+            hci_request_cis_can_send_now_events(cis_con_handle);
+        }
+    }
+}
+
 static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(packet_type);
     UNUSED(channel);
@@ -1851,40 +1889,7 @@ static void hci_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
             }
             break;
         case HCI_EVENT_CIS_CAN_SEND_NOW:
-            if (app_state == APP_STREAMING){
-                cis_con_handle = hci_event_cis_can_send_now_get_cis_con_handle(packet);
-                for (i=0;i<cig_params.num_cis;i++){
-                    if (cis_con_handle == cis_con_handles[i]){
-                        switch( audio_source ) {
-                            case AUDIO_SOURCE_COUNTER:
-                                loopback_source_count_send(cis_con_handle);
-                                cis_read_tx_time[i] = true;
-                                break;
-                            case AUDIO_SOURCE_LOOPBACK:
-                                if( loopback_sink_count_send(cis_con_handle) == 0 ) {
-                                    cis_read_tx_time[i] = true;
-                                }
-                                break;
-                            default:
-                                // allow to send
-                                le_audio_demo_util_source_send(i, cis_con_handle);
-                                // TODO: replace this quick fix
-                                if (i == cig_params.num_cis-1) {
-                                    if (generic_media_player.media_state == MCS_MEDIA_STATE_PAUSED){
-                                        le_audio_demo_util_source_generate_iso_frame(AUDIO_SOURCE_SILENCE);
-                                    } else {
-                                        le_audio_demo_util_source_generate_iso_frame(audio_source);
-                                    }
-                                }
-                                cis_read_tx_time[i] = true;
-                                break;
-                        }
-                    }
-                }
-                if (hci_event_cis_can_send_now_get_group_complete(packet)) {
-                    hci_request_cis_can_send_now_events(cis_con_handle);
-                }
-            }
+            handle_iso_can_send_now_event(packet, size);
             break;
 
         default:
