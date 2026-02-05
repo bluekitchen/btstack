@@ -671,6 +671,44 @@ static void looback_single_packet_handler(btstack_timer_source_t * ts) {
     hci_request_bis_can_send_now_events(big_params.big_handle);
 }
 
+static void handle_bis_can_send_now_event(const uint8_t * packet, uint16_t size) {
+    UNUSED(size);
+    uint8_t bis_index = hci_event_bis_can_send_now_get_bis_index(packet);
+    le_audio_demo_source_generator_t *gen = NULL;
+    int channels = 0;
+    uint8_t stream_index = 0;
+    for(int i=0;i<num_bis;++i) {
+        gen = &iso_gen[i];
+        // calculate stream index relative to generator
+        stream_index = bis_index - channels;
+        channels += gen->num_channels;
+        if( bis_index < channels ) {
+            break;
+        }
+    }
+    switch (audio_source) {
+        case AUDIO_SOURCE_LOOPBACK:
+            loopback_source_count_send(bis_con_handles[bis_index]);
+            break;
+        default:
+            le_audio_demo_util_source_send(gen, stream_index, bis_con_handles[bis_index]);
+            break;
+    }
+    if ((bis_index+1) == channels ){
+        // HCI LE Read TX ISO Sync does not work on NCS 2.7 or 2.7
+        // bis_read_tx_time[0] = true;
+        // we use timer to send individual packets
+        if (audio_source == AUDIO_SOURCE_LOOPBACK) {
+            btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
+            btstack_run_loop_set_timer(&loopback_single_packet_timer, 50);
+            btstack_run_loop_add_timer(&loopback_single_packet_timer);
+        } else {
+            le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
+            hci_request_bis_can_send_now_events(big_params.big_handle);
+        }
+    }
+}
+
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     UNUSED(size);
@@ -750,43 +788,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     break;
             }
             break;
-        case HCI_EVENT_BIS_CAN_SEND_NOW: {
-            bis_index = hci_event_bis_can_send_now_get_bis_index(packet);
-            le_audio_demo_source_generator_t *gen = NULL;
-            int channels = 0;
-            uint8_t stream_index = 0;
-            for(int i=0;i<num_bis;++i) {
-                gen = &iso_gen[i];
-                // calculate stream index relative to generator
-                stream_index = bis_index - channels;
-                channels += gen->num_channels;
-                if( bis_index < channels ) {
-                    break;
-                }
-            }
-            switch (audio_source) {
-                case AUDIO_SOURCE_LOOPBACK:
-                    loopback_source_count_send(bis_con_handles[bis_index]);
-                    break;
-                default:
-                    le_audio_demo_util_source_send(gen, stream_index, bis_con_handles[bis_index]);
-                    break;
-            }
-            if ((bis_index+1) == channels ){
-                // HCI LE Read TX ISO Sync does not work on NCS 2.7 or 2.7
-                // bis_read_tx_time[0] = true;
-                // we use timer to send individual packets
-                if (audio_source == AUDIO_SOURCE_LOOPBACK) {
-                    btstack_run_loop_set_timer_handler(&loopback_single_packet_timer, &looback_single_packet_handler);
-                    btstack_run_loop_set_timer(&loopback_single_packet_timer, 50);
-                    btstack_run_loop_add_timer(&loopback_single_packet_timer);
-                } else {
-                    le_audio_demo_util_source_generate_iso_frame(gen, audio_source);
-                    hci_request_bis_can_send_now_events(big_params.big_handle);
-                }
-            }
+        case HCI_EVENT_BIS_CAN_SEND_NOW:
+            handle_bis_can_send_now_event(packet, size);
             break;
-        }
         default:
             break;
     }
