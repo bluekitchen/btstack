@@ -1277,10 +1277,11 @@ static void show_usage(void){
     printf("f      - get configuration\n");
     printf("R      - reconfigure stream with local seid %d\n", local_seid);
     printf("o      - establish stream with local seid %d\n", local_seid);
-    printf("m      - start stream with local %d\n", local_seid);
-    printf("A      - abort stream with local %d\n", local_seid);
-    printf("P      - suspend (pause) stream with local %d\n", local_seid);
-    printf("S      - stop (release) stream with local %d\n", local_seid);
+    printf("m      - start stream with local seid %d\n", local_seid);
+    printf("A      - abort stream with local seid %d\n", local_seid);
+    printf("B      - abort stream with remote seid %d (only for useless abort in idle state)\n", remote_seid);
+    printf("P      - suspend (pause) stream with local seid%d\n", local_seid);
+    printf("S      - stop (release) stream with local seid%d\n", local_seid);
     printf("D      - send delay report\n");
     printf("\n");
     printf("0      - reject codec configuration: INVALID_SAMPLING_FREQUENCY\n");
@@ -1370,23 +1371,27 @@ static void stdin_process(char cmd){
             status = avdtp_sink_open_stream(avdtp_cid, local_seid, remote_seid);
             break;
         case 'm': 
-            printf("Start stream between local %d and remote %d seid\n", local_seid, remote_seid);
+            printf("Start stream between local seid %d\n", local_seid);
             status = avdtp_sink_start_stream(avdtp_cid, local_seid);
             break;
         case 'A':
-            printf("Abort stream between local %d and remote %d seid\n", local_seid, remote_seid);
+            printf("Abort stream of local seid %u\n", local_seid);
             status = avdtp_sink_abort_stream(avdtp_cid, local_seid);
             break;
+        case 'B':
+            printf("Abort remote seid %u using local seid %u\n", remote_seid, local_seid_sbc);
+            status = avdtp_abort_stream_with_remote_seid(avdtp_cid, local_seid_sbc, remote_seid);
+            break;
         case 'S':
-            printf("Release stream between local %d and remote %d seid\n", local_seid, remote_seid);
+            printf("Release stream between local seid %d\n", local_seid);
             status = avdtp_sink_stop_stream(avdtp_cid, local_seid);
             break;
         case 'P':
-            printf("Suspend stream between local %d and remote %d seid\n", local_seid, remote_seid);
+            printf("Suspend stream between local seid %d\n", local_seid);
             status = avdtp_sink_suspend(avdtp_cid, local_seid);
             break;
         case 'D':
-            printf("Send delay report between local %d and remote %d seid\n", local_seid, remote_seid);
+            printf("Send delay report between local seid %d\n", local_seid);
             status = avdtp_sink_delay_report(avdtp_cid, local_seid, 100);
             break;
 
