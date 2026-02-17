@@ -574,10 +574,10 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                             app_configure(0);
                             break;
                         case DEMO_MODE_LEFT:
-                            app_configure(1);
+                            app_configure(2);
                             break;
                         case DEMO_MODE_RIGHT:
-                            app_configure(2);
+                            app_configure(3);
                             break;
                         default:
                             btstack_unreachable();
@@ -1178,6 +1178,8 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
 }
 
 static void app_configure(uint8_t option) {
+
+    ui_wait_for_configuration = false;
 
     app_config = option;
     uint8_t set_size = speaker_configurations[app_config].set_size;
