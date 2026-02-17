@@ -841,13 +841,6 @@ static void app_configure(uint8_t option) {
 }
 
 static void stdin_process(char c){
-    // handle config selection
-    if (ui_wait_for_configuration){
-        ui_wait_for_configuration = false;
-        // TODO
-        return;
-    }
-
     switch (c){
         case 'a':
         case 'b':
