@@ -551,6 +551,12 @@ static void start_pa_sync(bd_addr_type_t source_type, bd_addr_t source_addr) {
     printf("Start Periodic Advertising Sync\n");
     gap_periodic_advertising_create_sync(0x01, remote_sid, source_type, source_addr, 0, 1000, 0);
     gap_start_scan();
+
+#ifdef ENABLE_BOX_DEMO
+    // set title to Auracast
+    demo_playback_info_t playback_info = { .title = "Auracast"};
+    demo_handle_playback_info_update(&playback_info);
+#endif
 }
 
 static void pa_sync_established() {
@@ -782,10 +788,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
                         // TODO: move to actual audio playback start
                         demo_handle_playback_started();
-
-                        // set title to Auracast
-                        demo_playback_info_t playback_info = { .title = "Auracast"};
-                        demo_handle_playback_info_update(&playback_info);
                     }
 #endif
                     // update BIS Sync state
