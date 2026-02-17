@@ -561,14 +561,13 @@ static void pa_sync_established() {
 
 static void stop_pa_sync(void) {
     app_state = APP_IDLE;
+    // close audio
     le_audio_demo_util_sink_close();
-    printf("Terminate BIG SYNC\n");
-    gap_big_sync_terminate(big_handle);
-    int i;
-    for (i=0;i<num_bis;i++){
-        if (bis_con_handles[i] != HCI_CON_HANDLE_INVALID) {
-            gap_disconnect(bis_con_handles[i]);
-        }
+    // stop PA sync
+    gap_periodic_advertising_terminate_sync(sync_handle);
+    // close channels
+    for (int i=0;i<num_bis;i++){
+        bis_con_handles[i] = HCI_CON_HANDLE_INVALID;
     }
 }
 
@@ -896,7 +895,8 @@ static void stdin_process(char c){
             switch (app_state){
                 case APP_STREAMING:
                 case APP_W4_BIG_SYNC_ESTABLISHED:
-                    stop_pa_sync();
+                    printf("Terminate BIG SYNC\n");
+                    gap_big_sync_terminate(big_handle);
                     break;
                 default:
                     break;
