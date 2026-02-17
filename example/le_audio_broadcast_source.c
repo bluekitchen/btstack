@@ -1115,6 +1115,13 @@ void le_audio_broadcast_source_update_playback_info(void) {
 int btstack_main(int argc, char * argv[]);
 int btstack_main(int argc, char * argv[]){
 
+    // default config: 48_4_2
+    menu_sampling_frequency = 5;
+    menu_variant = 3;
+    num_bis = 2;
+    num_stereo_streams = 1;
+    num_mono_streams = 0;
+
     opterr = 0;
     int opt;
     while ((opt = getopt_long(argc, argv, short_options, long_options, NULL)) != -1)
