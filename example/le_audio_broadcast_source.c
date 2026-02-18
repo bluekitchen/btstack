@@ -336,6 +336,7 @@ static void print_config(void) {
            encryption ? " (encrypted)" : "");
 }
 
+#ifdef ENABLE_BROADCAST_QRCODE
 // QR stuff
 #define OUTPUT_UTF8
 #define xOUTPUT_INVERT
@@ -455,6 +456,7 @@ static void build_and_show_broadcast_uri() {
         bis_index += channels;
     }
 }
+#endif
 
 static void setup_advertising() {
     gap_le_get_own_address(&local_addr_type, local_addr);
@@ -470,7 +472,9 @@ static void setup_advertising() {
     gap_periodic_advertising_start(adv_handle, 0);
     gap_extended_advertising_start(adv_handle, 0, 0);
 
+#ifdef ENABLE_BROADCAST_QRCODE
     build_and_show_broadcast_uri();
+#endif
 }
 
 static void setup_big(void){
