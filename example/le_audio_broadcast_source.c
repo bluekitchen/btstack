@@ -804,9 +804,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     menu_variant = 4;
                     start_broadcast();
 #elif defined(ENABLE_BOX_DEMO)
-                    num_bis = 2;
-                    menu_sampling_frequency = 5;
-                    menu_variant = 3;
                     demo_text_update("BTstack up and running");
                     start_broadcast();
 #elif defined( NRF5340_BROADCAST_MODE )
