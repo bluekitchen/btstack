@@ -2951,6 +2951,16 @@ void le_audio_unicast_gateway_pause(void) {
     media_control_service_server_set_media_state(generic_media_player.id, MCS_MEDIA_STATE_PAUSED);
 }
 
+static void set_speaker_codec_menu() {
+    int i = menu_sampling_frequency;
+    int j = menu_variant;
+    speaker_stream_config.codec_config_name = codec_configurations[i].variants[j].name;
+    speaker_stream_config.sampling_frequency_hz = codec_configurations[i].samplingrate_hz;
+    speaker_stream_config.sampling_frequency_index = codec_configurations[i].samplingrate_index;
+    speaker_stream_config.frame_duration = codec_configurations[i].variants[j].frame_duration;
+    speaker_stream_config.octets_per_frame = codec_configurations[i].variants[j].octets_per_frame;
+}
+
 #ifndef ENABLE_BOX_DEMO
 static void show_usage(void){
     printf("\n--- LE Audio Unicast Source Test Console ---\n");
@@ -2969,16 +2979,6 @@ static void show_usage(void){
     printf("[ - volume down\n");
     printf("] - volume up\n");
     printf("---\n");
-}
-
-static void set_speaker_codec_menu() {
-    int i = menu_sampling_frequency;
-    int j = menu_variant;
-    speaker_stream_config.codec_config_name = codec_configurations[i].variants[j].name;
-    speaker_stream_config.sampling_frequency_hz = codec_configurations[i].samplingrate_hz;
-    speaker_stream_config.sampling_frequency_index = codec_configurations[i].samplingrate_index;
-    speaker_stream_config.frame_duration = codec_configurations[i].variants[j].frame_duration;
-    speaker_stream_config.octets_per_frame = codec_configurations[i].variants[j].octets_per_frame;
 }
 
 static void stdin_process(char c){
@@ -3212,6 +3212,7 @@ int btstack_main(int argc, char * const *argv){
     menu_variant = 3;
     enable_speaker = true;
     enable_microphone = false;
+    set_speaker_codec_menu();
 
     opterr = 0;
     int opt;
