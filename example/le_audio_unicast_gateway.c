@@ -1742,6 +1742,7 @@ static void iso_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
 
     switch (packet_type) {
         case HCI_EVENT_PACKET:
+            btstack_assert(hci_event_packet_get_type(packet) == HCI_EVENT_CIS_CAN_SEND_NOW);
             handle_iso_can_send_now_event(packet, size);
             break;
         case HCI_ISO_DATA_PACKET:
