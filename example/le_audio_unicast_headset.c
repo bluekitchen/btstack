@@ -79,7 +79,7 @@
 
 // max config
 #define MAX_CHANNELS 2
-#define VOLUME_STEP 10
+#define VOLUME_STEP 16
 
 
 // prototypes
