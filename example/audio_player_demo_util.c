@@ -50,7 +50,7 @@
 #include "btstack_util.h"
 
 #ifndef AUDIO_PLAYER_MAX_MOD_SONGS
-#define AUDIO_PLAYER_MAX_MOD_SONGS 4
+#define AUDIO_PLAYER_MAX_MOD_SONGS 5
 #endif
 #ifndef AUDIO_PLAYER_MAX_SINE_SONGS
 #define AUDIO_PLAYER_MAX_SINE_SONGS 5
