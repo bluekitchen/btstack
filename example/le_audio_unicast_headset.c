@@ -1054,9 +1054,6 @@ static void ascs_server_packet_handler(uint8_t packet_type, uint16_t channel, ui
         case LEAUDIO_SUBEVENT_ASCS_SERVER_DISCONNECTED:
             con_handle = leaudio_subevent_ascs_server_disconnected_get_con_handle(packet);
             printf("ASCS Server: disconnected, con_handle 0x%04xn\n", con_handle);
-#ifdef ENABLE_MCS_CLIENT
-            mcs_client_disconnect(con_handle);
-#endif
             break;
         case LEAUDIO_SUBEVENT_ASCS_SERVER_CODEC_CONFIGURATION:
             ase_id = leaudio_subevent_ascs_server_codec_configuration_get_ase_id(packet);
