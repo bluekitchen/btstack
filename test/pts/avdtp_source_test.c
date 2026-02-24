@@ -1875,6 +1875,11 @@ static int set_configuration() {
     if ( (remote_seid_capabilities & (1 << AVDTP_DELAY_REPORTING)) > 0){
         remote_seid_configuration_bitmap |= (1 << AVDTP_DELAY_REPORTING);
     }
+    if ( (remote_seid_capabilities & (1 << AVDTP_CONTENT_PROTECTION)) > 0){
+        new_configuration.content_protection.cp_type_value_len = 1;
+        new_configuration.content_protection.cp_type_value[0] = 0x01;
+        remote_seid_configuration_bitmap |= (1 << AVDTP_CONTENT_PROTECTION);
+    }
 
     status = avdtp_source_set_configuration(media_tracker.avdtp_cid, media_tracker.local_seid, media_tracker.remote_seid, remote_seid_configuration_bitmap, new_configuration);
     return status;        
