@@ -213,6 +213,7 @@ static int sine_phase;
 static uint8_t sdp_avdtp_source_service_buffer[150];
 
 static uint16_t     num_remote_seps;
+static uint16_t     remote_seid_capabilities = 0;
 
 static uint16_t                  media_codec_config_len;
 static uint8_t                   media_codec_config_data[AVDTP_MAX_MEDIA_CODEC_CONFIG_LEN];
@@ -1314,24 +1315,29 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             break;
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_TRANSPORT_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_MEDIA_TRANSPORT);
             printf("CAPABILITY - MEDIA_TRANSPORT supported on remote.\n");
             break;
         case AVDTP_SUBEVENT_SIGNALING_REPORTING_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_REPORTING);
             printf("CAPABILITY - REPORTING supported on remote.\n");
             break;
         case AVDTP_SUBEVENT_SIGNALING_RECOVERY_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_RECOVERY);
             printf("CAPABILITY - RECOVERY supported on remote: \n");
             printf("    - recovery_type                %d\n", avdtp_subevent_signaling_recovery_capability_get_recovery_type(packet));
             printf("    - maximum_recovery_window_size %d\n", avdtp_subevent_signaling_recovery_capability_get_maximum_recovery_window_size(packet));
             printf("    - maximum_number_media_packets %d\n", avdtp_subevent_signaling_recovery_capability_get_maximum_number_media_packets(packet));
             break;
         case AVDTP_SUBEVENT_SIGNALING_CONTENT_PROTECTION_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_CONTENT_PROTECTION);
             printf("CAPABILITY - CONTENT_PROTECTION supported on remote: \n");
             printf("    - cp_type           %d\n", avdtp_subevent_signaling_content_protection_capability_get_cp_type(packet));
             printf("    - cp_type_value_len %d\n", avdtp_subevent_signaling_content_protection_capability_get_cp_type_value_len(packet));
             printf("    - cp_type_value     \'%s\'\n", avdtp_subevent_signaling_content_protection_capability_get_cp_type_value(packet));
             break;
         case AVDTP_SUBEVENT_SIGNALING_MULTIPLEXING_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_MULTIPLEXING);
             printf("CAPABILITY - MULTIPLEXING supported on remote: \n");
             printf("    - fragmentation                  %d\n", avdtp_subevent_signaling_multiplexing_capability_get_fragmentation(packet));
             printf("    - transport_identifiers_num      %d\n", avdtp_subevent_signaling_multiplexing_capability_get_transport_identifiers_num(packet));
@@ -1343,14 +1349,17 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             printf("    - tcid_3                         %d\n", avdtp_subevent_signaling_multiplexing_capability_get_tcid_3(packet));
             break;
         case AVDTP_SUBEVENT_SIGNALING_DELAY_REPORTING_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_DELAY_REPORTING);
             printf("CAPABILITY - DELAY_REPORTING supported on remote.\n");
             break;
+
         case AVDTP_SUBEVENT_SIGNALING_DELAY_REPORT:
             printf("DELAY_REPORT received: %d.%0d ms, local seid %d\n", 
                 avdtp_subevent_signaling_delay_report_get_delay_100us(packet)/10, avdtp_subevent_signaling_delay_report_get_delay_100us(packet)%10,
                 avdtp_subevent_signaling_delay_report_get_local_seid(packet));
             break;
         case AVDTP_SUBEVENT_SIGNALING_HEADER_COMPRESSION_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_HEADER_COMPRESSION);
             printf("CAPABILITY - HEADER_COMPRESSION supported on remote: \n");
             printf("    - back_ch   %d\n", avdtp_subevent_signaling_header_compression_capability_get_back_ch(packet));
             printf("    - media     %d\n", avdtp_subevent_signaling_header_compression_capability_get_media(packet));
@@ -1358,6 +1367,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             break;
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_SBC_CAPABILITY:{
+            remote_seid_capabilities |= (1 << AVDTP_MEDIA_CODEC);
             // cache
             remote_seid = avdtp_subevent_signaling_media_codec_sbc_capability_get_remote_seid(packet);
             local_remote_seid_index = find_remote_seid(remote_seid);
@@ -1366,7 +1376,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             remote_seps[local_remote_seid_index].sep.capabilities.media_codec.media_codec_type = AVDTP_CODEC_SBC;
             remote_seps[local_remote_seid_index].have_media_codec_apabilities = true;
 
-            printf("CAPABILITY - MEDIA_CODEC: SBC, remote seid %u: \n", remote_seid);
+            printf("CAPABILITY - MEDIA_CODEC: SBC, remote seid %u\n", remote_seid);
 
             media_codec_information_sbc_t   sbc_capability;
             sbc_capability.sampling_frequency_bitmap = avdtp_subevent_signaling_media_codec_sbc_capability_get_sampling_frequency_bitmap(packet);
@@ -1387,6 +1397,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
         }
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_MPEG_AUDIO_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_MEDIA_CODEC);
             // cache
             remote_seid = avdtp_subevent_signaling_media_codec_sbc_capability_get_remote_seid(packet);
             local_remote_seid_index = find_remote_seid(remote_seid);
@@ -1394,13 +1405,14 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             (void) memcpy(remote_seps[local_remote_seid_index].media_codec_event, packet, size);
             remote_seps[local_remote_seid_index].sep.capabilities.media_codec.media_codec_type = AVDTP_CODEC_MPEG_1_2_AUDIO;
             remote_seps[local_remote_seid_index].have_media_codec_apabilities = true;
-            printf("CAPABILITY - MEDIA_CODEC: MPEG AUDIO, remote seid %u: \n", remote_seid);
+            printf("CAPABILITY - MEDIA_CODEC: MPEG AUDIO, remote seid %u\n", remote_seid);
             if (auto_select) {
                 set_configuration();
             }
             break;
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_MPEG_AAC_CAPABILITY: {
+            remote_seid_capabilities |= (1 << AVDTP_MEDIA_CODEC);
             // cache
             remote_seid = avdtp_subevent_signaling_media_codec_sbc_capability_get_remote_seid(packet);
             local_remote_seid_index = find_remote_seid(remote_seid);
@@ -1408,7 +1420,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             (void) memcpy(remote_seps[local_remote_seid_index].media_codec_event, packet, size);
             remote_seps[local_remote_seid_index].sep.capabilities.media_codec.media_codec_type = AVDTP_CODEC_MPEG_2_4_AAC;
             remote_seps[local_remote_seid_index].have_media_codec_apabilities = true;
-            printf("CAPABILITY - MEDIA_CODEC: MPEG AAC, remote seid %u: \n", remote_seid);
+            printf("CAPABILITY - MEDIA_CODEC: MPEG AAC, remote seid %u\n", remote_seid);
 
             avdtp_media_codec_capabilities_aac_t aac_capabilities;
             aac_capabilities.sampling_frequency_bitmap = a2dp_subevent_signaling_media_codec_mpeg_aac_capability_get_sampling_frequency_bitmap(packet);
@@ -1426,6 +1438,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
         }
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_ATRAC_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_MEDIA_CODEC);
             // cache
             remote_seid = avdtp_subevent_signaling_media_codec_sbc_capability_get_remote_seid(packet);
             local_remote_seid_index = find_remote_seid(remote_seid);
@@ -1433,13 +1446,14 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             (void) memcpy(remote_seps[local_remote_seid_index].media_codec_event, packet, size);
             remote_seps[local_remote_seid_index].sep.capabilities.media_codec.media_codec_type = AVDTP_CODEC_ATRAC_FAMILY;
             remote_seps[local_remote_seid_index].have_media_codec_apabilities = true;
-            printf("CAPABILITY - MEDIA_CODEC: ATRAC, remote seid %u: \n", remote_seid);
+            printf("CAPABILITY - MEDIA_CODEC: ATRAC, remote seid %u\n", remote_seid);
             if (auto_select) {
                 set_configuration();
             }
             break;
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_OTHER_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_MEDIA_CODEC);
             // cache
             remote_seid = avdtp_subevent_signaling_media_codec_sbc_capability_get_remote_seid(packet);
             local_remote_seid_index = find_remote_seid(remote_seid);
@@ -1466,15 +1480,18 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                 printf("    - frame duration: 0x%02x\n", lc3plus_capabilities.frame_duration);
                 printf("    - channel count: 0x%02x\n", lc3plus_capabilities.num_channels);
                 printf("    - samplerates: 0x%04x\n", lc3plus_capabilities.sampling_frequency);
+            } else {
+                printf("CAPABILITY - MEDIA_CODEC: OTHER, remote seid %u\n", remote_seid);
             }
-
-            else
-                printf("CAPABILITY - MEDIA_CODEC: OTHER, remote seid %u: \n", remote_seid);
 
             if (auto_select) {
                 set_configuration();
             }
 
+            break;
+        case AVDTP_SUBEVENT_SIGNALING_CAPABILITIES_DONE:
+            remote_seid = avdtp_subevent_signaling_capabilities_done_get_remote_seid(packet);
+            printf("CAPABILITY - DONE: remote seid %u\n", remote_seid);
             break;
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_SBC_CONFIGURATION:{
@@ -1851,7 +1868,15 @@ static int set_configuration() {
     new_configuration.media_codec.media_codec_type = remote_seps[selected_remote_sep_index].sep.capabilities.media_codec.media_codec_type ;
     new_configuration.media_codec.media_codec_information_len = media_codec_config_len;
     new_configuration.media_codec.media_codec_information = media_codec_config_data;
-    int status = avdtp_source_set_configuration(media_tracker.avdtp_cid, media_tracker.local_seid, media_tracker.remote_seid, 1 << AVDTP_MEDIA_CODEC, new_configuration);
+
+    int status = 0;
+    uint16_t remote_seid_configuration_bitmap = (1 << AVDTP_MEDIA_CODEC);
+
+    if ( (remote_seid_capabilities & (1 << AVDTP_DELAY_REPORTING)) > 0){
+        remote_seid_configuration_bitmap |= (1 << AVDTP_DELAY_REPORTING);
+    }
+
+    status = avdtp_source_set_configuration(media_tracker.avdtp_cid, media_tracker.local_seid, media_tracker.remote_seid, remote_seid_configuration_bitmap, new_configuration);
     return status;        
 }
 
@@ -1890,14 +1915,23 @@ static void stdin_process(char cmd){
             status = avdtp_source_discover_stream_endpoints(media_tracker.avdtp_cid);
             break;
         case 'g':
+            remote_seid_capabilities = 0;
             if (num_remote_seps == 0){
                 printf("Remote Stream Endpoints not discovered yet, please discover stream endpoints first\n");
                 break;
             }
+            static int i = -1;
+            if ( (i+1) ==  num_remote_seps){
+                i = 0;
+            } else {
+                i++;
+            }
+            media_tracker.remote_seid = remote_seps[i].sep.seid;
             printf("Get capabilities of stream endpoint with seid %d\n", media_tracker.remote_seid);
             status = avdtp_source_get_capabilities(media_tracker.avdtp_cid, media_tracker.remote_seid);
             break;
         case 'a':
+            remote_seid_capabilities = 0;
             printf("Get all capabilities of stream endpoint with seid %d\n", media_tracker.remote_seid);
             status = avdtp_source_get_all_capabilities(media_tracker.avdtp_cid, media_tracker.remote_seid);
             break;
