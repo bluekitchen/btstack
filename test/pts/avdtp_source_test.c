@@ -1452,6 +1452,15 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             }
             break;
 
+        case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_MPEG_D_USAC_CAPABILITY:
+            remote_seid_capabilities |= (1 << AVDTP_MEDIA_CODEC);
+            printf("CAPABILITY - MEDIA_CODEC: MPEG_D_USAC, remote seid %u\n", remote_seid);
+
+            if (auto_select) {
+                set_configuration();
+            }
+            break;
+
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_OTHER_CAPABILITY:
             remote_seid_capabilities |= (1 << AVDTP_MEDIA_CODEC);
             // cache
