@@ -1719,19 +1719,16 @@ static void handle_iso_can_send_now_event(const uint8_t *packet, uint16_t size) 
                     default:
                         // allow to send
                         le_audio_demo_util_source_send(&iso_gen, i, cis_con_handle);
-                        // TODO: replace this quick fix
-                        if (i == cig_params.num_cis-1) {
-                            le_audio_demo_util_source_generate_iso_frame(&iso_gen);
-#ifdef ENABLE_BOX_DEMO
-                            demo_handle_playback_audio(iso_gen.num_channels, iso_gen.num_samples_per_frame, iso_gen.pcm);
-#endif
-                        }
                         cis_read_tx_time[i] = true;
                         break;
                 }
             }
         }
         if (hci_event_cis_can_send_now_get_group_complete(packet)) {
+            le_audio_demo_util_source_generate_iso_frame(&iso_gen);
+#ifdef ENABLE_BOX_DEMO
+            demo_handle_playback_audio(iso_gen.num_channels, iso_gen.num_samples_per_frame, iso_gen.pcm);
+#endif
             hci_request_cis_can_send_now_events(cis_con_handle);
         }
     }
