@@ -10,6 +10,8 @@ PTS Dongle:
 # ICS
 - 2_48a
 - 2_48b
+- 2_30
+- 
 
 # IXIT
 - TSPX_iut_SDU_size_in_bytes = 100
@@ -17,12 +19,21 @@ PTS Dongle:
 # Sequences
 - L2CAP/COS/CED/BI-01-C: l2cap_test - (wait)
 - L2CAP/COS/CED/BI-02-C: l2cap_test - (wait)
+- L2CAP/COS/CED/BI-04-C: l2cap_test - (wait)
+- L2CAP/COS/CED/BI-06-C: l2cap_test - yes, yes
+- L2CAP/COS/CED/BI-07-C: l2cap_test - yes, yes, yes, yes, yes
+- L2CAP/COS/CED/BI-08-C: l2cap_test - (wait)
+- L2CAP/COS/CED/BI-10-C: l2cap_test - (wait)
+- L2CAP/COS/CED/BI-12-C: l2cap_test - (wait) takes a while
+- L2CAP/COS/CED/BI-14-C: l2cap_test - (wait)
+- L2CAP/COS/CED/BI-15-C: l2cap_test - (wait)
+- L2CAP/COS/CED/BI-28-C: l2cap_test - i, wait for connection complete, c, c, z, c
 - L2CAP/COS/CED/BV-01-C: l2cap_test - c, d, t
 - L2CAP/COS/CED/BV-03-C: l2cap_test - s, d, t
 - L2CAP/COS/CED/BV-04-C: l2cap_test - d, t
 - L2CAP/COS/CED/BV-05-C: l2cap_test - (wait)
 - L2CAP/COS/CED/BV-07-C: l2cap_test - (wait)
-- L2CAP/COS/CED/BV-08-C: l2cap_test - (wait)
+- L2CAP/COS/CED/BV-08-C: l2cap_test - (wait) takes a while
 - L2CAP/COS/CED/BV-09-C: l2cap_test - d, t
 - L2CAP/COS/CED/BV-11-C: l2cap_test - (wait)
 - L2CAP/COS/CED/BV-12-C: l2cap_test - (wait)
@@ -59,6 +70,7 @@ PTS Dongle:
 - L2CAP/CLS/UCD/BV-03-C: l2cap_test - c, P, u, t
 - L2CAP/CLS/CID/BV-01-C: l2cap_test - c, d, ok, ok ...
 - L2CAP/EXF/BV-07-C: (wait)
+- L2CAP/EXF/BV-08-C: (wait)
 
 - L2CAP/CMC/BV-01: E, (wait)
 - L2CAP/CMC/BV-02: E, (wait)

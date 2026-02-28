@@ -123,15 +123,15 @@ GAP/SEC/SEM/BI-05-C
 
 - GAP/SEC/SEM/BV-02-C -> GAP Peripheral
 - GAP/SEC/SEM/BV-04-C -> GAP Peripheral
-- GAP/SEC/SEM/BV-05-C: 2, d, N, t
-- GAP/SEC/SEM/BV-50-C: 2, C, N, t, N, t
-- GAP/SEC/SEM/BV-06-C: 2, N, t
-- GAP/SEC/SEM/BV-51-C: 2, C, N, t, N, t
-- GAP/SEC/SEM/BV-07-C: 3, C, N, 
-- GAP/SEC/SEM/BV-52-C: 3, N, t, N, t
+- GAP/SEC/SEM/BV-05-C: 2, d, OK, N, t
+- GAP/SEC/SEM/BV-50-C: 2, d, OK, N, t, N, t
+- GAP/SEC/SEM/BV-06-C: F, 2, d, OK, N, t
+- GAP/SEC/SEM/BV-51-C: 2, D, OK, N, t, N, t
+- GAP/SEC/SEM/BV-07-C: F, 3, d, OK, N, 
+- GAP/SEC/SEM/BV-52-C: F, 3, D, OK, N, t, N, t
 - GAP/SEC/SEM/BV-08-C: Fragile PTS test! OK, N, YES, now PTS waits but just continue, t, OK, N, YES
-- GAP/SEC/SEM/BV-09-C: F - restart tester - 2, N, 3, N, t 
-- GAP/SEC/SEM/BV-53-C: F - restart tester - 2, C, N, t, N, 3, N
+- GAP/SEC/SEM/BV-09-C: F, 2, N, 3, N, t 
+- GAP/SEC/SEM/BV-53-C: F, 2, C, OK, N, t, N, 3, N
 - GAP/SEC/SEM/BV-10-C -> GAP Peripheral
 - GAP/SEC/SEM/BI-24-C -> GAP Peripheral
 - GAP/SEC/SEM/BV-46-C -> GAP Peripheral
