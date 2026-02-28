@@ -66,6 +66,8 @@
 // test profile
 #include "gap_central_test.h"
 
+#include "pts_addr.h"
+
 // Non standard IXIT
 #define PTS_USES_RECONNECTION_ADDRESS_FOR_ITSELF
 #define PTS_UUID128_REPRESENTATION
@@ -1806,7 +1808,6 @@ int btstack_main(int argc, const char * argv[]);
 int btstack_main(int argc, const char * argv[]){
     UNUSED(argc);
     (void)argv;
-    printf("BTstack LE Peripheral starting up...\n");
 
     memset(rows, 0, sizeof(char *) * 100);
     memset(lines, 0, sizeof(char *) * 100);
@@ -1862,7 +1863,7 @@ int btstack_main(int argc, const char * argv[]){
 
     update_security_level(LEVEL_2);
 
-    sscanf_bd_addr(public_pts_address_string, public_pts_address);
+    sscanf_bd_addr(pts_addr_string, public_pts_address);
     memcpy(current_pts_address, public_pts_address, 6);
     current_pts_address_type = public_pts_address_type;
 

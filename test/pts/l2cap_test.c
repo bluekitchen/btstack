@@ -61,12 +61,11 @@
 #include "hci_cmd.h"
 #include "hci_dump.h"
 #include "l2cap.h"
- 
+#include "pts_addr.h"
+
 static void show_usage(void);
 
-// static bd_addr_t remote = {0x04,0x0C,0xCE,0xE4,0x85,0xD3};
-// static bd_addr_t remote = {0x00, 0x1B, 0xDC, 0x07, 0x32, 0xef};;
-static bd_addr_t remote = {0x00, 0x1B, 0xDC, 0x08, 0xe2, 0x5c};
+static bd_addr_t remote;
 
 static uint16_t handle;
 static uint16_t local_cid;
@@ -267,7 +266,9 @@ int btstack_main(int argc, const char * argv[]){
 
     UNUSED(argc);
     (void) argv;
-    
+
+    sscanf_bd_addr(pts_addr_string, remote);
+
     gap_set_class_of_device(0x220404);
     gap_discoverable_control(1);
 
