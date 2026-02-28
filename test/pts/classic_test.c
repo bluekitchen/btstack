@@ -66,12 +66,12 @@
 #include "hci_dump.h"
 #include "l2cap.h"
 #include "btstack_stdin.h"
+#include "pts_addr.h"
 
 static void show_usage(void);
 
 static bd_addr_t remote;
 static bd_addr_t remote_rfcomm;
-static const char * remote_addr_string = "00:1B:DC:08:E2:5c";
 
 static uint8_t rfcomm_channel_nr = 1;
 
@@ -871,8 +871,8 @@ int btstack_main(int argc, const char * argv[]){
     gap_connectable_control(0);
 
     // parse human readable Bluetooth address
-    sscanf_bd_addr(remote_addr_string, remote);
-    sscanf_bd_addr(remote_addr_string, remote_rfcomm);
+    sscanf_bd_addr(pts_addr_string, remote);
+    sscanf_bd_addr(pts_addr_string, remote_rfcomm);
 
     // turn on!
     hci_power_control(HCI_POWER_ON);
