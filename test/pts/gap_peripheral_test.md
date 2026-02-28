@@ -105,7 +105,7 @@ Set TSPX_iut_private_address_interval to 60000 (default 5 seconds, but GAP/BROB/
 - GAP/SEC/SEM/BV-09-C -> GAP Central
 - GAP/SEC/SEM/BV-53-C -> GAP Central
 - GAP/SEC/SEM/BV-10-C: F, C, D
-- GAP/SEC/SEM/BI-24-C: F, C, D, ???
+- GAP/SEC/SEM/BI-24-C: F, C, D, - just re-run on failure
 - GAP/SEC/SEM/BV-46-C: NEW LE CBM
 - GAP/SEC/SEM/BV-11-C: REQUIRE - PTS v4.0 Dongle without BR/EDR SC. C, D, J
 - GAP/SEC/SEM/BV-12-C: F, C, D, J

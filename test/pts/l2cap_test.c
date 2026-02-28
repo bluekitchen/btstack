@@ -74,6 +74,7 @@ static int l2cap_ertm;
 // L2CAP/FOC/BV-05
 static int connection_counter = -1;
 static uint8_t fcs_option_sequence[] = {0, 0, 0,  1, 1, 1, 2, 2, 2};
+static bool autonomous_information_request = false;;
 
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static uint8_t ertm_buffer[10000];
@@ -108,6 +109,21 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                 case HCI_EVENT_CONNECTION_COMPLETE:
                     handle = hci_event_connection_complete_get_connection_handle(packet);
                     hci_event_connection_complete_get_bd_addr(packet,remote);
+
+                    // trigger information request
+                    // - rather hacky, but works as hci_run will be called afterwards
+                    // - needed for PTS 8.12: L2CAP/COS/CED/BI-28-C
+                    if (autonomous_information_request) {
+                        btstack_linked_list_iterator_t it;
+                        hci_connections_get_iterator(&it);
+                        while(btstack_linked_list_iterator_has_next(&it)){
+                            hci_connection_t * connection = (hci_connection_t *) btstack_linked_list_iterator_next(&it);
+                            if (connection->con_handle == handle) {
+                                printf("Trigger Information Request for Con Handle 0x%04x\n", handle);
+                                connection->l2cap_state.information_state = L2CAP_INFORMATION_STATE_W2_SEND_EXTENDED_FEATURE_REQUEST;
+                            }
+                        }
+                    }
                     break;
 
                 case L2CAP_EVENT_CHANNEL_OPENED:
@@ -161,8 +177,8 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 
 static void show_usage(void){
     printf("\n--- CLI for L2CAP TEST ---\n");
-    printf("L2CAP Channel Mode %s, FCS %s\n", l2cap_ertm ? "Enhanced Retransmission" : "Basic",
-           ertm_config.fcs_option ? "ON" : "OFF");
+    printf("L2CAP Channel Mode %s, FCS %s, Information Request %s\n", l2cap_ertm ? "Enhanced Retransmission" : "Basic",
+           ertm_config.fcs_option ? "ON" : "OFF", autonomous_information_request ? "ON" : "OFF");
     printf("c      - create connection to SDP at addr %s\n", bd_addr_to_str(remote));
     printf("s      - send some data\n");
     printf("S      - send more data\n");
@@ -176,8 +192,10 @@ static void show_usage(void){
     printf("b      - set channel as busy (ERTM)\n");
     printf("B      - set channel as ready (ERTM)\n");
     printf("P      - trigger security\n");
+    printf("i      - activate autonomous Information Request\n");
     printf("d      - disconnect\n");
     printf("t      - terminate ACL connection\n");
+    printf("z      - send 253 connection requests for SDP\n");
     printf("Ctrl-c - exit\n");
     printf("---\n");
 }
@@ -249,6 +267,16 @@ static void stdin_process(char buffer){
         case 't':
             printf("Disconnect ACL handle\n");
             gap_disconnect(handle);
+            break;
+        case 'i':
+            printf("Enable autonomous Information Request\n");
+            autonomous_information_request = true;
+            break;
+        case 'z':
+            printf("Send 253 connection requests\n");
+            for (int i=0; i<253; i++) {
+                l2cap_create_channel(packet_handler, remote, BLUETOOTH_PSM_SDP, 100, &local_cid);
+            }
             break;
         case '\n':
         case '\r':
