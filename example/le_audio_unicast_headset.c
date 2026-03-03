@@ -438,10 +438,14 @@ void setup_pacs(uint8_t audio_location_mask) {
 }
 
 static void update_playback_volume(void){
+#ifdef ENABLE_BOX_DEMO
+    demo_volume_update(playback_volume);
+#else
     const btstack_audio_sink_t * sink = btstack_audio_sink_get_instance();
     if (sink != NULL){
         sink->set_volume(playback_volume / 2);
     }
+#endif
 }
 
 static void enter_streaming(void){
