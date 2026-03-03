@@ -2398,6 +2398,7 @@ static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint
     uint8_t volume;
     uint8_t mute;
     server_t * server = NULL;
+    uint8_t vcs_cid;
 
     switch (hci_event_leaudio_meta_get_subevent_code(packet)){
         case LEAUDIO_SUBEVENT_VCS_CLIENT_CONNECTED:
@@ -2423,11 +2424,20 @@ static void vcs_client_event_handler(uint8_t packet_type, uint16_t channel, uint
             break;
 
         case LEAUDIO_SUBEVENT_VCS_CLIENT_VOLUME_STATE:
-            server = server_for_vcs_cid(leaudio_subevent_vcs_client_volume_state_get_vcs_cid(packet));
+            vcs_cid = leaudio_subevent_vcs_client_volume_state_get_vcs_cid(packet);
+            server = server_for_vcs_cid(vcs_cid);
             if (server != NULL){
                 volume = leaudio_subevent_vcs_client_volume_state_get_volume_setting(packet);
                 mute = leaudio_subevent_vcs_client_volume_state_get_mute(packet);
                 printf("VCS client %u: volume state %u, mute %u\n", server->server_id, volume, mute);
+                // propagate volume change to other speakers
+                for (int i=0;i<num_active_servers;i++) {
+                    // skip server we just got the volume update from
+                    if (vcs_cid != servers[i].vcs_cid) {
+                        printf("VCS client %u: set absolute volume %u\n", server->server_id, volume);
+                        volume_control_service_client_set_absolute_volume(servers[i].vcs_cid, volume);
+                    }
+                }
 #ifdef ENABLE_BOX_DEMO
                 demo_volume_update(volume);
 #endif
