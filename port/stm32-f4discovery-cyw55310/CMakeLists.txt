@@ -77,7 +77,6 @@ file(GLOB EXAMPLES_OFF
     "../../example/ant_test.c"
     "../../example/avrcp_browsing_client.c"
     "../../example/mesh_node_demo.c"
-    "../../example/le_audio*"
     "../../example/panu_demo.c"
 )
 list(REMOVE_ITEM EXAMPLES_C ${EXAMPLES_OFF})
