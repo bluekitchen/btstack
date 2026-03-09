@@ -64,9 +64,9 @@
 #define ENABLE_SAMPLERATE_COMPENSATION
 
 // ANSI Colors
-#define ANSI_COLOR_RED     "\e[31m"
-#define ANSI_COLOR_YELLOW  "\e[33m"
-#define ANSI_COLOR_RESET   "\e[0m"
+#define ANSI_COLOR_RED     "\033[31m"
+#define ANSI_COLOR_YELLOW  "\033[33m"
+#define ANSI_COLOR_RESET   "\033[0m"
 
 #define MAX_CHANNELS 2
 #define MAX_SAMPLES_PER_FRAME 480
