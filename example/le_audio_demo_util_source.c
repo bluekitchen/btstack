@@ -175,7 +175,7 @@ static bool le_audio_demo_util_source_recording_start(le_audio_demo_source_gener
             me->initialized = true;
             // start audio stream
             me->audio_source->start_stream();
-            log_info("recording start, %u prebuffer samples per channel", start_threshold);
+            log_info("recording start, %" PRIu32 " prebuffer samples per channel", start_threshold);
             ok = true;
         }
     }
