@@ -338,7 +338,7 @@ static void tbs_gatt_client_event_handler(uint8_t packet_type, uint16_t channel,
             printf("call_index | call_state | flags | uri\n");
             btstack_event_iterator_t iter;
             for( leaudio_subevent_tbs_client_bearer_list_current_calls_list_init( &iter, packet );
-                 leaudio_subevent_tbs_client_bearer_list_current_calls_list_has_next(&iter, packet);
+                 leaudio_subevent_tbs_client_bearer_list_current_calls_list_has_next(&iter);
                  leaudio_subevent_tbs_client_bearer_list_current_calls_list_next(&iter)) {
                 uint8_t call_index  = leaudio_subevent_tbs_client_bearer_list_current_calls_get_list_item_call_index(&iter);
                 uint8_t call_state  = leaudio_subevent_tbs_client_bearer_list_current_calls_get_list_item_state(&iter);
@@ -369,7 +369,7 @@ static void tbs_gatt_client_event_handler(uint8_t packet_type, uint16_t channel,
             printf("call_index | call_state | flags\n");
             btstack_event_iterator_t iter;
             for( leaudio_subevent_tbs_client_call_state_list_init(&iter, packet);
-                 leaudio_subevent_tbs_client_call_state_list_has_next(&iter, packet);
+                 leaudio_subevent_tbs_client_call_state_list_has_next(&iter);
                  leaudio_subevent_tbs_client_call_state_list_next(&iter)) {
                 uint8_t call_index = leaudio_subevent_tbs_client_call_state_get_list_item_call_index(&iter);
                 uint8_t call_state = leaudio_subevent_tbs_client_call_state_get_list_item_call_state(&iter);

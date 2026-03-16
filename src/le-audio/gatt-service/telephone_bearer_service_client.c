@@ -170,14 +170,12 @@ static void tbs_client_emit_blob( const emitter_t * emit ){
     event[pos++] = emit->subevent;
     little_endian_store_16(event, pos, emit->cid);
     pos+= 2;
-    pos++;                      // reserve event[5] for value size
 
     uint8_t data_length = btstack_min(sizeof(event)-pos, emit->data_size);
     memcpy( &event[pos], emit->data, data_length );
     pos += data_length;
 
     event[1] = pos - 2;         // store subevent size
-    event[5] = data_length;     // store value size
     event_callback(HCI_EVENT_PACKET, 0, event, pos);
 }
 

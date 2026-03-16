@@ -6679,19 +6679,17 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_DISCONNECTED                                    0xC3u
 
 /**
- * @format 12JV
+ * @format 12V
  * @param subevent_code
  * @param tbs_cid
- * @param length
  * @param name
  */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_PROVIDER_NAME                            0xC4u
 
 /**
- * @format 12JV
+ * @format 12V
  * @param subevent_code
  * @param tbs_cid
- * @param length
  * @param uci
  */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_UCI                                      0xC5u
@@ -6705,10 +6703,9 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_TECHNOLOGY                               0xC6u
 
 /**
- * @format 12JV
+ * @format 12V
  * @param subevent_code
  * @param tbs_cid
- * @param length
  * @param list
  */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_URI_SCHEMES_SUPPORTED_LIST               0xC7u
@@ -6730,17 +6727,15 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_SIGNAL_STRENGTH_REPORTING_INTERVAL       0xC9u
 
 /**
- * @format 12J[J111V]
+ * @format 12[J111V]
  * @param subevent_code
  * @param tbs_cid
- * @param list_length
- * @param list
- * @param length
- * @param call_index
- * @param state
- * @param flags
- * @param uri
- * @param list_end
+ * @array list
+ * @field length
+ * @field call_index
+ * @field state
+ * @field flags
+ * @field uri
  */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_LIST_CURRENT_CALLS                       0xCAu
 
@@ -6761,25 +6756,22 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_STATUS_FLAGS                                    0xCCu
 
 /**
- * @format 12J1V
+ * @format 121V
  * @param subevent_code
  * @param tbs_cid
- * @param length
  * @param call_index
  * @param uri
  */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_INCOMING_CALL_TARGET_BEARER_URI                 0xCDu
 
 /**
- * @format 12J[111]
+ * @format 12[111]
  * @param subevent_code
  * @param tbs_cid
- * @param list_length
- * @param list
- * @param call_index
- * @param call_state
- * @param flags
- * @param list_end
+ * @array list
+ * @field call_index
+ * @field call_state
+ * @field flags
  */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_CALL_STATE                                      0xCEu
 
@@ -6811,20 +6803,18 @@ typedef SSIZE_T ssize_t;
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_TERMINATION_REASON                              0xD1u
 
 /**
- * @format 12J1V
+ * @format 121V
  * @param subevent_code
  * @param tbs_cid
- * @param length
  * @param call_index
  * @param uri
  */
 #define LEAUDIO_SUBEVENT_TBS_CLIENT_INCOMING_CALL                                   0xD2u
 
 /**
- * @format 12J1V
+ * @format 121V
  * @param subevent_code
  * @param tbs_cid
- * @param length
  * @param call_index
  * @param name
  */
