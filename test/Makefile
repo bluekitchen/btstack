@@ -16,6 +16,7 @@ SUBDIRS :=  \
 	base64 \
 	ble_client \
 	btstack-event \
+	btstack-event-extra \
 	btstack_link_key_db \
 	btstack_util \
 	btstack_memory \
