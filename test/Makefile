@@ -17,6 +17,7 @@ SUBDIRS :=  \
 	ble_client \
 	chunk_buffer \
 	btstack-event \
+	btstack-event-extra \
 	btstack_link_key_db \
 	btstack_util \
 	btstack_resample \
