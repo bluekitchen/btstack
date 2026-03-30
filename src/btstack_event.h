@@ -23341,22 +23341,13 @@ static inline uint16_t leaudio_subevent_tbs_client_bearer_provider_name_get_tbs_
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field length from event LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_PROVIDER_NAME
- * @param event packet
- * @return length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_tbs_client_bearer_provider_name_get_length(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Get field name from event LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_PROVIDER_NAME
  * @param event packet
  * @return name
  * @note: btstack_type V
  */
 static inline const uint8_t * leaudio_subevent_tbs_client_bearer_provider_name_get_name(const uint8_t * event){
-    return &event[6];
+    return &event[5];
 }
 
 /**
@@ -23369,22 +23360,13 @@ static inline uint16_t leaudio_subevent_tbs_client_bearer_uci_get_tbs_cid(const 
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field length from event LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_UCI
- * @param event packet
- * @return length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_tbs_client_bearer_uci_get_length(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Get field uci from event LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_UCI
  * @param event packet
  * @return uci
  * @note: btstack_type V
  */
 static inline const uint8_t * leaudio_subevent_tbs_client_bearer_uci_get_uci(const uint8_t * event){
-    return &event[6];
+    return &event[5];
 }
 
 /**
@@ -23416,22 +23398,13 @@ static inline uint16_t leaudio_subevent_tbs_client_bearer_uri_schemes_supported_
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field length from event LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_URI_SCHEMES_SUPPORTED_LIST
- * @param event packet
- * @return length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_tbs_client_bearer_uri_schemes_supported_list_get_length(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Get field list from event LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_URI_SCHEMES_SUPPORTED_LIST
  * @param event packet
  * @return list
  * @note: btstack_type V
  */
 static inline const uint8_t * leaudio_subevent_tbs_client_bearer_uri_schemes_supported_list_get_list(const uint8_t * event){
-    return &event[6];
+    return &event[5];
 }
 
 /**
@@ -23482,15 +23455,6 @@ static inline uint16_t leaudio_subevent_tbs_client_bearer_list_current_calls_get
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field list_length from event LEAUDIO_SUBEVENT_TBS_CLIENT_BEARER_LIST_CURRENT_CALLS
- * @param event packet
- * @return list_length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_tbs_client_bearer_list_current_calls_get_list_length(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Initialize iterator for list list of leaudio_subevent_tbs_client_bearer_list_current_calls
  * @param iterator
  * @param event packet
@@ -23498,9 +23462,9 @@ static inline uint8_t leaudio_subevent_tbs_client_bearer_list_current_calls_get_
  */
 static inline void leaudio_subevent_tbs_client_bearer_list_current_calls_list_init(btstack_event_iterator_t * iter, const uint8_t * event){
     iter->event = event;
-    iter->event_len = (uint16_t) event[1] + 2u;
-    iter->pos = (uint16_t) (6);
-    iter->item_length = 0u;
+    iter->event_len = 2 + (int16_t) event[1];
+    iter->pos = (5);
+    iter->item_length = 0;
 }
 
 /**
@@ -23558,8 +23522,8 @@ static inline bool leaudio_subevent_tbs_client_bearer_list_current_calls_list_ha
     if (iter->pos >= iter->event_len){
         return false;
     }
-    iter->item_length = (uint16_t)(0) + 1u + (uint16_t) iter->event[iter->pos + 0];
-    return (iter->item_length > 0u) && ((uint16_t)(iter->pos + iter->item_length) <= iter->event_len);
+    iter->item_length = 0 + 1 + (int16_t) iter->event[iter->pos + 0];
+    return (iter->item_length > 0) && ((iter->pos + iter->item_length) <= iter->event_len);
 }
 
 /**
@@ -23568,7 +23532,7 @@ static inline bool leaudio_subevent_tbs_client_bearer_list_current_calls_list_ha
  * @note: btstack_type ]
  */
 static inline void leaudio_subevent_tbs_client_bearer_list_current_calls_list_next(btstack_event_iterator_t * iter){
-    iter->pos = (uint16_t) (iter->pos + iter->item_length);
+    iter->pos = iter->pos + iter->item_length;
 }
 
 
@@ -23620,22 +23584,13 @@ static inline uint16_t leaudio_subevent_tbs_client_incoming_call_target_bearer_u
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field length from event LEAUDIO_SUBEVENT_TBS_CLIENT_INCOMING_CALL_TARGET_BEARER_URI
- * @param event packet
- * @return length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_tbs_client_incoming_call_target_bearer_uri_get_length(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Get field call_index from event LEAUDIO_SUBEVENT_TBS_CLIENT_INCOMING_CALL_TARGET_BEARER_URI
  * @param event packet
  * @return call_index
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_tbs_client_incoming_call_target_bearer_uri_get_call_index(const uint8_t * event){
-    return event[6];
+    return event[5];
 }
 /**
  * @brief Get field uri from event LEAUDIO_SUBEVENT_TBS_CLIENT_INCOMING_CALL_TARGET_BEARER_URI
@@ -23644,7 +23599,7 @@ static inline uint8_t leaudio_subevent_tbs_client_incoming_call_target_bearer_ur
  * @note: btstack_type V
  */
 static inline const uint8_t * leaudio_subevent_tbs_client_incoming_call_target_bearer_uri_get_uri(const uint8_t * event){
-    return &event[7];
+    return &event[6];
 }
 
 /**
@@ -23657,15 +23612,6 @@ static inline uint16_t leaudio_subevent_tbs_client_call_state_get_tbs_cid(const 
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field list_length from event LEAUDIO_SUBEVENT_TBS_CLIENT_CALL_STATE
- * @param event packet
- * @return list_length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_tbs_client_call_state_get_list_length(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Initialize iterator for list list of leaudio_subevent_tbs_client_call_state
  * @param iterator
  * @param event packet
@@ -23673,9 +23619,9 @@ static inline uint8_t leaudio_subevent_tbs_client_call_state_get_list_length(con
  */
 static inline void leaudio_subevent_tbs_client_call_state_list_init(btstack_event_iterator_t * iter, const uint8_t * event){
     iter->event = event;
-    iter->event_len = (uint16_t) event[1] + 2u;
-    iter->pos = (uint16_t) (6);
-    iter->item_length = 0u;
+    iter->event_len = 2 + (int16_t) event[1];
+    iter->pos = (5);
+    iter->item_length = 0;
 }
 
 /**
@@ -23715,8 +23661,8 @@ static inline bool leaudio_subevent_tbs_client_call_state_list_has_next(btstack_
     if (iter->pos >= iter->event_len){
         return false;
     }
-    iter->item_length = (uint16_t)(3);
-    return (iter->item_length > 0u) && ((uint16_t)(iter->pos + iter->item_length) <= iter->event_len);
+    iter->item_length = 3;
+    return (iter->item_length > 0) && ((iter->pos + iter->item_length) <= iter->event_len);
 }
 
 /**
@@ -23725,7 +23671,7 @@ static inline bool leaudio_subevent_tbs_client_call_state_list_has_next(btstack_
  * @note: btstack_type ]
  */
 static inline void leaudio_subevent_tbs_client_call_state_list_next(btstack_event_iterator_t * iter){
-    iter->pos = (uint16_t) (iter->pos + iter->item_length);
+    iter->pos = iter->pos + iter->item_length;
 }
 
 
@@ -23823,22 +23769,13 @@ static inline uint16_t leaudio_subevent_tbs_client_incoming_call_get_tbs_cid(con
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field length from event LEAUDIO_SUBEVENT_TBS_CLIENT_INCOMING_CALL
- * @param event packet
- * @return length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_tbs_client_incoming_call_get_length(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Get field call_index from event LEAUDIO_SUBEVENT_TBS_CLIENT_INCOMING_CALL
  * @param event packet
  * @return call_index
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_tbs_client_incoming_call_get_call_index(const uint8_t * event){
-    return event[6];
+    return event[5];
 }
 /**
  * @brief Get field uri from event LEAUDIO_SUBEVENT_TBS_CLIENT_INCOMING_CALL
@@ -23847,7 +23784,7 @@ static inline uint8_t leaudio_subevent_tbs_client_incoming_call_get_call_index(c
  * @note: btstack_type V
  */
 static inline const uint8_t * leaudio_subevent_tbs_client_incoming_call_get_uri(const uint8_t * event){
-    return &event[7];
+    return &event[6];
 }
 
 /**
@@ -23860,22 +23797,13 @@ static inline uint16_t leaudio_subevent_tbs_client_call_friendly_name_get_tbs_ci
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field length from event LEAUDIO_SUBEVENT_TBS_CLIENT_CALL_FRIENDLY_NAME
- * @param event packet
- * @return length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_tbs_client_call_friendly_name_get_length(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Get field call_index from event LEAUDIO_SUBEVENT_TBS_CLIENT_CALL_FRIENDLY_NAME
  * @param event packet
  * @return call_index
  * @note: btstack_type 1
  */
 static inline uint8_t leaudio_subevent_tbs_client_call_friendly_name_get_call_index(const uint8_t * event){
-    return event[6];
+    return event[5];
 }
 /**
  * @brief Get field name from event LEAUDIO_SUBEVENT_TBS_CLIENT_CALL_FRIENDLY_NAME
@@ -23884,7 +23812,7 @@ static inline uint8_t leaudio_subevent_tbs_client_call_friendly_name_get_call_in
  * @note: btstack_type V
  */
 static inline const uint8_t * leaudio_subevent_tbs_client_call_friendly_name_get_name(const uint8_t * event){
-    return &event[7];
+    return &event[6];
 }
 
 /**
