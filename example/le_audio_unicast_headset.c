@@ -1287,7 +1287,6 @@ static void usage(const char* filename)
 int btstack_main(int argc, char * const argv[]);
 int btstack_main(int argc, char * const argv[]){
 
-    if( argc > 0 )
     // setup l2cap
     l2cap_init();
 
