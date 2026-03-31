@@ -91,8 +91,7 @@ include_directories(${BTSTACK_ROOT}/platform/posix)
 
 file(GLOB SOURCES_SRC
         "${BTSTACK_ROOT}/src/*.c"
-        "${BTSTACK_ROOT}/example/sco_demo_util.c"
-        "${BTSTACK_ROOT}/example/audio_player_demo_util.c"
+        "${BTSTACK_ROOT}/example/*demo_util*.c"
 )
 file(GLOB SOURCES_BLE       "${BTSTACK_ROOT}/src/ble/*.c")
 file(GLOB SOURCES_BLUEDROID "${BTSTACK_ROOT}/3rd-party/bluedroid/encoder/srce/*.c" "${BTSTACK_ROOT}/3rd-party/bluedroid/decoder/srce/*.c")
@@ -121,7 +120,7 @@ set(SOURCES
         ${SOURCES_GATT}
         ${SOURCES_HXCMOD}
         ${SOURCES_LC3_GOOGLE}
-        # ${SOURCES_LE_AUDIO}
+        ${SOURCES_LE_AUDIO}
         ${SOURCES_LIBUSB}
         ${SOURCES_MD5}
         ${SOURCES_PORT}
