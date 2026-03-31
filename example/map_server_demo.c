@@ -77,6 +77,10 @@
 #define MAP_PRINTF printf
 #endif
 
+#ifndef BTSTACK_ARRAYSIZE
+#define BTSTACK_ARRAYSIZE(x) (sizeof(x) / sizeof((x)[0]))
+#endif
+
 // we assume our own MAS ConnectionIDs are in the range of 1..31 max
 #define HIGHEST_MAS_CONNECTION_ID_VALUE 31
 
@@ -460,7 +464,7 @@ static void mas_init_event_report(void) {
 static void mas_init_test_cases(struct test_set_config* cfg) {
     UNUSED(cfg);
     unsigned i;
-    for (i = 0; i < ARRAYSIZE(test_configs); i++) {
+    for (i = 0; i < BTSTACK_ARRAYSIZE(test_configs); i++) {
         test_configs[i].nr = i;
         memset(test_configs[i].msg_stati, 0, sizeof(test_configs[i].msg_stati));
         memset(test_configs[i].msg_deleted, 0, sizeof(test_configs[i].msg_deleted));
@@ -475,7 +479,7 @@ static void mas_init_test_cases(struct test_set_config* cfg) {
 
 static void mas_next_test_case(struct test_set_config* cfg) {
     // cycle throug all test cases
-    if (++mas_cfg >= &test_configs[ARRAYSIZE(test_configs)]) {
+    if (++mas_cfg >= &test_configs[BTSTACK_ARRAYSIZE(test_configs)]) {
         mas_cfg = &test_configs[0];
     }
     evt_cfg = mas_cfg;
@@ -487,7 +491,7 @@ static void mas_next_test_case(struct test_set_config* cfg) {
 static void mas_previous_test_case(struct test_set_config* cfg) {
     // cycle throug all test cases
     if (--mas_cfg < &test_configs[0]) {
-        mas_cfg = &test_configs[ARRAYSIZE(test_configs)-1];
+        mas_cfg = &test_configs[BTSTACK_ARRAYSIZE(test_configs) - 1];
     }
     evt_cfg = mas_cfg;
     // init MAP Access Server test cases
@@ -496,7 +500,7 @@ static void mas_previous_test_case(struct test_set_config* cfg) {
 }
 
 static void mas_select_test_case_n(struct test_set_config* cfg, uint8_t n) {
-    if (n < ARRAYSIZE(test_configs))
+    if (n < BTSTACK_ARRAYSIZE(test_configs))
     {
         mas_cfg = &test_configs[n];
         evt_cfg = mas_cfg;
@@ -527,7 +531,7 @@ static void mas_print_test_cases(struct test_set_config* cfg)
             bool selected = tc == mas_cfg;
             MAP_PRINTF("%c%2u%c <%s>\n", selected ? '[' : ' ',  tc->nr, selected ? ']' : ' ', tc->descr);
         }
-    } while (++tc < &test_configs[ARRAYSIZE(test_configs)]);
+    } while (++tc < &test_configs[BTSTACK_ARRAYSIZE(test_configs)]);
 }
 
 struct test_set_config mas_test_set = 
@@ -562,8 +566,8 @@ static int gen_event_report(char* buf, int maxsize, int index)
 
 // internal event report selection indexes test_configs[] from the end with negativ indexes etc.
 static void select_event_report_n(int er) {
-    er = ARRAYSIZE(test_configs) - 1 - er;
-    btstack_assert(er < (int)ARRAYSIZE(test_configs));
+    er = BTSTACK_ARRAYSIZE(test_configs) - 1 - er;
+    btstack_assert(er < (int)BTSTACK_ARRAYSIZE(test_configs));
     evt_cfg = &test_configs[er];
 }
 
@@ -579,7 +583,7 @@ static char* create_next_mnc_event_report_body_object(void) {
 }
 
 static size_t PRINT_bmessage(char* msg_buffer, uint16_t index, size_t maxsize) {
-    index = index % ARRAYSIZE(mas_cfg->objects);
+    index = index % BTSTACK_ARRAYSIZE(mas_cfg->objects);
     int size = 0;
     if (!mas_cfg->msg_deleted[index] || folder_msg_deleted)
         size = btstack_snprintf_assert_complete(msg_buffer, maxsize,
@@ -618,7 +622,7 @@ static size_t PRINT_bmessage(char* msg_buffer, uint16_t index, size_t maxsize) {
 }
 
 static size_t body_msg(char* msg_buffer, uint16_t index, size_t maxsize) {
-    index = index % ARRAYSIZE(mas_cfg->objects);
+    index = index % BTSTACK_ARRAYSIZE(mas_cfg->objects);
     int size = 0;
     if (!mas_cfg->msg_deleted[index] || folder_msg_deleted)
         size = btstack_snprintf_assert_complete(msg_buffer, maxsize,
@@ -648,7 +652,7 @@ static size_t body_msg(char* msg_buffer, uint16_t index, size_t maxsize) {
 
 // TODO: PTS MAP/MSE/MMU/BV-02 fails to handle multi-segment chunked responses so we had to send 2 message in a single rfcom/goep/obex response packet.
 static size_t body_msg_short(char* msg_buffer, uint16_t index, size_t maxsize) {
-    index = index % ARRAYSIZE(mas_cfg->objects);
+    index = index % BTSTACK_ARRAYSIZE(mas_cfg->objects);
     int size = 0;
     if (!mas_cfg->msg_deleted[index] || folder_msg_deleted)
         size = btstack_snprintf_assert_complete(msg_buffer, maxsize,
@@ -673,7 +677,7 @@ static size_t body_msg_short(char* msg_buffer, uint16_t index, size_t maxsize) {
 }
 
 static size_t body_msg_email_1_1(char* msg_buffer, uint16_t index, size_t maxsize) {
-    index = index % ARRAYSIZE(mas_cfg->objects);
+    index = index % BTSTACK_ARRAYSIZE(mas_cfg->objects);
     int size = 0;
     if (!mas_cfg->msg_deleted[index] || folder_msg_deleted)
         size = btstack_snprintf_assert_complete(msg_buffer, maxsize,
@@ -953,7 +957,7 @@ static void handle_set_message_status(char *msg_handle_str, map_app_param_sub_st
 
     msg_handle = msg_handle_str[1] - '0';
 
-    if (msg_handle > (int)ARRAYSIZE(mas_cfg->objects) - 1)
+    if (msg_handle > (int)BTSTACK_ARRAYSIZE(mas_cfg->objects) - 1)
         ERROR("handle exceeds our nr of messages");
 
     log_debug("msg_handle_str:%s msg_handle:%u StatusIndicator:%u StatusValue:%u", msg_handle_str, msg_handle, StatusIndicator, StatusValue);
