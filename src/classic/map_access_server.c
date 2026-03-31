@@ -104,7 +104,7 @@ static map_server_connection_t * map_server_for_goep_cid(uint16_t goep_cid) {
 }
 
 static int get_index_for_path(const char* path) {
-    int idx = ARRAYSIZE(map_server_folders) - 1;
+    int idx = (sizeof(map_server_folders) / sizeof(map_server_folders[0])) - 1;
     while (idx >= 0 && 0 != strcasecmp(path, map_server_folders[idx].name)) {
         idx--;
     }
@@ -722,7 +722,7 @@ static void map_server_handle_get_or_put_request(map_server_connection_t *mas, b
 
         mas->state = MAP_AS_STATE_SEND_INTERNAL_RESPONSE;
         mas->response.code = respcode[idx++];
-        if (idx >= ARRAYSIZE(respcode))
+        if (idx >= (sizeof(respcode) / sizeof(respcode[0])))
             idx = 0;
         goep_server_request_can_send_now(mas->goep_cid);
         return;
