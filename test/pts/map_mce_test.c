@@ -84,9 +84,13 @@
 
 #define NO_FOLDER_NAME ""
 
+#ifndef BTSTACK_ARRAYSIZE
+#define BTSTACK_ARRAYSIZE(x) (sizeof(x) / sizeof((x)[0]))
+#endif
+
 // local use only
 #define NEXT_ARR_ENTRY(ptr, arr)        \
-if (++ptr >= &arr[ARRAYSIZE(arr)]) {    \
+if (++ptr >= &arr[BTSTACK_ARRAYSIZE(arr)]) {    \
 ptr = &arr[0];                      \
 }
 
@@ -601,7 +605,7 @@ static union mac_opts_u ownerstatus[] =
     size_t cnt;
     const char *info;
  } test_cases[] = {       
-#define STEPS(steps_array) .steps = (void*)steps_array, . cnt = ARRAYSIZE(steps_array)
+#define STEPS(steps_array) .steps = (void*)steps_array, . cnt = BTSTACK_ARRAYSIZE(steps_array)
     {.nr = 1, .descr = "MAP/MCE/SGSIT/SERR/BV-02-I" , .keysequ = "a"},
     {.nr = 2, .descr = "MAP/MCE/SGSIT/ATTR/BV-08-I" , .keysequ = "a"},
     {.nr = 3, .descr = "MAP/MCE/SGSIT/ATTR/BV-09-I" , .keysequ = "a"},
