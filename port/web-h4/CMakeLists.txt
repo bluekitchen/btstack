@@ -42,11 +42,15 @@ function(web_h4_download_asset asset_entry)
     get_filename_component(asset_output_dir "${asset_output_abspath}" DIRECTORY)
     file(MAKE_DIRECTORY "${asset_output_dir}")
 
+    if (EXISTS "${asset_output_abspath}")
+        return()
+    endif()
+
     file(DOWNLOAD "${asset_url}" "${asset_output_abspath}" STATUS asset_status)
     list(GET asset_status 0 asset_status_code)
     if (NOT asset_status_code EQUAL 0)
         list(GET asset_status 1 asset_status_message)
-        message(FATAL_ERROR "Failed to download ${asset_url}: ${asset_status_message}")
+        message(WARNING "Skipping optional asset ${asset_url}: ${asset_status_message}")
     endif()
 endfunction()
 
