@@ -702,6 +702,8 @@ static void le_audio_unicast_gateway_handle_deleted_bonding(int device_index) {
     if (len != 0) {
         tlv_impl->delete_tag(tlv_context, tag);
     }
+#else
+    UNUSED(device_index);
 #endif
 }
 
@@ -717,6 +719,8 @@ static void le_audio_unicast_gateway_csis_and_pacs_completed(server_t *server) {
         uint32_t tag = le_audio_unicast_gateway_tag_for_index(index);
         tlv_impl->store_tag(tlv_context, tag, (const uint8_t *) &server->cached, sizeof(le_audio_unicast_gateway_cache_t));
     }
+#else
+    UNUSED(server);
 #endif
 }
 
@@ -736,6 +740,8 @@ static void le_audio_unicast_gateway_restore_cache(server_t * server) {
             server->cache_restored = true;
         }
     }
+#else
+    UNUSED(server);
 #endif
 }
 
