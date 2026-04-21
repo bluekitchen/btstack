@@ -3327,7 +3327,7 @@ int btstack_main(int argc, char * const *argv){
     volume_offset_control_service_client_init(); // required by vcs client
 
     // setup audio processing
-    le_audio_demo_util_source_init();
+    le_audio_demo_util_source_init(&iso_gen);
 #ifdef INPUT_DEVICE_NAME
     btstack_audio_portaudio_source_set_device(INPUT_DEVICE_NAME);
 #endif
