@@ -22,11 +22,9 @@ def get_descendant_branches(branch):
     # Get the commit hash of the branch tip
     commit = run_git_command(["rev-parse", branch])[0]
 
-    # Get all branches that contain this commit
-    branches = run_git_command(["branch", "--contains", commit])
-
-    # Clean up output (strip '* ' marker and whitespace)
-    branches = [b.replace("*", "").strip() for b in branches]
+    # Get all branch names that contain this commit. Use machine-readable
+    # output; plain `git branch` can prefix worktree branches with '+'.
+    branches = run_git_command(["branch", "--format=%(refname:short)", "--contains", commit])
 
     # Exclude the branch itself
     branches = [b for b in branches if b != branch]
@@ -71,7 +69,7 @@ def main():
                 print(f"Error: {e.stderr.strip()}")
                 sys.exit(1)
     else:
-        print(f"No branches found based on '{branch}'")
+        print(f"No branches found based on '{old_commit}'")
 
 if __name__ == "__main__":
     main()
