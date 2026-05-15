@@ -320,7 +320,6 @@ static void mcs_client_connected(mcs_client_connection_t *connection, uint8_t st
 }
 
 static void mcs_client_emit_string_value(uint16_t cid, btstack_packet_handler_t event_callback, uint8_t subevent, const uint8_t * data, uint16_t data_size){
-    UNUSED(data_size);
     btstack_assert(event_callback != NULL);
     
     uint8_t event[257];
@@ -332,11 +331,15 @@ static void mcs_client_emit_string_value(uint16_t cid, btstack_packet_handler_t 
     pos+= 2;
     pos++;                      // reserve event[5] for value size
 
-    uint16_t data_length = btstack_strcpy((char *)&event[pos], sizeof(event) - pos, (const char *)data);
-    pos += data_length;
+    uint16_t max_string_len = sizeof(event) - pos - 1;
+    uint16_t bytes_to_copy = btstack_min(data_size, max_string_len);
+    (void) memcpy(&event[pos], data, bytes_to_copy);
+    pos += bytes_to_copy;
+
+    event[pos++] = 0;           // trailing \0
 
     event[1] = pos - 2;         // store subevent size
-    event[5] = data_length;     // store value size
+    event[5] = bytes_to_copy;   // store value size
     (*event_callback)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
