@@ -426,33 +426,34 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
 
         switch ((aics_characteristic_index_t) index) {
             case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION:
-                btstack_strcpy(connection->service->audio_input_description,
-                               MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION, (char *) buffer);
-                service->audio_input_description_len = (uint8_t) strlen(
-                        connection->service->audio_input_description);
+                if (buffer_size >= MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION){
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+                }
+                // => buffer_size < MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION
+                service->audio_input_description_len = (uint8_t) buffer_size;
+                memcpy(connection->service->audio_input_description, buffer, service->audio_input_description_len);
+                connection->service->audio_input_description[service->audio_input_description_len] = '\0';
                 aics_server_emit_audio_input_description(service, con_handle);
                 aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION);
                 return 0;
 
             case AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_CONTROL_POINT:
-                if (buffer_size == 0) {
-                    return AICS_ERROR_CODE_OPCODE_NOT_SUPPORTED;
+                if (buffer_size < 2) {
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                 }
                 opcode = (aics_opcode_t) buffer[0];
-
-                if (buffer_size == 1) {
-                    return AICS_ERROR_CODE_INVALID_CHANGE_COUNTER;
-                }
                 change_counter = buffer[1];
 
                 if (change_counter != service->audio_input_state_change_counter) {
                     return AICS_ERROR_CODE_INVALID_CHANGE_COUNTER;
                 }
 
+                // => buffer_size >= 2
+
                 switch (opcode) {
                     case AICS_OPCODE_SET_GAIN_SETTING:
                         if (buffer_size != 3) {
-                            return AICS_ERROR_CODE_VALUE_OUT_OF_RANGE;
+                            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                         }
 
                         if (!aics_server_set_gain(service, (int8_t) buffer[2])) {
@@ -470,6 +471,9 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                         break;
 
                     case AICS_OPCODE_UMUTE:
+                        if (buffer_size != 2) {
+                            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+                        }
                         switch (connection->service->audio_input_state.mute_mode) {
                             case AICS_MUTE_MODE_DISABLED:
                                 aics_server_emit_mute_mode(service, con_handle);
@@ -484,6 +488,9 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                         break;
 
                     case AICS_OPCODE_MUTE:
+                        if (buffer_size != 2) {
+                            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+                        }
                         switch (connection->service->audio_input_state.mute_mode) {
                             case AICS_MUTE_MODE_DISABLED:
                                 aics_server_emit_mute_mode(service, con_handle);
@@ -498,6 +505,9 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                         break;
 
                     case AICS_OPCODE_SET_MANUAL_GAIN_MODE:
+                        if (buffer_size != 2) {
+                            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+                        }
                         switch (connection->service->audio_input_state.gain_mode) {
                             case AICS_GAIN_MODE_AUTOMATIC:
                                 connection->service->audio_input_state.gain_mode = AICS_GAIN_MODE_MANUAL;
@@ -509,6 +519,9 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                         break;
 
                     case AICS_OPCODE_SET_AUTOMATIC_GAIN_MODE:
+                        if (buffer_size != 2) {
+                            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+                        }
                         switch (connection->service->audio_input_state.gain_mode) {
                             case AICS_GAIN_MODE_MANUAL:
                                 connection->service->audio_input_state.gain_mode = AICS_GAIN_MODE_AUTOMATIC;
