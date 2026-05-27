@@ -693,7 +693,7 @@ static void map_server_parser_callback(void* user_data, uint8_t header_id, uint1
             mas->request.type[total_len] = 0;
         }
         else
-            log_error("(total_len < MAP_ACCESS_SERVER_TYPE_MAX_LEN) failed: <%s>", data_buffer);
+            log_error("(total_len < MAP_ACCESS_SERVER_TYPE_MAX_LEN) failed: total_len %u", total_len);
         break;
     case OBEX_HEADER_APPLICATION_PARAMETERS:
         if (data_offset == 0) {
