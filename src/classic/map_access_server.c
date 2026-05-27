@@ -880,7 +880,9 @@ static void map_server_handle_get_or_put_request(map_server_connection_t *mas, b
 }
 
 static void map_server_packet_handler_goep(map_server_connection_t* mas, uint8_t* packet, uint16_t size) {
-    btstack_assert(size > 0);
+    if (size == 0){
+        return;
+    }
     uint8_t opcode;
     obex_parser_object_state_t parser_state;
 
