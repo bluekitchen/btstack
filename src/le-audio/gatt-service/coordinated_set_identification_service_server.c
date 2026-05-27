@@ -544,11 +544,11 @@ static int csis_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         uint16_t client_configuration;
         if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
             coordinator->sirk_configuration = client_configuration;
-        if ((coordinator->sirk_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
-            if (!csis_sirk_exposed_via_oob){
-                csis_server_set_callback(CSIS_NOTIFY_SIRK);
+            if ((coordinator->sirk_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
+                if (!csis_sirk_exposed_via_oob){
+                    csis_server_set_callback(CSIS_NOTIFY_SIRK);
+                }
             }
-        }
         }
         return 0;
     }
@@ -557,9 +557,9 @@ static int csis_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         uint16_t client_configuration;
         if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
             coordinator->coordinated_set_size_configuration = client_configuration;
-        if ((coordinator->coordinated_set_size_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
-            csis_server_set_callback(CSIS_NOTIFY_COORDINATED_SET_SIZE);
-        }
+            if ((coordinator->coordinated_set_size_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
+                csis_server_set_callback(CSIS_NOTIFY_COORDINATED_SET_SIZE);
+            }
         }
         return 0;
     }
@@ -568,14 +568,17 @@ static int csis_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         uint16_t client_configuration;
         if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
             coordinator->member_lock_configuration = client_configuration;
-        if ((coordinator->member_lock_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
-            csis_server_set_callback(CSIS_NOTIFY_MEMBER_LOCK);
-        }
+            if ((coordinator->member_lock_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
+                csis_server_set_callback(CSIS_NOTIFY_MEMBER_LOCK);
+            }
         }
         return 0;
     }
 
     if (attribute_handle == member_lock_handle){
+        if (buffer_size != 1){
+            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+        }
         uint8_t status = csis_server_set_member_lock(coordinator, (csis_member_lock_t) buffer[0]);
 
         if (status == ERROR_CODE_SUCCESS){
@@ -585,6 +588,9 @@ static int csis_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     }
     
     if (attribute_handle == coordinated_set_size_handle){
+        if (buffer_size != 1){
+            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+        }
         csis_coordinated_set_size = buffer[0];
         csis_server_emit_set_size(coordinator->con_handle);
         csis_server_set_callback(CSIS_NOTIFY_COORDINATED_SET_SIZE);
