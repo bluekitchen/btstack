@@ -167,7 +167,7 @@ static void bass_server_register_con_handle(hci_con_handle_t con_handle, uint16_
     client->con_handle = (client_configuration == 0) ? HCI_CON_HANDLE_INVALID : con_handle;
 }
 
-static void bass_server_source_emit_scan_stoped(hci_con_handle_t con_handle){
+static void bass_server_source_emit_scan_stopped(hci_con_handle_t con_handle){
     btstack_assert(bass_server_event_callback != NULL);
     
     uint8_t event[5];
@@ -374,7 +374,7 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         case ATT_TRANSACTION_MODE_NONE:
             if (buffer_size > sizeof(connection->long_write_buffer)){
                 bass_server_reset_client_long_write_buffer(connection);
-                return ATT_ERROR_WRITE_REQUEST_REJECTED;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             memcpy(&connection->long_write_buffer[0], buffer, buffer_size);
             connection->long_write_buffer_data_size = total_value_len;
@@ -383,7 +383,7 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         case ATT_TRANSACTION_MODE_ACTIVE:
             if (total_value_len > sizeof(connection->long_write_buffer)){
                 bass_server_reset_client_long_write_buffer(connection);
-                return ATT_ERROR_WRITE_REQUEST_REJECTED;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             // allow overlapped and/or mixed order chunks
             connection->long_write_attribute_handle = attribute_handle;
@@ -407,7 +407,7 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
 
     if (attribute_handle == bass_audio_scan_control_point_handle){
         if (connection->long_write_buffer_data_size < 2){
-            return ATT_ERROR_WRITE_REQUEST_REJECTED;
+            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
         }
 
         bass_opcode_t opcode = (bass_opcode_t)connection->long_write_buffer[0];
@@ -418,17 +418,19 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         uint8_t broadcast_code[16];
         switch (opcode){
             case BASS_OPCODE_REMOTE_SCAN_STOPPED:
-                if (remote_data_size != 1){
-                    return ATT_ERROR_WRITE_REQUEST_REJECTED;
+                if (remote_data_size == 1) {
+                    bass_server_source_emit_scan_stopped(con_handle);
+                } else {
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                 }
-                bass_server_source_emit_scan_stoped(con_handle);
                 break;
 
             case BASS_OPCODE_REMOTE_SCAN_STARTED:
-                if (remote_data_size != 1){
-                    return ATT_ERROR_WRITE_REQUEST_REJECTED;
+                if (remote_data_size == 1){
+                    bass_server_source_emit_scan_started(con_handle);
+                } else {
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                 }
-                bass_server_source_emit_scan_started(con_handle);
                 break;
 
             case BASS_OPCODE_ADD_SOURCE:
@@ -458,40 +460,41 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 break;
 
             case BASS_OPCODE_SET_BROADCAST_CODE:
-                if (remote_data_size != 17){
-                    return ATT_ERROR_WRITE_REQUEST_REJECTED;
+                if (remote_data_size == 17) {
+                    source = bass_server_find_source_for_source_id(remote_data[0]);
+                    if (source == NULL){
+                        return BASS_ERROR_CODE_INVALID_SOURCE_ID;
+                    }
+                    reverse_128(&remote_data[1], broadcast_code);
+                    bass_server_source_emit_broadcast_code(con_handle, source->source_id, broadcast_code);
+                } else {
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                 }
-
-                source = bass_server_find_source_for_source_id(remote_data[0]);
-                if (source == NULL){
-                    return BASS_ERROR_CODE_INVALID_SOURCE_ID;
-                }
-                reverse_128(&remote_data[1], broadcast_code);
-                bass_server_source_emit_broadcast_code(con_handle, source->source_id, broadcast_code);
                 break;
 
             case BASS_OPCODE_REMOVE_SOURCE:
-                if (remote_data_size != 1){
-                    return ATT_ERROR_WRITE_REQUEST_REJECTED;
-                }
-                source = bass_server_find_source_for_source_id(remote_data[0]);
-                if (source == NULL){
-                    return BASS_ERROR_CODE_INVALID_SOURCE_ID;
-                }
+                if (remote_data_size == 1){
+                    source = bass_server_find_source_for_source_id(remote_data[0]);
+                    if (source == NULL){
+                        return BASS_ERROR_CODE_INVALID_SOURCE_ID;
+                    }
 
-                if (bass_server_pa_synchronized(source)){
-                    log_info("remove source %d rejected, PA synchronised", source->source_id);
-                    return 0;
-                } 
+                    if (bass_server_pa_synchronized(source)){
+                        log_info("remove source %d rejected, PA synchronised", source->source_id);
+                        break;
+                    }
 
-                if (bass_server_bis_synchronized(source)){
-                    log_info("remove source %d rejected, BIS synchronised", source->source_id);
-                    return 0;
+                    if (bass_server_bis_synchronized(source)){
+                        log_info("remove source %d rejected, BIS synchronised", source->source_id);
+                        break;
+                    }
+
+                    bass_server_reset_source(source);
+                    broadcast_audio_scan_service_server_set_pa_sync_state(source->source_id, LE_AUDIO_PA_SYNC_STATE_NOT_SYNCHRONIZED_TO_PA);
+                    bass_server_source_emit_source_deleted(con_handle, source);
+                } else {
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                 }
-
-                bass_server_reset_source(source);
-                broadcast_audio_scan_service_server_set_pa_sync_state(source->source_id, LE_AUDIO_PA_SYNC_STATE_NOT_SYNCHRONIZED_TO_PA);
-                bass_server_source_emit_source_deleted(con_handle, source);
                 break;
 
             default:
