@@ -273,20 +273,34 @@ static bool bass_client_remote_broadcast_receive_state_buffer_valid(const uint8_
     le_audio_big_encryption_t big_encryption = (le_audio_big_encryption_t) buffer[pos++];
     if (big_encryption == LE_AUDIO_BIG_ENCRYPTION_BAD_CODE){
         // Bad Code
+        if ((buffer_size - pos) < 16){
+            return false;
+        }
         pos += 16;
     }
 
     // num subgroups
+    if (pos >= buffer_size){
+        return false;
+    }
+
+    // => buffer_size > pos
+
     uint8_t num_subgroups = buffer[pos++];
     if (num_subgroups > MAX_NR_BASS_SUBGROUPS){
         log_info("Number of subgroups %u exceeds maximum %u", num_subgroups, MAX_NR_BASS_SUBGROUPS);
         return false;
     }
 
+    // => buffer_size >= pos
+
     uint8_t i;
     for (i = 0; i < num_subgroups; i++) {
         // check if we can read bis_sync_state + meta_data_length
         // bis_sync_state
+        if ((buffer_size - pos) < 4){
+            return false;
+        }
         pos += 4;
         // meta_data_length
         if (pos >= buffer_size){
