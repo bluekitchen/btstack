@@ -242,6 +242,17 @@ static int vcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
             return VOLUME_CONTROL_INVALID_CHANGE_COUNTER;
         }
 
+        // validate length
+        uint16_t expected_buffer_size;
+        if (opcode == VCS_OPCODE_SET_ABSOLUTE_VOLUME) {
+            expected_buffer_size = 3;
+        } else {
+            expected_buffer_size = 2;
+        }
+        if (buffer_size != expected_buffer_size){
+            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+        }
+
         uint8_t    volume_setting = vcs_volume_state_volume_setting;
         vcs_mute_t mute = vcs_volume_state_mute;
 
@@ -265,9 +276,6 @@ static int vcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 break;
 
             case VCS_OPCODE_SET_ABSOLUTE_VOLUME: 
-                if (buffer_size != 3){
-                    return VOLUME_CONTROL_OPCODE_NOT_SUPPORTED;
-                }
                 volume_setting = buffer[2];
                 break;
             
@@ -282,6 +290,7 @@ static int vcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
             default:
                 return VOLUME_CONTROL_OPCODE_NOT_SUPPORTED;
         }
+
         volume_control_service_server_set_volume_state(volume_setting, mute);
         vcs_server_emit_volume_state();
         vcs_server_emit_volume_flags();
