@@ -919,13 +919,18 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
     switch (characteristic_id){
 		case MEDIA_PLAYER_NAME: 
-			btstack_strcpy(media_player->data.player_name, sizeof(media_player->data.player_name), (const char *)buffer);
+            if (buffer_size >= sizeof(media_player->data.player_name)){
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+            }
+            // => buffer_size < sizeof(media_player->data.player_name)
+            memcpy(media_player->data.player_name, buffer, buffer_size);
+            media_player->data.player_name[buffer_size] = '\0';
 			mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
 			break;
 
         case TRACK_POSITION:
             if (buffer_size != 4){
-                break;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             value = (int32_t) little_endian_read_32(buffer, 0);
             if (value < 0){
@@ -942,20 +947,19 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                     mcs_server_schedule_task(media_player, characteristic_id);
                 }
             }
-
             break;
         
         case PLAYBACK_SPEED:
             if (buffer_size != 1){
-                break;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
-            media_player->data.playback_speed = (int8_t)buffer[0]; 
+            media_player->data.playback_speed = (int8_t)buffer[0];
             mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
             break;
 
         case CURRENT_TRACK_OBJECT_ID:
             if (buffer_size != 6){
-                break;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             reverse_48(buffer, media_player->data.current_track_object_id);
             mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
@@ -963,7 +967,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
         
         case NEXT_TRACK_OBJECT_ID:
             if (buffer_size != 6){
-                break;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             reverse_48(buffer, media_player->data.next_track_object_id);
             mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
@@ -971,7 +975,7 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
         case CURRENT_GROUP_OBJECT_ID:
             if (buffer_size != 6){
-                break;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             reverse_48(buffer, media_player->data.current_group_object_id);
             mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
@@ -979,9 +983,9 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
         case PLAYING_ORDER:
             if (buffer_size != 1){
-                break;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
-            playing_order = (playing_order_t)buffer[0]; 
+            playing_order = (playing_order_t)buffer[0];
 
             if (playing_order == PLAYING_ORDER_START_GROUP || playing_order >= PLAYING_ORDER_RFU){
                 break;
@@ -1004,8 +1008,8 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
             return 0;
         
         case MEDIA_CONTROL_POINT:
-            if (buffer_size == 0){
-                return 0;
+            if (buffer_size < 1){
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             media_control_point_opcode      = (media_control_point_opcode_t) buffer[0];
             media_control_point_result_code = MEDIA_CONTROL_POINT_ERROR_CODE_SUCCESS;
