@@ -938,6 +938,9 @@ static int tbs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
     switch (characteristic_index){
         case TBS_CHARACTERISTIC_INDEX_BEARER_SIGNAL_STRENGTH_REPORTING_INTERVAL:
+            if (buffer_size != 1){
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+            }
             tbs_bearer->data.signal_strength_reporting_interval = buffer[0];
             btstack_run_loop_remove_timer(&tbs_bearer->signal_strength_timer);
             if( tbs_bearer->data.signal_strength_reporting_interval == 0 ) {
@@ -950,7 +953,10 @@ static int tbs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
         case TBS_CHARACTERISTIC_INDEX_CALL_CONTROL_POINT: {
             if (buffer_size < 1){
-                return 0;
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+            }
+            if (buffer_size > MAX_SIZE_TBS_SERVER_URI){
+                return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             tbs_control_point_opcode_t opcode = (tbs_control_point_opcode_t)buffer[0];
             uint16_t opcode_mask = tbs_bearer->data.optional_opcodes_supported_bitmap;
@@ -963,9 +969,9 @@ static int tbs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 telephone_bearer_service_server_call_control_point_notification(con_handle, tbs_bearer->bearer_id, 0, TBS_CONTROL_POINT_OPCODE_LOCAL_HOLD, TBS_CONTROL_POINT_RESULT_OPCODE_NOT_SUPPORTED);
                 break;
             }
-            btstack_assert(tbs_bearer->event_callback != NULL);
-            btstack_assert(buffer_size <= MAX_SIZE_TBS_SERVER_URI);
-            tbs_server_bearer_connection_emit_call_control_notification_task(tbs_bearer, con_handle, opcode, buffer, buffer_size);
+            if (tbs_bearer->event_callback != NULL) {
+                tbs_server_bearer_connection_emit_call_control_notification_task(tbs_bearer, con_handle, opcode, buffer, buffer_size);
+            }
             break;
         }
         default:
