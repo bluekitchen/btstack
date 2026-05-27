@@ -219,6 +219,10 @@ static void has_client_emit_generic_update(has_client_connection_t * connection,
 static void has_client_emit_preset_record_changed(has_client_connection_t * connection, uint8_t subevent_id, const uint8_t * data, uint8_t data_size){
     btstack_assert(connection != NULL);
 
+    if (data_size < 4){
+        return;
+    }
+
     uint8_t event[8];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
@@ -289,6 +293,10 @@ static void has_client_emit_read_event(has_client_connection_t * connection, uin
 }
 
 static void has_client_handle_preset_changed_operation(has_client_connection_t * connection, const uint8_t * data, uint16_t data_size){
+    if (data_size < 2){
+        return;
+    }
+
     switch ((has_changeid_t)data[1]){
         case HAS_CHANGEID_GENERIC_UPDATE:
             if (data_size >= 6) {
@@ -333,6 +341,10 @@ static void has_client_emit_indicate_event(has_client_connection_t * connection,
     uint16_t characteristic_uuid16 = gatt_service_client_characteristic_uuid16_for_index(&has_client, characteristic_index);
 
     if (characteristic_uuid16 != ORG_BLUETOOTH_CHARACTERISTIC_HEARING_AID_PRESET_CONTROL_POINT){
+        return;
+    }
+
+    if (data_size < 1){
         return;
     }
 
@@ -728,4 +740,3 @@ uint8_t hearing_access_service_client_disconnect(uint16_t has_cid){
 
 void hearing_access_service_client_deinit(void){
 }
-
