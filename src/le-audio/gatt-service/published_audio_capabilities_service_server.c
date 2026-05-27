@@ -505,7 +505,7 @@ static int pacs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
 
     if (attribute_handle == pacs_sink_audio_locations_handle){
         if (buffer_size != 4){
-            return ATT_ERROR_WRITE_REQUEST_REJECTED;
+            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
         }
 
         uint32_t locations = little_endian_read_32(buffer, 0);
@@ -518,7 +518,7 @@ static int pacs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
 
     else if (attribute_handle == pacs_source_audio_locations_handle){
         if (buffer_size != 4){
-            return ATT_ERROR_WRITE_REQUEST_REJECTED;
+            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
         }
 
         uint32_t locations = little_endian_read_32(buffer, 0);
