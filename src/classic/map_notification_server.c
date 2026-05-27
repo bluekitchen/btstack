@@ -361,8 +361,8 @@ static void map_notification_server_packet_handler_goep(map_notification_server_
                         obex_srm_server_init(&mns->obex_srm);
 
                         ENTER_STATE (mns, MAP_W2_SEND_CONNECT_RESPONSE);
-                        mns->flags = packet[2];
-                        mns->maximum_obex_packet_length = btstack_min(maximum_obex_packet_length, big_endian_read_16(packet, 3));
+                        mns->flags = op_info.flags;
+                        mns->maximum_obex_packet_length = btstack_min(maximum_obex_packet_length, op_info.max_packet_length);
                         mns->response_code = OBEX_RESP_SUCCESS;
                         goep_server_request_can_send_now(mns->goep_cid);
                         break;
