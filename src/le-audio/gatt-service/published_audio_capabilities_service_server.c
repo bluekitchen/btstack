@@ -501,6 +501,8 @@ static int pacs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     UNUSED(transaction_mode);
     UNUSED(offset);
 
+    uint16_t client_configuration;
+
     if (attribute_handle == pacs_sink_audio_locations_handle){
         if (buffer_size != 4){
             return ATT_ERROR_WRITE_REQUEST_REJECTED;
@@ -528,33 +530,39 @@ static int pacs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     }
 
     else if (attribute_handle == pacs_sink_pac_client_configuration_handle){
-        pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SINK_PAC_RECORD,
-                               little_endian_read_16(buffer, 0));
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SINK_PAC_RECORD, client_configuration);
+        }
     }
 
     else if (attribute_handle == pacs_source_pac_client_configuration_handle){
-        pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SOURCE_PAC_RECORD,
-                               little_endian_read_16(buffer, 0));
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SOURCE_PAC_RECORD, client_configuration);
+        }
     }
 
     else if (attribute_handle == pacs_sink_audio_locations_client_configuration_handle){
-        pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SINK_AUDIO_LOCATIONS,
-                               little_endian_read_16(buffer, 0));
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SINK_AUDIO_LOCATIONS, client_configuration);
+        }
     }
 
     else if (attribute_handle == pacs_source_audio_locations_client_configuration_handle){
-        pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SOURCE_AUDIO_LOCATIONS,
-                               little_endian_read_16(buffer, 0));
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SOURCE_AUDIO_LOCATIONS, client_configuration);
+        }
     }
     
     else if (attribute_handle == pacs_supported_audio_contexts_client_configuration_handle){
-        pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS,
-                               little_endian_read_16(buffer, 0));
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_SUPPORTED_AUDIO_CONTEXTS, client_configuration);
+        }
     }
 
     else if (attribute_handle == pacs_available_audio_contexts_client_configuration_handle){
-        pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_AVAILABLE_AUDIO_CONTEXTS,
-                               little_endian_read_16(buffer, 0));
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            pacs_server_cccd_write(con_handle, PACS_CHARACTERISTIC_AVAILABLE_AUDIO_CONTEXTS, client_configuration);
+        }
     }
 
     return 0;

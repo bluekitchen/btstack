@@ -925,10 +925,12 @@ static int tbs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
     handle_type_t type = -1;
     tbs_characteristic_index_t characteristic_index = tbs_server_find_characteristic_index_for_attribute_handle(tbs_bearer, attribute_handle, &type);
+    uint16_t client_configuration;
     switch (type){
         case HANDLE_TYPE_CHARACTERISTIC_CCD:
-            tbs_server_handle_cccd_write(tbs_bearer, (uint16_t) characteristic_index, con_handle,
-                                         little_endian_read_16(buffer, 0));
+            if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+                tbs_server_handle_cccd_write(tbs_bearer, (uint16_t) characteristic_index, con_handle, client_configuration);
+            }
             return 0;
         default:
             break;

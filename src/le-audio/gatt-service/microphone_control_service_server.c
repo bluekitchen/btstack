@@ -95,8 +95,6 @@ static uint16_t mics_server_read_callback(hci_con_handle_t con_handle, uint16_t 
 static int mics_server_write_callback(hci_con_handle_t con_handle, uint16_t attribute_handle, uint16_t transaction_mode, uint16_t offset, uint8_t *buffer, uint16_t buffer_size){
 	UNUSED(transaction_mode);
 	UNUSED(offset);
-	UNUSED(buffer_size);
-
 
 	if (attribute_handle == mics_server_mute_state_handle){
 		if (buffer_size != 1){
@@ -119,11 +117,11 @@ static int mics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
 	}
 
 	if (attribute_handle == mics_server_mute_state_handle_client_configuration){
-		if (buffer_size != 2){
-			return ATT_ERROR_VALUE_NOT_ALLOWED;
-		} 
-		mics_server_mute_state_client_configuration = little_endian_read_16(buffer, 0);
-		mics_server_con_handle = con_handle;
+		uint16_t client_configuration;
+		if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+			mics_server_mute_state_client_configuration = client_configuration;
+			mics_server_con_handle = con_handle;
+		}
 		// TODO store client in a list 
 	}
 	return 0;

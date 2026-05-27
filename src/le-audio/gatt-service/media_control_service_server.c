@@ -884,7 +884,6 @@ static bool mcs_search_control_buffer_is_valid(uint8_t * search_data, uint16_t s
 static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attribute_handle, uint16_t transaction_mode, uint16_t offset, uint8_t *buffer, uint16_t buffer_size){
 	UNUSED(transaction_mode);
 	UNUSED(offset);
-	UNUSED(buffer_size);
 	
 	media_control_service_server_t * media_player = msc_server_find_media_player_for_attribute_handle(attribute_handle);
 	if (media_player == NULL) {
@@ -904,9 +903,12 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
     media_control_point_error_code_t  media_control_point_result_code;
     uint8_t media_control_poind_data_length;
 
+    uint16_t client_configuration;
 	switch (type){
 		case HANDLE_TYPE_CHARACTERISTIC_CCD:
-            connection->configurations[characteristic_id] = little_endian_read_16(buffer, 0);
+            if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+                connection->configurations[characteristic_id] = client_configuration;
+            }
             return 0;
 		default:
 			break;

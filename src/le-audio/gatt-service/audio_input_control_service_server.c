@@ -411,10 +411,13 @@ static int aics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     uint8_t index;
     aics_opcode_t opcode;
     uint8_t change_counter;
+    uint16_t client_configuration;
 
     for (index = 0; index < (uint8_t) AICS_CHARACTERISTIC_INDEX_NUM; index++) {
         if (attribute_handle == service->characteristics[index].client_configuration_handle) {
-            connection->configurations[index] = little_endian_read_16(buffer, 0);
+            if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+                connection->configurations[index] = client_configuration;
+            }
             return 0;
         }
         if (attribute_handle != service->characteristics[index].value_handle) {

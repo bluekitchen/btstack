@@ -525,7 +525,6 @@ static uint8_t csis_server_set_member_lock(csis_server_connection_t * coordinato
 static int csis_server_write_callback(hci_con_handle_t con_handle, uint16_t attribute_handle, uint16_t transaction_mode, uint16_t offset, uint8_t *buffer, uint16_t buffer_size){
     UNUSED(transaction_mode);
     UNUSED(offset);
-    UNUSED(buffer_size);
 
     csis_server_connection_t * coordinator = csis_server_get_coordinator_for_con_handle(con_handle);
     if (coordinator == NULL){
@@ -542,27 +541,36 @@ static int csis_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     }
 
     if (attribute_handle == sirk_configuration_handle){
-        coordinator->sirk_configuration = little_endian_read_16(buffer, 0);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            coordinator->sirk_configuration = client_configuration;
         if ((coordinator->sirk_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
             if (!csis_sirk_exposed_via_oob){
                 csis_server_set_callback(CSIS_NOTIFY_SIRK);
             }
         }
+        }
         return 0;
     }
 
     if (attribute_handle == coordinated_set_size_configuration_handle){
-        coordinator->coordinated_set_size_configuration = little_endian_read_16(buffer, 0);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            coordinator->coordinated_set_size_configuration = client_configuration;
         if ((coordinator->coordinated_set_size_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
             csis_server_set_callback(CSIS_NOTIFY_COORDINATED_SET_SIZE);
+        }
         }
         return 0;
     }
    
     if (attribute_handle == member_lock_configuration_handle){
-        coordinator->member_lock_configuration = little_endian_read_16(buffer, 0);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            coordinator->member_lock_configuration = client_configuration;
         if ((coordinator->member_lock_configuration != 0) && csis_server_coordinator_bonded(coordinator)) {
             csis_server_set_callback(CSIS_NOTIFY_MEMBER_LOCK);
+        }
         }
         return 0;
     }

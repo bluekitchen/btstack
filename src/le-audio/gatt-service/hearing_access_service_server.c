@@ -802,7 +802,9 @@ static int has_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
     }
 
     if (attribute_handle == has_control_point_client_configuration_handle){
-        has_control_point_client_configuration = little_endian_read_16(buffer, 0);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            has_control_point_client_configuration = client_configuration;
 
         if (has_control_point_client_configuration > 0){
             if (connection->scheduled_control_point_notification_tasks != 0u){
@@ -814,16 +816,23 @@ static int has_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
             preset_change_iterator_init(connection);
         }
+        }
         return 0;
     }
     
     if (attribute_handle == has_hearing_aid_features_client_configuration_handle){
-        has_hearing_aid_features_client_configuration = little_endian_read_16(buffer, 0);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            has_hearing_aid_features_client_configuration = client_configuration;
+        }
         return 0;
     }
 
     if (attribute_handle == has_active_preset_index_client_configuration_handle){
-        has_active_preset_index_client_configuration = little_endian_read_16(buffer, 0);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            has_active_preset_index_client_configuration = client_configuration;
+        }
         return 0;
     }
     return 0;

@@ -354,8 +354,11 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     if (attribute_handle != 0 && attribute_handle != bass_audio_scan_control_point_handle){
         bass_server_source_t * source = bass_server_find_receive_state_for_client_configuration_handle(attribute_handle);
         if (source){
-            source->bass_receive_state_client_configuration = little_endian_read_16(buffer, 0);
-            bass_server_register_con_handle(con_handle, source->bass_receive_state_client_configuration);
+            uint16_t client_configuration;
+            if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+                source->bass_receive_state_client_configuration = client_configuration;
+                bass_server_register_con_handle(con_handle, source->bass_receive_state_client_configuration);
+            }
         }
         return 0;
     }     

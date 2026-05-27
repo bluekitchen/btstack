@@ -288,13 +288,19 @@ static int vcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
     } 
 
     else if (attribute_handle == vcs_volume_state_client_configuration_handle){
-        vcs_volume_state_client_configuration = little_endian_read_16(buffer, 0);
-        vcs_server_set_con_handle(con_handle, vcs_volume_state_client_configuration);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            vcs_volume_state_client_configuration = client_configuration;
+            vcs_server_set_con_handle(con_handle, vcs_volume_state_client_configuration);
+        }
     }
 
     else if (attribute_handle == vcs_volume_flags_client_configuration_handle){
-        vcs_volume_flags_client_configuration = little_endian_read_16(buffer, 0);
-        vcs_server_set_con_handle(con_handle, vcs_volume_flags_client_configuration);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            vcs_volume_flags_client_configuration = client_configuration;
+            vcs_server_set_con_handle(con_handle, vcs_volume_flags_client_configuration);
+        }
     }
 
     return 0;

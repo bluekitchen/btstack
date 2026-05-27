@@ -1448,7 +1448,10 @@ static int ascs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
     }
 
     if (attribute_handle == ascs_ase_control_point_client_configuration_handle){
-        connection->ase_control_point_client_configuration = little_endian_read_16(buffer, 0);
+        uint16_t client_configuration;
+        if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+            connection->ase_control_point_client_configuration = client_configuration;
+        }
         return 0;
     }
 
@@ -1457,14 +1460,17 @@ static int ascs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         ascs_server_streamendpoint_t * streamendpoint = &connection->streamendpoints[i];
 
         if (attribute_handle == streamendpoint->ase_characteristic->ase_characteristic_client_configuration_handle){
-            streamendpoint->ase_characteristic_client_configuration = little_endian_read_16(buffer, 0);
+            uint16_t client_configuration;
+            if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
+                streamendpoint->ase_characteristic_client_configuration = client_configuration;
 
 #ifdef ENABLE_TESTING_SUPPORT
-            printf("%s notification [index %d, con handle 0x%02X, ccc 0x%02x]\n", 
-                streamendpoint->ase_characteristic_client_configuration == 0 ? "Unregistered" : "Registered",
-                   i, connection->con_handle, streamendpoint->ase_characteristic->ase_characteristic_client_configuration_handle);
-        dump_streamendpoint(connection, streamendpoint);
-#endif 
+                printf("%s notification [index %d, con handle 0x%02X, ccc 0x%02x]\n",
+                    streamendpoint->ase_characteristic_client_configuration == 0 ? "Unregistered" : "Registered",
+                       i, connection->con_handle, streamendpoint->ase_characteristic->ase_characteristic_client_configuration_handle);
+                dump_streamendpoint(connection, streamendpoint);
+#endif
+            }
             return 0;
         }
     }
