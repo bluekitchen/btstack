@@ -101,7 +101,7 @@ typedef struct aics_service {
 
     // ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION
     uint8_t  audio_input_description_len;
-    char * audio_input_description;
+    char audio_input_description[MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION];
 
     btstack_packet_handler_t event_callback;
 
