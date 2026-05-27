@@ -98,8 +98,8 @@ static int mics_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
 
 	if (attribute_handle == mics_server_mute_state_handle){
 		if (buffer_size != 1){
-			return ATT_ERROR_VALUE_NOT_ALLOWED;
-		} 
+			return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+		}
 		gatt_microphone_control_mute_t mute_state = (gatt_microphone_control_mute_t)buffer[0];
 		switch (mute_state){
 			case GATT_MICROPHONE_CONTROL_MUTE_OFF:
