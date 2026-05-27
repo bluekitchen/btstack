@@ -258,6 +258,7 @@ static void vocs_server_set_callback_for_service(vocs_server_service_t * service
     }
 }
 
+// returns true if ok
 static bool vocs_server_set_volume_offset(vocs_server_service_t * service, int16_t volume_offset){
     if (volume_offset < -255) return false;
     if (volume_offset > 255) return false;
@@ -364,7 +365,7 @@ static int vocs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         switch ((vocs_characteristic_index_t) index){
             case VOCS_CHARACTERISTIC_INDEX_AUDIO_LOCATION:
                 if (buffer_size != 4){
-                    return VOCS_ERROR_CODE_OPCODE_NOT_SUPPORTED;
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                 }
                 uint32_t audio_location = little_endian_read_32(buffer, 0);
                 if (vocs_server_set_audio_location(service, audio_location)){
@@ -374,38 +375,39 @@ static int vocs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 break;
 
             case VOCS_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION:
-                btstack_strcpy(service->audio_output_description, service->audio_output_description_len, (char *)buffer);
-                service->audio_output_description_len = (uint8_t) strlen(service->audio_output_description);
+                if (buffer_size >= sizeof(service->audio_output_description)){
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+                }
+                service->audio_output_description_len = (uint8_t) buffer_size;
+                memcpy(service->audio_output_description, buffer, service->audio_output_description_len);
+                service->audio_output_description[service->audio_output_description_len] = '\0';
                 vocs_server_emit_audio_output_description(service, con_handle);
                 vocs_server_set_callback_for_service(service, VOCS_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION);
                 break;
 
             case VOCS_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT: {
-                if (buffer_size == 0) {
-                    return VOCS_ERROR_CODE_OPCODE_NOT_SUPPORTED;
+                if (buffer_size < 2) {
+                    return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                 }
                 vocs_opcode_t opcode = (vocs_opcode_t) buffer[0];
-
-                if (buffer_size == 1) {
-                    return VOCS_ERROR_CODE_INVALID_CHANGE_COUNTER;
-                }
                 uint8_t change_counter = buffer[1];
 
                 if (change_counter != service->volume_offset_state_change_counter) {
                     return VOCS_ERROR_CODE_INVALID_CHANGE_COUNTER;
                 }
 
-                int16_t volume_offset = (int16_t) little_endian_read_16(buffer, 2);
                 switch (opcode) {
                     case VOCS_OPCODE_SET_VOLUME_OFFSET:
-                        if (buffer_size != 4) {
-                            return VOCS_ERROR_CODE_VALUE_OUT_OF_RANGE;
+                        if (buffer_size == 4) {
+                            int16_t volume_offset = (int16_t) little_endian_read_16(buffer, 2);
+                            if (vocs_server_set_volume_offset(service, volume_offset)) {
+                                vocs_server_emit_volume_offset(service, con_handle);
+                            } else {
+                                return VOCS_ERROR_CODE_VALUE_OUT_OF_RANGE;
+                            }
+                        } else {
+                            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
                         }
-
-                        if (!vocs_server_set_volume_offset(service, volume_offset)) {
-                            return VOCS_ERROR_CODE_VALUE_OUT_OF_RANGE;
-                        }
-                        vocs_server_emit_volume_offset(service, con_handle);
                         break;
 
                     default:
