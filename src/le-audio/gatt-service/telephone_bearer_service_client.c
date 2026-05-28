@@ -228,15 +228,17 @@ static void tbs_client_emit_read_event(tbs_client_connection_t * connection, uin
             tbs_client_emit_blob( &emitter );
             break;
         default:
-            btstack_assert( false );
+            btstack_unreachable();
             break;
     }
 }
 
 static void tbs_client_emit_notify_event(tbs_client_connection_t * connection, uint16_t value_handle, uint8_t att_status, const uint8_t * data, uint16_t data_size){
-    tbs_characteristic_index_t index = (tbs_characteristic_index_t) gatt_service_client_characteristic_index_for_value_handle(
+    uint16_t index = gatt_service_client_characteristic_index_for_value_handle(
             &connection->basic_connection, value_handle);
-    tbs_client_emit_read_event( connection, index, att_status, data, data_size );
+    if (index < TBS_CHARACTERISTICS_NUM){
+        tbs_client_emit_read_event(connection, (tbs_characteristic_index_t) index, att_status, data, data_size);
+    }
 }
 
 static uint8_t tbs_client_request_send_gatt_query(tbs_client_connection_t * connection, tbs_characteristic_index_t characteristic_index){
@@ -674,4 +676,3 @@ uint8_t telephone_bearer_service_client_disconnect(uint16_t tbs_cid){
 void telephone_bearer_service_client_deinit(void){
     gatt_service_client_unregister_client(&tbs_client);
 }
-
