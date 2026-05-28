@@ -85,7 +85,9 @@ static uint16_t ascs_util_get_value_size_for_codec_configuration_type(le_audio_c
 }
 
 uint16_t ascs_util_qos_configuration_parse(const uint8_t * buffer, uint8_t buffer_size, ascs_qos_configuration_t * qos_config){
-    UNUSED(buffer_size);
+    if (buffer_size < 15u){
+        return 0;
+    }
     uint16_t offset = 0;
     qos_config->cig_id = buffer[offset++];
     qos_config->cis_id = buffer[offset++];
@@ -104,7 +106,9 @@ uint16_t ascs_util_qos_configuration_parse(const uint8_t * buffer, uint8_t buffe
 }
 
 uint16_t ascs_util_specific_codec_configuration_parse(const uint8_t * buffer, uint16_t buffer_size, ascs_specific_codec_configuration_t * codec_configuration){
-    btstack_assert(buffer_size > 0);
+    if (buffer_size < 1u){
+        return 0;
+    }
 
     uint16_t pos = 0;
     uint16_t codec_config_length = buffer[pos++];
@@ -162,7 +166,9 @@ uint16_t ascs_util_specific_codec_configuration_parse(const uint8_t * buffer, ui
 }
 
 uint16_t ascs_util_codec_configuration_parse(const uint8_t * buffer, uint8_t buffer_size, ascs_server_codec_configuration_t * codec_configuration){
-    btstack_assert(buffer_size > 22);
+    if (buffer_size < 23u){
+        return 0;
+    }
 
     uint16_t pos = 0;
     codec_configuration->framing = buffer[pos++];
@@ -192,7 +198,9 @@ uint16_t ascs_util_codec_configuration_parse(const uint8_t * buffer, uint8_t buf
 }
 
 uint16_t ascs_util_codec_configuration_request_parse(const uint8_t *buffer, uint8_t buffer_size, ascs_client_codec_configuration_t * codec_config_request){
-    btstack_assert(buffer_size > 8);
+    if (buffer_size < 8u){
+        return 0;
+    }
 
     uint16_t offset = 0;
     memset(codec_config_request, 0, sizeof(ascs_client_codec_configuration_t));
