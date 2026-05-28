@@ -205,7 +205,7 @@ static void has_client_emit_generic_update(has_client_connection_t * connection,
     event[pos++] = properties & HEARING_AID_PRESET_PROPERTIES_MASK_WRITABLE;  // newly_added_preset_is_writable
     event[pos++] = properties & HEARING_AID_PRESET_PROPERTIES_MASK_AVAILABLE; // newly_added_preset_is_available
 
-    name_length = btstack_max(MAX_SIZE_HAS_PRESET_RECORD_NAME, name_length);
+    name_length = btstack_min(MAX_SIZE_HAS_PRESET_RECORD_NAME, name_length);
     event[pos++] = name_length;
     memcpy(&event[pos], name, name_length);
     pos += name_length;
