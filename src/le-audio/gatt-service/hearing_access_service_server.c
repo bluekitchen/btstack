@@ -311,7 +311,7 @@ static bool has_server_load_preset_changes(has_server_connection_t * connection)
         connection->preset_change_active_index = buffer[4];
         connection->preset_change_bitmap = little_endian_read_32(buffer, 0);
         connection->preset_change_bitmap_pos = HAS_PRESET_RECORD_INVALID_POSITION;
-        
+
 //        // reset entry:
 //        memset(buffer, 0, sizeof(buffer));
 //        buffer[4] = HAS_PRESET_RECORD_INVALID_INDEX;
@@ -485,6 +485,7 @@ static uint16_t has_server_read_callback(hci_con_handle_t con_handle, uint16_t a
     return 0;
 }
 
+// return true if parameters lengh is valid
 static bool has_valid_opcode_parameters_length(has_opcode_t opcode, uint16_t parameter_length){
     switch (opcode) {
         case HAS_OPCODE_READ_PRESETS_REQUEST:
@@ -496,13 +497,13 @@ static bool has_valid_opcode_parameters_length(has_opcode_t opcode, uint16_t par
         case HAS_OPCODE_SET_ACTIVE_PRESET:
         case HAS_OPCODE_SET_ACTIVE_PRESET_SYNCHRONIZED_LOCALLY:
             return (parameter_length == 1u);
-            
+
         case HAS_OPCODE_SET_NEXT_PRESET:
         case HAS_OPCODE_SET_PREVIOUS_PRESET:
         case HAS_OPCODE_SET_NEXT_PRESET_SYNCHRONIZED_LOCALLY:
         case HAS_OPCODE_SET_PREVIOUS_PRESET_SYNCHRONIZED_LOCALLY:
             return (parameter_length == 0u);
-        
+
         default:
             btstack_unreachable();
             return false;
@@ -639,10 +640,12 @@ static int has_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
     if (attribute_handle == has_control_point_value_handle){
         if (buffer_size < 1){
-            return HAS_CONTROL_POINT_ATT_ERROR_RESPONSE_INVALID_PARAMETERS_LENGTH;
+            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
         }
         uint8_t pos = 0;
         has_opcode_t opcode = (has_opcode_t)buffer[pos++];
+        uint16_t parameter_length = buffer_size - pos;
+        bool parameter_length_is_valid;
 
         switch (opcode) {
             case HAS_OPCODE_READ_PRESETS_REQUEST:
@@ -652,25 +655,26 @@ static int has_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
                 if (has_control_point_client_configuration == 0){
                     return ATT_ERROR_CLIENT_CHARACTERISTIC_CONFIGURATION_DESCRIPTOR_IMPROPERLY_CONFIGURED;
                 }
-                if (!has_valid_opcode_parameters_length(opcode, buffer_size - pos)){
-                    return HAS_CONTROL_POINT_ATT_ERROR_RESPONSE_INVALID_PARAMETERS_LENGTH;
-                }
+                parameter_length_is_valid = has_valid_opcode_parameters_length(opcode, parameter_length);
+                break;
+            
+            case HAS_OPCODE_SET_NEXT_PRESET:
+            case HAS_OPCODE_SET_PREVIOUS_PRESET:
+            case HAS_OPCODE_SET_NEXT_PRESET_SYNCHRONIZED_LOCALLY:
+            case HAS_OPCODE_SET_PREVIOUS_PRESET_SYNCHRONIZED_LOCALLY:
+                parameter_length_is_valid = has_valid_opcode_parameters_length(opcode, parameter_length);
                 break;
 
             case HAS_OPCODE_READ_PRESET_RESPONSE:
             case HAS_OPCODE_PRESET_CHANGED:
                 return HAS_CONTROL_POINT_ATT_ERROR_RESPONSE_INVALID_OPCODE;
 
-            case HAS_OPCODE_SET_NEXT_PRESET:
-            case HAS_OPCODE_SET_PREVIOUS_PRESET:
-            case HAS_OPCODE_SET_NEXT_PRESET_SYNCHRONIZED_LOCALLY:
-            case HAS_OPCODE_SET_PREVIOUS_PRESET_SYNCHRONIZED_LOCALLY:
-                if (!has_valid_opcode_parameters_length(opcode, buffer_size - pos)){
-                    return HAS_CONTROL_POINT_ATT_ERROR_RESPONSE_INVALID_PARAMETERS_LENGTH;
-                }
-                break;
             default:
                 return HAS_CONTROL_POINT_ATT_ERROR_RESPONSE_INVALID_OPCODE;
+        }
+
+        if (false == parameter_length_is_valid){
+            return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
         }
 
         has_preset_record_t * preset;
@@ -706,8 +710,8 @@ static int has_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
 
                 has_server_persist_bitmap_update(index);
                 char name[MAX_SIZE_HAS_PRESET_RECORD_NAME];
-                uint16_t name_size = btstack_min(MAX_SIZE_HAS_PRESET_RECORD_NAME, buffer_size - pos + 1);
-                memcpy(name, &buffer[pos], name_size - 1);
+                uint16_t name_size = btstack_min(MAX_SIZE_HAS_PRESET_RECORD_NAME - 1, buffer_size - pos);
+                memcpy(name, &buffer[pos], name_size);
                 name[name_size] = '\0';
 
                 status = hearing_access_service_server_preset_record_set_name(index, name);
@@ -806,16 +810,16 @@ static int has_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
         if (gatt_server_get_client_configuration_value(buffer, buffer_size, &client_configuration)){
             has_control_point_client_configuration = client_configuration;
 
-        if (has_control_point_client_configuration > 0){
-            if (connection->scheduled_control_point_notification_tasks != 0u){
-                return 0;
-            }
-            if (connection->le_device_db_index < 0){
-                connection->le_device_db_index = sm_le_device_index(connection->con_handle);
-            }
+            if (has_control_point_client_configuration > 0){
+                if (connection->scheduled_control_point_notification_tasks != 0u){
+                    return 0;
+                }
+                if (connection->le_device_db_index < 0){
+                    connection->le_device_db_index = sm_le_device_index(connection->con_handle);
+                }
 
-            preset_change_iterator_init(connection);
-        }
+                preset_change_iterator_init(connection);
+            }
         }
         return 0;
     }
