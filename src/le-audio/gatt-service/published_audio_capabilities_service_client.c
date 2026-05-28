@@ -257,7 +257,7 @@ static uint16_t le_audio_codec_capabilities_parse_tlv(const uint8_t * buffer, ui
         uint8_t item_length = buffer[pos++];
         remaining_bytes--;
 
-        if (item_length > remaining_bytes){
+        if ((item_length == 0u) || (item_length > remaining_bytes)){
             return (pos - 1);
         }
         uint8_t value_length = item_length - 1;
