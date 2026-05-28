@@ -340,7 +340,7 @@ static void pacs_client_emit_pac_done(pacs_client_connection_t * connection, le_
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 
-static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio_role_t role, const uint8_t * value, uint8_t value_len){
+static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio_role_t role, const uint8_t * value, uint16_t value_len){
     btstack_assert(connection != NULL);
 
     if (value_len < 8){
@@ -356,7 +356,7 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
     little_endian_store_16(event, 3, connection->basic_connection.cid);
     event[5] = (uint8_t)role;
 
-    uint8_t  value_pos = 0;
+    uint16_t value_pos = 0;
     uint8_t  pac_records_num = value[value_pos++];
     
     uint16_t event_pos;
@@ -382,6 +382,9 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
                 // capability
                 pacs_codec_capability_t codec_capability;
                 uint16_t parsed_bytes = le_audio_codec_capabilities_parse_tlv((uint8_t *)&value[value_pos], capability_len, &codec_capability);
+                if (parsed_bytes != capability_len){
+                    return;
+                }
                 value_pos += parsed_bytes;
 
                 // size: LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE
@@ -873,4 +876,3 @@ uint8_t published_audio_capabilities_service_client_disconnect(pacs_client_conne
 void published_audio_capabilities_service_client_deinit(void){
     gatt_service_client_unregister_client(&pacs_client);
 }
-
