@@ -204,8 +204,10 @@ static void map_notification_server_obex_parser_callback (void *user_data, uint8
             mns->request.payload_len  = data_len;
             break;
         case OBEX_HEADER_LENGTH:
-            mns->request.length = big_endian_read_32 (data_buffer, 0);
-            log_info ("length of data: %" PRIu32 "\n", mns->request.length);
+            if (data_len == 4) {
+                mns->request.length = big_endian_read_32(data_buffer, 0);
+                log_info ("length of data: %" PRIu32 "\n", mns->request.length);
+                }
             break;
         case OBEX_HEADER_APPLICATION_PARAMETERS:
             log_info ("application parameters: %d bytes\n", data_len);
