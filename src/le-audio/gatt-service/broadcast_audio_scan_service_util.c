@@ -114,6 +114,11 @@ bass_util_source_data_subgroups_virtual_memcpy(const bass_source_data_t *data, b
 }
 
 bool bass_util_pa_sync_state_and_subgroups_in_valid_range(const uint8_t *buffer, uint16_t buffer_size){
+    if (buffer_size < 4u){
+        log_info("PA sync state and subgroups buffer too small");
+        return false;
+    }
+
     uint8_t pos = 0;
     // pa_sync_state
     uint8_t pa_sync_state = buffer[pos++];
@@ -136,6 +141,10 @@ bool bass_util_pa_sync_state_and_subgroups_in_valid_range(const uint8_t *buffer,
     uint8_t i;
     uint32_t mask_total = 0;
     for (i = 0; i < num_subgroups; i++){
+        if ((buffer_size - pos) < 4u){
+            log_info("BIS sync field not specified, subgroup %u", i);
+            return false;
+        }
         // bis_sync
         uint32_t bis_sync = little_endian_read_32(buffer, pos);
         pos += 4;
