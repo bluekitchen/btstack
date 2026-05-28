@@ -527,7 +527,7 @@ static void map_server_app_param_callback_connect(void* user_data, uint8_t tag_i
     map_server_connection_t* mas = (map_server_connection_t*)user_data;
     if ((map_app_params_t)tag_id == MAP_APP_PARAM_MAP_SUPPORTED_FEATURES) {
         obex_app_param_parser_tag_state_t state = obex_app_param_parser_tag_store(mas->request.app_param_buffer, sizeof(mas->request.app_param_buffer), total_len, data_offset, data_buffer, data_len);
-        if (state == OBEX_APP_PARAM_PARSER_TAG_COMPLETE) {
+        if ((state == OBEX_APP_PARAM_PARSER_TAG_COMPLETE) && (total_len >= 4u)) {
             mas->map_supported_features = big_endian_read_32(mas->request.app_param_buffer, 0);
         }
     }
@@ -557,7 +557,7 @@ static void map_server_parser_callback_connect(void* user_data, uint8_t header_i
 
 static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, uint8_t total_len, uint8_t data_offset, const uint8_t* data_buffer, uint8_t data_len) {
     map_server_connection_t* mas = (map_server_connection_t*)user_data;
-    uint16_t pos = data_offset;
+    uint16_t bytes_to_copy;
     
     obex_app_param_parser_tag_state_t state = obex_app_param_parser_tag_store(mas->request.app_param_buffer,
             sizeof(mas->request.app_param_buffer), total_len,
@@ -569,58 +569,88 @@ static void map_server_app_param_callback_get(void* user_data, uint8_t tag_id, u
 
     switch (tag_id) {
         case MAP_APP_PARAM_MAX_LIST_COUNT:
-            mas->request.app_params.max_list_count = big_endian_read_16(mas->request.app_param_buffer, pos);
+            if (total_len < 2u) break;
+            mas->request.app_params.max_list_count = big_endian_read_16(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_LIST_START_OFFSET:
-            mas->request.app_params.list_start_offset = big_endian_read_16(mas->request.app_param_buffer, pos);
+            if (total_len < 2u) break;
+            mas->request.app_params.list_start_offset = big_endian_read_16(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_FILTER_PERIOD_BEGIN:
-            memcpy(mas->request.app_params.filter_period_begin, &mas->request.app_param_buffer[pos], sizeof(map_mse_time_t));
+            bytes_to_copy = btstack_min(total_len, sizeof(map_mse_time_t) - 1u);
+            memcpy(mas->request.app_params.filter_period_begin, mas->request.app_param_buffer, bytes_to_copy);
+            mas->request.app_params.filter_period_begin[bytes_to_copy] = '\0';
             break;
         case MAP_APP_PARAM_FILTER_PERIOD_END:
-            memcpy(mas->request.app_params.filter_period_end, &mas->request.app_param_buffer[pos], sizeof(map_mse_time_t));
+            bytes_to_copy = btstack_min(total_len, sizeof(map_mse_time_t) - 1u);
+            memcpy(mas->request.app_params.filter_period_end, mas->request.app_param_buffer, bytes_to_copy);
+            mas->request.app_params.filter_period_end[bytes_to_copy] = '\0';
             break;
         case MAP_APP_PARAM_FILTER_RECIPIENT:
-            memcpy(mas->request.app_params.filter_recipient, &mas->request.app_param_buffer[pos], sizeof(map_string_t));
+            bytes_to_copy = btstack_min(total_len, sizeof(map_string_t) - 1u);
+            memcpy(mas->request.app_params.filter_recipient, mas->request.app_param_buffer, bytes_to_copy);
+            mas->request.app_params.filter_recipient[bytes_to_copy] = '\0';
             break;
         case MAP_APP_PARAM_ATTACHMENT:
-            mas->request.app_params.attachment = big_endian_read_08(mas->request.app_param_buffer, pos);
+            if (total_len < 1u) break;
+            mas->request.app_params.attachment = big_endian_read_08(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_NOTIFICATION_STATUS:
-            mas->request.app_params.notification_status = big_endian_read_08(mas->request.app_param_buffer, pos);
+            if (total_len < 1u) break;
+            mas->request.app_params.notification_status = big_endian_read_08(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_MAS_INSTANCE_ID:
-            mas->request.app_params.mas_instance_id = big_endian_read_08(mas->request.app_param_buffer, pos);
+            if (total_len < 1u) break;
+            mas->request.app_params.mas_instance_id = big_endian_read_08(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_CHARSET:
-            mas->request.app_params.charset = big_endian_read_08(mas->request.app_param_buffer, pos);
+            if (total_len < 1u) break;
+            mas->request.app_params.charset = big_endian_read_08(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_STATUS_INDICATOR:
-            mas->request.app_params.status_indicator = big_endian_read_08(mas->request.app_param_buffer, pos);
+            if (total_len < 1u) break;
+            mas->request.app_params.status_indicator = big_endian_read_08(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_STATUS_VALUE:
-            mas->request.app_params.status_value = big_endian_read_08(mas->request.app_param_buffer, pos);
+            if (total_len < 1u) break;
+            mas->request.app_params.status_value = big_endian_read_08(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_LAST_ACTIVITY:
-            memcpy(mas->request.app_params.last_activity, &mas->request.app_param_buffer[pos], sizeof(map_mse_time_t));
+            bytes_to_copy = btstack_min(total_len, sizeof(map_mse_time_t) - 1u);
+            memcpy(mas->request.app_params.last_activity, mas->request.app_param_buffer, bytes_to_copy);
+            mas->request.app_params.last_activity[bytes_to_copy] = '\0';
             break;
         case MAP_APP_PARAM_CHAT_STATE:
-            mas->request.app_params.chat_state = big_endian_read_08(mas->request.app_param_buffer, pos);
+            if (total_len < 1u) break;
+            mas->request.app_params.chat_state = big_endian_read_08(mas->request.app_param_buffer, 0);
             break;
-        case MAP_APP_PARAM_CONVERSATION_ID:
-            btstack_hex_to_bytes(mas->request.app_params.conversation_id, MAP_CONVERSATION_ID_SIZE, (const char *)&mas->request.app_param_buffer[pos]);
+        case MAP_APP_PARAM_CONVERSATION_ID: {
+            if (total_len > (MAP_CONVERSATION_ID_SIZE * 2u)) break;
+            char conversation_id_hex[MAP_CONVERSATION_ID_SIZE * 2u + 1u];
+            memcpy(conversation_id_hex, mas->request.app_param_buffer, total_len);
+            conversation_id_hex[total_len] = '\0';
+            btstack_hex_to_bytes(mas->request.app_params.conversation_id, MAP_CONVERSATION_ID_SIZE, conversation_id_hex);
             break;
+        }
         case MAP_APP_PARAM_NOTIFICATION_FILTER_MASK:
-            mas->request.app_params.notification_filter_mask = big_endian_read_32(mas->request.app_param_buffer, pos);
+            if (total_len < 4u) break;
+            mas->request.app_params.notification_filter_mask = big_endian_read_32(mas->request.app_param_buffer, 0);
             break;
         case MAP_APP_PARAM_MAP_SUPPORTED_FEATURES:
-            mas->request.app_params.map_supported_features= big_endian_read_32(mas->request.app_param_buffer, pos);
+            if (total_len < 4u) break;
+            mas->request.app_params.map_supported_features= big_endian_read_32(mas->request.app_param_buffer, 0);
             break;
-        case MAP_APP_PARAM_MESSAGE_HANDLE:
-            btstack_hex_to_bytes(mas->request.app_params.message_handle, MAP_MESSAGE_HANDLE_SIZE, (const char *)&mas->request.app_param_buffer[pos]);
+        case MAP_APP_PARAM_MESSAGE_HANDLE: {
+            if (total_len > (MAP_MESSAGE_HANDLE_SIZE * 2u)) break;
+            char message_handle_hex[MAP_MESSAGE_HANDLE_SIZE * 2u + 1u];
+            memcpy(message_handle_hex, mas->request.app_param_buffer, total_len);
+            message_handle_hex[total_len] = '\0';
+            btstack_hex_to_bytes(mas->request.app_params.message_handle, MAP_MESSAGE_HANDLE_SIZE, message_handle_hex);
             break;
+        }
         case MAP_APP_PARAM_MODIFY_TEXT:
-            mas->request.app_params.modify_text = big_endian_read_08(mas->request.app_param_buffer, pos);
+            if (total_len < 1u) break;
+            mas->request.app_params.modify_text = big_endian_read_08(mas->request.app_param_buffer, 0);
             break;
         default:
             break;
