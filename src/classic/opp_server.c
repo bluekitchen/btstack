@@ -572,7 +572,9 @@ static void opp_server_handle_put_request(opp_server_t * opp_server, uint8_t opc
 }
 
 static void opp_server_packet_handler_goep(opp_server_t * opp_server, uint8_t *packet, uint16_t size){
-    btstack_assert(size > 0);
+    if (size == 0){
+        return;
+    }
     uint8_t opcode;
     obex_parser_object_state_t parser_state;
 
@@ -810,4 +812,3 @@ uint8_t opp_server_send_pull_response(uint16_t opp_cid, uint8_t response_code, u
     ENTER_STATE (opp_server, OPP_SERVER_STATE_SEND_USER_RESPONSE);
     return goep_server_request_can_send_now(opp_server->goep_cid);
 }
-
