@@ -126,24 +126,32 @@ static uint16_t aics_client_value_handle_for_index(aics_client_connection_t * co
 }
 
 static void aics_client_emit_string_value(aics_client_connection_t * connection, uint8_t subevent,
-                                          const uint8_t *data, uint8_t att_status) {
+                                          const uint8_t *data, uint16_t data_size, uint8_t att_status) {
     btstack_assert(connection != NULL);
+    btstack_assert(data != NULL);
 
     uint8_t event[MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION + 7];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
-    pos++;                      // reserve event[1] for subevent size 
+    // reserve event[1] for subevent size
+    pos++;
     event[pos++] = subevent;
     little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos+= 2;
-
-    pos++;                      // reserve event[5] for value size
-    uint16_t data_length = btstack_strcpy((char *)&event[pos], sizeof(event) - pos, (const char *)data);
+    // reserve event[5] for value size
+    pos++;
+    // max string bytes = remaining size - \0 terminator + att_status
+    uint16_t bytes_to_copy = btstack_min(data_size,  sizeof(event) - pos - 2u);
+    (void)memcpy(&event[pos], data, bytes_to_copy);
+    event[pos + bytes_to_copy] = '\0';
+    uint16_t data_length = bytes_to_copy + 1u;
     pos += data_length;
-    event[5] = data_length;     // store value size
     event[pos++] = att_status;
 
-    event[1] = pos - 2;         // store subevent size
+    // update subevent size
+    event[1] = pos - 2;
+    // store value size
+    event[5] = (uint8_t)data_length;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
@@ -224,7 +232,7 @@ static void aics_client_emit_read_event(aics_client_connection_t  * connection, 
         case ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION:
             subevent_id = LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION;
             if (att_status == ATT_ERROR_SUCCESS){
-                aics_client_emit_string_value(connection, subevent_id, data, ATT_ERROR_SUCCESS);
+                aics_client_emit_string_value(connection, subevent_id, data, data_size, ATT_ERROR_SUCCESS);
             }
             return;
 
@@ -280,7 +288,7 @@ static void aics_client_emit_notify_event(aics_client_connection_t * connection,
 
     switch (characteristic_uuid16){
         case ORG_BLUETOOTH_CHARACTERISTIC_AUDIO_INPUT_DESCRIPTION:
-            aics_client_emit_string_value(connection, LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION, NULL,
+            aics_client_emit_string_value(connection, LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION, data, data_size,
                                           ATT_ERROR_SUCCESS);
             return;
 
@@ -708,4 +716,3 @@ uint8_t audio_input_control_service_client_disconnect(aics_client_connection_t *
 void audio_input_control_service_client_deinit(void){
     gatt_service_client_unregister_client(&aics_client);
 }
-
