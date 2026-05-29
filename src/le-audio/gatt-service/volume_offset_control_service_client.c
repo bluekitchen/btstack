@@ -97,25 +97,31 @@ static uint16_t vocs_client_value_handle_for_index(vocs_client_connection_t * co
 }
 
 static void vocs_client_emit_string_value(vocs_client_connection_t * connection, uint8_t subevent, const uint8_t * data, uint16_t data_size, uint8_t att_status){
-    UNUSED( data_size );
-
     btstack_assert(connection != NULL);
+    btstack_assert(data != NULL);
 
     uint8_t event[MAX_SIZE_VOCS_AUDIO_OUTPUT_DESCRIPTION + 7];
     uint16_t pos = 0;
     event[pos++] = HCI_EVENT_LEAUDIO_META;
-    pos++;                      // reserve event[1] for subevent size 
+    // reserve event[1] for subevent size
+    pos++;
     event[pos++] = subevent;
     little_endian_store_16(event, pos, connection->basic_connection.cid);
     pos+= 2;
-
-    pos++;                      // reserve event[5] for value size
-    uint16_t data_length = btstack_strcpy((char *)&event[pos], sizeof(event) - pos, (const char *)data);
+    // reserve event[5] for value size
+    pos++;
+    // max string bytes = remaining size - \0 terminator + att_status
+    uint16_t bytes_to_copy = btstack_min(data_size,  sizeof(event) - pos - 2u);
+    (void)memcpy(&event[pos], data, bytes_to_copy);
+    event[pos + bytes_to_copy] = '\0';
+    uint16_t data_length = bytes_to_copy + 1u;
     pos += data_length;
-    event[5] = data_length;     // store value size
     event[pos++] = att_status;
 
-    event[1] = pos - 2;         // store subevent size
+    // update subevent size
+    event[1] = pos - 2;
+    // store value size
+    event[5] = (uint8_t)data_length;
     (*connection->packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
@@ -619,4 +625,3 @@ uint8_t volume_offset_control_service_client_disconnect(vocs_client_connection_t
 void volume_offset_control_service_client_deinit(void){
     gatt_service_client_unregister_client(&vocs_client);
 }
-
