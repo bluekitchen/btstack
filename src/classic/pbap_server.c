@@ -572,6 +572,9 @@ static void pbap_server_packet_handler_hci(uint8_t *packet, uint16_t size){
 static void pbap_server_app_param_callback_connect(void * user_data, uint8_t tag_id, uint8_t total_len, uint8_t data_offset, const uint8_t * data_buffer, uint8_t data_len){
     pbap_server_t * pbap_server = (pbap_server_t *) user_data;
     if (tag_id == PBAP_APPLICATION_PARAMETER_PBAP_SUPPORTED_FEATURES){
+        if (total_len != 4u){
+            return;
+        }
         obex_app_param_parser_tag_state_t state = obex_app_param_parser_tag_store(pbap_server->request.app_param_buffer, sizeof(pbap_server->request.app_param_buffer), total_len, data_offset, data_buffer, data_len);
         if (state == OBEX_APP_PARAM_PARSER_TAG_COMPLETE){
             pbap_server->pbap_supported_features = big_endian_read_32(pbap_server->request.app_param_buffer, 0);
@@ -601,6 +604,25 @@ static void pbap_server_parser_callback_connect(void * user_data, uint8_t header
     }
 }
 
+static bool pbap_server_app_param_tag_has_valid_len(uint8_t tag_id, uint8_t total_len){
+    switch (tag_id) {
+        case PBAP_APPLICATION_PARAMETER_PROPERTY_SELECTOR:
+        case PBAP_APPLICATION_PARAMETER_VCARD_SELECTOR:
+            return total_len == 8u;
+        case PBAP_APPLICATION_PARAMETER_MAX_LIST_COUNT:
+        case PBAP_APPLICATION_PARAMETER_LIST_START_OFFSET:
+            return total_len == 2u;
+        case PBAP_APPLICATION_PARAMETER_FORMAT:
+        case PBAP_APPLICATION_PARAMETER_RESET_NEW_MISSED_CALLS:
+        case PBAP_APPLICATION_PARAMETER_VCARD_SELECTOR_OPERATOR:
+        case PBAP_APPLICATION_PARAMETER_ORDER:
+        case PBAP_APPLICATION_PARAMETER_SEARCH_PROPERTY:
+            return total_len == 1u;
+        default:
+            return true;
+    }
+}
+
 static void pbap_server_app_param_callback_get(void * user_data, uint8_t tag_id, uint8_t total_len, uint8_t data_offset, const uint8_t * data_buffer, uint8_t data_len){
     pbap_server_t * pbap_server = (pbap_server_t *) user_data;
     obex_app_param_parser_tag_state_t state;
@@ -613,6 +635,9 @@ static void pbap_server_app_param_callback_get(void * user_data, uint8_t tag_id,
             pbap_server->request.app_params.search_value[PBAP_SERVER_MAX_SEARCH_VALUE_LEN - 1] = 0;
             break;
         default:
+            if (pbap_server_app_param_tag_has_valid_len(tag_id, total_len) == false){
+                break;
+            }
             state = obex_app_param_parser_tag_store(pbap_server->request.app_param_buffer,
                                                     sizeof(pbap_server->request.app_param_buffer), total_len,
                                                     data_offset, data_buffer, data_len);
