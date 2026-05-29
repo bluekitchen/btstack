@@ -207,31 +207,48 @@ bool bass_util_source_buffer_in_valid_range(const uint8_t *buffer, uint16_t buff
     return bass_util_pa_sync_state_and_subgroups_in_valid_range(buffer+pos, buffer_size-pos);
 }
 
-void
+bool
 bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
                                       bool is_broadcast_receive_state) {
-    UNUSED(buffer_size);
-    uint8_t pos = 0;
+    uint16_t pos = 0;
     // for Broadcast Receive state, we have BIG_Encryption + Bad_Code, while for Add/Modify we have PA_Interval
     if (is_broadcast_receive_state){
+        if (buffer_size < 2u){
+            return false;
+        }
         source_data->pa_sync_state = (le_audio_pa_sync_state_t)buffer[pos++];
         source_data->big_encryption = (le_audio_big_encryption_t) buffer[pos++];
         if (source_data->big_encryption == LE_AUDIO_BIG_ENCRYPTION_BAD_CODE){
+            if ((buffer_size - pos) < 16u){
+                return false;
+            }
             memcpy(source_data->bad_code, &buffer[pos], 16);
             pos += 16;
         } else {
             memset(source_data->bad_code, 0, 16);
         }
     } else {
+        if (buffer_size < 3u){
+            return false;
+        }
         source_data->pa_sync       = (le_audio_pa_sync_t)buffer[pos++];
         source_data->pa_interval = little_endian_read_16(buffer, pos);
         pos += 2;
     }
 
+    if (pos >= buffer_size){
+        return false;
+    }
     source_data->subgroups_num = buffer[pos++];
+    if (source_data->subgroups_num > MAX_NR_BASS_SUBGROUPS){
+        return false;
+    }
     uint8_t i;
     for (i = 0; i < source_data->subgroups_num; i++){
         // bis_sync / state
+        if ((buffer_size - pos) < 4u){
+            return false;
+        }
         if (is_broadcast_receive_state){
             source_data->subgroups[i].bis_sync_state = little_endian_read_32(buffer, pos);
         } else {
@@ -239,16 +256,30 @@ bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffer_siz
         }
         pos += 4;
        
-        uint8_t metadata_bytes_read = le_audio_util_metadata_parse(&buffer[pos], buffer_size - pos,
-                                                                   &source_data->subgroups[i].metadata);
+        if (pos >= buffer_size){
+            return false;
+        }
+        uint8_t raw_metadata_length = buffer[pos];
+        if ((buffer_size - pos) < (1u + raw_metadata_length)){
+            return false;
+        }
+        uint16_t metadata_bytes_read = le_audio_util_metadata_parse(&buffer[pos], buffer_size - pos,
+                                                                    &source_data->subgroups[i].metadata);
+        if (metadata_bytes_read == 0u){
+            source_data->subgroups[i].metadata_length = 0;
+            return false;
+        }
         source_data->subgroups[i].metadata_length = metadata_bytes_read - 1;
         pos += metadata_bytes_read;
     }
+    return pos == buffer_size;
 }
 
-void bass_util_source_data_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
+bool bass_util_source_data_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
                                  bool is_broadcast_receive_state) {
-    UNUSED(buffer_size);
+    if (buffer_size < 11u){
+        return false;
+    }
     uint8_t pos = 0;
     
     source_data->address_type = (bd_addr_type_t)buffer[pos++];
@@ -261,5 +292,6 @@ void bass_util_source_data_parse(const uint8_t *buffer, uint16_t buffer_size, ba
     source_data->broadcast_id = little_endian_read_24(buffer, pos);
     pos += 3;
 
-    bass_util_pa_info_and_subgroups_parse(buffer + pos, buffer_size - pos, source_data, is_broadcast_receive_state);
+    return bass_util_pa_info_and_subgroups_parse(buffer + pos, buffer_size - pos, source_data,
+                                                is_broadcast_receive_state);
 }

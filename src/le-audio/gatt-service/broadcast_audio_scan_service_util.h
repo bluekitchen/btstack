@@ -123,10 +123,10 @@ bool bass_util_pa_sync_state_and_subgroups_in_valid_range(const uint8_t *buffer,
 
 bool bass_util_source_buffer_in_valid_range(const uint8_t *buffer, uint16_t buffer_size);
 
-void bass_util_source_data_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
+bool bass_util_source_data_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
                                  bool is_broadcast_receive_state);
 
-void bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
+bool bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
                                            bool is_broadcast_receive_state);
 
 /* API_END */
@@ -136,4 +136,3 @@ void bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffe
 #endif
 
 #endif
-
