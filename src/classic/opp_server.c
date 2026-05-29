@@ -472,6 +472,9 @@ static void opp_server_parser_callback_get(void * user_data, uint8_t header_id, 
             opp_server->request.payload_len  = data_len;
             break;
         case OBEX_HEADER_LENGTH:
+            if ((total_len != 4u) || (data_offset != 0u) || (data_len != 4u)){
+                break;
+            }
             opp_server->request.length = big_endian_read_32 (data_buffer, 0);
             log_info ("length of data: %" PRIu32 "\n", opp_server->request.length);
             break;
