@@ -851,7 +851,9 @@ static void pbap_server_handle_get_request(pbap_server_t * pbap_server){
 }
 
 static void pbap_server_packet_handler_goep(pbap_server_t * pbap_server, uint8_t *packet, uint16_t size){
-    btstack_assert(size > 0);
+    if (size == 0){
+        return;
+    }
     uint8_t opcode;
     obex_parser_object_state_t parser_state;
 
