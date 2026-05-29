@@ -322,8 +322,12 @@ static void bass_client_handle_gatt_server_notification(bass_client_connection_t
         if (source == NULL){
             return;
         }
+        bass_source_data_t source_data = source->data;
+        if (!bass_util_source_data_parse(&value[1], value_length - 1, &source_data, true)){
+            return;
+        }
         source->source_id = value[0];
-        bass_util_source_data_parse(&value[1], value_length - 1, &source->data, true);
+        source->data = source_data;
 
         // get big encryption + bad code
         source->big_encryption = (le_audio_big_encryption_t) value[13];
