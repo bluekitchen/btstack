@@ -304,13 +304,16 @@ static bool bass_server_source_remote_modify_source_buffer_valid(uint8_t *buffer
     return bass_util_pa_sync_state_and_subgroups_in_valid_range(buffer+pos, buffer_size-pos);
 }
 
-static void bass_server_add_source_from_buffer(uint8_t *buffer, uint16_t buffer_size, bass_server_source_t * source){
-    UNUSED(buffer_size);
-    
+static bool bass_server_add_source_from_buffer(uint8_t *buffer, uint16_t buffer_size, bass_server_source_t * source){
+    bass_source_data_t source_data = source->data;
+    if (!bass_util_source_data_parse(buffer, buffer_size, &source_data, false)){
+        return false;
+    }
+
     source->update_counter = bass_server_get_next_update_counter();
     source->in_use = true;
-
-    bass_util_source_data_parse(buffer, buffer_size, &source->data, false);
+    source->data = source_data;
+    return true;
 }
 
 static bool bass_server_pa_synchronized(bass_server_source_t * source){
@@ -440,7 +443,9 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 source = bass_server_find_empty_or_last_used_source();
                 btstack_assert(source != NULL);
                 log_info("add source %d", source->source_id);
-                bass_server_add_source_from_buffer(remote_data, remote_data_size, source);
+                if (!bass_server_add_source_from_buffer(remote_data, remote_data_size, source)){
+                    return ATT_ERROR_WRITE_REQUEST_REJECTED;
+                }
                 bass_server_source_emit_source_added(con_handle, source);
                 // server needs to trigger notification
                 break;
@@ -454,7 +459,11 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 if (source == NULL){
                     return BASS_ERROR_CODE_INVALID_SOURCE_ID;
                 }
-                bass_util_pa_info_and_subgroups_parse(remote_data + 1, remote_data_size - 1, &source->data, false);
+                bass_source_data_t source_data = source->data;
+                if (!bass_util_pa_info_and_subgroups_parse(remote_data + 1, remote_data_size - 1, &source_data, false)){
+                    return ATT_ERROR_WRITE_REQUEST_REJECTED;
+                }
+                source->data = source_data;
                 bass_server_source_emit_source_modified(con_handle, source);
                 // server needs to trigger notification
                 break;
