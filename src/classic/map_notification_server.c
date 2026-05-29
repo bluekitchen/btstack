@@ -344,7 +344,9 @@ static void map_notification_server_packet_handler_goep(map_notification_server_
     uint8_t opcode;
     int i;
 
-    btstack_assert (size > 0);
+    if (size == 0){
+        return;
+    }
 
     switch (mns->state){
         case MAP_INIT:
