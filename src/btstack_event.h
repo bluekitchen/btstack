@@ -6696,13 +6696,31 @@ static inline hci_con_handle_t hci_subevent_le_cs_read_remote_fae_table_complete
     return little_endian_read_16(event, 4);
 }
 /**
- * @brief Get field remote_fae_table from event HCI_SUBEVENT_LE_CS_READ_REMOTE_FAE_TABLE_COMPLETE
+ * @brief Get field remote_fae_table_0 from event HCI_SUBEVENT_LE_CS_READ_REMOTE_FAE_TABLE_COMPLETE
  * @param event packet
- * @param Pointer to storage for remote_fae_table
- * @note: btstack_type F
+ * @param Pointer to storage for remote_fae_table_0
+ * @note: btstack_type Q
  */
-static inline void hci_subevent_le_cs_read_remote_fae_table_complete_get_remote_fae_table(const uint8_t * event, le_cs_fae_table_t remote_fae_table){
-    memcpy(remote_fae_table, &event[6], 72);
+static inline void hci_subevent_le_cs_read_remote_fae_table_complete_get_remote_fae_table_0(const uint8_t * event, uint8_t * remote_fae_table_0){
+    reverse_bytes(&event[6], remote_fae_table_0, 32);
+}
+/**
+ * @brief Get field remote_fae_table_1 from event HCI_SUBEVENT_LE_CS_READ_REMOTE_FAE_TABLE_COMPLETE
+ * @param event packet
+ * @param Pointer to storage for remote_fae_table_1
+ * @note: btstack_type Q
+ */
+static inline void hci_subevent_le_cs_read_remote_fae_table_complete_get_remote_fae_table_1(const uint8_t * event, uint8_t * remote_fae_table_1){
+    reverse_bytes(&event[38], remote_fae_table_1, 32);
+}
+/**
+ * @brief Get field remote_fae_table_2 from event HCI_SUBEVENT_LE_CS_READ_REMOTE_FAE_TABLE_COMPLETE
+ * @param event packet
+ * @return remote_fae_table_2
+ * @note: btstack_type D
+ */
+static inline const uint8_t * hci_subevent_le_cs_read_remote_fae_table_complete_get_remote_fae_table_2(const uint8_t * event){
+    return (const uint8_t *) &event[70];
 }
 
 /**
@@ -6842,13 +6860,31 @@ static inline uint8_t hci_subevent_le_cs_config_complete_get_cs_sync_phy(const u
     return event[16];
 }
 /**
- * @brief Get field channel_map from event HCI_SUBEVENT_LE_CS_CONFIG_COMPLETE
+ * @brief Get field channel_map_0_3 from event HCI_SUBEVENT_LE_CS_CONFIG_COMPLETE
  * @param event packet
- * @param Pointer to storage for channel_map
- * @note: btstack_type M
+ * @return channel_map_0_3
+ * @note: btstack_type 4
  */
-static inline void hci_subevent_le_cs_config_complete_get_channel_map(const uint8_t * event, le_cs_channel_map_t channel_map){
-    memcpy(channel_map, &event[17], 10);
+static inline uint32_t hci_subevent_le_cs_config_complete_get_channel_map_0_3(const uint8_t * event){
+    return little_endian_read_32(event, 17);
+}
+/**
+ * @brief Get field channel_map_4_7 from event HCI_SUBEVENT_LE_CS_CONFIG_COMPLETE
+ * @param event packet
+ * @return channel_map_4_7
+ * @note: btstack_type 4
+ */
+static inline uint32_t hci_subevent_le_cs_config_complete_get_channel_map_4_7(const uint8_t * event){
+    return little_endian_read_32(event, 21);
+}
+/**
+ * @brief Get field channel_map_8_9 from event HCI_SUBEVENT_LE_CS_CONFIG_COMPLETE
+ * @param event packet
+ * @return channel_map_8_9
+ * @note: btstack_type 2
+ */
+static inline uint16_t hci_subevent_le_cs_config_complete_get_channel_map_8_9(const uint8_t * event){
+    return little_endian_read_16(event, 25);
 }
 /**
  * @brief Get field channel_map_repetition from event HCI_SUBEVENT_LE_CS_CONFIG_COMPLETE
@@ -16671,33 +16707,15 @@ static inline uint16_t gattservice_subevent_lls_client_connected_get_lls_cid(con
     return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field num_included_services from event GATTSERVICE_SUBEVENT_LLS_CLIENT_CONNECTED
- * @param event packet
- * @return num_included_services
- * @note: btstack_type 1
- */
-static inline uint8_t gattservice_subevent_lls_client_connected_get_num_included_services(const uint8_t * event){
-    return event[7];
-}
-/**
  * @brief Get field status from event GATTSERVICE_SUBEVENT_LLS_CLIENT_CONNECTED
  * @param event packet
  * @return status
  * @note: btstack_type 1
  */
 static inline uint8_t gattservice_subevent_lls_client_connected_get_status(const uint8_t * event){
-    return event[8];
+    return event[7];
 }
 
-/**
- * @brief Get field con_handle from event GATTSERVICE_SUBEVENT_LLS_CLIENT_DISCONNECTED
- * @param event packet
- * @return con_handle
- * @note: btstack_type H
- */
-static inline hci_con_handle_t gattservice_subevent_lls_client_disconnected_get_con_handle(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
 /**
  * @brief Get field lls_cid from event GATTSERVICE_SUBEVENT_LLS_CLIENT_DISCONNECTED
  * @param event packet
@@ -16705,16 +16723,7 @@ static inline hci_con_handle_t gattservice_subevent_lls_client_disconnected_get_
  * @note: btstack_type 2
  */
 static inline uint16_t gattservice_subevent_lls_client_disconnected_get_lls_cid(const uint8_t * event){
-    return little_endian_read_16(event, 5);
-}
-/**
- * @brief Get field status from event GATTSERVICE_SUBEVENT_LLS_CLIENT_DISCONNECTED
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t gattservice_subevent_lls_client_disconnected_get_status(const uint8_t * event){
-    return event[7];
+    return little_endian_read_16(event, 3);
 }
 
 /**
@@ -16784,22 +16793,13 @@ static inline uint16_t gattservice_subevent_lls_client_alert_level_get_lls_cid(c
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field status from event GATTSERVICE_SUBEVENT_LLS_CLIENT_ALERT_LEVEL
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t gattservice_subevent_lls_client_alert_level_get_status(const uint8_t * event){
-    return event[5];
-}
-/**
  * @brief Get field value from event GATTSERVICE_SUBEVENT_LLS_CLIENT_ALERT_LEVEL
  * @param event packet
  * @return value
  * @note: btstack_type 1
  */
 static inline uint8_t gattservice_subevent_lls_client_alert_level_get_value(const uint8_t * event){
-    return event[6];
+    return event[5];
 }
 
 /**
@@ -16821,33 +16821,15 @@ static inline uint16_t gattservice_subevent_ias_client_connected_get_ias_cid(con
     return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field num_included_services from event GATTSERVICE_SUBEVENT_IAS_CLIENT_CONNECTED
- * @param event packet
- * @return num_included_services
- * @note: btstack_type 1
- */
-static inline uint8_t gattservice_subevent_ias_client_connected_get_num_included_services(const uint8_t * event){
-    return event[7];
-}
-/**
  * @brief Get field status from event GATTSERVICE_SUBEVENT_IAS_CLIENT_CONNECTED
  * @param event packet
  * @return status
  * @note: btstack_type 1
  */
 static inline uint8_t gattservice_subevent_ias_client_connected_get_status(const uint8_t * event){
-    return event[8];
+    return event[7];
 }
 
-/**
- * @brief Get field con_handle from event GATTSERVICE_SUBEVENT_IAS_CLIENT_DISCONNECTED
- * @param event packet
- * @return con_handle
- * @note: btstack_type H
- */
-static inline hci_con_handle_t gattservice_subevent_ias_client_disconnected_get_con_handle(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
 /**
  * @brief Get field ias_cid from event GATTSERVICE_SUBEVENT_IAS_CLIENT_DISCONNECTED
  * @param event packet
@@ -16855,16 +16837,7 @@ static inline hci_con_handle_t gattservice_subevent_ias_client_disconnected_get_
  * @note: btstack_type 2
  */
 static inline uint16_t gattservice_subevent_ias_client_disconnected_get_ias_cid(const uint8_t * event){
-    return little_endian_read_16(event, 5);
-}
-/**
- * @brief Get field status from event GATTSERVICE_SUBEVENT_IAS_CLIENT_DISCONNECTED
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t gattservice_subevent_ias_client_disconnected_get_status(const uint8_t * event){
-    return event[7];
+    return little_endian_read_16(event, 3);
 }
 
 /**
@@ -16906,22 +16879,13 @@ static inline hci_con_handle_t gattservice_subevent_txps_client_connected_get_co
     return little_endian_read_16(event, 3);
 }
 /**
- * @brief Get field txps_cid from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_CONNECTED
+ * @brief Get field tpxs_cid from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_CONNECTED
  * @param event packet
- * @return txps_cid
+ * @return tpxs_cid
  * @note: btstack_type 2
  */
-static inline uint16_t gattservice_subevent_txps_client_connected_get_txps_cid(const uint8_t * event){
+static inline uint16_t gattservice_subevent_txps_client_connected_get_tpxs_cid(const uint8_t * event){
     return little_endian_read_16(event, 5);
-}
-/**
- * @brief Get field num_included_services from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_CONNECTED
- * @param event packet
- * @return num_included_services
- * @note: btstack_type 1
- */
-static inline uint8_t gattservice_subevent_txps_client_connected_get_num_included_services(const uint8_t * event){
-    return event[7];
 }
 /**
  * @brief Get field status from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_CONNECTED
@@ -16930,44 +16894,26 @@ static inline uint8_t gattservice_subevent_txps_client_connected_get_num_include
  * @note: btstack_type 1
  */
 static inline uint8_t gattservice_subevent_txps_client_connected_get_status(const uint8_t * event){
-    return event[8];
-}
-
-/**
- * @brief Get field con_handle from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_DISCONNECTED
- * @param event packet
- * @return con_handle
- * @note: btstack_type H
- */
-static inline hci_con_handle_t gattservice_subevent_txps_client_disconnected_get_con_handle(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field txps_cid from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_DISCONNECTED
- * @param event packet
- * @return txps_cid
- * @note: btstack_type 2
- */
-static inline uint16_t gattservice_subevent_txps_client_disconnected_get_txps_cid(const uint8_t * event){
-    return little_endian_read_16(event, 5);
-}
-/**
- * @brief Get field status from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_DISCONNECTED
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t gattservice_subevent_txps_client_disconnected_get_status(const uint8_t * event){
     return event[7];
 }
 
 /**
- * @brief Get field txps_cid from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_TX_POWER_LEVEL
+ * @brief Get field tpxs_cid from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_DISCONNECTED
  * @param event packet
- * @return txps_cid
+ * @return tpxs_cid
  * @note: btstack_type 2
  */
-static inline uint16_t gattservice_subevent_txps_client_tx_power_level_get_txps_cid(const uint8_t * event){
+static inline uint16_t gattservice_subevent_txps_client_disconnected_get_tpxs_cid(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+
+/**
+ * @brief Get field tpxs_cid from event GATTSERVICE_SUBEVENT_TXPS_CLIENT_TX_POWER_LEVEL
+ * @param event packet
+ * @return tpxs_cid
+ * @note: btstack_type 2
+ */
+static inline uint16_t gattservice_subevent_txps_client_tx_power_level_get_tpxs_cid(const uint8_t * event){
     return little_endian_read_16(event, 3);
 }
 /**
@@ -22519,12 +22465,12 @@ static inline uint16_t leaudio_subevent_ots_client_connected_get_ots_cid(const u
     return little_endian_read_16(event, 5);
 }
 /**
- * @brief Get field ots_index from event LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED
+ * @brief Get field status from event LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED
  * @param event packet
- * @return ots_index
+ * @return status
  * @note: btstack_type 1
  */
-static inline uint8_t leaudio_subevent_ots_client_connected_get_ots_index(const uint8_t * event){
+static inline uint8_t leaudio_subevent_ots_client_connected_get_status(const uint8_t * event){
     return event[7];
 }
 /**
@@ -22544,15 +22490,6 @@ static inline uint32_t leaudio_subevent_ots_client_connected_get_oacp_features(c
  */
 static inline uint32_t leaudio_subevent_ots_client_connected_get_olcp_features(const uint8_t * event){
     return little_endian_read_32(event, 12);
-}
-/**
- * @brief Get field status from event LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_connected_get_status(const uint8_t * event){
-    return event[16];
 }
 
 /**
@@ -26804,791 +26741,6 @@ static inline uint8_t mesh_subevent_configuration_network_transmit_get_transmit_
  */
 static inline uint16_t mesh_subevent_configuration_network_transmit_get_transmit_interval_steps_ms(const uint8_t * event){
     return little_endian_read_16(event, 7);
-}
-
-/**
- * @brief Get field con_handle from event LEAUDIO_SUBEVENT_OTS_SERVER_CONNECTED
- * @param event packet
- * @return con_handle
- * @note: btstack_type H
- */
-static inline hci_con_handle_t leaudio_subevent_ots_server_connected_get_con_handle(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field status from event LEAUDIO_SUBEVENT_OTS_SERVER_CONNECTED
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_server_connected_get_status(const uint8_t * event){
-    return event[5];
-}
-
-/**
- * @brief Get field con_handle from event LEAUDIO_SUBEVENT_OTS_SERVER_DISCONNECTED
- * @param event packet
- * @return con_handle
- * @note: btstack_type H
- */
-static inline hci_con_handle_t leaudio_subevent_ots_server_disconnected_get_con_handle(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-
-/**
- * @brief Get field con_handle from event LEAUDIO_SUBEVENT_OTS_SERVER_FILTER
- * @param event packet
- * @return con_handle
- * @note: btstack_type H
- */
-static inline hci_con_handle_t leaudio_subevent_ots_server_filter_get_con_handle(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field filter_index from event LEAUDIO_SUBEVENT_OTS_SERVER_FILTER
- * @param event packet
- * @return filter_index
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_server_filter_get_filter_index(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field filter_type from event LEAUDIO_SUBEVENT_OTS_SERVER_FILTER
- * @param event packet
- * @return filter_type
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_server_filter_get_filter_type(const uint8_t * event){
-    return event[6];
-}
-/**
- * @brief Get field data_length from event LEAUDIO_SUBEVENT_OTS_SERVER_FILTER
- * @param event packet
- * @return data_length
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_ots_server_filter_get_data_length(const uint8_t * event){
-    return event[7];
-}
-/**
- * @brief Get field data from event LEAUDIO_SUBEVENT_OTS_SERVER_FILTER
- * @param event packet
- * @return data
- * @note: btstack_type V
- */
-static inline const uint8_t * leaudio_subevent_ots_server_filter_get_data(const uint8_t * event){
-    return &event[8];
-}
-
-/**
- * @brief Get field con_handle from event LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED
- * @param event packet
- * @return con_handle
- * @note: btstack_type H
- */
-static inline hci_con_handle_t leaudio_subevent_ots_client_connected_get_con_handle(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_connected_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 5);
-}
-/**
- * @brief Get field status from event LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_connected_get_status(const uint8_t * event){
-    return event[7];
-}
-/**
- * @brief Get field oacp_features from event LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED
- * @param event packet
- * @return oacp_features
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_connected_get_oacp_features(const uint8_t * event){
-    return little_endian_read_32(event, 8);
-}
-/**
- * @brief Get field olcp_features from event LEAUDIO_SUBEVENT_OTS_CLIENT_CONNECTED
- * @param event packet
- * @return olcp_features
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_connected_get_olcp_features(const uint8_t * event){
-    return little_endian_read_32(event, 12);
-}
-
-/**
- * @brief Get field con_handle from event LEAUDIO_SUBEVENT_OTS_CLIENT_DISCONNECTED
- * @param event packet
- * @return con_handle
- * @note: btstack_type H
- */
-static inline hci_con_handle_t leaudio_subevent_ots_client_disconnected_get_con_handle(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_DISCONNECTED
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_disconnected_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 5);
-}
-/**
- * @brief Get field status from event LEAUDIO_SUBEVENT_OTS_CLIENT_DISCONNECTED
- * @param event packet
- * @return status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_disconnected_get_status(const uint8_t * event){
-    return event[7];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_WRITE_DONE
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_write_done_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field ots_index from event LEAUDIO_SUBEVENT_OTS_CLIENT_WRITE_DONE
- * @param event packet
- * @return ots_index
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_write_done_get_ots_index(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field characteristic_uuid from event LEAUDIO_SUBEVENT_OTS_CLIENT_WRITE_DONE
- * @param event packet
- * @return characteristic_uuid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_write_done_get_characteristic_uuid(const uint8_t * event){
-    return little_endian_read_16(event, 6);
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_WRITE_DONE
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_write_done_get_att_status(const uint8_t * event){
-    return event[8];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_FEATURES
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_features_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field oacp_features from event LEAUDIO_SUBEVENT_OTS_CLIENT_FEATURES
- * @param event packet
- * @return oacp_features
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_features_get_oacp_features(const uint8_t * event){
-    return little_endian_read_32(event, 5);
-}
-/**
- * @brief Get field olcp_features from event LEAUDIO_SUBEVENT_OTS_CLIENT_FEATURES
- * @param event packet
- * @return olcp_features
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_features_get_olcp_features(const uint8_t * event){
-    return little_endian_read_32(event, 9);
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_FEATURES
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_features_get_att_status(const uint8_t * event){
-    return event[13];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_NAME
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_name_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field value_len from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_NAME
- * @param event packet
- * @return value_len
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_ots_client_object_name_get_value_len(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field value from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_NAME
- * @param event packet
- * @return value
- * @note: btstack_type V
- */
-static inline const uint8_t * leaudio_subevent_ots_client_object_name_get_value(const uint8_t * event){
-    return &event[6];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_NAME
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_name_get_att_status(const uint8_t * event){
-    return event[6u + event[5]];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_TYPE
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_type_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field value_len from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_TYPE
- * @param event packet
- * @return value_len
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_ots_client_object_type_get_value_len(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field value from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_TYPE
- * @param event packet
- * @return value
- * @note: btstack_type V
- */
-static inline const uint8_t * leaudio_subevent_ots_client_object_type_get_value(const uint8_t * event){
-    return &event[6];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_TYPE
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_type_get_att_status(const uint8_t * event){
-    return event[6u + event[5]];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_SIZE
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_size_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field current_size from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_SIZE
- * @param event packet
- * @return current_size
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_object_size_get_current_size(const uint8_t * event){
-    return little_endian_read_32(event, 5);
-}
-/**
- * @brief Get field allocated_size from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_SIZE
- * @param event packet
- * @return allocated_size
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_object_size_get_allocated_size(const uint8_t * event){
-    return little_endian_read_32(event, 9);
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_SIZE
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_size_get_att_status(const uint8_t * event){
-    return event[13];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_FIRST_CREATED
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_first_created_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field year from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_FIRST_CREATED
- * @param event packet
- * @return year
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_first_created_get_year(const uint8_t * event){
-    return little_endian_read_16(event, 5);
-}
-/**
- * @brief Get field month from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_FIRST_CREATED
- * @param event packet
- * @return month
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_first_created_get_month(const uint8_t * event){
-    return event[7];
-}
-/**
- * @brief Get field day from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_FIRST_CREATED
- * @param event packet
- * @return day
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_first_created_get_day(const uint8_t * event){
-    return event[8];
-}
-/**
- * @brief Get field hours from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_FIRST_CREATED
- * @param event packet
- * @return hours
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_first_created_get_hours(const uint8_t * event){
-    return event[9];
-}
-/**
- * @brief Get field minutes from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_FIRST_CREATED
- * @param event packet
- * @return minutes
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_first_created_get_minutes(const uint8_t * event){
-    return event[10];
-}
-/**
- * @brief Get field seconds from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_FIRST_CREATED
- * @param event packet
- * @return seconds
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_first_created_get_seconds(const uint8_t * event){
-    return event[11];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_FIRST_CREATED
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_first_created_get_att_status(const uint8_t * event){
-    return event[12];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_LAST_MODIFIED
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_last_modified_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field year from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_LAST_MODIFIED
- * @param event packet
- * @return year
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_last_modified_get_year(const uint8_t * event){
-    return little_endian_read_16(event, 5);
-}
-/**
- * @brief Get field month from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_LAST_MODIFIED
- * @param event packet
- * @return month
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_last_modified_get_month(const uint8_t * event){
-    return event[7];
-}
-/**
- * @brief Get field day from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_LAST_MODIFIED
- * @param event packet
- * @return day
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_last_modified_get_day(const uint8_t * event){
-    return event[8];
-}
-/**
- * @brief Get field hours from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_LAST_MODIFIED
- * @param event packet
- * @return hours
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_last_modified_get_hours(const uint8_t * event){
-    return event[9];
-}
-/**
- * @brief Get field minutes from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_LAST_MODIFIED
- * @param event packet
- * @return minutes
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_last_modified_get_minutes(const uint8_t * event){
-    return event[10];
-}
-/**
- * @brief Get field seconds from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_LAST_MODIFIED
- * @param event packet
- * @return seconds
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_last_modified_get_seconds(const uint8_t * event){
-    return event[11];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_LAST_MODIFIED
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_last_modified_get_att_status(const uint8_t * event){
-    return event[12];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_ID
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_id_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field value_len from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_ID
- * @param event packet
- * @return value_len
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_ots_client_object_id_get_value_len(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field value from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_ID
- * @param event packet
- * @return value
- * @note: btstack_type V
- */
-static inline const uint8_t * leaudio_subevent_ots_client_object_id_get_value(const uint8_t * event){
-    return &event[6];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_ID
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_id_get_att_status(const uint8_t * event){
-    return event[6u + event[5]];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_PROPERTIES
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_properties_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field bitmask from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_PROPERTIES
- * @param event packet
- * @return bitmask
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_object_properties_get_bitmask(const uint8_t * event){
-    return little_endian_read_32(event, 5);
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_PROPERTIES
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_properties_get_att_status(const uint8_t * event){
-    return event[9];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_FILTER
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_filter_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field index from event LEAUDIO_SUBEVENT_OTS_CLIENT_FILTER
- * @param event packet
- * @return index
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_filter_get_index(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field type from event LEAUDIO_SUBEVENT_OTS_CLIENT_FILTER
- * @param event packet
- * @return type
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_filter_get_type(const uint8_t * event){
-    return event[6];
-}
-/**
- * @brief Get field value_len from event LEAUDIO_SUBEVENT_OTS_CLIENT_FILTER
- * @param event packet
- * @return value_len
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_ots_client_filter_get_value_len(const uint8_t * event){
-    return event[7];
-}
-/**
- * @brief Get field value from event LEAUDIO_SUBEVENT_OTS_CLIENT_FILTER
- * @param event packet
- * @return value
- * @note: btstack_type V
- */
-static inline const uint8_t * leaudio_subevent_ots_client_filter_get_value(const uint8_t * event){
-    return &event[8];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_FILTER
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_filter_get_att_status(const uint8_t * event){
-    return event[8u + event[7]];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_CHANGED
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_object_changed_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field flags from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_CHANGED
- * @param event packet
- * @return flags
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_changed_get_flags(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field id_len from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_CHANGED
- * @param event packet
- * @return id_len
- * @note: btstack_type J
- */
-static inline uint8_t leaudio_subevent_ots_client_object_changed_get_id_len(const uint8_t * event){
-    return event[6];
-}
-/**
- * @brief Get field id from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_CHANGED
- * @param event packet
- * @return id
- * @note: btstack_type V
- */
-static inline const uint8_t * leaudio_subevent_ots_client_object_changed_get_id(const uint8_t * event){
-    return &event[7];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OBJECT_CHANGED
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_object_changed_get_att_status(const uint8_t * event){
-    return event[7u + event[6]];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OLCP_RESPONSE
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_olcp_response_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field opcode from event LEAUDIO_SUBEVENT_OTS_CLIENT_OLCP_RESPONSE
- * @param event packet
- * @return opcode
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_olcp_response_get_opcode(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field result_code from event LEAUDIO_SUBEVENT_OTS_CLIENT_OLCP_RESPONSE
- * @param event packet
- * @return result_code
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_olcp_response_get_result_code(const uint8_t * event){
-    return event[6];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OLCP_RESPONSE
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_olcp_response_get_att_status(const uint8_t * event){
-    return event[7];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_OACP_RESPONSE
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_oacp_response_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field opcode from event LEAUDIO_SUBEVENT_OTS_CLIENT_OACP_RESPONSE
- * @param event packet
- * @return opcode
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_oacp_response_get_opcode(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field result_code from event LEAUDIO_SUBEVENT_OTS_CLIENT_OACP_RESPONSE
- * @param event packet
- * @return result_code
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_oacp_response_get_result_code(const uint8_t * event){
-    return event[6];
-}
-/**
- * @brief Get field att_status from event LEAUDIO_SUBEVENT_OTS_CLIENT_OACP_RESPONSE
- * @param event packet
- * @return att_status
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_oacp_response_get_att_status(const uint8_t * event){
-    return event[7];
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_DATA_CHUNK
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_data_chunk_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field state from event LEAUDIO_SUBEVENT_OTS_CLIENT_DATA_CHUNK
- * @param event packet
- * @return state
- * @note: btstack_type 1
- */
-static inline uint8_t leaudio_subevent_ots_client_data_chunk_get_state(const uint8_t * event){
-    return event[5];
-}
-/**
- * @brief Get field length from event LEAUDIO_SUBEVENT_OTS_CLIENT_DATA_CHUNK
- * @param event packet
- * @return length
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_data_chunk_get_length(const uint8_t * event){
-    return little_endian_read_32(event, 6);
-}
-/**
- * @brief Get field offset from event LEAUDIO_SUBEVENT_OTS_CLIENT_DATA_CHUNK
- * @param event packet
- * @return offset
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_data_chunk_get_offset(const uint8_t * event){
-    return little_endian_read_32(event, 10);
-}
-/**
- * @brief Get field bytes_transferred_num from event LEAUDIO_SUBEVENT_OTS_CLIENT_DATA_CHUNK
- * @param event packet
- * @return bytes_transferred_num
- * @note: btstack_type 4
- */
-static inline uint32_t leaudio_subevent_ots_client_data_chunk_get_bytes_transferred_num(const uint8_t * event){
-    return little_endian_read_32(event, 14);
-}
-
-/**
- * @brief Get field ots_cid from event LEAUDIO_SUBEVENT_OTS_CLIENT_TIMEOUT
- * @param event packet
- * @return ots_cid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_timeout_get_ots_cid(const uint8_t * event){
-    return little_endian_read_16(event, 3);
-}
-/**
- * @brief Get field characterictic_uuid from event LEAUDIO_SUBEVENT_OTS_CLIENT_TIMEOUT
- * @param event packet
- * @return characterictic_uuid
- * @note: btstack_type 2
- */
-static inline uint16_t leaudio_subevent_ots_client_timeout_get_characterictic_uuid(const uint8_t * event){
-    return little_endian_read_16(event, 5);
 }
 
 
