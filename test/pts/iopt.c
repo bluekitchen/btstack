@@ -56,6 +56,21 @@
 #define NETWORK_TYPE_IPv4       0x0800
 #define NETWORK_TYPE_ARP        0x0806
 
+static btstack_packet_callback_registration_t hci_event_callback_registration;
+
+static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(channel);
+    UNUSED(size);
+    if (packet_type != HCI_EVENT_PACKET) return;
+    if (hci_event_packet_get_type(packet) != HCI_EVENT_USER_CONFIRMATION_REQUEST) return;
+
+    bd_addr_t address;
+    printf("SSP User Confirmation Request with numeric value '%06u'\n", (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+    printf("SSP User Confirmation Auto accept\n");
+    hci_event_user_confirmation_request_get_bd_addr(packet, address);
+    gap_ssp_confirmation_response(address);
+}
+
 static void show_usage(void){
     printf("\n--- CLI for IOP Testing ---\n");
     printf("A2DP Sink\n");
@@ -153,6 +168,9 @@ int btstack_main(int argc, const char * argv[]){
     gap_set_class_of_device(0x6E0000);  // Networking, Rendering (Spekaer), Capturing (Microphone), Audio, Telehpony / Misc
 
     gap_discoverable_control(1);
+
+    hci_event_callback_registration.callback = &hci_packet_handler;
+    hci_add_event_handler(&hci_event_callback_registration);
 
     // turn on!
     hci_power_control(HCI_POWER_ON);

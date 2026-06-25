@@ -404,6 +404,7 @@ static bool a2dp_sink_cover_art_download_active;
 static uint32_t a2dp_sink_cover_art_file_size;
 static const char * a2dp_sink_demo_thumbnail_path = "cover.jpg";
 static FILE * a2dp_sink_cover_art_file;
+static btstack_packet_callback_registration_t hci_event_callback_registration;
 
     static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
         UNUSED(channel);
@@ -414,6 +415,13 @@ static FILE * a2dp_sink_cover_art_file;
             printf("Pin code request - using '0000'\n");
             hci_event_pin_code_request_get_bd_addr(packet, address);
             gap_pin_code_response(address, "0000");
+        }
+        if (hci_event_packet_get_type(packet) == HCI_EVENT_USER_CONFIRMATION_REQUEST) {
+            bd_addr_t address;
+            printf("SSP User Confirmation Request with numeric value '%06u'\n", (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+            printf("SSP User Confirmation Auto accept\n");
+            hci_event_user_confirmation_request_get_bd_addr(packet, address);
+            gap_ssp_confirmation_response(address);
         }
     }
 
@@ -3149,6 +3157,9 @@ int btstack_main(int argc, const char * argv[]){
     gap_set_local_name("BTstack AVRCP Service PTS 00:00:00:00:00:00");
     gap_discoverable_control(1);
     gap_set_class_of_device(0x200408);
+
+    hci_event_callback_registration.callback = &hci_packet_handler;
+    hci_add_event_handler(&hci_event_callback_registration);
 
     printf("TSPX_avctp_iut_command_data: ");
     int i; for (i=0;i<sizeof(fragmented_message);i++){ printf("%02x", fragmented_message[i]);}

@@ -381,6 +381,7 @@ static void stdin_process(char character){
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * packet, uint16_t packet_size){
     UNUSED(channel);
     UNUSED(packet_size);
+    bd_addr_t event_addr;
     uint8_t status;
     uint32_t passkey;
     switch (packet_type){
@@ -397,7 +398,9 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * pack
                 case HCI_EVENT_USER_CONFIRMATION_REQUEST:
                     // ssp: inform about user confirmation request
                     log_info("SSP User Confirmation Request with numeric value '%06"PRIu32"'\n", hci_event_user_confirmation_request_get_numeric_value(packet));
-                    log_info("SSP User Confirmation Auto accept\n");                   
+                    log_info("SSP User Confirmation Auto accept\n");
+                    hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
+                    gap_ssp_confirmation_response(event_addr);
                     break; 
                 case HCI_EVENT_USER_PASSKEY_REQUEST:
                     printf("Passkey request");
@@ -571,4 +574,3 @@ int btstack_main(int argc, const char * argv[]){
     hci_power_control(HCI_POWER_ON);
     return 0;
 }
-

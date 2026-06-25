@@ -527,6 +527,12 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
                     hfp_ag_establish_service_level_connection(device_addr);
 #endif
                     break;
+                case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+                    printf("SSP User Confirmation Request with numeric value '%06u'\n", (unsigned int) hci_event_user_confirmation_request_get_numeric_value(event));
+                    printf("SSP User Confirmation Auto accept\n");
+                    hci_event_user_confirmation_request_get_bd_addr(event, addr);
+                    gap_ssp_confirmation_response(addr);
+                    break;
                 case GAP_EVENT_INQUIRY_RESULT:
                     gap_event_inquiry_result_get_bd_addr(event, addr);
                     // print info

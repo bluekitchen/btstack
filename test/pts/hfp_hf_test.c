@@ -401,6 +401,7 @@ static void report_status(uint8_t status, const char * message){
 
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * event, uint16_t event_size){
     UNUSED(channel);
+    bd_addr_t addr;
     uint8_t status;
     hfp_voice_recognition_state_t ag_vra_state;
 
@@ -416,6 +417,12 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
                 case BTSTACK_EVENT_STATE:
                     if (btstack_event_state_get_state(event) != HCI_STATE_WORKING) break;
                     dump_supported_codecs();
+                    break;
+                case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+                    printf("SSP User Confirmation Request with numeric value '%06u'\n", (unsigned int) hci_event_user_confirmation_request_get_numeric_value(event));
+                    printf("SSP User Confirmation Auto accept\n");
+                    hci_event_user_confirmation_request_get_bd_addr(event, addr);
+                    gap_ssp_confirmation_response(addr);
                     break;
                 case HCI_EVENT_SCO_CAN_SEND_NOW:
                     sco_demo_send(sco_handle);

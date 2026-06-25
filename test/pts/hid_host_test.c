@@ -252,6 +252,8 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     // inform about user confirmation request
                     printf("SSP User Confirmation Request with numeric value '%"PRIu32"'\n", little_endian_read_32(packet, 8));
                     printf("SSP User Confirmation Auto accept\n");
+                    hci_event_user_confirmation_request_get_bd_addr(packet, address);
+                    gap_ssp_confirmation_response(address);
                     break;
 
                 case HCI_EVENT_HID_META:
@@ -571,4 +573,3 @@ int btstack_main(int argc, const char * argv[]){
     hci_power_control(HCI_POWER_ON);
     return 0;
 }
-

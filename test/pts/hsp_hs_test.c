@@ -78,6 +78,7 @@ static const char * pts_addr_string = "00:1B:DC:08:E2:5C";
 static bd_addr_t local_mac = {0x04, 0x0C, 0xCE, 0xE4, 0x85, 0xD3}; // MacBook Air 2011
 
 static bd_addr_t current_addr;
+static btstack_packet_callback_registration_t hci_event_callback_registration;
 
 static char hs_cmd_buffer[100];
 
@@ -166,6 +167,12 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
             if (event[2] != HCI_STATE_WORKING) break;
             show_usage();
             break;
+        case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+            printf("SSP User Confirmation Request with numeric value '%06u'\n", (unsigned int) hci_event_user_confirmation_request_get_numeric_value(event));
+            printf("SSP User Confirmation Auto accept\n");
+            hci_event_user_confirmation_request_get_bd_addr(event, current_addr);
+            gap_ssp_confirmation_response(current_addr);
+            break;
         case HCI_EVENT_HSP_META:
             switch (event[2]) { 
                 case HSP_SUBEVENT_AUDIO_CONNECTION_COMPLETE:
@@ -216,6 +223,8 @@ int btstack_main(int argc, const char * argv[]){
 
     hsp_hs_init(rfcomm_channel_nr);
     hsp_hs_register_packet_handler(packet_handler);
+    hci_event_callback_registration.callback = &packet_handler;
+    hci_add_event_handler(&hci_event_callback_registration);
     
     sdp_init();
     memset((uint8_t *)hsp_service_buffer, 0, sizeof(hsp_service_buffer));

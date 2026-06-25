@@ -1246,6 +1246,14 @@ int convert_lc3plus_channel_count(int channels) {
 
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     if (packet_type != HCI_EVENT_PACKET) return;
+    if (hci_event_packet_get_type(packet) == HCI_EVENT_USER_CONFIRMATION_REQUEST){
+        bd_addr_t address;
+        printf("SSP User Confirmation Request with numeric value '%06u'\n", (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+        printf("SSP User Confirmation Auto accept\n");
+        hci_event_user_confirmation_request_get_bd_addr(packet, address);
+        gap_ssp_confirmation_response(address);
+        return;
+    }
     if (hci_event_packet_get_type(packet) != HCI_EVENT_AVDTP_META) return;
     UNUSED(channel);
     UNUSED(size);

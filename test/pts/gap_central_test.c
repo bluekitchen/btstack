@@ -375,6 +375,8 @@ static void app_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     // ssp: inform about user confirmation request
                     printf("SSP User Confirmation Request with numeric value '%06"PRIu32"'\n",
                            hci_event_user_confirmation_request_get_numeric_value(packet));
+                    hci_event_user_confirmation_request_get_bd_addr(packet, event_address);
+                    gap_ssp_confirmation_response(event_address);
                     break;
 
                 case HCI_EVENT_LE_META:
