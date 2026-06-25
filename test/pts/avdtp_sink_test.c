@@ -1286,6 +1286,7 @@ static void show_usage(void){
     printf("R      - reconfigure stream with local seid %d\n", local_seid);
     printf("o      - establish stream with local seid %d\n", local_seid);
     printf("m      - start stream with local seid %d\n", local_seid);
+    printf("T      - reject next incoming start stream request\n");
     printf("A      - abort stream with local seid %d\n", local_seid);
     printf("B      - abort stream with remote seid %d (only for useless abort in idle state)\n", remote_seid);
     printf("P      - suspend (pause) stream with local seid%d\n", local_seid);
@@ -1381,6 +1382,10 @@ static void stdin_process(char cmd){
         case 'm': 
             printf("Start stream between local seid %d\n", local_seid);
             status = avdtp_sink_start_stream(avdtp_cid, local_seid);
+            break;
+        case 'T':
+            printf("Reject next incoming start stream request\n");
+            avdtp_acceptor_fail_next_start_stream_request();
             break;
         case 'A':
             printf("Abort stream of local seid %u\n", local_seid);

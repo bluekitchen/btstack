@@ -1838,6 +1838,7 @@ static void show_usage(void){
     printf("R      - reconfigure stream   for remote seid %u\n", media_tracker.remote_seid);
     printf("o      - open stream          for remote seid %u\n", media_tracker.remote_seid);
     printf("m      - start stream         for remote seid %u\n", media_tracker.remote_seid);
+    printf("T      - reject next incoming start stream request\n");
     printf("A      - abort stream         for remote seid %u\n", media_tracker.remote_seid);
     printf("S      - stop stream          for remote seid %u\n", media_tracker.remote_seid);
     printf("P      - suspend stream       for remote seid %u\n", media_tracker.remote_seid);
@@ -2029,6 +2030,10 @@ static void stdin_process(char cmd){
         case 'm': 
             printf("Start stream between local %d and remote %d seid, \n", media_tracker.local_seid, media_tracker.remote_seid);
             status = avdtp_source_start_stream(media_tracker.avdtp_cid, media_tracker.local_seid);
+            break;
+        case 'T':
+            printf("Reject next incoming start stream request\n");
+            avdtp_acceptor_fail_next_start_stream_request();
             break;
         case 'A':
             printf("Abort stream between local %d and remote %d seid\n", media_tracker.local_seid, media_tracker.remote_seid);
