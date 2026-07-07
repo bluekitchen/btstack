@@ -2733,6 +2733,10 @@ static void ascs_client_event_handler(uint8_t packet_type, uint16_t channel, uin
 #ifdef USE_HEADSET_QOS_CONFIGURATION
                 // set CIG max transport latency
                 uint16_t max_transport_latency_ms = leaudio_subevent_ascs_client_codec_configuration_get_max_transport_latency(packet);
+
+                // CEVA does not support more than 2000 ms max transport latency
+                max_transport_latency_ms = btstack_min(max_transport_latency_ms, 1000);
+
                 if (server->ascs_ase_roles[server->ascs_operation_ase_index] == LE_AUDIO_ROLE_SINK) {
                     cig_params.max_transport_latency_c_to_p = max_transport_latency_ms;
                 } else {
