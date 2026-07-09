@@ -744,7 +744,7 @@ static void gap_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     }
                     if (complete) {
                         printf("All CIS Established\n");
-                        printf("- ISO Interval:  %u\n", iso_interval_1250us * 1250);
+                        printf("- ISO Interval:  %u us\n", iso_interval_1250us * 1250);
                         printf("- Burst Number:  %u\n", burst_number);
                         printf("- Flush Timeout: %u\n", flush_timeout);
 #ifdef ENABLE_LOOPBACK_MODE
