@@ -770,6 +770,12 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     printf("Broadcast Assistant connected, handle 0x%04x - %s type %u\n", commander_acl_handle, bd_addr_to_str(commander_address), commander_type);
                     break;
                 case GAP_SUBEVENT_BIG_SYNC_CREATED: {
+                    uint8_t status = gap_subevent_big_sync_created_get_status(packet);
+                    if (status != ERROR_CODE_SUCCESS) {
+                        printf("BIG Sync failed, status 0x%02x\n", status);
+                        app_state = APP_IDLE;
+                        break;
+                    }
                     printf("BIG Sync created\n");
                     printf("- ISO Interval: %u us\n", gap_subevent_big_sync_created_get_iso_interval_1250us(packet) * 1250);
                     printf("- BIS Connection handles: ");
