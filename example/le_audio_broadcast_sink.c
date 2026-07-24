@@ -470,12 +470,6 @@ static void enter_create_big_sync(void){
     }
     printf("\n");
 
-    // init audio sink
-    uint16_t iso_interval_1250us = frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? 6 : 8;
-    uint8_t  pre_transmission_offset = 1;
-    le_audio_demo_util_sink_configure_broadcast(big_sync_params.num_bis, 1, sampling_frequency_hz, frame_duration, octets_per_frame,
-                                                iso_interval_1250us, pre_transmission_offset);
-
     // start sync
     app_state = APP_W4_BIG_SYNC_ESTABLISHED;
     uint8_t status = gap_big_sync_create(&big_sync_storage, &big_sync_params);
@@ -802,6 +796,12 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                     // update BIS Sync state
                     bass_sources[0].data.subgroups[0].bis_sync_state = bis_sync_mask;
                     broadcast_audio_scan_service_server_set_pa_sync_state(0, LE_AUDIO_PA_SYNC_STATE_SYNCHRONIZED_TO_PA);
+
+                    // init audio sink
+                    uint16_t iso_interval_1250us = frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? 6 : 8;
+                    uint8_t  pre_transmission_offset = 1;
+                    le_audio_demo_util_sink_configure_broadcast(big_sync_params.num_bis, 1, sampling_frequency_hz, frame_duration, octets_per_frame,
+                                                                iso_interval_1250us, pre_transmission_offset);
                     break;
                 }
                 case GAP_SUBEVENT_BIG_SYNC_STOPPED:
