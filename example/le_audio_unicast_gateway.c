@@ -452,7 +452,7 @@ typedef enum {
 static unicast_source_t unicast_source = UNICAST_SOURCE_PLAYER;
 
 #ifndef ENABLE_BOX_DEMO
-static btstack_audio_player_t audio_player;;
+static btstack_audio_player_t audio_player;
 #endif
 
 // enumerate default codec configs
