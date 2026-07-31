@@ -119,7 +119,7 @@ bool bass_util_pa_sync_state_and_subgroups_in_valid_range(const uint8_t *buffer,
         return false;
     }
 
-    uint8_t pos = 0;
+    uint16_t pos = 0;
     // pa_sync_state
     uint8_t pa_sync_state = buffer[pos++];
     if (pa_sync_state >= (uint8_t)LE_AUDIO_PA_SYNC_STATE_RFU){
@@ -141,7 +141,7 @@ bool bass_util_pa_sync_state_and_subgroups_in_valid_range(const uint8_t *buffer,
     uint8_t i;
     uint32_t mask_total = 0;
     for (i = 0; i < num_subgroups; i++){
-        if ((buffer_size - pos) < 4u){
+        if ((buffer_size - pos) < 4){
             log_info("BIS sync field not specified, subgroup %u", i);
             return false;
         }
@@ -219,7 +219,7 @@ bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffer_siz
         source_data->pa_sync_state = (le_audio_pa_sync_state_t)buffer[pos++];
         source_data->big_encryption = (le_audio_big_encryption_t) buffer[pos++];
         if (source_data->big_encryption == LE_AUDIO_BIG_ENCRYPTION_BAD_CODE){
-            if ((buffer_size - pos) < 16u){
+            if ((buffer_size - pos) < 16){
                 return false;
             }
             memcpy(source_data->bad_code, &buffer[pos], 16);
@@ -246,7 +246,7 @@ bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffer_siz
     uint8_t i;
     for (i = 0; i < source_data->subgroups_num; i++){
         // bis_sync / state
-        if ((buffer_size - pos) < 4u){
+        if ((buffer_size - pos) < 4){
             return false;
         }
         if (is_broadcast_receive_state){
@@ -260,7 +260,7 @@ bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffer_siz
             return false;
         }
         uint8_t raw_metadata_length = buffer[pos];
-        if ((buffer_size - pos) < (1u + raw_metadata_length)){
+        if ((buffer_size - pos) < (uint16_t)(1u + raw_metadata_length)){
             return false;
         }
         uint16_t metadata_bytes_read = le_audio_util_metadata_parse(&buffer[pos], buffer_size - pos,
