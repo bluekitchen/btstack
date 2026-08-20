@@ -56,20 +56,34 @@
 
 #define ISO_TIME_SYNC_PERIOD_MS 100
 
+static bool request_time_sync;
 static btstack_timer_source_t iso_time_sync_timer;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 
+// BlueKitchen Vendor Command to get Bluetooth ISO clock from Controller for a GPIO toggle
 static hci_cmd_t hci_iso_time_sync = {
         HCI_OPCODE (0x3f, 0x200), "1"
 };
 
+// try send HCI ISO Time Sync command, clear flag if successful
+static void try_send_time_sync(void) {
+    const uint8_t flags = 0;
+    if (hci_can_send_command_packet_now()) {
+        request_time_sync = false;
+        hci_send_cmd(&hci_iso_time_sync, flags);
+    }
+}
+
 static void iso_time_sync_handler(struct btstack_timer_source *ts){
-
-    uint8_t flags = 0;
-    hci_send_cmd(&hci_iso_time_sync, flags);
-
+    // restart timer
     btstack_run_loop_set_timer(ts, ISO_TIME_SYNC_PERIOD_MS);
     btstack_run_loop_add_timer(ts);
+
+    // request time sync
+    request_time_sync = true;
+
+    // try right away
+    try_send_time_sync();
 }
 
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
@@ -105,6 +119,11 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
             }
         default:
             break;
+    }
+
+    // try to send time sync command if needed
+    if (request_time_sync) {
+        try_send_time_sync();
     }
 }
 
