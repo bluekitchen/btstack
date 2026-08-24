@@ -191,6 +191,8 @@ static hci_con_handle_t sync_handle;
 static hci_con_handle_t bis_con_handles[MAX_NUM_BIS];
 static uint8_t          encryption;
 static uint8_t          broadcast_code[16];
+static uint8_t          current_song_length = 0;
+static uint8_t          current_song_checksum;
 
 static btstack_timer_source_t broadcast_sink_pa_sync_timer;
 
@@ -366,6 +368,22 @@ static void handle_base_while_streaming(const uint8_t * adv_data, uint16_t adv_s
             uint8_t title_length;
             switch (ltv_type) {
                 case LE_AUDIO_METADATA_TYPE_PROGRAM_INFO:
+                    {
+                        uint8_t program_info_length = ltv_len - 1;
+                        if (program_info_length == 0) {
+                            break;
+                        }
+                        uint8_t program_info_checksum = program_info_length;
+                        for (uint8_t j = 0; j < program_info_length; j++) {
+                            program_info_checksum ^= meta_data[metadata_offset + 1 + j];
+                        }
+                        if ((current_song_length == program_info_length) &&
+                            (current_song_checksum == program_info_checksum)) {
+                            break;
+                        }
+                        current_song_length = program_info_length;
+                        current_song_checksum = program_info_checksum;
+                    }
                     title_length = btstack_min(ltv_len-1, sizeof(title)-1);
                     memcpy(title, &meta_data[metadata_offset+1], title_length);
                     title[title_length] = '\0';
@@ -556,6 +574,7 @@ static void start_pa_sync(bd_addr_type_t source_type, bd_addr_t source_addr) {
 static void pa_sync_established() {
     have_base = false;
     have_big_info = false;
+    current_song_length = 0;
     app_state = APP_W4_PA_AND_BIG_INFO;
 }
 
