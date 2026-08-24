@@ -342,22 +342,16 @@ static void handle_base_while_streaming(const uint8_t * adv_data, uint16_t adv_s
     if (ok == false){
         return;
     }
-    printf("BASE:\n");
     uint8_t num_subgroups = le_audio_base_parser_get_num_subgroups(&parser);
-    printf("- num subgroups: %u\n", num_subgroups);
     uint8_t i;
     for (i=0;i<num_subgroups;i++){
         bool active_subgroup = i == selected_subgroup;
-        // Level 2: Subgroup Level
-        printf("  - Subgroup %u %s\n", i, active_subgroup ? "(selected)" : "(ignored)");
         if (active_subgroup == false) {
             le_audio_base_parser_subgroup_next(&parser);
             continue;
         }
         uint8_t metadata_length = le_audio_base_parser_subgroup_get_metadata_length(&parser);
         const uint8_t * meta_data = le_audio_base_subgroup_parser_get_metadata(&parser);
-        printf("    - meta data[%u]: ", i);
-        printf_hexdump(meta_data, metadata_length);
 
         uint8_t metadata_offset = 0;
         while ((metadata_offset + 1) < metadata_length) {
