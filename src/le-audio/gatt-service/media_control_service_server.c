@@ -454,6 +454,7 @@ static void mcs_server_packet_handler(uint8_t packet_type, uint16_t channel, uin
 
     switch (hci_event_packet_get_type(packet)) {
         case HCI_EVENT_DISCONNECTION_COMPLETE:
+            if (size < 6u) break;
             con_handle = hci_event_disconnection_complete_get_connection_handle(packet);
             btstack_linked_list_iterator_init(&it, &mcs_media_players);
 
