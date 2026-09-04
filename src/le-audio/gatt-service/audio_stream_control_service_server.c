@@ -1258,7 +1258,6 @@ static void ascs_server_handle_control_point_write(ascs_server_connection_t *con
             for (i = 0; i < connection->response_ases_num; i++){
                 ase_id = buffer[pos++];
                 streamendpoint = ascs_server_get_streamendpoint_for_ase_id(connection, ase_id);
-                ascs_server_control_point_operation_prepare_response_for_target_state(streamendpoint, connection->response_opcode, ASCS_STATE_DISABLING);
                 if (ascs_server_request_successfully_processed(streamendpoint)){
                     ascs_server_emit_client_request(con_handle, ase_id, LEAUDIO_SUBEVENT_ASCS_SERVER_DISABLE);
                     log_info("ASCS: DISABLE ase_id %d, role %u", ase_id, streamendpoint->ase_characteristic->role);
