@@ -371,23 +371,23 @@ static int bass_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
         return ATT_ERROR_WRITE_REQUEST_REJECTED;
     }
 
-    uint16_t total_value_len = buffer_size + offset;
-
     switch (transaction_mode){
         case ATT_TRANSACTION_MODE_NONE:
-            if (buffer_size > sizeof(connection->long_write_buffer)){
+            if ((offset != 0u) || (buffer_size > sizeof(connection->long_write_buffer))){
                 bass_server_reset_client_long_write_buffer(connection);
                 return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
             memcpy(&connection->long_write_buffer[0], buffer, buffer_size);
-            connection->long_write_buffer_data_size = total_value_len;
+            connection->long_write_buffer_data_size = buffer_size;
             break;
 
         case ATT_TRANSACTION_MODE_ACTIVE:
-            if (total_value_len > sizeof(connection->long_write_buffer)){
+            if ((offset > sizeof(connection->long_write_buffer)) ||
+                (buffer_size > (sizeof(connection->long_write_buffer) - offset))){
                 bass_server_reset_client_long_write_buffer(connection);
                 return ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
             }
+            uint16_t total_value_len = buffer_size + offset;
             // allow overlapped and/or mixed order chunks
             connection->long_write_attribute_handle = attribute_handle;
             
