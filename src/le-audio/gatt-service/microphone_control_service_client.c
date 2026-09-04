@@ -99,6 +99,20 @@ static mics_client_connection_t * mics_client_get_connection_for_cid(uint16_t co
     return NULL;
 }
 
+static mics_client_connection_t * mics_client_get_connection_for_aics_cid(uint16_t connection_cid){
+    btstack_linked_list_iterator_t it;
+    btstack_linked_list_iterator_init(&it,  &mics_connections);
+    while (btstack_linked_list_iterator_has_next(&it)){
+        mics_client_connection_t * connection = (mics_client_connection_t *)btstack_linked_list_iterator_next(&it);
+        for (uint8_t i = 0; i < connection->aics_connections_max_num; i++) {
+            if (gatt_service_client_get_connection_id(&connection->aics_connections_storage[i].basic_connection) == connection_cid) {
+                return connection;
+            }
+        }
+    }
+    return NULL;
+}
+
 static void mics_client_add_connection(mics_client_connection_t * connection){
     btstack_linked_list_add(&mics_connections, (btstack_linked_item_t*) connection);
 }
@@ -337,50 +351,50 @@ static void mics_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
                 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_STATE:
                     cid = leaudio_subevent_aics_client_audio_input_state_get_aics_cid(packet);
-                    connection = mics_client_get_connection_for_cid(cid);
-                    btstack_assert(connection != NULL);
+                    connection = mics_client_get_connection_for_aics_cid(cid);
+                    if (connection == NULL) break;
                     mics_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_MICS_CLIENT_AUDIO_INPUT_STATE);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_GAIN_SETTINGS_PROPERTIES:
                     cid = leaudio_subevent_aics_client_gain_settings_properties_get_aics_cid(packet);
-                    connection = mics_client_get_connection_for_cid(cid);
-                    btstack_assert(connection != NULL);
+                    connection = mics_client_get_connection_for_aics_cid(cid);
+                    if (connection == NULL) break;
                     mics_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_MICS_CLIENT_GAIN_SETTINGS_PROPERTIES);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_TYPE:
                     cid = leaudio_subevent_aics_client_audio_input_type_get_aics_cid(packet);
-                    connection = mics_client_get_connection_for_cid(cid);
-                    btstack_assert(connection != NULL);
+                    connection = mics_client_get_connection_for_aics_cid(cid);
+                    if (connection == NULL) break;
                     mics_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_MICS_CLIENT_AUDIO_INPUT_TYPE);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_STATUS:
                     cid = leaudio_subevent_aics_client_audio_input_status_get_aics_cid(packet);
-                    connection = mics_client_get_connection_for_cid(cid);
-                    btstack_assert(connection != NULL);
+                    connection = mics_client_get_connection_for_aics_cid(cid);
+                    if (connection == NULL) break;
                     mics_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_MICS_CLIENT_AUDIO_INPUT_STATUS);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_AUDIO_INPUT_DESCRIPTION:
                     cid = leaudio_subevent_aics_client_audio_input_description_get_aics_cid(packet);
-                    connection = mics_client_get_connection_for_cid(cid);
-                    btstack_assert(connection != NULL);
+                    connection = mics_client_get_connection_for_aics_cid(cid);
+                    if (connection == NULL) break;
                     mics_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_MICS_CLIENT_AUDIO_DESCRIPTION);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_WRITE_DONE:
                     cid = leaudio_subevent_aics_client_write_done_get_aics_cid(packet);
-                    connection = mics_client_get_connection_for_cid(cid);
-                    btstack_assert(connection != NULL);
+                    connection = mics_client_get_connection_for_aics_cid(cid);
+                    if (connection == NULL) break;
                     mics_client_replace_subevent_id_and_emit(connection->packet_handler, packet, size, LEAUDIO_SUBEVENT_MICS_CLIENT_WRITE_DONE);
                     break;
 
                 case LEAUDIO_SUBEVENT_AICS_CLIENT_CONNECTED:
                     cid = leaudio_subevent_aics_client_connected_get_aics_cid(packet);
-                    connection = mics_client_get_connection_for_cid(cid);
-                    btstack_assert(connection != NULL);
+                    connection = mics_client_get_connection_for_aics_cid(cid);
+                    if (connection == NULL) break;
 
                     if (leaudio_subevent_aics_client_connected_get_status(packet) == ERROR_CODE_SUCCESS) {
                         connection->aics_connections_connected++;
@@ -800,4 +814,3 @@ uint8_t microphone_control_service_client_disconnect(uint16_t mics_cid){
 void microphone_control_service_client_deinit(void){
     gatt_service_client_unregister_client(&mics_client);
 }
-
