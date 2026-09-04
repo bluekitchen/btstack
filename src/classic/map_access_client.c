@@ -61,7 +61,8 @@
 #include "classic/map_util.h"
 #include "hci_event_builder.h"
 
-#define MAP_MAX_NUM_ENTRIES 1024
+#define MAP_MAX_NUM_ENTRIES                1024
+#define MAP_MAX_PATH_ELEMENT_LENGTH         20
 
 #define event_init(evb, packet, size, event, subevent) log_debug("hci_event_builder_init(evb:%s, packet:%s, size:%u, event:%s, subevent:%s)",#evb,#packet,size, #event, #subevent); hci_event_builder_init(evb, packet, size, event, subevent);  
 #define event_add_08(evb, value)                       log_debug("hci_event_builder_add_08(evb:%s, value:0x%02X)", #evb, value);                                                    hci_event_builder_add_08(evb, value);                        
@@ -491,7 +492,7 @@ static void can_send_now_handler_connect_request(map_access_client_t* map_access
 * MAP_W2_SET_PATH_ELEMENT
 */
 static void can_send_now_handler_set_path_element(map_access_client_t* map_access_client) {
-    uint8_t path_element[20];
+    uint8_t path_element[MAP_MAX_PATH_ELEMENT_LENGTH];
     uint16_t path_element_start, path_element_len;
     int done;
 
@@ -535,7 +536,26 @@ static void can_send_now_handler_set_path_root(map_access_client_t* map_access_c
     goep_client_execute(map_access_client->goep_client.cid);
 }
 
+static bool map_access_client_path_is_valid(const char * path){
+    uint8_t path_element_len = 0;
+    while (*path != '\0'){
+        if (*path == '/') {
+            path_element_len = 0;
+        } else {
+            path_element_len++;
+            if (path_element_len >= MAP_MAX_PATH_ELEMENT_LENGTH) {
+                return false;
+            }
+        }
+        path++;
+    }
+    return true;
+}
+
 uint8_t map_access_client_set_path(uint16_t map_cid, const char* path) {
+    if ((path == NULL) || !map_access_client_path_is_valid(path)) {
+        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
     uint8_t status;
     map_access_client_t* map_access_client = api_init(map_cid, &status);
     if (map_access_client) {
