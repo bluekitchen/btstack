@@ -1222,6 +1222,7 @@ uint8_t media_control_service_server_set_media_player_name(uint16_t media_player
 	if (media_player == NULL){
 		return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
 	}
+	btstack_assert(name != NULL);
 
     media_player->data.name_value_changed = true;
 	btstack_strcpy(media_player->data.player_name, sizeof(media_player->data.player_name), name);
@@ -1230,60 +1231,55 @@ uint8_t media_control_service_server_set_media_player_name(uint16_t media_player
 }
 
 uint8_t media_control_service_server_set_icon_object_id(uint16_t media_player_id, const ots_object_id_t * object_id){
-	btstack_assert(object_id != NULL);
-    
 	media_control_service_server_t * media_player = msc_server_find_media_player_for_id(media_player_id);
 	if (media_player == NULL){
 		return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
 	}
+	btstack_assert(object_id != NULL);
 	memcpy(media_player->data.icon_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, MEDIA_PLAYER_ICON_OBJECT_ID);
 	return ERROR_CODE_SUCCESS;
 }
 
 uint8_t media_control_service_server_set_parent_group_object_id(uint16_t media_player_id, const ots_object_id_t * object_id){
-    btstack_assert(object_id != NULL);
-
     media_control_service_server_t * media_player = msc_server_find_media_player_for_id(media_player_id);
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(object_id != NULL);
     memcpy(media_player->data.parent_group_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, PARENT_GROUP_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
 }
 
 uint8_t media_control_service_server_set_current_group_object_id(uint16_t media_player_id, const ots_object_id_t * object_id){
-    btstack_assert(object_id != NULL);
-    
     media_control_service_server_t * media_player = msc_server_find_media_player_for_id(media_player_id);
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(object_id != NULL);
     memcpy(media_player->data.current_group_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, CURRENT_GROUP_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
 }
 
 uint8_t media_control_service_server_set_current_track_id(uint16_t media_player_id, const ots_object_id_t * object_id){
-    btstack_assert(object_id != NULL);
-
     media_control_service_server_t * media_player = msc_server_find_media_player_for_id(media_player_id);
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(object_id != NULL);
     memcpy(media_player->data.current_track_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, CURRENT_TRACK_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
 }
 
 uint8_t media_control_service_server_set_next_track_id(uint16_t media_player_id, const ots_object_id_t * object_id){
-    btstack_assert(object_id != NULL);
-
     media_control_service_server_t * media_player = msc_server_find_media_player_for_id(media_player_id);
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(object_id != NULL);
     memcpy(media_player->data.next_track_object_id, object_id, OTS_OBJECT_ID_SIZE);
     mcs_server_schedule_task(media_player, NEXT_TRACK_OBJECT_ID);
     return ERROR_CODE_SUCCESS;
@@ -1309,6 +1305,7 @@ uint8_t media_control_service_server_set_icon_url(uint16_t media_player_id, cons
 	if (media_player == NULL){
 		return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
 	}
+	btstack_assert(icon_url != NULL);
 	btstack_strcpy(media_player->data.icon_url, sizeof(media_player->data.icon_url), icon_url);
 	return ERROR_CODE_SUCCESS;
 }
@@ -1328,6 +1325,7 @@ uint8_t media_control_service_server_set_track_title(uint16_t media_player_id, c
 	if (media_player == NULL){
 		return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
 	}
+	btstack_assert(track_title != NULL);
 
     media_player->data.track_title_value_changed = true;
 	btstack_strcpy(media_player->data.track_title, sizeof(media_player->data.track_title), track_title);
@@ -1495,12 +1493,12 @@ uint8_t media_control_service_server_unregister_media_player(media_control_servi
 }
 
 uint8_t media_control_service_server_update_current_track_info(uint16_t media_player_id, mcs_track_t * track){
-    btstack_assert(track != NULL);
-    
     media_control_service_server_t * media_player = msc_server_find_media_player_for_id(media_player_id);
     if (media_player == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(track != NULL);
+    btstack_assert(track->title != NULL);
     media_player->data.track_position_10ms = track->track_position_10ms;
     media_player->data.track_duration_10ms = track->track_duration_10ms;
     btstack_strcpy(media_player->data.track_title, sizeof(media_player->data.track_title), track->title);
