@@ -29,6 +29,8 @@ COMMON = 										\
 	hci_dump.c                  				\
 	microphone_control_service_server.c 		\
 	mock_att_server.c           				\
+	volume_offset_control_service_server.c 	\
+	volume_offset_control_service_util.c 		\
 
 COMMON_OBJ_COVERAGE = $(addprefix build-coverage/,$(COMMON:.c=.o))
 COMMON_OBJ_ASAN     = $(addprefix build-asan/,    $(COMMON:.c=.o))

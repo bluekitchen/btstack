@@ -22,6 +22,7 @@
 
 #include "le-audio/gatt-service/microphone_control_service_server.h"
 #include "le-audio/gatt-service/audio_input_control_service_server.h"
+#include "le-audio/gatt-service/volume_offset_control_service_server.h"
 #include "microphone_control_service_server_test.h"
 #include "mock_att_server.h"
 
@@ -39,6 +40,11 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
 static aics_server_service_t    mics_aics_services[MICS_AICS_MAX_NUM_SERVICES];
 static aics_server_connection_t mics_aics_connections[MICS_AICS_MAX_NUM_SERVICES * MICS_AICS_MAX_NUM_CONNECTIONS];
 static uint16_t mics_aics_cid[MICS_AICS_MAX_NUM_SERVICES] = {0, 0, 0};
+
+static vocs_server_service_t vocs_service;
+static vocs_server_connection_t vocs_connections[1];
+static uint16_t vocs_cid;
+static bool vocs_registered;
 
 
 TEST_GROUP(MICROPHONE_CONTROL_SERVICE_SERVER){ 
@@ -58,6 +64,12 @@ TEST_GROUP(MICROPHONE_CONTROL_SERVICE_SERVER){
         audio_input_control_service_server_register_service(&mics_aics_services[0], packet_handler, MICS_AICS_MAX_NUM_CONNECTIONS, &mics_aics_connections[0], &mics_aics_cid[0]);
         audio_input_control_service_server_register_service(&mics_aics_services[1], packet_handler, MICS_AICS_MAX_NUM_CONNECTIONS, &mics_aics_connections[MICS_AICS_MAX_NUM_CONNECTIONS], &mics_aics_cid[1]);
         audio_input_control_service_server_register_service(&mics_aics_services[2], packet_handler, MICS_AICS_MAX_NUM_CONNECTIONS, &mics_aics_connections[2*MICS_AICS_MAX_NUM_CONNECTIONS], &mics_aics_cid[2]);
+
+        if (!vocs_registered){
+            volume_offset_control_service_server_init();
+            volume_offset_control_service_server_register_service(&vocs_service, packet_handler, 1, vocs_connections, &vocs_cid);
+            vocs_registered = true;
+        }
 
         microphone_control_service_server_init(GATT_MICROPHONE_CONTROL_MUTE_OFF);
 
@@ -132,6 +144,15 @@ TEST(MICROPHONE_CONTROL_SERVICE_SERVER, read_mute_value){
 
     response_len = mock_att_service_read_callback(con_handle, mute_value_handle_client_configuration, 0, response, sizeof(response));
     CHECK_EQUAL(2, response_len);
+}
+
+TEST(MICROPHONE_CONTROL_SERVICE_SERVER, set_audio_output_description_uses_destination_capacity){
+    memset(vocs_service.audio_output_description, 'A', sizeof(vocs_service.audio_output_description));
+    vocs_service.audio_output_description_len = 0;
+
+    CHECK_EQUAL(ERROR_CODE_SUCCESS, volume_offset_control_service_server_set_audio_output_description(vocs_cid, "Output"));
+    CHECK_EQUAL(6, vocs_service.audio_output_description_len);
+    STRCMP_EQUAL("Output", vocs_service.audio_output_description);
 }
 
 

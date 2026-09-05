@@ -564,8 +564,9 @@ uint8_t volume_offset_control_service_server_set_audio_output_description(uint16
     if (service == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    btstack_strcpy(service->audio_output_description, service->audio_output_description_len, (char *)audio_output_desc);
-    service->audio_output_description_len = (uint8_t) strlen(service->audio_output_description);
+    btstack_assert(audio_output_desc != NULL);
+    service->audio_output_description_len = (uint8_t)(btstack_strcpy(service->audio_output_description,
+            sizeof(service->audio_output_description), audio_output_desc) - 1u);
     vocs_server_set_callback_for_service(service, VOCS_CHARACTERISTIC_INDEX_AUDIO_OUTPUT_DESCRIPTION);
     return ERROR_CODE_SUCCESS;
 }
