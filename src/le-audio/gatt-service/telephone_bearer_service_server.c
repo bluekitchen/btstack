@@ -1122,6 +1122,7 @@ uint8_t telephone_bearer_service_server_register_call( uint16_t bearer_id, tbs_c
     if( tbs_bearer == NULL ) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(call != NULL);
 
     uint16_t call_id = tbs_server_get_next_call_id(tbs_bearer);
     if( out_call_id != NULL ) {
@@ -1201,6 +1202,7 @@ uint8_t telephone_bearer_service_server_call_uri( uint16_t bearer_id, uint16_t c
     if( call == NULL ) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(uri != NULL);
 
     btstack_strcpy(call->call_uri, MAX_SIZE_TBS_SERVER_URI, uri);
 
@@ -1221,6 +1223,7 @@ uint8_t telephone_bearer_service_server_incoming_call_target_bearer_uri( uint16_
     if( call == NULL ) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(uri != NULL);
 
     btstack_strcpy(call->target_uri, MAX_SIZE_TBS_SERVER_URI, uri );
 
@@ -1239,6 +1242,7 @@ uint8_t telephone_bearer_service_server_call_friendly_name( uint16_t bearer_id, 
     if( call == NULL ) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(uri != NULL);
 
     btstack_strcpy(call->friendly_name, MAX_SIZE_TBS_SERVER_URI, uri );
 
@@ -1252,6 +1256,7 @@ uint8_t telephone_bearer_service_server_set_provider_name(uint16_t bearer_id, co
     if (tbs_bearer == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(provider_name != NULL);
 
     btstack_strcpy(tbs_bearer->data.provider_name, sizeof(tbs_bearer->data.provider_name), provider_name);
 
@@ -1279,6 +1284,7 @@ uint8_t telephone_bearer_service_server_set_supported_schemes_list(uint16_t bear
     if (tbs_bearer == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(schemes_list != NULL);
 
     btstack_strcpy(tbs_bearer->data.uri_schemes_list, sizeof(tbs_bearer->data.uri_schemes_list), schemes_list);
 
@@ -1355,6 +1361,7 @@ uint8_t telephone_bearer_service_server_set_uniform_caller_identifier(uint16_t b
     if (tbs_bearer == NULL) {
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(uniform_caller_identifier != NULL);
     btstack_strcpy(tbs_bearer->data.uniform_caller_identifier, sizeof(tbs_bearer->data.uniform_caller_identifier), uniform_caller_identifier);
     return ERROR_CODE_SUCCESS;
 }
