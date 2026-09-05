@@ -655,6 +655,9 @@ void audio_input_control_service_client_init(void){
 
 uint8_t audio_input_control_service_client_connect_to_next_free_service(hci_con_handle_t con_handle, btstack_packet_handler_t packet_handler,
                                                                         aics_client_connection_t * connections_storage, uint8_t connections_num, uint8_t * out_connections_index){
+    btstack_assert(packet_handler != NULL);
+    btstack_assert(connections_storage != NULL);
+    btstack_assert(out_connections_index != NULL);
     uint8_t status = ERROR_CODE_MEMORY_CAPACITY_EXCEEDED;
     uint16_t index = *out_connections_index;
     while (index < connections_num) {
@@ -683,6 +686,9 @@ uint8_t audio_input_control_service_client_connect(
     uint16_t service_end_handle, 
     uint8_t service_index, 
     aics_client_connection_t * connection){
+
+    btstack_assert(packet_handler != NULL);
+    btstack_assert(connection != NULL);
 
     connection->gatt_query_can_send_now.callback = &aics_client_run_for_connection;
     connection->change_counter = 0;
