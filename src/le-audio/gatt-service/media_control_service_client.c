@@ -749,6 +749,11 @@ uint8_t media_control_service_client_connect_generic_player(hci_con_handle_t con
     uint16_t * mcs_cid){
 
     btstack_assert(mcs_client.characteristics_desc_num > 0);
+    btstack_assert(packet_handler != NULL);
+    btstack_assert(connection != NULL);
+    btstack_assert(characteristics != NULL);
+    btstack_assert(characteristics_num != 0u);
+    btstack_assert(mcs_cid != NULL);
 
     *mcs_cid = 0;
 
@@ -775,6 +780,11 @@ uint8_t media_control_service_client_connect_media_player(hci_con_handle_t con_h
     uint16_t * mcs_cid){
 
     btstack_assert(mcs_client.characteristics_desc_num > 0);
+    btstack_assert(packet_handler != NULL);
+    btstack_assert(connection != NULL);
+    btstack_assert(characteristics != NULL);
+    btstack_assert(characteristics_num != 0u);
+    btstack_assert(mcs_cid != NULL);
 
     *mcs_cid = 0;
 
@@ -944,6 +954,7 @@ uint8_t media_control_service_client_set_current_track_object_id(uint16_t mcs_ci
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(object_id != NULL);
     mcs_client_characteristic_index_t index = MCS_CLIENT_CHARACTERISTIC_INDEX_CURRENT_TRACK_OBJECT_ID;
     
     uint8_t status = mcs_client_can_query_characteristic(connection, index);
@@ -959,6 +970,7 @@ uint8_t media_control_service_client_set_next_track_object_id(uint16_t mcs_cid, 
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(object_id != NULL);
     mcs_client_characteristic_index_t index = MCS_CLIENT_CHARACTERISTIC_INDEX_NEXT_TRACK_OBJECT_ID;
     
     uint8_t status = mcs_client_can_query_characteristic(connection, index);
@@ -974,6 +986,7 @@ uint8_t media_control_service_client_set_current_group_object_id(uint16_t mcs_ci
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(object_id != NULL);
     mcs_client_characteristic_index_t index = MCS_CLIENT_CHARACTERISTIC_INDEX_CURRENT_GROUP_OBJECT_ID;
     
     uint8_t status = mcs_client_can_query_characteristic(connection, index);
@@ -1163,4 +1176,3 @@ uint8_t media_control_service_client_disconnect(uint16_t mcs_cid){
 void media_control_service_client_deinit(void){
     gatt_service_client_unregister_client(&mcs_client);
 }
-
