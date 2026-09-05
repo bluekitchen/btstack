@@ -579,6 +579,7 @@ uint8_t audio_stream_control_service_client_connect( hci_con_handle_t con_handle
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(connection != NULL);
+    btstack_assert(ascs_cid != NULL);
 
     *ascs_cid = 0;
     connection->packet_handler = packet_handler;
@@ -718,6 +719,7 @@ uint8_t audio_stream_control_service_client_streamendpoint_metadata_update(uint1
  * @param ase_id
  */
 uint8_t audio_stream_control_service_client_streamendpoint_enable(uint16_t ascs_cid, uint8_t ase_id, const le_audio_metadata_t *metadata){
+    btstack_assert(metadata != NULL);
     ascs_client_connection_t * connection = NULL;
     uint8_t status = ascs_client_connection_for_parameters_ready(ascs_cid, true, &connection);
     if (status != ERROR_CODE_SUCCESS){
