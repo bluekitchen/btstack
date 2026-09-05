@@ -675,6 +675,7 @@ uint8_t broadcast_audio_scan_service_client_connect(
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(connection != NULL);
+    btstack_assert(bass_cid != NULL);
 
     *bass_cid = 0;
     connection->packet_handler = packet_handler;
