@@ -1214,6 +1214,7 @@ static uint8_t has_server_preset_record_status(has_preset_record_t * preset){
 }
 
 uint8_t hearing_access_service_server_add_preset(uint8_t properties, char * name){
+    btstack_assert(name != NULL);
     uint8_t index = has_server_get_next_empty_preset_record_index();
 
     if (index == HAS_PRESET_RECORD_INVALID_INDEX){
