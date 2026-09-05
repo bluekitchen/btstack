@@ -658,6 +658,7 @@ void audio_input_control_service_server_register_service(
 }
 
 uint8_t audio_input_control_service_server_set_audio_input_state(uint16_t aics_cid, const aics_audio_input_state_t *audio_input_state){
+    btstack_assert(audio_input_state != NULL);
     aics_server_service_t * service = aics_server_service_for_cid(aics_cid);
     if (service == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
@@ -691,6 +692,7 @@ uint8_t audio_input_control_service_server_set_audio_input_description(uint16_t 
     if (service == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+    btstack_assert(audio_input_desc != NULL);
     btstack_strcpy(service->audio_input_description, MAX_SIZE_AICS_AUDIO_INPUT_DESCRIPTION, (char *)audio_input_desc);
     service->audio_input_description_len = (uint8_t) strlen(service->audio_input_description);
     aics_server_set_callback_for_service(service, AICS_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION);
