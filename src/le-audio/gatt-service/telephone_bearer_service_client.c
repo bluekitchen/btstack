@@ -369,8 +369,9 @@ uint8_t telephone_bearer_service_client_call_originate(uint16_t tbs_cid, uint8_t
     if (connection->state != TELEPHONE_BEARER_SERVICE_CLIENT_STATE_READY) {
         return ERROR_CODE_CONTROLLER_BUSY;
     }
+    btstack_assert(uri != NULL);
 
-    uint16_t length = btstack_min(MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER, strlen(uri));
+    uint16_t length = btstack_min(MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER - 1u, strlen(uri));
     uint8_t *out = connection->serialisation_buffer;
     out[0] = TBS_CONTROL_POINT_OPCODE_ORIGINATE;
     memcpy(&out[1], uri, length);
@@ -387,8 +388,11 @@ uint8_t telephone_bearer_service_client_call_join(uint16_t tbs_cid, const uint8_
     if (connection->state != TELEPHONE_BEARER_SERVICE_CLIENT_STATE_READY) {
         return ERROR_CODE_CONTROLLER_BUSY;
     }
+    if (size > 0u){
+        btstack_assert(call_index_list != NULL);
+    }
 
-    uint16_t length = btstack_min(MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER, size);
+    uint16_t length = btstack_min(MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER - 1u, size);
     uint8_t *out = connection->serialisation_buffer;
     out[0] = TBS_CONTROL_POINT_OPCODE_JOIN;
     memcpy(&out[1], call_index_list, length);
@@ -613,11 +617,13 @@ uint8_t telephone_bearer_service_client_connect(
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(connection != NULL);
+    btstack_assert(tbs_cid != NULL);
 
-    tbs_cid = 0;
+    *tbs_cid = 0;
 
     connection->gatt_query_can_send_now.callback = &tbs_client_run_for_connection;
     connection->gatt_query_can_send_now.context = (void *)connection;
+    connection->packet_handler = packet_handler;
     connection->state = TELEPHONE_BEARER_SERVICE_CLIENT_STATE_W4_CONNECTED;
 
     uint8_t status = gatt_service_client_connect_primary_service_with_uuid16(con_handle,
