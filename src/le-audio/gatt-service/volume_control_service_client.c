@@ -1021,7 +1021,7 @@ uint8_t volume_control_service_client_write_volume_offset(uint16_t vcs_cid, uint
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    if (vocs_index >= connection->aics_connections_num){
+    if (vocs_index >= connection->vocs_connections_num){
         return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
     return volume_offset_control_service_client_write_volume_offset(&connection->vocs_connections_storage[vocs_index], volume_offset);
@@ -1032,7 +1032,7 @@ uint8_t volume_control_service_client_write_audio_location(uint16_t vcs_cid, uin
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    if (vocs_index >= connection->aics_connections_num){
+    if (vocs_index >= connection->vocs_connections_num){
         return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
     return volume_offset_control_service_client_write_audio_location(&connection->vocs_connections_storage[vocs_index], audio_location);
@@ -1043,7 +1043,7 @@ uint8_t volume_control_service_client_read_offset_state(uint16_t vcs_cid, uint8_
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    if (vocs_index >= connection->aics_connections_num){
+    if (vocs_index >= connection->vocs_connections_num){
         return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
     return volume_offset_control_service_client_read_offset_state(&connection->vocs_connections_storage[vocs_index]);
@@ -1054,7 +1054,7 @@ uint8_t volume_control_service_client_read_audio_location(uint16_t vcs_cid, uint
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    if (vocs_index >= connection->aics_connections_num){
+    if (vocs_index >= connection->vocs_connections_num){
         return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
     return volume_offset_control_service_client_read_audio_location(&connection->vocs_connections_storage[vocs_index]);
@@ -1065,7 +1065,7 @@ uint8_t volume_control_service_client_read_audio_output_description(uint16_t vcs
     if (connection == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
-    if (vocs_index >= connection->aics_connections_num){
+    if (vocs_index >= connection->vocs_connections_num){
         return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
     }
     return volume_offset_control_service_client_read_audio_output_description(&connection->vocs_connections_storage[vocs_index]);
@@ -1090,4 +1090,3 @@ uint8_t volume_control_service_client_disconnect(uint16_t vcs_cid){
 void volume_control_service_client_deinit(void){
     gatt_service_client_unregister_client(&vcs_client);
 }
-
