@@ -415,7 +415,7 @@ static int vocs_server_write_callback(hci_con_handle_t con_handle, uint16_t attr
                 }
 
                 vocs_server_update_change_counter_for_service(service);
-                vocs_server_set_callback_for_service(service, VOCS_TASK_SEND_VOLUME_OFFSET);
+                vocs_server_set_callback_for_service(service, VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE);
                 break;
             }
 

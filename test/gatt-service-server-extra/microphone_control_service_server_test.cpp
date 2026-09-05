@@ -155,6 +155,21 @@ TEST(MICROPHONE_CONTROL_SERVICE_SERVER, set_audio_output_description_uses_destin
     STRCMP_EQUAL("Output", vocs_service.audio_output_description);
 }
 
+TEST(MICROPHONE_CONTROL_SERVICE_SERVER, set_volume_offset_schedules_offset_notification){
+    const uint8_t set_volume_offset[] = { VOCS_OPCODE_SET_VOLUME_OFFSET, 0, 0, 0 };
+    vocs_connections[0].con_handle = con_handle;
+    vocs_connections[0].service = &vocs_service;
+    vocs_connections[0].configurations[VOCS_CHARACTERISTIC_INDEX_OFFSET_STATE] = 1;
+    vocs_connections[0].scheduled_tasks = 0;
+
+    mock().expectOneCall("att_server_register_can_send_now_callback");
+    CHECK_EQUAL(0, vocs_service.service_handler.write_callback(con_handle,
+            vocs_service.characteristics[VOCS_CHARACTERISTIC_INDEX_VOLUME_OFFSET_CONTROL_POINT].value_handle,
+            ATT_TRANSACTION_MODE_NONE, 0, (uint8_t *)set_volume_offset, sizeof(set_volume_offset)));
+    mock().checkExpectations();
+    CHECK_EQUAL(1, vocs_connections[0].scheduled_tasks);
+}
+
 
 int main (int argc, const char * argv[]){
     return CommandLineTestRunner::RunAllTests(argc, argv);
