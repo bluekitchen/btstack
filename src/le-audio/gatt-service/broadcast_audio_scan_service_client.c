@@ -578,8 +578,10 @@ static void bass_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
 
         case BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_W4_WRITE_CONTROL_POINT_REMOVE_SOURCE:
             connection->state = BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_STATE_READY;
-            bass_client_reset_source(
-                    bass_client_get_source_for_source_id(connection, connection->control_point_operation_source_id));
+            bass_client_source_t * source = bass_client_get_source_for_source_id(connection, connection->control_point_operation_source_id);
+            if (source != NULL){
+                bass_client_reset_source(source);
+            }
             bass_client_emit_source_operation_complete(connection, status, BASS_OPCODE_REMOVE_SOURCE, connection->control_point_operation_source_id);
             break;
 
@@ -745,6 +747,7 @@ uint8_t broadcast_audio_scan_service_client_add_source(uint16_t bass_cid, const 
     if (connection->state != BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
+    btstack_assert(add_source_data != NULL);
 
     connection->state = BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_W2_WRITE_CONTROL_POINT_ADD_SOURCE;
     connection->control_point_operation_data = add_source_data;
@@ -762,6 +765,7 @@ uint8_t broadcast_audio_scan_service_client_modify_source(uint16_t bass_cid, uin
     if (connection->state != BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
+    btstack_assert(modify_source_data != NULL);
 
     connection->state = BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_W2_WRITE_CONTROL_POINT_MODIFY_SOURCE;
     connection->control_point_operation_data = modify_source_data;
@@ -795,6 +799,7 @@ uint8_t broadcast_audio_scan_service_client_set_broadcast_code(uint16_t bass_cid
     if (connection->state != BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
+    btstack_assert(broadcast_code != NULL);
 
     connection->state = BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_W2_WRITE_CONTROL_POINT_SET_BROADCAST_CODE;
     connection->control_point_operation_source_id = source_id;
@@ -811,7 +816,11 @@ const bass_source_data_t * broadcast_audio_scan_service_client_get_source_data(u
     if (connection->state != BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_STATE_READY){
         return NULL;
     }
-    return (const bass_source_data_t *) &bass_client_get_source_for_source_id(connection, source_id)->data;
+    bass_client_source_t * source = bass_client_get_source_for_source_id(connection, source_id);
+    if (source == NULL){
+        return NULL;
+    }
+    return &source->data;
 }
 
 uint8_t broadcast_audio_scan_service_client_get_encryption_state(uint16_t bass_cid, uint8_t source_id,
