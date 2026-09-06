@@ -532,8 +532,8 @@ static void mcs_server_can_send_now(void * context){
     
     } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYBACK_SPEED) != 0){
         connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYBACK_SPEED;
-        uint8_t value[4];
-        little_endian_store_32(value, 0, media_player->data.playback_speed);
+        uint8_t value[1];
+        value[0] = (uint8_t)media_player->data.playback_speed;
         
         att_server_notify(connection->con_handle,
             media_player->characteristics[PLAYBACK_SPEED].value_handle, 
@@ -546,15 +546,6 @@ static void mcs_server_can_send_now(void * context){
         
         att_server_notify(connection->con_handle,
             media_player->characteristics[TRACK_POSITION].value_handle, 
-            (uint8_t *)value, sizeof(value));
-
-    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYBACK_SPEED) != 0){
-        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYBACK_SPEED;
-        uint8_t value[1];
-        value[0] = media_player->data.playback_speed;
-        
-        att_server_notify(connection->con_handle,
-            media_player->characteristics[PLAYBACK_SPEED].value_handle, 
             (uint8_t *)value, sizeof(value));
 
     } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_SEEKING_SPEED) != 0){
@@ -586,13 +577,14 @@ static void mcs_server_can_send_now(void * context){
             value,
             sizeof(media_player->data.next_track_object_id));
     
-    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID) != 0){
-        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_OBJECT_ID;
-        
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_CURRENT_TRACK_SEGMENTS_OBJECT_ID) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_CURRENT_TRACK_SEGMENTS_OBJECT_ID;
+        uint8_t value[6];
+        reverse_48(media_player->data.current_track_segments_object_id, value);
+
         att_server_notify(connection->con_handle,
-            media_player->characteristics[CURRENT_TRACK_OBJECT_ID].value_handle, 
-            media_player->data.current_track_object_id, 
-            sizeof(media_player->data.current_track_object_id));
+            media_player->characteristics[CURRENT_TRACK_SEGMENTS_OBJECT_ID].value_handle,
+            value, sizeof(value));
     
     } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_PARENT_GROUP_OBJECT_ID) != 0){
         connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PARENT_GROUP_OBJECT_ID;
@@ -630,6 +622,15 @@ static void mcs_server_can_send_now(void * context){
         att_server_notify(connection->con_handle,
             media_player->characteristics[PLAYING_ORDER].value_handle, 
             (uint8_t *)value, sizeof(value));
+
+    } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_PLAYING_ORDERS_SUPPORTED) != 0){
+        connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_PLAYING_ORDERS_SUPPORTED;
+        uint8_t value[2];
+        little_endian_store_16(value, 0, media_player->data.playing_orders_supported);
+
+        att_server_notify(connection->con_handle,
+            media_player->characteristics[PLAYING_ORDERS_SUPPORTED].value_handle,
+            value, sizeof(value));
 
     } else if ((connection->scheduled_tasks & MCS_NOTIFICATION_TASK_MEDIA_STATE) != 0){
         connection->scheduled_tasks &= ~MCS_NOTIFICATION_TASK_MEDIA_STATE;
@@ -726,7 +727,7 @@ static void mcs_server_schedule_task(media_control_service_server_t * media_play
 
         // skip if already scheduled
         if ((connection->scheduled_tasks & task_bit_mask) != 0){
-            return;
+            continue;
         }
 
         uint32_t scheduled_tasks = connection->scheduled_tasks;
