@@ -534,6 +534,9 @@ static void ascs_client_handle_gatt_client_event(uint8_t packet_type, uint16_t c
     uint16_t bytes_read;
     uint16_t connection_id;
 
+    // GATT queries are only issued for registered ASCS connections. The shared
+    // GATT-service client finalizes pending work on disconnect, so an unknown
+    // CID here is an internal lifecycle violation, not controller input.
     switch(hci_event_packet_get_type(packet)){
         case GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT:
             connection_id = (uint16_t)gatt_event_characteristic_value_query_result_get_connection_id(packet);
@@ -875,6 +878,10 @@ static void ascs_client_packet_handler_internal(uint8_t packet_type, uint16_t ch
     uint16_t value_length;
     const uint8_t  * value;
 
+    // The GATT-service client emits CLIENT_DISCONNECTED before it finalizes its
+    // connection. ASCS removes its matching client instance while handling that
+    // event, and notification listeners are then unregistered. Thus all CIDs
+    // routed here must still resolve to an ASCS client connection.
     switch(hci_event_packet_get_type(packet)){
         case HCI_EVENT_GATTSERVICE_META:
             switch (hci_event_gattservice_meta_get_subevent_code(packet)){
