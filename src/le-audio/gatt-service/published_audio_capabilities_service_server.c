@@ -145,6 +145,9 @@ static void pacs_server_reset_values(void){
 
 static void pacs_server_emit_audio_locations_received(hci_con_handle_t con_handle, uint32_t audio_locations, le_audio_role_t role){
     btstack_assert(pacs_server_event_callback != NULL);
+    if (pacs_server_event_callback == NULL){
+        return;
+    }
     
     uint8_t event[10];
     uint8_t pos = 0;
@@ -610,6 +613,13 @@ static bool pacs_server_node_valid(pacs_streamendpoint_t * streamendpoint){
 
     for (i = 0; i < streamendpoint->records_num; i++){
         pacs_codec_capability_t * codec_capability = &streamendpoint->records[i].codec_capability;
+        const le_audio_metadata_t * metadata = &streamendpoint->records[i].metadata;
+
+        if (streamendpoint->records[i].metadata_length != 0u){
+            if (!le_audio_util_metadata_using_mask_in_valid_range(metadata, streamendpoint->records[i].metadata_length)){
+                return false;
+            }
+        }
 
         uint8_t codec_capability_type;
         for (codec_capability_type = (uint8_t)LE_AUDIO_CODEC_CONFIGURATION_TYPE_SAMPLING_FREQUENCY; codec_capability_type < (uint8_t) LE_AUDIO_CODEC_CAPABILITY_TYPE_RFU; codec_capability_type++){
@@ -641,6 +651,10 @@ void published_audio_capabilities_service_server_init(pacs_streamendpoint_t * si
     UNUSED(service_found);
 
     pacs_server_reset_values();
+    pacs_sink_pac_records = NULL;
+    pacs_sink_pac_records_num = 0;
+    pacs_source_pac_records = NULL;
+    pacs_source_pac_records_num = 0;
 
     pacs_server_scheduled_tasks_callback.callback = &pacs_server_can_send_now;
 
@@ -648,7 +662,9 @@ void published_audio_capabilities_service_server_init(pacs_streamendpoint_t * si
 
     if (sink_endpoint){
         btstack_assert((sink_endpoint->records != NULL) && (sink_endpoint->records_num != 0));
-        btstack_assert(pacs_server_node_valid(sink_endpoint));
+        if (!pacs_server_node_valid(sink_endpoint)){
+            return;
+        }
         pacs_sink_pac_records = sink_endpoint->records;
         pacs_sink_pac_records_num = sink_endpoint->records_num;
         pacs_sink_supported_audio_contexts_mask = sink_endpoint->supported_audio_contexts_mask;
@@ -658,7 +674,9 @@ void published_audio_capabilities_service_server_init(pacs_streamendpoint_t * si
 
     if (source_endpoint){
         btstack_assert((source_endpoint->records != NULL) && (source_endpoint->records_num != 0));
-        btstack_assert(pacs_server_node_valid(source_endpoint));
+        if (!pacs_server_node_valid(source_endpoint)){
+            return;
+        }
         pacs_source_pac_records = source_endpoint->records;
         pacs_source_pac_records_num = source_endpoint->records_num;
         pacs_source_supported_audio_contexts_mask = source_endpoint->supported_audio_contexts_mask;
