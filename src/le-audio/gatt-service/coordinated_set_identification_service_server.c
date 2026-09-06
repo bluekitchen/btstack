@@ -433,7 +433,7 @@ static void csis_server_can_send_now(void * context){
         } else {
             reverse_128(csis_sirk, &value[1]);
         }
-        att_server_notify(coordinator->con_handle, member_lock_handle, &value[0], sizeof(value));
+        att_server_notify(coordinator->con_handle, sirk_handle, &value[0], sizeof(value));
     } else if ((coordinator->scheduled_notifications & CSIS_NOTIFY_MEMBER_LOCK) != 0) {
         coordinator->scheduled_notifications &= ~CSIS_NOTIFY_MEMBER_LOCK;
         uint8_t value[1];
@@ -443,12 +443,12 @@ static void csis_server_can_send_now(void * context){
         coordinator->scheduled_notifications &= ~CSIS_NOTIFY_COORDINATED_SET_SIZE;
         uint8_t value[1];
         value[0] = csis_coordinated_set_size;
-        att_server_notify(coordinator->con_handle, member_lock_handle, &value[0], sizeof(value));
+        att_server_notify(coordinator->con_handle, coordinated_set_size_handle, &value[0], sizeof(value));
     } else if ((coordinator->scheduled_notifications & CSIS_NOTIFY_MEMBER_RANK) != 0) {
         coordinator->scheduled_notifications &= ~CSIS_NOTIFY_MEMBER_RANK;
         uint8_t value[1];
         value[0] = csis_coordinated_set_member_rank;
-        att_server_notify(coordinator->con_handle, member_lock_handle, &value[0], sizeof(value));
+        att_server_notify(coordinator->con_handle, coordinated_set_member_rank_handle, &value[0], sizeof(value));
     }
 
     csis_trigger_can_send_now_if_needed(coordinator);
