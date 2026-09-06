@@ -637,6 +637,8 @@ uint8_t coordinated_set_identification_service_client_find_members_check_rsi(con
 }
 
 bool coordinated_set_identification_service_client_get_adv_rsi(uint8_t const * const adv_data, uint8_t adv_len, uint8_t * const rsi){
+    btstack_assert(adv_data != NULL);
+    btstack_assert(rsi != NULL);
     ad_context_t context;
     for (ad_iterator_init(&context, adv_len, adv_data); ad_iterator_has_more(&context); ad_iterator_next(&context)) {
         uint8_t data_type = ad_iterator_get_data_type(&context);
@@ -715,6 +717,9 @@ uint8_t coordinated_set_identification_service_client_find_members_init(btstack_
                                                                         uint8_t num_entries,
                                                                         uint8_t const * const sirk){
     btstack_assert(packet_handler != NULL);
+    btstack_assert(entries != NULL);
+    btstack_assert(num_entries != 0u);
+    btstack_assert(sirk != NULL);
     csis_client_event_callback = packet_handler;
 
     csis_client_find_member_epoch++;
@@ -734,6 +739,7 @@ uint8_t coordinated_set_identification_service_client_find_members_init(btstack_
 }
 
 uint8_t coordinated_set_identification_service_client_find_members_check_advertisement(bd_addr_t addr, bd_addr_type_t addr_type, uint8_t const *const adv_data, uint8_t adv_len) {
+    btstack_assert(adv_data != NULL);
     if (csis_client_find_member_candidates < csis_client_find_member_num_entries){
         uint8_t rsi[6];
         if (coordinated_set_identification_service_client_get_adv_rsi(adv_data, adv_len, rsi)){
@@ -751,7 +757,10 @@ uint8_t coordinated_set_identification_service_client_find_members_check_adverti
 }
 
 uint8_t coordinated_set_identification_service_client_find_members_check_hci_event(uint8_t const *const packet, uint16_t size) {
-    UNUSED(size);
+    btstack_assert(packet != NULL);
+    if (size == 0u){
+        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
 
     bd_addr_t adv_addr;
     bd_addr_type_t adv_addr_type;
@@ -759,13 +768,25 @@ uint8_t coordinated_set_identification_service_client_find_members_check_hci_eve
     const uint8_t *adv_data;
     switch (packet[0]) {
         case GAP_EVENT_ADVERTISING_REPORT:
+            if (size < 12u){
+                return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+            }
             adv_size = gap_event_advertising_report_get_data_length(packet);
+            if (adv_size > (size - 12u)){
+                return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+            }
             adv_data = gap_event_advertising_report_get_data(packet);
             gap_event_advertising_report_get_address(packet, adv_addr);
             adv_addr_type = (bd_addr_type_t) gap_event_advertising_report_get_address_type(packet);
             break;
         case GAP_EVENT_EXTENDED_ADVERTISING_REPORT:
+            if (size < 26u){
+                return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+            }
             adv_size = gap_event_extended_advertising_report_get_data_length(packet);
+            if (adv_size > (size - 26u)){
+                return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+            }
             adv_data = gap_event_extended_advertising_report_get_data(packet);
             gap_event_extended_advertising_report_get_address(packet, adv_addr);
             adv_addr_type = (bd_addr_type_t) (gap_event_extended_advertising_report_get_address_type(packet) & 1);

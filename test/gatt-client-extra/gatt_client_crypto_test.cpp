@@ -98,6 +98,18 @@ TEST(GATTClientCrypto, sirk_does_not_contain_rsi_test){
     coordinated_set_identification_service_client_find_members_check_rsi(rsi, sirk);
 }
 
+TEST(GATTClientCrypto, rejects_truncated_csis_member_finder_hci_event){
+    uint8_t short_advertising_report[] = { GAP_EVENT_ADVERTISING_REPORT };
+    uint8_t truncated_advertising_report[] = {
+        GAP_EVENT_ADVERTISING_REPORT, 0x0b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+    };
+
+    CHECK_EQUAL(ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS,
+                coordinated_set_identification_service_client_find_members_check_hci_event(short_advertising_report, sizeof(short_advertising_report)));
+    CHECK_EQUAL(ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS,
+                coordinated_set_identification_service_client_find_members_check_hci_event(truncated_advertising_report, sizeof(truncated_advertising_report)));
+}
+
 int main (int argc, const char * argv[]){
     gatt_client_init();
     return CommandLineTestRunner::RunAllTests(argc, argv);
