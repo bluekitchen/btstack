@@ -687,6 +687,12 @@ void broadcast_audio_scan_service_server_set_pa_sync_state(uint8_t source_index,
 }
 
 void broadcast_audio_scan_service_server_add_source(const bass_source_data_t *source_data, uint8_t * source_index){
+    btstack_assert(source_data != NULL);
+    btstack_assert(source_index != NULL);
+    if (!bass_util_source_data_in_valid_range(source_data)){
+        *source_index = BASS_INVALID_SOURCE_INDEX;
+        return;
+    }
     *source_index = bass_server_find_empty_or_last_used_source_index();
     if (*source_index == BASS_INVALID_SOURCE_INDEX){
         return;
