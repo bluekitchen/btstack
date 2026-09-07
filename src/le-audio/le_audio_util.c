@@ -139,10 +139,78 @@ uint16_t le_audio_util_virtual_memcpy_helper(
     return btstack_virtual_memcpy(field_data, field_len, field_offset, buffer, buffer_size, buffer_offset);
 }
 
+static bool le_audio_util_metadata_active_fields_in_valid_range(const le_audio_metadata_t * metadata){
+    if (((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_PROGRAM_INFO)) != 0u) &&
+        (metadata->program_info_length > LE_AUDIO_PROGRAM_INFO_MAX_LENGTH)){
+        return false;
+    }
+    if (((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_CCID_LIST)) != 0u) &&
+        (metadata->ccids_num > LE_CCIDS_MAX_NUM)){
+        return false;
+    }
+    if (((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_PROGRAM_INFO_URI)) != 0u) &&
+        (metadata->program_info_uri_length > LE_AUDIO_PROGRAM_INFO_URI_MAX_LENGTH)){
+        return false;
+    }
+    if (((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_MAPPED_EXTENDED_METADATA_BIT_POSITION)) != 0u) &&
+        (metadata->extended_metadata_length > LE_AUDIO_EXTENDED_METADATA_MAX_LENGHT)){
+        return false;
+    }
+    if (((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_MAPPED_VENDOR_SPECIFIC_METADATA_BIT_POSITION)) != 0u) &&
+        (metadata->vendor_specific_metadata_length > LE_AUDIO_VENDOR_SPECIFIC_METADATA_MAX_LENGTH)){
+        return false;
+    }
+    return true;
+}
+
+bool le_audio_util_metadata_using_mask_in_valid_range(const le_audio_metadata_t * metadata, uint8_t metadata_length){
+    const uint16_t valid_metadata_mask = (1u << LE_AUDIO_METADATA_TYPE_RFU) - 2u;
+    if ((metadata->metadata_mask & ~valid_metadata_mask) != 0u){
+        return false;
+    }
+    if (!le_audio_util_metadata_active_fields_in_valid_range(metadata)){
+        return false;
+    }
+
+    uint16_t encoded_length = 0;
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_PREFERRED_AUDIO_CONTEXTS)) != 0u){
+        encoded_length += 4;
+    }
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_STREAMING_AUDIO_CONTEXTS)) != 0u){
+        encoded_length += 4;
+    }
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_PROGRAM_INFO)) != 0u){
+        encoded_length += 2u + metadata->program_info_length;
+    }
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_LANGUAGE)) != 0u){
+        encoded_length += 5;
+    }
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_CCID_LIST)) != 0u){
+        encoded_length += 2u + metadata->ccids_num;
+    }
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_PARENTAL_RATING)) != 0u){
+        encoded_length += 3;
+    }
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_PROGRAM_INFO_URI)) != 0u){
+        encoded_length += 2u + metadata->program_info_uri_length;
+    }
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_MAPPED_EXTENDED_METADATA_BIT_POSITION)) != 0u){
+        encoded_length += 4u + metadata->extended_metadata_length;
+    }
+    if ((metadata->metadata_mask & (1u << LE_AUDIO_METADATA_TYPE_MAPPED_VENDOR_SPECIFIC_METADATA_BIT_POSITION)) != 0u){
+        encoded_length += 4u + metadata->vendor_specific_metadata_length;
+    }
+    return encoded_length == metadata_length;
+}
+
 uint16_t le_audio_util_metadata_virtual_memcpy(const le_audio_metadata_t * metadata, uint8_t metadata_length, uint16_t * records_offset, uint8_t * buffer, uint16_t buffer_size, uint16_t buffer_offset){
     uint16_t metadata_type;
     uint8_t  field_data[7];
     uint16_t stored_bytes = 0;
+
+    if ((metadata_length != 0u) && !le_audio_util_metadata_using_mask_in_valid_range(metadata, metadata_length)){
+        return 0;
+    }
 
     uint16_t metadata_length_pos = *records_offset;
     field_data[0] = 0;
@@ -358,6 +426,13 @@ uint16_t le_audio_util_metadata_parse(const uint8_t *buffer, uint16_t buffer_siz
 uint16_t le_audio_util_metadata_serialize(const le_audio_metadata_t *metadata, uint8_t * event, uint16_t event_size){
 
     if (event_size < LE_AUDIO_METADATA_SERIALIZE_MAX_SIZE) return 0;
+    if ((metadata->program_info_length > LE_AUDIO_PROGRAM_INFO_MAX_LENGTH) ||
+        (metadata->ccids_num > LE_CCIDS_MAX_NUM) ||
+        (metadata->program_info_uri_length > LE_AUDIO_PROGRAM_INFO_URI_MAX_LENGTH) ||
+        (metadata->extended_metadata_length > LE_AUDIO_EXTENDED_METADATA_MAX_LENGHT) ||
+        (metadata->vendor_specific_metadata_length > LE_AUDIO_VENDOR_SPECIFIC_METADATA_MAX_LENGTH)){
+        return 0;
+    }
 
     uint8_t pos = 0;
 
@@ -444,6 +519,9 @@ static uint16_t le_audio_util_get_value_size_for_metadata_type(const le_audio_me
 }
 
 uint16_t le_audio_util_metadata_serialize_using_mask(const le_audio_metadata_t *metadata, uint8_t * tlv_buffer, uint16_t tlv_buffer_size){
+    if (!le_audio_util_metadata_active_fields_in_valid_range(metadata)){
+        return 0;
+    }
     uint16_t metadata_type;
     uint16_t pos = 0;
 
