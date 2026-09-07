@@ -406,9 +406,7 @@ uint8_t audio_input_control_service_client_write_input_description(aics_client_c
     if (connection->state != AUDIO_INPUT_CONTROL_SERVICE_CLIENT_STATE_READY){
         return ERROR_CODE_CONTROLLER_BUSY;
     }
-    if (audio_input_description == NULL){
-        return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
-    }
+    btstack_assert(audio_input_description != NULL);
     connection->data.data_string = audio_input_description;
     return aics_client_request_write_characteristic_without_response(connection, AICS_CLIENT_CHARACTERISTIC_INDEX_AUDIO_INPUT_DESCRIPTION);
 }
