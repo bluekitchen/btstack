@@ -549,6 +549,8 @@ void broadcast_audio_scan_service_server_init(const uint8_t sources_num, bass_se
     // get service handle range
     btstack_assert(sources_num != 0);
     btstack_assert(clients_num != 0);
+    btstack_assert(sources != NULL);
+    btstack_assert(clients != NULL);
     
     uint16_t start_handle = 0;
     uint16_t end_handle   = 0xffff;
