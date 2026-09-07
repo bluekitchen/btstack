@@ -729,6 +729,7 @@ uint8_t published_audio_capabilities_service_client_connect(hci_con_handle_t con
                                                             uint16_t * pacs_cid){
     btstack_assert(packet_handler != NULL);
     btstack_assert(connection != NULL);
+    btstack_assert(pacs_cid != NULL);
 
     *pacs_cid = 0;
 
