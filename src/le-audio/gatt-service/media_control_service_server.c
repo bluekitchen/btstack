@@ -936,9 +936,9 @@ static int mcs_server_write_callback(hci_con_handle_t con_handle, uint16_t attri
             }
             value = (int32_t) little_endian_read_32(buffer, 0);
             if (value < 0){
-                value = -value;
-                if (value <= (int32_t)media_player->data.track_duration_10ms) {
-                    media_player->data.track_position_10ms = media_player->data.track_duration_10ms - value;
+                uint32_t reverse_offset = (uint32_t) -(int64_t)value;
+                if (reverse_offset <= media_player->data.track_duration_10ms) {
+                    media_player->data.track_position_10ms = (int32_t)(media_player->data.track_duration_10ms - reverse_offset);
                     mcs_server_emit_media_value_changed(media_player, con_handle, characteristic_id);
                     mcs_server_schedule_task(media_player, characteristic_id);
                 }
