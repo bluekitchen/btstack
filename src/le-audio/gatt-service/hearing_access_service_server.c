@@ -873,6 +873,9 @@ static void has_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *p
 void hearing_access_service_server_init(uint8_t hearing_aid_features, uint8_t preset_records_num, has_preset_record_t * preset_records, uint8_t clients_num, has_server_connection_t * clients){
 	btstack_assert(hearing_aid_features <= 0x3F);
     btstack_assert(clients_num != 0);
+    btstack_assert(clients != NULL);
+    btstack_assert(preset_records_num != 0);
+    btstack_assert(preset_records != NULL);
 
     // The server shall not set the value of the Active Preset Index characteristic to the Index field of a preset record
     // with the isAvailable bit of the Properties field set to 0b0 (i.e., an unavailable preset record).
