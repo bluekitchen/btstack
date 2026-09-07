@@ -585,6 +585,7 @@ uint8_t hearing_access_service_client_connect(hci_con_handle_t con_handle,
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(connection != NULL);
+    btstack_assert(out_has_cid != NULL);
 
     *out_has_cid = 0;
 
