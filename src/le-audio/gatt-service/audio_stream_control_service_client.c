@@ -973,6 +973,12 @@ void audio_stream_control_service_client_deinit(void){
 uint8_t audio_stream_control_service_client_qos_configuration_for_cig_params(ascs_qos_configuration_t * qos_config, const le_audio_cig_params_t * cig_params,
                                                                              uint8_t cid_id, le_audio_role_t role, uint32_t presentation_delay_us){
 
+    btstack_assert(qos_config != NULL);
+    btstack_assert(cig_params != NULL);
+    if (cig_params->num_cis > MAX_NR_CIS){
+        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
+
     // lookup CIS index by CIS ID
     uint8_t i;
     for (i=0;i<cig_params->num_cis;i++){
