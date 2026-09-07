@@ -601,6 +601,8 @@ uint8_t microphone_control_service_client_connect(hci_con_handle_t con_handle,
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(mics_connection != NULL);
+    btstack_assert(out_mics_cid != NULL);
+    btstack_assert((aics_connections_num == 0u) || (aics_connections != NULL));
 
     *out_mics_cid = 0;
 
@@ -613,7 +615,6 @@ uint8_t microphone_control_service_client_connect(hci_con_handle_t con_handle,
 
     if (aics_connections_num > 0){
         btstack_assert(aics_connections != NULL);
-
         mics_connection->aics_connections_storage = aics_connections;
         mics_connection->aics_connections_max_num = aics_connections_num;
     }
