@@ -775,6 +775,9 @@ uint8_t volume_control_service_client_connect(hci_con_handle_t con_handle,
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(vcs_connection != NULL);
+    btstack_assert(out_vcs_cid != NULL);
+    btstack_assert((aics_connections_num == 0u) || (aics_connections != NULL));
+    btstack_assert((vocs_connections_num == 0u) || (vocs_connections != NULL));
 
     *out_vcs_cid = 0;
 
