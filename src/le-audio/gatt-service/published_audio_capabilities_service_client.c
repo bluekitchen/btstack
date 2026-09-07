@@ -376,21 +376,21 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
 
         // capability length
         uint8_t capability_len = value[value_pos++];
-    
+        if ((value_len - value_pos) < capability_len){
+            return;
+        }
         if (capability_len > 0){
-            if ((value_len - value_pos) >= capability_len){
-                // capability
-                pacs_codec_capability_t codec_capability;
-                uint16_t parsed_bytes = le_audio_codec_capabilities_parse_tlv((uint8_t *)&value[value_pos], capability_len, &codec_capability);
-                if (parsed_bytes != capability_len){
-                    return;
-                }
-                value_pos += parsed_bytes;
-
-                // size: LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE
-                uint16_t stored_bytes = le_audio_codec_capabilities_copy_to_event_buffer(&codec_capability, &event[event_pos], event_size - event_pos);
-                event_pos += stored_bytes;
+            // capability
+            pacs_codec_capability_t codec_capability;
+            uint16_t parsed_bytes = le_audio_codec_capabilities_parse_tlv((uint8_t *)&value[value_pos], capability_len, &codec_capability);
+            if (parsed_bytes != capability_len){
+                return;
             }
+            value_pos += parsed_bytes;
+
+            // size: LE_AUDIO_CODEC_CAPABILITIES_EVENT_SIZE
+            uint16_t stored_bytes = le_audio_codec_capabilities_copy_to_event_buffer(&codec_capability, &event[event_pos], event_size - event_pos);
+            event_pos += stored_bytes;
         }
         
         if (value_len <= value_pos){
@@ -400,18 +400,24 @@ static void pacs_client_emit_pac(pacs_client_connection_t * connection, le_audio
 
         // metadata length
         uint8_t metadata_length = value[value_pos];
+        if ((value_len - value_pos) < (uint16_t)(1u + metadata_length)){
+            return;
+        }
         if (metadata_length > 0){
-            if ((value_len - value_pos) >= metadata_length){
-                // metadata
-                le_audio_metadata_t metadata;
-                uint16_t parsed_bytes = le_audio_util_metadata_parse((uint8_t *) &value[value_pos], (value_len - value_pos), &metadata);
-                value_pos += parsed_bytes;
-
-                // size: LE_AUDIO_METADATA_SERIALIZE_MAX_SIZE
-                uint16_t stored_bytes = le_audio_util_metadata_serialize(&metadata, &event[event_pos], event_size - event_pos);
-                btstack_assert(stored_bytes != 0);
-                event_pos += stored_bytes;
+            // metadata
+            le_audio_metadata_t metadata;
+            uint16_t parsed_bytes = le_audio_util_metadata_parse((uint8_t *) &value[value_pos], (uint16_t)(1u + metadata_length), &metadata);
+            if (parsed_bytes != (uint16_t)(1u + metadata_length)){
+                return;
             }
+            value_pos += parsed_bytes;
+
+            // size: LE_AUDIO_METADATA_SERIALIZE_MAX_SIZE
+            uint16_t stored_bytes = le_audio_util_metadata_serialize(&metadata, &event[event_pos], event_size - event_pos);
+            btstack_assert(stored_bytes != 0);
+            event_pos += stored_bytes;
+        } else {
+            value_pos++;
         }
         
         event[1] = event_pos - 2;
