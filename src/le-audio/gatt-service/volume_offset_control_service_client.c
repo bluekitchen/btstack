@@ -592,6 +592,9 @@ uint8_t volume_offset_control_service_client_connect(
     uint8_t service_index, 
     vocs_client_connection_t * connection){
 
+    btstack_assert(packet_handler != NULL);
+    btstack_assert(connection != NULL);
+
     connection->gatt_query_can_send_now.callback = &vocs_client_run_for_connection;
     connection->change_counter = 0;
     connection->state = VOLUME_OFFSET_CONTROL_SERVICE_CLIENT_STATE_W4_CONNECTED;
