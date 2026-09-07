@@ -1547,6 +1547,9 @@ void audio_stream_control_service_server_init(uint8_t clients_num, ascs_server_c
     btstack_assert(streamendpoint_characteristics_num <= ASCS_SERVER_STREAMENDPOINTS_MAX_COUNT);
     btstack_assert(streamendpoints_num >= streamendpoint_characteristics_num * clients_num);
     btstack_assert(clients_num != 0);
+    btstack_assert(clients != NULL);
+    btstack_assert(streamendpoint_characteristics != NULL);
+    btstack_assert(streamendpoints != NULL);
 
     // set globals
     ascs_sink_available_audio_contexts_mask   = LE_AUDIO_CONTEXT_MASK_ANY;
@@ -1690,6 +1693,7 @@ static bool ascs_server_streamendpoint_transit_to_state(hci_con_handle_t con_han
 }
 
 void audio_stream_control_service_server_streamendpoint_configure_codec(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_server_codec_configuration_t *codec_configuration){
+    btstack_assert(codec_configuration != NULL);
     ascs_server_connection_t  * client;
     ascs_server_streamendpoint_t * streamendpoint;
     if (!ascs_server_streamendpoint_transit_to_state(con_handle, ase_id, ASCS_OPCODE_CONFIG_CODEC, ASCS_STATE_CODEC_CONFIGURED, &client, &streamendpoint)){
@@ -1701,6 +1705,7 @@ void audio_stream_control_service_server_streamendpoint_configure_codec(hci_con_
 }
 
 void audio_stream_control_service_server_streamendpoint_configure_qos(hci_con_handle_t con_handle, uint8_t ase_id, const ascs_qos_configuration_t *qos_configuration){
+    btstack_assert(qos_configuration != NULL);
     ascs_server_connection_t  * client;
     ascs_server_streamendpoint_t * streamendpoint;
 
@@ -1712,6 +1717,7 @@ void audio_stream_control_service_server_streamendpoint_configure_qos(hci_con_ha
 }
 
 void audio_stream_control_service_server_streamendpoint_enable(hci_con_handle_t con_handle, uint8_t ase_id, const le_audio_metadata_t *metadata){
+    btstack_assert(metadata != NULL);
     ascs_server_connection_t  * client;
     ascs_server_streamendpoint_t * streamendpoint;
 
@@ -1823,6 +1829,7 @@ void audio_stream_control_service_server_streamendpoint_released(hci_con_handle_
 }
 
 void audio_stream_control_service_server_streamendpoint_metadata_update(hci_con_handle_t con_handle, uint8_t ase_id, const le_audio_metadata_t *metadata){
+    btstack_assert(metadata != NULL);
     ascs_server_connection_t * client = ascs_server_get_remote_client_for_con_handle(con_handle);
     if (client == NULL){
         return;
