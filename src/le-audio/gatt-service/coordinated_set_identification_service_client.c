@@ -526,6 +526,7 @@ uint8_t coordinated_set_identification_service_client_connect(
 
     btstack_assert(packet_handler != NULL);
     btstack_assert(connection != NULL);
+    btstack_assert(csis_cid != NULL);
 
     *csis_cid = 0;
     connection->packet_handler = packet_handler;
