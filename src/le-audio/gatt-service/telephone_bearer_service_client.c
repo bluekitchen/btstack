@@ -395,7 +395,9 @@ uint8_t telephone_bearer_service_client_call_join(uint16_t tbs_cid, const uint8_
     uint16_t length = btstack_min(MAX_SIZE_TBS_CLIENT_SERIALISATION_BUFFER - 1u, size);
     uint8_t *out = connection->serialisation_buffer;
     out[0] = TBS_CONTROL_POINT_OPCODE_JOIN;
-    memcpy(&out[1], call_index_list, length);
+    if (length > 0u){
+        memcpy(&out[1], call_index_list, length);
+    }
     connection->data_size = length + 1;
 
     return tbs_client_request_write_characteristic_without_response(connection, TBS_CHARACTERISTIC_INDEX_CALL_CONTROL_POINT);
