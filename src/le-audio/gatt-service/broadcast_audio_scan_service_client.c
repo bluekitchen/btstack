@@ -748,6 +748,9 @@ uint8_t broadcast_audio_scan_service_client_add_source(uint16_t bass_cid, const 
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
     btstack_assert(add_source_data != NULL);
+    if (!bass_util_source_data_in_valid_range(add_source_data)){
+        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
 
     connection->state = BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_W2_WRITE_CONTROL_POINT_ADD_SOURCE;
     connection->control_point_operation_data = add_source_data;
@@ -766,6 +769,9 @@ uint8_t broadcast_audio_scan_service_client_modify_source(uint16_t bass_cid, uin
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
     btstack_assert(modify_source_data != NULL);
+    if (!bass_util_source_data_in_valid_range(modify_source_data)){
+        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
 
     connection->state = BROADCAST_AUDIO_SCAN_SERVICE_CLIENT_W2_WRITE_CONTROL_POINT_MODIFY_SOURCE;
     connection->control_point_operation_data = modify_source_data;
