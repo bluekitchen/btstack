@@ -126,6 +126,8 @@ bool bass_util_source_buffer_in_valid_range(const uint8_t *buffer, uint16_t buff
 bool bass_util_source_data_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
                                  bool is_broadcast_receive_state);
 
+bool bass_util_source_data_in_valid_range(const bass_source_data_t *source_data);
+
 bool bass_util_pa_info_and_subgroups_parse(const uint8_t *buffer, uint16_t buffer_size, bass_source_data_t *source_data,
                                            bool is_broadcast_receive_state);
 

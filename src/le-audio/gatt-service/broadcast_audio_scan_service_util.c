@@ -295,3 +295,17 @@ bool bass_util_source_data_parse(const uint8_t *buffer, uint16_t buffer_size, ba
     return bass_util_pa_info_and_subgroups_parse(buffer + pos, buffer_size - pos, source_data,
                                                 is_broadcast_receive_state);
 }
+
+bool bass_util_source_data_in_valid_range(const bass_source_data_t * source_data){
+    if (source_data->subgroups_num > MAX_NR_BASS_SUBGROUPS){
+        return false;
+    }
+    uint8_t i;
+    for (i = 0; i < source_data->subgroups_num; i++){
+        if (!le_audio_util_metadata_using_mask_in_valid_range(&source_data->subgroups[i].metadata,
+                                                               source_data->subgroups[i].metadata_length)){
+            return false;
+        }
+    }
+    return true;
+}
