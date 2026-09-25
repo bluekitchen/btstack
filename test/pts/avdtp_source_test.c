@@ -1549,7 +1549,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                     break;
             }
             dump_sbc_configuration(sbc_configuration);
-
+            sc.local_stream_endpoint = avdtp_get_source_stream_endpoint_for_media_codec(AVDTP_CODEC_SBC);
             configure_sample_rate(sc.sampling_frequency);
             btstack_sbc_encoder_init(&sbc_encoder_state, SBC_MODE_STANDARD, 
                 sbc_configuration.block_length, sbc_configuration.subbands, 
@@ -1758,7 +1758,6 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             a2dp_demo_send_media_packet();
             break;  
 
-
         case AVDTP_SUBEVENT_SIGNALING_ACCEPT:
             // TODO check cid
             signal_identifier = avdtp_subevent_signaling_accept_get_signal_identifier(packet);
@@ -1843,8 +1842,7 @@ static void show_usage(void){
     printf("S      - stop stream          for remote seid %u\n", media_tracker.remote_seid);
     printf("P      - suspend stream       for remote seid %u\n", media_tracker.remote_seid);
     printf("X      - stop streaming sine\n");
-    
-    printf("0      - reject codec configuration: INVALID_OBJECT_TYPE\n");
+
     printf("0      - reject codec configuration: INVALID_OBJECT_TYPE\n");
     printf("1      - reject codec configuration: INVALID_CHANNELS\n");
     printf("2      - reject codec configuration: INVALID_SAMPLING_FREQUENCY\n");
@@ -1865,6 +1863,14 @@ static void show_usage(void){
     printf("h      - reject codec configuration: NOT_SUPPORTED_SUBBANDS\n");
     printf("H      - reject codec configuration: NOT_SUPPORTED_ALLOCATION_METHOD\n");
 
+    printf("M      - reject stream discover\n");
+    printf("O      - reject get capabilities\n");
+    printf("p      - reject get configuration\n");
+    printf("r      - reject reconfigure\n");
+    printf("t      - reject open stream\n");
+    printf("x      - reject close stream\n");
+    printf("y      - reject suspend stream\n");
+    printf("Y      - reject get all capabilities\n");
 
     printf("Ctrl-c - exit\n");
     printf("---\n");
@@ -2127,7 +2133,38 @@ static void stdin_process(char cmd){
             printf("Reject codec configuration: NOT_SUPPORTED_ALLOCATION_METHOD\n");
             reject_configuration_reason = CODEC_SPECIFIC_ERROR_CODE_NOT_SUPPORTED_ALLOCATION_METHOD;
             break;
-
+        case 'M':
+            printf("Reject stream discover\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_DISCOVER);
+            break;
+        case 'O':
+            printf("Reject get capabilities\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_GET_CAPABILITIES);
+            break;
+        case 'p':
+            printf("Reject get configuration\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_GET_CONFIGURATION);
+            break;
+        case 'r':
+            printf("Reject reconfigure\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_RECONFIGURE);
+            break;
+        case 't':
+            printf("Reject open stream\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_OPEN);
+            break;
+        case 'x':
+            printf("Reject close stream\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_CLOSE);
+            break;
+        case 'y':
+            printf("Reject suspend stream\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_SUSPEND);
+            break;
+        case 'Y':
+            printf("Reject get all capabilities\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_GET_ALL_CAPABILITIES);
+            break;
         case '\n':
         case '\r':
             break;
