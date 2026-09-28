@@ -934,14 +934,15 @@ static void setup_sbc_codec_config(uint8_t local_remote_seid_index){
 static void setup_mpeg_audio_codec_config(uint8_t local_remote_seid_index) {
     UNUSED(local_remote_seid_index);
     // setup MPEG Audio configuration (layer 3, no crc, joint stereo, mpf = 1, 48 khz, vbr, bit rate index 14);
-    avdtp_configuration_mpeg_audio_t configuration;
-    configuration.layer = AVDTP_MPEG_LAYER_3;
-    configuration.crc = 0;
-    configuration.channel_mode = AVDTP_CHANNEL_MODE_JOINT_STEREO;
-    configuration.media_payload_format = 0;
-    configuration.sampling_frequency = 48000;
-    configuration.vbr = 0;
-    configuration.bit_rate_index = 14;
+    avdtp_configuration_mpeg_audio_t configuration = {
+        .layer = AVDTP_MPEG_LAYER_3,
+        .crc = 0,
+        .channel_mode = AVDTP_CHANNEL_MODE_JOINT_STEREO,
+        .media_payload_format = 0,
+        .sampling_frequency = 48000,
+        .vbr = 0,
+        .bit_rate_index = 14,
+    };
     avdtp_config_mpeg_audio_store(media_codec_config_data, &configuration);
     media_codec_config_len = 4;
 }
@@ -949,12 +950,14 @@ static void setup_mpeg_audio_codec_config(uint8_t local_remote_seid_index) {
 static void setup_mpeg2_aac_codec_config(uint8_t local_remote_seid_index, avdtp_aac_object_type_t object_type) {
     UNUSED(local_remote_seid_index);
     // setup MPEG AAC configuration (MPEG 2 LC, 48 kHz, 2 channels, 300 kbps, no vbr)
-    avdtp_configuration_mpeg_aac_t configuration;
-    configuration.object_type = object_type;
-    configuration.sampling_frequency = 48000;
-    configuration.channels = 2;
-    configuration.bit_rate = 23040;
-    configuration.vbr = 1;
+    avdtp_configuration_mpeg_aac_t configuration = {
+        .object_type = object_type,
+        .sampling_frequency = 48000,
+        .channels = 2,
+        .bit_rate = 23040,
+        .vbr = 1,
+        .drc = 0,
+    };
     avdtp_config_mpeg_aac_store(media_codec_config_data, &configuration);
     media_codec_config_len = 6;
 }
@@ -962,12 +965,13 @@ static void setup_mpeg2_aac_codec_config(uint8_t local_remote_seid_index, avdtp_
 static void setup_mpegd_usac_codec_config(uint8_t local_remote_seid_index) {
     UNUSED(local_remote_seid_index);
     // setup MPEG AAC configuration (MPEG 2 LC, 48 kHz, 2 channels, 300 kbps, no vbr)
-    avdtp_configuration_mpegd_usac_t configuration;
-    configuration.object_type = AVDTP_USAC_OBJECT_TYPE_MPEG_D_DRC;
-    configuration.sampling_frequency = 441000;
-    configuration.channels = 2;
-    configuration.bit_rate = 23040;
-    configuration.vbr = 1;
+    avdtp_configuration_mpegd_usac_t configuration = {
+        .object_type = AVDTP_USAC_OBJECT_TYPE_MPEG_D_DRC,
+        .sampling_frequency = 441000,
+        .channels = 2,
+        .bit_rate = 23040,
+        .vbr = 1,
+    };
     avdtp_config_mpegd_usac_store(media_codec_config_data, &configuration);
     media_codec_config_len = 6;
 }
@@ -975,12 +979,13 @@ static void setup_mpegd_usac_codec_config(uint8_t local_remote_seid_index) {
 static void setup_atrac_codec_config(uint8_t local_remote_seid_index) {
     UNUSED(local_remote_seid_index);
     // setup ATRAC configuration (ATRAC-3, joint stereo, no vbr, bit rate index 0x10, max sul 100)
-    avdtp_configuration_atrac_t configuration;
-    configuration.version = AVDTP_ATRAC_VERSION_3;
-    configuration.channel_mode = AVDTP_CHANNEL_MODE_JOINT_STEREO;
-    configuration.sampling_frequency = 48000;
-    configuration.bit_rate_index = 0x10;
-    configuration.maximum_sul = 100;
+    avdtp_configuration_atrac_t configuration = {
+        .version = AVDTP_ATRAC_VERSION_3,
+        .channel_mode = AVDTP_CHANNEL_MODE_JOINT_STEREO,
+        .sampling_frequency = 48000,
+        .bit_rate_index = 0x10,
+        .maximum_sul = 100,
+    };
     avdtp_config_atrac_store(media_codec_config_data, &configuration);
     media_codec_config_len = 4;
 }
@@ -1949,13 +1954,7 @@ static void stdin_process(char cmd){
                 printf("Remote Stream Endpoints not discovered yet, please discover stream endpoints first\n");
                 break;
             }
-            static int i = -1;
-            if ( (i+1) ==  num_remote_seps){
-                i = 0;
-            } else {
-                i++;
-            }
-            media_tracker.remote_seid = remote_seps[i].sep.seid;
+            media_tracker.remote_seid = remote_seps[selected_remote_sep_index].sep.seid;
             printf("Get capabilities of stream endpoint with seid %d\n", media_tracker.remote_seid);
             status = avdtp_source_get_capabilities(media_tracker.avdtp_cid, media_tracker.remote_seid);
             break;
