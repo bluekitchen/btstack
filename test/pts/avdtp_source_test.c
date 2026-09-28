@@ -2165,6 +2165,10 @@ static void stdin_process(char cmd){
             printf("Reject get all capabilities\n");
             avdtp_acceptor_reject_remote_command(AVDTP_SI_GET_ALL_CAPABILITIES);
             break;
+        case 'Z':
+            printf("Reject set configuration\n");
+            avdtp_acceptor_reject_remote_command(AVDTP_SI_SET_CONFIGURATION);
+            break;
         case '\n':
         case '\r':
             break;
