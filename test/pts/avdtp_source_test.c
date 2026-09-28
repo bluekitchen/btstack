@@ -1438,6 +1438,15 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             avdtp_media_codec_capabilities_aac_t aac_capabilities;
             aac_capabilities.sampling_frequency_bitmap = a2dp_subevent_signaling_media_codec_mpeg_aac_capability_get_sampling_frequency_bitmap(packet);
             aac_capabilities.object_type_bitmap = a2dp_subevent_signaling_media_codec_mpeg_aac_capability_get_object_type_bitmap(packet);
+            // pick first one that's supported. bitmap is bit 7-0. See A2DP Spec v1.4, 4.5.2.1
+            for (avdtp_aac_object_type_t i = AVDTP_AAC_MPEG2_LC; i <= AVDTP_AAC_MPEG4_HE_AAC_ELDv2 ; i++){
+                uint8_t bitmask = 1u << (7-i);
+                if ((aac_capabilities.object_type_bitmap & bitmask) != 0){
+                    printf("Select Object Type: %u\n", i);
+                    aac_object_type = i;
+                    break;
+                }
+            }
             aac_capabilities.channels_bitmap = a2dp_subevent_signaling_media_codec_mpeg_aac_capability_get_channels_bitmap(packet);
             aac_capabilities.bit_rate = a2dp_subevent_signaling_media_codec_mpeg_aac_capability_get_bit_rate(packet);
             aac_capabilities.vbr = a2dp_subevent_signaling_media_codec_mpeg_aac_capability_get_vbr(packet);
