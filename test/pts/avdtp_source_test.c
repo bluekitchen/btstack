@@ -1877,6 +1877,7 @@ static void show_usage(void){
     printf("\n--- Bluetooth AVDTP SOURCE Test Console %s ---\n", bd_addr_to_str(iut_address));
     printf("c      - create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("C      - disconnect\n");
+    printf("L      - simulate link loss\n");
     printf("d      - discover stream endpoints\n");
     printf("z      - select remote endpoint\n");
     printf("g      - get capabilities     for remote seid %u\n", media_tracker.remote_seid);
@@ -1986,6 +1987,16 @@ static void stdin_process(char cmd){
             printf("Disconnect AVDTP Source\n");
             status = avdtp_source_disconnect(media_tracker.avdtp_cid);
             break;
+        case 'L': {
+            hci_connection_t * connection = hci_connection_for_bd_addr_and_type(device_addr, BD_ADDR_TYPE_ACL);
+            if (connection == NULL){
+                printf("No ACL connection to %s\n", bd_addr_to_str(device_addr));
+                break;
+            }
+            printf("Simulate link loss for AVDTP Source\n");
+            status = hci_send_cmd(&hci_disconnect, connection->con_handle, ERROR_CODE_CONNECTION_TIMEOUT);
+            break;
+        }
         case 'd':
             printf("Discover stream endpoints of %s\n", bd_addr_to_str(device_addr));
             num_remote_seps = 0;
