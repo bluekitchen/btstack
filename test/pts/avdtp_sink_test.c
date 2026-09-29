@@ -1178,14 +1178,31 @@ static uint8_t media_sbc_codec_reconfiguration[] = {
 };
 
 static uint8_t media_aac_codec_capabilities[] = {
-        (AVDTP_AAC_MPEG4_LTP << 1 | 1),   // object type(7) + DRC(1)
+        0xFF,   // object type(7) + DRC(1)
         0xFF,   // Sampling Frequency
         0xFF,   // Sampling Frequency(4) + Channels (4)
         0xFF,   // VBR(1) + Bit Rate(7)
         0xFF,      // Bit Rate (8)
         0xFF       // Bit Rate (8)
 };
+
+static uint8_t media_mpegd_usac_codec_capabilities[] = {
+        0xBF,   // object type + dynamic range control
+        0xFF,   // sampling frequencies [19:12]
+        0xFF,   // sampling frequencies [11:8] + channels
+        0xFF,   // VBR + bit rate [22:16]
+        0xFF,   // bit rate [15:8]
+        0xFF,   // bit rate [7:0]
+        0x00
+};
+
 static uint8_t media_aac_codec_configuration[6];
+#ifdef HAVE_AAC_FDK
+static uint8_t local_stream_endpoint_aac_media_codec_configuration[6];
+#endif
+
+static uint8_t local_stream_endpoint_aac_media_mpeg_12_codec_configuration[6];
+static uint8_t media_mpegd_usac_codec_configuration[7];
 
 #ifdef HAVE_ATRAC
 static uint8_t media_atrac_codec_capabilities[] = {
@@ -1322,6 +1339,16 @@ static void stdin_process(char cmd){
             printf("Disconnect AVDTP Sink\n");
             status = avdtp_sink_disconnect(avdtp_cid);
             break;
+        case 'L': {
+            hci_connection_t * connection = hci_connection_for_bd_addr_and_type(device_addr, BD_ADDR_TYPE_ACL);
+            if (connection == NULL){
+                printf("No ACL connection to %s\n", bd_addr_to_str(device_addr));
+                break;
+            }
+            printf("Simulate link loss for AVDTP Sink\n");
+            status = hci_send_cmd(&hci_disconnect, connection->con_handle, ERROR_CODE_CONNECTION_TIMEOUT);
+            break;
+        }
         case 'd':
             printf("Discover stream endpoints of %s\n", bd_addr_to_str(device_addr));
             first_remote_seid = 0;
@@ -1504,14 +1531,26 @@ int btstack_main(int argc, const char * argv[]){
     // in PTS 7.6.1 Build 4, test AVDTP/SNK/ACP/SIG/SMG/BI-08-C fails if AAC Endpoint is defined last
 #ifdef HAVE_AAC_FDK
     // Setup AAC Endpoint
-    local_stream_endpoint = avdtp_sink_create_stream_endpoint(AVDTP_SINK, AVDTP_AUDIO);
+    local_stream_endpoint = a2dp_sink_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_MPEG_2_4_AAC, (uint8_t *) media_aac_codec_capabilities, sizeof(media_aac_codec_capabilities), (uint8_t*) local_stream_endpoint_aac_media_codec_configuration, sizeof(local_stream_endpoint_aac_media_codec_configuration));
     btstack_assert(local_stream_endpoint != NULL);
     local_stream_endpoint->media_codec_configuration_info = media_aac_codec_configuration;
     local_stream_endpoint->media_codec_configuration_len  = sizeof(media_aac_codec_configuration);
     local_seid_aac = avdtp_local_seid(local_stream_endpoint);
-    avdtp_sink_register_media_transport_category(local_seid_aac);
-    avdtp_sink_register_media_codec_category(local_seid_aac, AVDTP_AUDIO, AVDTP_CODEC_MPEG_1_2_AUDIO, media_aac_codec_capabilities, sizeof(media_aac_codec_capabilities));
 #endif
+
+    // - MPEG1/2 Layer 3
+    local_stream_endpoint = a2dp_sink_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_MPEG_1_2_AUDIO, (uint8_t *) media_aac_codec_capabilities, sizeof(media_aac_codec_capabilities), (uint8_t*) local_stream_endpoint_aac_media_mpeg_12_codec_configuration, sizeof(local_stream_endpoint_aac_media_mpeg_12_codec_configuration));
+    btstack_assert(local_stream_endpoint != NULL);
+    local_stream_endpoint->media_codec_configuration_info = local_stream_endpoint_aac_media_mpeg_12_codec_configuration;
+    local_stream_endpoint->media_codec_configuration_len  = sizeof(local_stream_endpoint_aac_media_mpeg_12_codec_configuration);
+    avdtp_source_register_delay_reporting_category(avdtp_local_seid(local_stream_endpoint));
+
+    // - MPEG1/2 Layer 3
+    local_stream_endpoint = a2dp_sink_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_MPEG_D_USAC, (uint8_t *) media_mpegd_usac_codec_capabilities, sizeof(media_mpegd_usac_codec_capabilities), (uint8_t*) media_mpegd_usac_codec_configuration, sizeof(media_mpegd_usac_codec_configuration));
+    btstack_assert(local_stream_endpoint != NULL);
+    local_stream_endpoint->media_codec_configuration_info = media_mpegd_usac_codec_configuration;
+    local_stream_endpoint->media_codec_configuration_len  = sizeof(media_mpegd_usac_codec_configuration);
+    avdtp_source_register_delay_reporting_category(avdtp_local_seid(local_stream_endpoint));
 
 #ifdef HAVE_MPEG_D_USAC
     // Setup MPEG-D Usac Endpoint
