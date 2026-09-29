@@ -1010,7 +1010,8 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
         }
 #endif
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_OTHER_CONFIGURATION:{
-            codec_type = AVDTP_CODEC_NON_A2DP;
+            printf("L      - simulate link loss\n");
+            printf("=      - delete link key for addr %s\n", bd_addr_to_str(device_addr));            codec_type = AVDTP_CODEC_NON_A2DP;
             local_seid = a2dp_subevent_signaling_media_codec_other_configuration_get_local_seid(packet);
             const uint8_t *media_info = avdtp_subevent_signaling_media_codec_other_configuration_get_media_codec_information(packet);
             vendor_id = get_vendor_id(media_info);
@@ -1295,6 +1296,8 @@ static void show_usage(void){
 #endif
     printf("\n");
     printf("c      - create connection to addr %s\n", bd_addr_to_str(device_addr));
+    printf("L      - simulate link loss\n");
+    printf("*      - delete link key for addr %s\n", bd_addr_to_str(device_addr));
     printf("d      - discover stream endpoints\n");
     printf("g      - get capabilities\n");
     printf("a      - get all capabilities\n");
@@ -1349,6 +1352,10 @@ static void stdin_process(char cmd){
             status = hci_send_cmd(&hci_disconnect, connection->con_handle, ERROR_CODE_CONNECTION_TIMEOUT);
             break;
         }
+        case '*':
+            printf("Delete link key for %s\n", bd_addr_to_str(device_addr));
+            gap_drop_link_key_for_bd_addr(device_addr);
+            break;
         case 'd':
             printf("Discover stream endpoints of %s\n", bd_addr_to_str(device_addr));
             first_remote_seid = 0;

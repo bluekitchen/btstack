@@ -1878,6 +1878,7 @@ static void show_usage(void){
     printf("c      - create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("C      - disconnect\n");
     printf("L      - simulate link loss\n");
+    printf("*      - delete link key for addr %s\n", bd_addr_to_str(device_addr));
     printf("d      - discover stream endpoints\n");
     printf("z      - select remote endpoint\n");
     printf("g      - get capabilities     for remote seid %u\n", media_tracker.remote_seid);
@@ -1997,6 +1998,10 @@ static void stdin_process(char cmd){
             status = hci_send_cmd(&hci_disconnect, connection->con_handle, ERROR_CODE_CONNECTION_TIMEOUT);
             break;
         }
+        case '*':
+            printf("Delete link key for %s\n", bd_addr_to_str(device_addr));
+            gap_drop_link_key_for_bd_addr(device_addr);
+            break;
         case 'd':
             printf("Discover stream endpoints of %s\n", bd_addr_to_str(device_addr));
             num_remote_seps = 0;
