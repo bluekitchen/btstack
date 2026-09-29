@@ -288,6 +288,11 @@ static uint8_t local_stream_endpoint_sbc_media_codec_configuration[4];
 #ifdef HAVE_AAC_FDK
 static uint8_t local_stream_endpoint_aac_media_codec_configuration[6];
 #endif
+
+static uint8_t local_stream_endpoint_aac_media_mpeg_12_codec_configuration[6];
+static avdtp_media_codec_capabilities_aac_t aac_mpeg_12_configuration;
+static uint8_t media_mpegd_usac_codec_configuration[7];
+
 static uint8_t local_stream_endpoint_ldac_media_codec_configuration[8];
 static avdtp_media_codec_configuration_ldac_t ldac_configuration;
 static uint8_t local_stream_endpoint_aptx_media_codec_configuration[7];
@@ -299,6 +304,17 @@ static avdtp_media_codec_configuration_lc3plus_t lc3plus_configuration;
 
 static codec_specific_error_code_t reject_configuration_reason = 0;
 static avdtp_aac_object_type_t aac_object_type = AVDTP_AAC_MPEG2_LC;
+
+static uint8_t media_mpegd_usac_codec_capabilities[] = {
+        0xBF,   // object type + dynamic range control
+        0xFF,   // sampling frequencies [19:12]
+        0xFF,   // sampling frequencies [11:8] + channels
+        0xFF,   // VBR + bit rate [22:16]
+        0xFF,   // bit rate [15:8]
+        0xFF,   // bit rate [7:0]
+        0x00
+};
+
 
 static uint8_t media_config_validator_packet_handler(const avdtp_stream_endpoint_t * stream_endpoint, const uint8_t * event, uint16_t size){
     return (uint8_t) reject_configuration_reason;
@@ -770,6 +786,7 @@ static void avdtp_audio_timeout_handler(btstack_timer_source_t * timer){
     context->samples_ready += num_samples;
 
     if (context->codec_ready_to_send) return;
+    if (sc.local_stream_endpoint == NULL) return;
 
     avdtp_media_codec_type_t codec_type = sc.local_stream_endpoint->remote_configuration.media_codec.media_codec_type;
     switch (codec_type){
@@ -1109,6 +1126,12 @@ static int convert_aac_object_type(int bitmap) {
             return AOT_AAC_LC;
         case AVDTP_AAC_MPEG2_LC:
             // https://lists.freedesktop.org/archives/gstreamer-commits/2016-September/096332.html
+            return AOT_AAC_LC;
+        case AVDTP_AAC_MPEG4_HE_AAC:
+            return AOT_AAC_LC;
+        case AVDTP_AAC_MPEG4_HE_AACv2:
+            return AOT_AAC_LC;
+        case AVDTP_AAC_MPEG4_HE_AAC_ELDv2:
             return AOT_AAC_LC;
         default:
             printf("invalid aac aot config %d\n", bitmap);
@@ -1573,6 +1596,11 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 
             break;
         }
+        case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_MPEG_D_USAC_CONFIGURATION:
+            sc.local_stream_endpoint = avdtp_get_source_stream_endpoint_for_media_codec(AVDTP_CODEC_MPEG_D_USAC);
+            // TODO: initialize AVDTP_CODEC_MPEG_D_USAC Audio encoder
+            printf("Config not handled for %s\n", codec_name_for_type(AVDTP_CODEC_MPEG_D_USAC));
+            break;
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_MPEG_AAC_CONFIGURATION: {
             printf("Set configuration and init encoder\n");
@@ -1587,6 +1615,8 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             aac_configuration.bit_rate = a2dp_subevent_signaling_media_codec_mpeg_aac_configuration_get_bit_rate(
                     packet);
             aac_configuration.vbr = a2dp_subevent_signaling_media_codec_mpeg_aac_configuration_get_vbr(packet);
+
+            sc.local_stream_endpoint = avdtp_get_source_stream_endpoint_for_media_codec(AVDTP_CODEC_MPEG_2_4_AAC);
 
             printf("A2DP Source: Received AAC configuration! Sampling frequency: %u, object type %u, channel mode %u, bitrate %u, vbr: %u\n",
                    aac_configuration.sampling_frequency, aac_configuration.object_type, aac_configuration.channels,
@@ -1653,6 +1683,11 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
         }
 
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_MPEG_AUDIO_CONFIGURATION:
+            sc.local_stream_endpoint = avdtp_get_source_stream_endpoint_for_media_codec(AVDTP_CODEC_MPEG_1_2_AUDIO);
+            // TODO: initialize MPEG-1/2 Audio encoder
+            printf("Config not handled for %s\n", codec_name_for_type(AVDTP_CODEC_MPEG_1_2_AUDIO));
+            break;
+
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_ATRAC_CONFIGURATION:
             // TODO: handle other configuration event
             printf("Config not handled for %s\n", codec_name_for_type(remote_seps[selected_remote_sep_index].sep.capabilities.media_codec.media_codec_type));
@@ -2242,7 +2277,18 @@ int btstack_main(int argc, const char * argv[]){
 #endif
 
     // - MPEG1/2 Layer 3
-    // ..
+    stream_endpoint = a2dp_source_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_MPEG_1_2_AUDIO, (uint8_t *) media_aac_codec_capabilities, sizeof(media_aac_codec_capabilities), (uint8_t*) local_stream_endpoint_aac_media_mpeg_12_codec_configuration, sizeof(local_stream_endpoint_aac_media_mpeg_12_codec_configuration));
+    btstack_assert(stream_endpoint != NULL);
+    stream_endpoint->media_codec_configuration_info = local_stream_endpoint_aac_media_mpeg_12_codec_configuration;
+    stream_endpoint->media_codec_configuration_len  = sizeof(local_stream_endpoint_aac_media_mpeg_12_codec_configuration);
+    avdtp_source_register_delay_reporting_category(avdtp_local_seid(stream_endpoint));
+
+    // - MPEG1/2 Layer 3
+    stream_endpoint = a2dp_source_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_MPEG_D_USAC, (uint8_t *) media_mpegd_usac_codec_capabilities, sizeof(media_mpegd_usac_codec_capabilities), (uint8_t*) media_mpegd_usac_codec_configuration, sizeof(media_mpegd_usac_codec_configuration));
+    btstack_assert(stream_endpoint != NULL);
+    stream_endpoint->media_codec_configuration_info = media_mpegd_usac_codec_configuration;
+    stream_endpoint->media_codec_configuration_len  = sizeof(media_mpegd_usac_codec_configuration);
+    avdtp_source_register_delay_reporting_category(avdtp_local_seid(stream_endpoint));
 
 #ifdef HAVE_LDAC_ENCODER
     // - LDAC
