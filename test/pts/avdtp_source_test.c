@@ -1995,7 +1995,7 @@ static void stdin_process(char cmd){
                 break;
             }
             printf("Simulate link loss for AVDTP Source\n");
-            status = hci_send_cmd(&hci_disconnect, connection->con_handle, ERROR_CODE_CONNECTION_TIMEOUT);
+            status = gap_disconnect(connection->con_handle);
             break;
         }
         case '*':
