@@ -369,7 +369,7 @@ typedef struct {
 static const int attr_bitmap_title_and_cover = (1 << AVRCP_MEDIA_ATTR_TITLE ) | (1 << AVRCP_MEDIA_ATTR_DEFAULT_COVER_ART);
 // attribute ids start with 1
 static const int attr_bitmap_all_including_cover_art = ((1 << AVRCP_MEDIA_ATTR_DEFAULT_COVER_ART) - 1) * 2;
-
+static const avrcp_media_attribute_id_t attr_bitmap_00_08[] = { 0,1,2,3,4,5,6,7,8 };
 
 static avrcp_play_status_info_t play_info;
 static media_codec_configuration_sbc_t sbc_configuration;
@@ -2664,7 +2664,6 @@ static void stdin_process(char * cmd, int size){
                     printf("Get item attributes of first media item for media player list scope\n");
                     avrcp_browsing_controller_get_item_attributes_for_scope(browsing_cid, media_element_items[0].uid, browsing_uid_counter, attr_bitmap_title_and_cover, AVRCP_BROWSING_MEDIA_PLAYER_LIST);
                     break;
-                
                 case 'l': 
                     printf("Get total num items for media player list scope\n");
                     status = avrcp_browsing_controller_get_total_nr_items_for_scope(browsing_cid, AVRCP_BROWSING_MEDIA_PLAYER_LIST);
@@ -2782,11 +2781,9 @@ static void stdin_process(char * cmd, int size){
                 }
 
                 case 'f':
-                    printf("Send fragmented command\n");
-                    status = avrcp_controller_send_custom_command(avrcp_cid, AVRCP_CTYPE_CONTROL, 
-                        AVRCP_SUBUNIT_TYPE_PANEL, AVRCP_SUBUNIT_ID, 
-                        0xAA, BT_SIG_COMPANY_ID,
-                        fragmented_message, sizeof(fragmented_message));
+                    printf("Send fragmented command, message size %d\n", sizeof(fragmented_message));
+                    avrcp_limit_mtu(avrcp_cid, 30);
+                    status = avrcp_controller_get_element_attributes(avrcp_cid, 9, attr_bitmap_00_08);
                     break;
 
                 default:
