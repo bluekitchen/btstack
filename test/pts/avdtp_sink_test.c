@@ -974,6 +974,11 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             avdtp_sink_delay_report(avdtp_cid, local_seid, 100);
             break;
 
+        case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_MPEG_D_USAC_CONFIGURATION:
+            codec_type = AVDTP_CODEC_MPEG_D_USAC;
+            // No MPEG-D USAC codec is available, so ignore the configuration data.
+            break;
+
 #ifdef HAVE_AAC_FDK
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_MPEG_AAC_CONFIGURATION:{
             codec_type = AVDTP_CODEC_MPEG_2_4_AAC;
@@ -1011,7 +1016,8 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 #endif
         case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_OTHER_CONFIGURATION:{
             printf("L      - simulate link loss\n");
-            printf("=      - delete link key for addr %s\n", bd_addr_to_str(device_addr));            codec_type = AVDTP_CODEC_NON_A2DP;
+            printf("=      - delete link key for addr %s\n", bd_addr_to_str(device_addr));
+            codec_type = AVDTP_CODEC_NON_A2DP;
             local_seid = a2dp_subevent_signaling_media_codec_other_configuration_get_local_seid(packet);
             const uint8_t *media_info = avdtp_subevent_signaling_media_codec_other_configuration_get_media_codec_information(packet);
             vendor_id = get_vendor_id(media_info);
