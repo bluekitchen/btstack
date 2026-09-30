@@ -2274,14 +2274,6 @@ int btstack_main(int argc, const char * argv[]){
     avdtp_set_preferred_sampling_frequency(stream_endpoint, 44100);
     avdtp_set_preferred_channel_mode(stream_endpoint, AVDTP_SBC_STEREO);
 
-    stream_endpoint = a2dp_source_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_SBC, (uint8_t *) media_sbc_codec_capabilities, sizeof(media_sbc_codec_capabilities), (uint8_t*) local_stream_endpoint_sbc_media_codec_configuration, sizeof(local_stream_endpoint_sbc_media_codec_configuration));
-    btstack_assert(stream_endpoint != NULL);
-    stream_endpoint->media_codec_configuration_info = local_stream_endpoint_sbc_media_codec_configuration;
-    stream_endpoint->media_codec_configuration_len  = sizeof(local_stream_endpoint_sbc_media_codec_configuration);
-    avdtp_source_register_delay_reporting_category(avdtp_local_seid(stream_endpoint));
-    avdtp_set_preferred_sampling_frequency(stream_endpoint, 44100);
-    avdtp_set_preferred_channel_mode(stream_endpoint, AVDTP_SBC_STEREO);
-
 #ifdef HAVE_AAC_FDK
     printf("HAVE_AAC_FDK\n");
     // - AAC
@@ -2299,12 +2291,21 @@ int btstack_main(int argc, const char * argv[]){
     stream_endpoint->media_codec_configuration_len  = sizeof(local_stream_endpoint_aac_media_mpeg_12_codec_configuration);
     avdtp_source_register_delay_reporting_category(avdtp_local_seid(stream_endpoint));
 
-    // - MPEG1/2 Layer 3
+    // - MPEG-D USAC
     stream_endpoint = a2dp_source_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_MPEG_D_USAC, (uint8_t *) media_mpegd_usac_codec_capabilities, sizeof(media_mpegd_usac_codec_capabilities), (uint8_t*) media_mpegd_usac_codec_configuration, sizeof(media_mpegd_usac_codec_configuration));
     btstack_assert(stream_endpoint != NULL);
     stream_endpoint->media_codec_configuration_info = media_mpegd_usac_codec_configuration;
     stream_endpoint->media_codec_configuration_len  = sizeof(media_mpegd_usac_codec_configuration);
     avdtp_source_register_delay_reporting_category(avdtp_local_seid(stream_endpoint));
+
+    // -- SBC
+    stream_endpoint = a2dp_source_create_stream_endpoint(AVDTP_AUDIO, AVDTP_CODEC_SBC, (uint8_t *) media_sbc_codec_capabilities, sizeof(media_sbc_codec_capabilities), (uint8_t*) local_stream_endpoint_sbc_media_codec_configuration, sizeof(local_stream_endpoint_sbc_media_codec_configuration));
+    btstack_assert(stream_endpoint != NULL);
+    stream_endpoint->media_codec_configuration_info = local_stream_endpoint_sbc_media_codec_configuration;
+    stream_endpoint->media_codec_configuration_len  = sizeof(local_stream_endpoint_sbc_media_codec_configuration);
+    avdtp_source_register_delay_reporting_category(avdtp_local_seid(stream_endpoint));
+    avdtp_set_preferred_sampling_frequency(stream_endpoint, 44100);
+    avdtp_set_preferred_channel_mode(stream_endpoint, AVDTP_SBC_STEREO);
 
 #ifdef HAVE_LDAC_ENCODER
     // - LDAC

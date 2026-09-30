@@ -49,7 +49,7 @@
 - A2DP/SRC/SET/BV-03-I : g, s, o, m
 - A2DP/SRC/SET/BV-04-I : (wait)
 - A2DP/SRC/SET/BV-05-I : (g, s, o, m, C, c) x 4
-- A2DP/SRC/SET/BV-06-I : (C, (ok)) x 3
+- A2DP/SRC/SET/BV-06-I : L x 3
 
 - A2DP/SRC/SUS/BV-01-I : g, s, o, m, P
 - A2DP/SRC/SUS/BV-02-I : g, s, o, m
