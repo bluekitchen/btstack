@@ -26,11 +26,11 @@ Tool: avrcp_test
 - AVRCP/CT/CA/BV-11-C: c, #1, $, 35
 - AVRCP/CT/CA/BV-13-C: c, #1, $, 31, 32
 - AVRCP/CT/CA/BV-15-C: c, #1, (auto disconnect), #1, /, 35
-- AVRCP/CT/CA/BV-17-C: c, d, #1, (auto disconnect), #1, /, 35
-- AVRCP/CT/CA/BV-18-C: c, d, #1, pQ, pT, pQ, -- TODO: auto disconnect --, #1, pQ, pT, pQ, p1, 35
-- AVRCP/CT/CA/BV-04-C: c, #1, $, 31, 33
-- AVRCP/CT/CA/BV-02-C: c, #1, $, 35
-- AVRCP/CT/CA/BV-06-C: c, #1, $, 35
+- AVRCP/CT/CA/BV-17-C: #1, y, (auto disconnect), #1, y, $, 35
+- AVRCP/CT/CA/BV-18-C: #1, pQ, pW, $, 32
+- AVRCP/CT/CA/BV-04-C: #1, $, 31, ok, 33
+- AVRCP/CT/CA/BV-02-C: #1, $, 35
+- AVRCP/CT/CA/BV-06-C: ##1, $, 35
 
 - AVRCP/CT/CEC/BV-01-C: a, c
 - AVRCP/CT/CEC/BV-02-C: (wait)
