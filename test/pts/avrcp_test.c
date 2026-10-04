@@ -64,8 +64,9 @@
 #ifdef HAVE_BTSTACK_STDIN
 
 #endif
+// Initially set to the fixed PTS address. Incoming AVDTP and AVRCP connections
+// replace it so every subsequently initiated connection targets that peer.
 static bd_addr_t device_addr;
-static bd_addr_t device_addr_browsing;
 static uint8_t  response_buffer[400];
 static uint16_t response_buffer_num_items;
 
@@ -151,8 +152,6 @@ static int media_player_item_index = -1;
 
 static avrcp_browsable_item_t folders[AVRCP_BROWSING_MAX_FOLDERS];
 static int folder_index = -1;
-
-static bd_addr_t device_addr;
 
 static uint16_t avrcp_cid = 0;
 static uint8_t  avrcp_connected = 0;
@@ -552,6 +551,7 @@ static void avdtp_sink_connection_establishment_packet_handler(uint8_t packet_ty
     UNUSED(channel);
     UNUSED(size);
     uint8_t  status;
+    bd_addr_t address;
 
     if (packet_type != HCI_EVENT_PACKET)     return;
     if (packet[0]   != HCI_EVENT_AVDTP_META) return;
@@ -564,6 +564,8 @@ static void avdtp_sink_connection_establishment_packet_handler(uint8_t packet_ty
                 printf("AVDTP connection failed: status 0x%02x.\n", status);
                 break;
             }
+            avdtp_subevent_signaling_connection_established_get_bd_addr(packet, address);
+            bd_addr_copy(device_addr, address);
             printf("AVDTP connection established: avdtp_cid 0x%02x.\n", avdtp_cid);
             break;
         case AVDTP_SUBEVENT_SIGNALING_CONNECTION_RELEASED:
@@ -625,6 +627,7 @@ static void avdtp_source_connection_establishment_packet_handler(uint8_t packet_
                 printf(" AVRCP target test: Connection failed, received status 0x%02x\n", status);
                 break;
             }
+            bd_addr_copy(device_addr, address);
             if (!media_tracker.a2dp_cid){
                 media_tracker.a2dp_cid = cid;
             } else if (cid != media_tracker.a2dp_cid){
@@ -776,6 +779,7 @@ static void avrcp_connection_establishment_packet_handler(uint8_t packet_type, u
             avrcp_cid = local_cid;
             avrcp_connected = 1;
             avrcp_subevent_connection_established_get_bd_addr(packet, event_addr);
+            bd_addr_copy(device_addr, event_addr);
             printf("AVRCP connection established: avrcp_cid 0x%02x.\n", avrcp_cid);
 
             avrcp_target_support_event(avrcp_cid, AVRCP_NOTIFICATION_EVENT_PLAYBACK_STATUS_CHANGED);
@@ -1922,7 +1926,7 @@ static void show_usage(void){
 
     printf("c      - AVRCP create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("C      - AVRCP disconnect\n");
-    printf("d      - AVRCP Browsing Controller create connection to addr %s\n", bd_addr_to_str(device_addr_browsing));
+    printf("d      - AVRCP Browsing Controller create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("D      - AVRCP Browsing Controller disconnect\n");
     printf("#1     - Cover Art connect to addr %s\n", bd_addr_to_str(iut_address));
     printf("#2     - Cover Art disconnect\n");
@@ -2135,8 +2139,8 @@ static void stdin_process(char * cmd, int size){
                 printf(" You must first create AVRCP connection for control to addr %s.\n", bd_addr_to_str(device_addr));
                 break;
             }
-            printf(" - Create AVRCP connection for browsing to addr %s.\n", bd_addr_to_str(device_addr_browsing));
-            status = avrcp_browsing_connect(device_addr_browsing, ertm_buffer, sizeof(ertm_buffer), &ertm_config, &browsing_cid);
+            printf(" - Create AVRCP connection for browsing to addr %s.\n", bd_addr_to_str(device_addr));
+            status = avrcp_browsing_connect(device_addr, ertm_buffer, sizeof(ertm_buffer), &ertm_config, &browsing_cid);
             break;
         case 'D':
             if (avrcp_browsing_connected){
@@ -3166,7 +3170,6 @@ int btstack_main(int argc, const char * argv[]){
 
     // parse human readable Bluetooth address
     sscanf_bd_addr(pts_addr_string, device_addr);
-    sscanf_bd_addr(pts_addr_string, device_addr_browsing);
     btstack_stdin_pts_setup(stdin_process);
 
     // turn on!
