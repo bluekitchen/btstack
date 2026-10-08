@@ -765,11 +765,6 @@ static void avrcp_connection_establishment_packet_handler(uint8_t packet_type, u
     switch (packet[2]){
         case AVRCP_SUBEVENT_CONNECTION_ESTABLISHED: {
             local_cid = avrcp_subevent_connection_established_get_avrcp_cid(packet);
-            if (browsing_cid != 0 && browsing_cid != local_cid) {
-                printf("AVRCP connection failed: expected 0x%02X l2cap cid, received 0x%02X\n", browsing_cid, local_cid);
-                return;
-            }
-
             status = avrcp_subevent_connection_established_get_status(packet);
             if (status != ERROR_CODE_SUCCESS){
                 printf("AVRCP connection failed: status 0x%02x\n", status);
@@ -839,11 +834,6 @@ static void avrcp_browsing_connection_establishment_packet_handler(uint8_t packe
     switch (packet[2]){
         case AVRCP_SUBEVENT_INCOMING_BROWSING_CONNECTION:
             local_cid = avrcp_subevent_incoming_browsing_connection_get_browsing_cid(packet);
-            if (browsing_cid != 0 && browsing_cid != local_cid) {
-                printf("AVRCP Browsing connection failed: expected 0x%02x l2cap cid, received 0x%02X\n", browsing_cid, local_cid);
-                avrcp_browsing_decline_incoming_connection(browsing_cid);
-                return;
-            }
             browsing_cid = local_cid;
             printf("AVRCP Browsing configure incoming connection: browsing cid 0x%02x\n", browsing_cid);
             avrcp_browsing_configure_incoming_connection(browsing_cid, ertm_buffer, sizeof(ertm_buffer), &ertm_config);
