@@ -632,14 +632,14 @@ static void avdtp_source_connection_establishment_packet_handler(uint8_t packet_
             if (!media_tracker.a2dp_cid){
                 media_tracker.a2dp_cid = cid;
             } else if (cid != media_tracker.a2dp_cid){
-                printf(" AVRCP target test: Connection failed, received cid 0x%02x, expected cid 0x%02x\n", cid, media_tracker.a2dp_cid);
+                printf("AVRCP target test: Connection failed, received cid 0x%02x, expected cid 0x%02x\n", cid, media_tracker.a2dp_cid);
                 break;
             }
-            printf(" AVRCP target test: Connected to address %s, a2dp cid 0x%02x.\n", bd_addr_to_str(address), media_tracker.a2dp_cid);
+            printf("AVRCP target test: Connected to address %s, a2dp cid 0x%02x.\n", bd_addr_to_str(address), media_tracker.a2dp_cid);
             break;
 
          case AVDTP_SUBEVENT_SIGNALING_MEDIA_CODEC_SBC_CONFIGURATION:{
-            printf(" AVRCP target test: Received SBC codec configuration.\n");
+            printf("AVRCP target test: Received SBC codec configuration.\n");
             sbc_configuration.reconfigure = avdtp_subevent_signaling_media_codec_sbc_configuration_get_reconfigure(packet);
             sbc_configuration.num_channels = avdtp_subevent_signaling_media_codec_sbc_configuration_get_num_channels(packet);
             sbc_configuration.sampling_frequency = avdtp_subevent_signaling_media_codec_sbc_configuration_get_sampling_frequency(packet);
@@ -686,17 +686,17 @@ static void avdtp_source_connection_establishment_packet_handler(uint8_t packet_
             avdtp_subevent_streaming_connection_established_get_bd_addr(packet, address);
             status = avdtp_subevent_streaming_connection_established_get_status(packet);
             if (status){
-                printf(" AVRCP target test: Stream failed, status 0x%02x.\n", status);
+                printf("AVRCP target test: Stream failed, status 0x%02x.\n", status);
                 break;
             }
             local_seid = avdtp_subevent_streaming_connection_established_get_local_seid(packet);
             if (local_seid != media_tracker.local_seid){
-                printf(" AVRCP target test: Stream failed, wrong local seid %d, expected %d.\n", local_seid, media_tracker.local_seid);
+                printf("AVRCP target test: Stream failed, wrong local seid %d, expected %d.\n", local_seid, media_tracker.local_seid);
                 break;
             }
-            printf(" AVRCP target test: Stream established, address %s, a2dp cid 0x%02x, local seid %d, remote seid %d.\n", bd_addr_to_str(address),
+            printf("AVRCP target test: Stream established, address %s, a2dp cid 0x%02x, local seid %d, remote seid %d.\n", bd_addr_to_str(address),
                 media_tracker.a2dp_cid, media_tracker.local_seid, avdtp_subevent_streaming_connection_established_get_remote_seid(packet));
-            printf(" AVRCP target test: Start playing mod, a2dp cid 0x%02x.\n", media_tracker.a2dp_cid);
+            printf("AVRCP target test: Start playing mod, a2dp cid 0x%02x.\n", media_tracker.a2dp_cid);
             media_tracker.stream_opened = 1;
             data_source = STREAM_MOD;
             // status = a2dp_source_start_stream(media_tracker.a2dp_cid, media_tracker.local_seid);
@@ -709,7 +709,7 @@ static void avdtp_source_connection_establishment_packet_handler(uint8_t packet_
         //         avrcp_target_set_playback_status(avrcp_cid, AVRCP_PLAYBACK_STATUS_PLAYING);
         //     }
         //     // a2dp_demo_timer_start(&media_tracker);
-        //     printf(" AVRCP target test: Stream started.\n");
+        //     printf("AVRCP target test: Stream started.\n");
         //     break;
 
         // case AVDTP_SUBEVENT_STREAMING_CAN_SEND_MEDIA_PACKET_NOW:
@@ -721,7 +721,7 @@ static void avdtp_source_connection_establishment_packet_handler(uint8_t packet_
         //     if (avrcp_connected){
         //         avrcp_target_set_playback_status(avrcp_cid, AVRCP_PLAYBACK_STATUS_PAUSED);
         //     }
-        //     printf(" AVRCP target test: Stream paused.\n");
+        //     printf("AVRCP target test: Stream paused.\n");
         //     // a2dp_demo_timer_stop(&media_tracker);
         //     break;
 
@@ -730,7 +730,7 @@ static void avdtp_source_connection_establishment_packet_handler(uint8_t packet_
         //     cid = avdtp_subevent_stream_released_get_a2dp_cid(packet);
         //     if (cid == media_tracker.a2dp_cid) {
         //         media_tracker.stream_opened = 0;
-        //         printf(" AVRCP target test: Stream released.\n");
+        //         printf("AVRCP target test: Stream released.\n");
         //     }
         //     if (avrcp_connected){
         //         avrcp_target_set_now_playing_info(avrcp_cid, NULL, sizeof(tracks)/sizeof(avrcp_track_t));
@@ -743,7 +743,7 @@ static void avdtp_source_connection_establishment_packet_handler(uint8_t packet_
             if (cid == media_tracker.a2dp_cid) {
                 media_tracker.connected = 0;
                 media_tracker.a2dp_cid = 0;
-                printf(" AVRCP target test: Signaling released.\n\n");
+                printf("AVRCP target test: Signaling released.\n\n");
             }
             break;
         default:
@@ -2004,6 +2004,23 @@ static void show_usage(void){
     printf("4p - F3\n");
     printf("4r - F4\n");
     printf("4s - F5\n");
+
+    printf("5a - select\n");
+    printf("5b - up\n");
+    printf("5c - down\n");
+    printf("5d - left\n");
+    printf("5e - right\n");
+    printf("5f - right up\n");
+    printf("5g - right down\n");
+    printf("5h - left up\n");
+    printf("5i - left down\n");
+    printf("5j - root menu\n");
+    printf("5k - setup menu\n");
+    printf("5l - contents menu\n");
+    printf("5m - favorite menu\n");
+    printf("5n - exit\n");
+    printf("5o - page up\n");
+    printf("5p - page down\n");
 
     printf("i/I - register/deregister PLAYBACK_STATUS_CHANGED\n");
     printf("s/S - register/deregister TRACK_CHANGED\n");
