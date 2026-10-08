@@ -625,7 +625,7 @@ static void avdtp_source_connection_establishment_packet_handler(uint8_t packet_
             status = avdtp_subevent_signaling_connection_established_get_status(packet);
 
             if (status != ERROR_CODE_SUCCESS){
-                printf(" AVRCP target test: Connection failed, received status 0x%02x\n", status);
+                printf("AVRCP target test: Connection failed, received status 0x%02x\n", status);
                 break;
             }
             bd_addr_copy(device_addr, address);
@@ -1942,6 +1942,9 @@ static void show_usage(void){
     printf("08 - volume up\n");
     printf("09 - volume down\n");
     printf("00 - mute\n");
+    printf("0r - record\n");
+    printf("0e - eject\n");
+    printf("0v - vendor unique\n");
 
     printf("11 - press and hold: play\n");
     printf("12 - press and hold: stop\n");
@@ -2246,6 +2249,18 @@ static void stdin_process(char * cmd, int size){
                 case '0':
                     printf("AVRCP: mute\n");
                     avrcp_controller_mute(avrcp_cid);
+                    break;
+                case 'r':
+                    printf("AVRCP: record\n");
+                    avrcp_controller_record(avrcp_cid);
+                    break;
+                case 'e':
+                    printf("AVRCP: eject\n");
+                    avrcp_controller_eject(avrcp_cid);
+                    break;
+                case 'v':
+                    printf("AVRCP: vendor unique\n");
+                    avrcp_controller_send_pass_through_cmd(avrcp_cid, AVRCP_OPERATION_ID_VENDOR_UNIQUE);
                     break;
                 default:
                     break;
@@ -2661,7 +2676,7 @@ static void stdin_process(char * cmd, int size){
                     break;
                 case 'l': 
                     printf("Get total num items for media player list scope\n");
-                    status = avrcp_browsing_controller_get_total_nr_items_for_scope(browsing_cid, AVRCP_BROWSING_MEDIA_PLAYER_LIST);
+                    status = avrcp_browsing_controller_get_total_nr_items_for_scope(browsing_cid, AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM);
                     break;
                 case 'L': 
                     printf("Get total num items for now playing scope.\n");
