@@ -369,7 +369,7 @@ typedef struct {
 static const int attr_bitmap_title_and_cover = (1 << AVRCP_MEDIA_ATTR_TITLE ) | (1 << AVRCP_MEDIA_ATTR_DEFAULT_COVER_ART);
 // attribute ids start with 1
 static const int attr_bitmap_all_including_cover_art = ((1 << AVRCP_MEDIA_ATTR_DEFAULT_COVER_ART) - 1) * 2;
-static const avrcp_media_attribute_id_t attr_bitmap_00_08[] = { 0,1,2,3,4,5,6,7,8 };
+static avrcp_media_attribute_id_t attr_bitmap_00_08[] = { 0,1,2,3,4,5,6,7,8 };
 
 static avrcp_play_status_info_t play_info;
 static media_codec_configuration_sbc_t sbc_configuration;
@@ -2808,7 +2808,7 @@ static void stdin_process(char * cmd, int size){
                 }
 
                 case 'f':
-                    printf("Send fragmented command, message size %d\n", sizeof(fragmented_message));
+                    printf("Send fragmented command, message size %zu\n", sizeof(fragmented_message));
                     avrcp_limit_mtu(avrcp_cid, 30);
                     status = avrcp_controller_get_element_attributes(avrcp_cid, 9, attr_bitmap_00_08);
                     break;
