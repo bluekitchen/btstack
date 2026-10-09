@@ -1,5 +1,6 @@
 ## AVRCP Controller tests:
 Tool: avrcp_test
+Set PTS addres in pts/pts_addr.h
 
 - AVRCP/CT/SGSIT/SERR/BV-01-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-01-C: (wait)
@@ -46,56 +47,52 @@ Tool: avrcp_test
 - AVRCP/CT/ICC/BV-01-C: w
 - AVRCP/CT/ICC/BV-02-C: *
 
-- AVRCP/CT/MCN/CB/BV-01-C: pQ
-- AVRCP/CT/MCN/CB/BV-04-C: pQ, pT
-- AVRCP/CT/MCN/CB/BV-07-C: pQ, pT, pQ, p1
-- AVRCP/CT/MCN/CB/BV-12-C: pl
-- AVRCP/CT/MCN/CB/BV-08-C: pQ
-- AVRCP/CT/MCN/CB/BV-02-C: pQ, pW
-- AVRCP/CT/MCN/CB/BV-03-C: pQ, pT
-- AVRCP/CT/MCN/CB/BV-10-C: pQ, pT, pQ, pi, pj
-- AVRCP/CT/MCN/CB/BV-05-C: pQ, pT, pQ, y, pQ, pQ, pT, pQ, 
-    + NOTE: PTS 8.7.3 Build 6 In avrcp_test disable avrcp_controller_enable_notification on AVRCP connect to make this test green
-- AVRCP/CT/MCN/CB/BV-06-C: pQ, pT, pQ, pi, p1
-- AVRCP/CT/MCN/CB/BV-09-C: pQ, pT, pQ, pi, p1
+- AVRCP/CT/MCN/CB/BV-01-C: pp, pO, pQ
+- AVRCP/CT/MCN/CB/BV-04-C: pp, pO, pQ, pT
+- AVRCP/CT/MCN/CB/BV-07-C: pp, pO, pQ, pT, pQ, p1
+- AVRCP/CT/MCN/CB/BV-12-C: pp, pO, pl
+- AVRCP/CT/MCN/CB/BV-08-C: pp, pO, pQ
+- AVRCP/CT/MCN/CB/BV-02-C: pp, pO, pQ, pW
+- AVRCP/CT/MCN/CB/BV-03-C: pp, pO, pQ, pT
+- AVRCP/CT/MCN/CB/BV-10-C: pp, pO,, pQ, pT, pQ, pi, pj
+- AVRCP/CT/MCN/CB/BV-05-C: y, pp, pO, pQ, wait for "UIDS changed", pQ
+- AVRCP/CT/MCN/CB/BV-06-C: pp, pO, pQ, pT, pQ, pi, p1
+- AVRCP/CT/MCN/CB/BV-09-C: pp, pO, pQ, pT, pQ, pi, p1
 
+- AVRCP/CT/MCN/NP/BV-01-C: pp, pO, pQ, pT, pQ, pi
+- AVRCP/CT/MCN/NP/BV-03-C: pp, pO, pQ, pT, pQ, p5
+- AVRCP/CT/MCN/NP/BV-05-C: pp, pO, pj
+- AVRCP/CT/MCN/NP/BV-08-C: pp, pO, pj, p2
+- AVRCP/CT/MCN/NP/BV-10-C: pp, pO, pL
+- AVRCP/CT/MCN/NP/BV-11-C: pp, pO, pj, pr
+- AVRCP/CT/MCN/NP/BV-12-C: pp, pO, pQ, pT, pQ, p5
+- AVRCP/CT/MCN/NP/BV-13-C: pp, pO, pn, ps, p6
+- AVRCP/CT/MCN/NP/BV-14-C: pp, pO, pj, l, wait for notification, pj, "yes"
+- AVRCP/CT/MCN/NP/BV-15-C: pp, pO, pj, p2
+- AVRCP/CT/MCN/NP/BV-16-C: pp, pO, pj
+- AVRCP/CT/MCN/NP/BV-17-C: pp, pO, pQ, pT, pQ, pW, pQ, p7
 
-- AVRCP/CT/MCN/NP/BV-01-C: pQ, pT, pQ, pi
-- AVRCP/CT/MCN/NP/BV-03-C: pQ, pT, pQ, p5
-- AVRCP/CT/MCN/NP/BV-05-C: pj
-- AVRCP/CT/MCN/NP/BV-08-C: pj, p2
-- AVRCP/CT/MCN/NP/BV-10-C: pL
-- AVRCP/CT/MCN/NP/BV-11-C: pj, pr
-- AVRCP/CT/MCN/NP/BV-12-C: pQ, pT, pQ, p5
-- AVRCP/CT/MCN/NP/BV-13-C: pn, ps, p6
-- AVRCP/CT/MCN/NP/BV-14-C: pj, l, pj
-- AVRCP/CT/MCN/NP/BV-15-C: pj, p2
-- AVRCP/CT/MCN/NP/BV-16-C: pj
-- AVRCP/CT/MCN/NP/BV-17-C: pQ, pT, pQ, pW, pQ, p7
-
-
-- AVRCP/CT/MCN/SRC/BV-01-C: pn
-- AVRCP/CT/MCN/SRC/BV-03-C: pn, ps
-- AVRCP/CT/MCN/SRC/BV-05-C: pn, ps, p3
-- AVRCP/CT/MCN/SRC/BV-07-C: pn, pS
-- AVRCP/CT/MCN/SRC/BV-08-C: pn
-- AVRCP/CT/MCN/SRC/BV-09-C: pn, ps
-- AVRCP/CT/MCN/SRC/BV-10-C: pn, ps, pt
-- AVRCP/CT/MCN/SRC/BV-11-C: pn, ps, p3
-
+- AVRCP/CT/MCN/SRC/BV-01-C: pp, pO, pn
+- AVRCP/CT/MCN/SRC/BV-03-C: pp, pO, pn, ps
+- AVRCP/CT/MCN/SRC/BV-05-C: pp, pO, pn, ps, p3
+- AVRCP/CT/MCN/SRC/BV-07-C: pp, pO, pn, pS
+- AVRCP/CT/MCN/SRC/BV-08-C: pp, pO, pn
+- AVRCP/CT/MCN/SRC/BV-09-C: pp, pO, pn, ps
+- AVRCP/CT/MCN/SRC/BV-10-C: pp, pO, pn, ps, pt
+- AVRCP/CT/MCN/SRC/BV-11-C: pp, pO, pn, ps, p3
 
 - AVRCP/CT/MDI/BV-01-C: r
 - AVRCP/CT/MDI/BV-03-C: /
 
-- AVRCP/CT/MPS/BV-01-C: pI
-- AVRCP/CT/MPS/BV-03-C: (wait)
-- AVRCP/CT/MPS/BV-08-C: (wait)
-- AVRCP/CT/MPS/BV-11-C: pl
-- AVRCP/CT/MPS/BV-04-C: (Confirmation expected)
-- AVRCP/CT/MPS/BV-05-C: pP, pI, 01
-- AVRCP/CT/MPS/BV-06-C: pP, pI, 01, 02, 01, 03, 04, 05, 06, 07
-
-- AVRCP/CT/NFY/BV-01-C: (wait)
+- AVRCP/CT/MPS/BV-01-C: pp, pI
+- AVRCP/CT/MPS/BV-03-C: pp, pOpQ
+- AVRCP/CT/MPS/BV-08-C: pp
+- AVRCP/CT/MPS/BV-11-C: pp
+- AVRCP/CT/MPS/BV-04-C: pp, "yes"
+- AVRCP/CT/MPS/BV-05-C: pp, pI, 01
+- AVRCP/CT/MPS/BV-06-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4q, 4r, 4s, 0v
+ 
+- AVRCP/CT/NFY/BV-01-C: i
 
 - AVRCP/CT/PAS/BV-01-C: 60
 - AVRCP/CT/PAS/BV-03-C: 65
@@ -104,7 +101,7 @@ Tool: avrcp_test
 - AVRCP/CT/PAS/BV-09-C: .
 - AVRCP/CT/PAS/BV-11-C: z
 
-- AVRCP/CT/PTH/BV-01-C: 01, 02, 03, 04, 05, 06, 07, 08, 09, 00
+- AVRCP/CT/PTH/BV-01-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4q, 4r, 4s, 0v
 - AVRCP/CT/PTH/BV-02-C: (Yes), 11, (wait 2sec), 2, 
                         (Yes), 12, (wait 2sec), 2,
                         (Yes), 13, (wait 2sec), 2,
@@ -115,11 +112,16 @@ Tool: avrcp_test
                         (Yes), 18, (wait 2sec), 2,
                         (Yes), 19, (wait 2sec), 2,
                         (Yes), 10, (wait 2sec), 2
+
+TODO: support press and hold for all supported passthrough commands
                         
-- AVRCP/CT/PTT/BV-01-C: 01, 02, 03, 04, 05, 06, 07
-- AVRCP/CT/PTT/BV-02-C: 08, 09, 00
+- AVRCP/CT/PTT/BV-01-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4q, 4r, 4s, 0v
+- AVRCP/CT/PTT/BV-02-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4q, 4r, 4s, 0v // also, 
 - AVRCP/CT/PTT/BV-03-C: 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 4a, 4b, 4c, 4d, 4e, 4f, 4g, 4h, 4i, 4j, 4k, 4l, 4m, 4n, 4o, 4p, 4r, 4s, Ta
 - AVRCP/CT/PTT/BV-04-C: 5a, 5b, 5c, 5d, 5e, 5f, 5g, 5h, 5i, 5j, 5k, 5l, 5m, 5n, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 4a, 4b, 4c, 4i, 4j, 5o, 5p, 4k, 4n, 4o, 4p, 4r, 4s, Ta
+ 
+TODO: support press and hold for all supported passthrough commands
+
 - AVRCP/CT/PTT/BV-05-C:  (Yes), 11, (wait 2sec), 2, 
                         (Yes), 12, (wait 2sec), 2,
                         (Yes), 13, (wait 2sec), 2,
@@ -133,14 +135,17 @@ Tool: avrcp_test
 
 
 - AVRCP/CT/RCR/BV-01-C: /  (make sure that max num fragments is greater then 0, otherwise call '\')
+
+TODO: abort?
+
 - AVRCP/CT/RCR/BV-03-C: \ (toggle max num fragments to 0), /
 
-- AVRCP/CT/VLH/BI-01-C: v, R, (Confirmation expected)
+- AVRCP/CT/VLH/BI-01-C: v, R0
 - AVRCP/CT/VLH/BI-04-C: v, (Confirmation expected)
-- AVRCP/CT/VLH/BV-01-C: R
+- AVRCP/CT/VLH/BV-01-C: R0
 - AVRCP/CT/VLH/BV-03-C: v
-- AVRCP/CT/VLH/BI-04-I: v, (Confirmation expected)
-- AVRCP/CT/VLH/BI-05-C: R5
+- AVRCP/CT/VLH/BI-04-I: no dialog - v
+- AVRCP/CT/VLH/BI-05-C: no dialog - R5
 - AVRCP/CT/VLH/BV-06-C: v, R0, R1, R2
 - AVRCP/CT/VLH/BV-07-C: v, R0, R1, R2
 
