@@ -101,19 +101,8 @@ Set PTS addres in pts/pts_addr.h
 - AVRCP/CT/PAS/BV-09-C: .
 - AVRCP/CT/PAS/BV-11-C: z
 
-- AVRCP/CT/PTH/BV-01-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4q, 4r, 4s, 0v
-- AVRCP/CT/PTH/BV-02-C: (Yes), 11, (wait 2sec), 2, 
-                        (Yes), 12, (wait 2sec), 2,
-                        (Yes), 13, (wait 2sec), 2,
-                        (Yes), 14, (wait 2sec), 2,
-                        (Yes), 15, (wait 2sec), 2,
-                        (Yes), 16, (wait 2sec), 2,
-                        (Yes), 17, (wait 2sec), 2,
-                        (Yes), 18, (wait 2sec), 2,
-                        (Yes), 19, (wait 2sec), 2,
-                        (Yes), 10, (wait 2sec), 2
-
-TODO: support press and hold for all supported passthrough commands
+- AVRCP/CT/PTH/BV-01-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4r, 4s, 0v
+- AVRCP/CT/PTH/BV-02-C: P2
                         
 - AVRCP/CT/PTT/BV-01-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4q, 4r, 4s, 0v
 - AVRCP/CT/PTT/BV-02-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4q, 4r, 4s, 0v // also, 

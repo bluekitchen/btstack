@@ -181,6 +181,101 @@ static bool avrcp_test_delayed_passthrough_release = false;
 static bool avrcp_test_delayed_passthrough_pending = false;
 static btstack_timer_source_t avrcp_test_delayed_passthrough_timer;
 
+typedef enum {
+    AVRCP_TEST_SEQUENCE_ACTION_PASSTHROUGH,
+    AVRCP_TEST_SEQUENCE_ACTION_NEXT_GROUP,
+} avrcp_test_sequence_action_type_t;
+
+typedef struct {
+    avrcp_test_sequence_action_type_t type;
+    avrcp_operation_id_t operation_id;
+} avrcp_test_sequence_action_t;
+
+#define AVRCP_TEST_PASSTHROUGH_ACTION(operation_id) { AVRCP_TEST_SEQUENCE_ACTION_PASSTHROUGH, operation_id }
+
+static const avrcp_test_sequence_action_t avrcp_ct_pth_bv_02_c_sequence[] = {
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_0),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_1),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_2),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_3),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_4),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_5),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_6),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_7),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_8),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_9),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_DOT),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_ENTER),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_CLEAR),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_SOUND_SELECT),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_INPUT_SELECT),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_DISPLAY_INFORMATION),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_HELP),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_POWER),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_PLAY),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_PAUSE),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_STOP),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_RECORD),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_REWIND),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_FAST_FORWARD),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_EJECT),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_FORWARD),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_BACKWARD),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_ANGLE),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_SUBPICTURE),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F1),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F2),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F3),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F4),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F5),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_VENDOR_UNIQUE),
+};
+
+static const avrcp_test_sequence_action_t avrcp_ct_ptt_bv_05_c_sequence[] = {
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_0),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_1),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_2),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_3),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_4),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_5),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_6),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_7),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_8),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_9),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_DOT),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_ENTER),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_CLEAR),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_SOUND_SELECT),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_INPUT_SELECT),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_DISPLAY_INFORMATION),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_HELP),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_POWER),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_PLAY),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_PAUSE),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_STOP),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_RECORD),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_REWIND),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_FAST_FORWARD),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_EJECT),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_FORWARD),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_BACKWARD),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_ANGLE),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_SUBPICTURE),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F1),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F2),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F3),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F4),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_F5),
+    AVRCP_TEST_PASSTHROUGH_ACTION(AVRCP_OPERATION_ID_VENDOR_UNIQUE),
+};
+
+static const avrcp_test_sequence_action_t * avrcp_test_sequence;
+static uint8_t avrcp_test_sequence_num_actions;
+static uint8_t avrcp_test_sequence_action_index;
+static bool avrcp_test_sequence_waiting_for_release;
+
+static void avrcp_test_send_next_sequence_action(void);
+
 static void avrcp_test_delayed_passthrough_timer_handler(btstack_timer_source_t * ts){
     UNUSED(ts);
 
@@ -189,7 +284,11 @@ static void avrcp_test_delayed_passthrough_timer_handler(btstack_timer_source_t 
     printf("AVRCP: send release\n");
     if (status != ERROR_CODE_SUCCESS){
         printf("AVRCP: could not release delayed passthrough command, status 0x%02X\n", status);
+        avrcp_test_sequence = NULL;
+        avrcp_test_sequence_waiting_for_release = false;
+        return;
     }
+    avrcp_test_sequence_waiting_for_release = avrcp_test_sequence != NULL;
 }
 
 static uint8_t avrcp_test_send_passthrough_cmd(avrcp_operation_id_t operation_id){
@@ -203,12 +302,73 @@ static uint8_t avrcp_test_send_passthrough_cmd(avrcp_operation_id_t operation_id
 
     uint8_t status = avrcp_controller_start_press_and_hold_cmd(avrcp_cid, operation_id);
     if (status == ERROR_CODE_SUCCESS){
+        uint16_t timeout_ms = 3000;
+        switch (operation_id){
+            case AVRCP_OPERATION_ID_PLAY:
+            case AVRCP_OPERATION_ID_PAUSE:
+            case AVRCP_OPERATION_ID_STOP:
+                timeout_ms = 7000;
+                break;
+            default:
+                break;
+        }
         avrcp_test_delayed_passthrough_pending = true;
         btstack_run_loop_set_timer_handler(&avrcp_test_delayed_passthrough_timer, avrcp_test_delayed_passthrough_timer_handler);
-        btstack_run_loop_set_timer(&avrcp_test_delayed_passthrough_timer, 3000);
+        btstack_run_loop_set_timer(&avrcp_test_delayed_passthrough_timer, timeout_ms);
         btstack_run_loop_add_timer(&avrcp_test_delayed_passthrough_timer);
     }
     return status;
+}
+
+static void avrcp_test_send_next_sequence_action(void){
+    if (avrcp_test_sequence == NULL) return;
+
+    if (avrcp_test_sequence_action_index == avrcp_test_sequence_num_actions){
+        printf("AVRCP: passthrough sequence complete\n");
+        avrcp_test_sequence = NULL;
+        avrcp_test_sequence_waiting_for_release = false;
+        return;
+    }
+
+    const avrcp_test_sequence_action_t * action = &avrcp_test_sequence[avrcp_test_sequence_action_index++];
+    uint8_t status;
+    switch (action->type){
+        case AVRCP_TEST_SEQUENCE_ACTION_PASSTHROUGH:
+            status = avrcp_test_send_passthrough_cmd(action->operation_id);
+            break;
+        case AVRCP_TEST_SEQUENCE_ACTION_NEXT_GROUP:
+            status = avrcp_controller_next_group(avrcp_cid);
+            break;
+        default:
+            status = ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE;
+            break;
+    }
+
+    if (status != ERROR_CODE_SUCCESS){
+        printf("AVRCP: could not send sequence action %u, status 0x%02X\n", avrcp_test_sequence_action_index, status);
+        avrcp_test_sequence = NULL;
+        avrcp_test_sequence_waiting_for_release = false;
+        return;
+    }
+
+    if (action->type == AVRCP_TEST_SEQUENCE_ACTION_NEXT_GROUP){
+        avrcp_test_send_next_sequence_action();
+    }
+}
+
+static void avrcp_test_start_sequence(const char * name, const avrcp_test_sequence_action_t * sequence, uint8_t num_actions){
+    if (avrcp_test_delayed_passthrough_pending || (avrcp_test_sequence != NULL)){
+        printf("AVRCP: passthrough sequence already active\n");
+        return;
+    }
+
+    avrcp_test_delayed_passthrough_release = true;
+    avrcp_test_sequence = sequence;
+    avrcp_test_sequence_num_actions = num_actions;
+    avrcp_test_sequence_action_index = 0;
+    avrcp_test_sequence_waiting_for_release = false;
+    printf("AVRCP: start %s\n", name);
+    avrcp_test_send_next_sequence_action();
 }
 
 #endif
@@ -548,6 +708,8 @@ static void reset_avrcp_context(void){
 #ifdef HAVE_BTSTACK_STDIN
         btstack_run_loop_remove_timer(&avrcp_test_delayed_passthrough_timer);
         avrcp_test_delayed_passthrough_pending = false;
+        avrcp_test_sequence = NULL;
+        avrcp_test_sequence_waiting_for_release = false;
 #endif
 }
 
@@ -1233,6 +1395,13 @@ static void avrcp_controller_packet_handler(uint8_t packet_type, uint16_t channe
             break;
         case AVRCP_SUBEVENT_OPERATION_COMPLETE:
             printf("operation done %s\n", avrcp_operation2str(avrcp_subevent_operation_complete_get_operation_id(packet)));
+#ifdef HAVE_BTSTACK_STDIN
+            if (avrcp_test_sequence_waiting_for_release &&
+                (avrcp_subevent_operation_complete_get_avrcp_cid(packet) == avrcp_cid)){
+                avrcp_test_sequence_waiting_for_release = false;
+                avrcp_test_send_next_sequence_action();
+            }
+#endif
             break;
         case AVRCP_SUBEVENT_OPERATION_START:
             printf("operation start %s\n", avrcp_operation2str(avrcp_subevent_operation_start_get_operation_id(packet)));
@@ -1987,6 +2156,8 @@ static void show_usage(void){
     printf("0e - eject\n");
     printf("0v - vendor unique\n");
     printf("!  - toggle delayed passthrough release (press, wait 2 seconds, release)\n");
+    printf("P2 - send AVRCP/CT/PTH/BV-02-C passthrough sequence\n");
+    printf("P5 - send AVRCP/CT/PTT/BV-05-C passthrough sequence\n");
 
     printf("11 - press and hold: play\n");
     printf("12 - press and hold: stop\n");
@@ -2270,6 +2441,19 @@ static void stdin_process(char * cmd, int size){
         case '!':
             avrcp_test_delayed_passthrough_release = !avrcp_test_delayed_passthrough_release;
             printf("AVRCP: delayed passthrough release %s\n", avrcp_test_delayed_passthrough_release ? "enabled" : "disabled");
+            break;
+
+        case 'P':
+            switch (cmd[1]){
+                case '2':
+                    avrcp_test_start_sequence("AVRCP/CT/PTH/BV-02-C", avrcp_ct_pth_bv_02_c_sequence, sizeof(avrcp_ct_pth_bv_02_c_sequence) / sizeof(avrcp_ct_pth_bv_02_c_sequence[0]));
+                    break;
+                case '5':
+                    avrcp_test_start_sequence("AVRCP/CT/PTT/BV-05-C", avrcp_ct_ptt_bv_05_c_sequence, sizeof(avrcp_ct_ptt_bv_05_c_sequence) / sizeof(avrcp_ct_ptt_bv_05_c_sequence[0]));
+                    break;
+                default:
+                    break;
+            }
             break;
 
         case '0':
