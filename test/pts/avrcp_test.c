@@ -192,6 +192,7 @@ static const avrcp_operation_id_t avrcp_ct_pth_bv_02_c_sequence[] = {
     AVRCP_OPERATION_ID_FORWARD, AVRCP_OPERATION_ID_BACKWARD, AVRCP_OPERATION_ID_ANGLE,
     AVRCP_OPERATION_ID_SUBPICTURE, AVRCP_OPERATION_ID_F1, AVRCP_OPERATION_ID_F2, AVRCP_OPERATION_ID_F3,
     AVRCP_OPERATION_ID_F4, AVRCP_OPERATION_ID_F5, AVRCP_OPERATION_ID_VENDOR_UNIQUE,
+    AVRCP_OPERATION_ID_INVALID,
 };
 
 static const avrcp_operation_id_t avrcp_ct_ptt_bv_05_c_sequence[] = {
@@ -205,10 +206,10 @@ static const avrcp_operation_id_t avrcp_ct_ptt_bv_05_c_sequence[] = {
     AVRCP_OPERATION_ID_FORWARD, AVRCP_OPERATION_ID_BACKWARD, AVRCP_OPERATION_ID_ANGLE,
     AVRCP_OPERATION_ID_SUBPICTURE, AVRCP_OPERATION_ID_F1, AVRCP_OPERATION_ID_F2, AVRCP_OPERATION_ID_F3,
     AVRCP_OPERATION_ID_F4, AVRCP_OPERATION_ID_F5, AVRCP_OPERATION_ID_VENDOR_UNIQUE,
+    AVRCP_OPERATION_ID_INVALID,
 };
 
 static const avrcp_operation_id_t * avrcp_test_sequence;
-static uint8_t avrcp_test_sequence_num_actions;
 static uint8_t avrcp_test_sequence_action_index;
 static bool avrcp_test_sequence_waiting_for_release;
 
@@ -261,14 +262,14 @@ static uint8_t avrcp_test_send_passthrough_cmd(avrcp_operation_id_t operation_id
 static void avrcp_test_send_next_sequence_action(void){
     if (avrcp_test_sequence == NULL) return;
 
-    if (avrcp_test_sequence_action_index == avrcp_test_sequence_num_actions){
+    avrcp_operation_id_t operation_id = avrcp_test_sequence[avrcp_test_sequence_action_index++];
+    if (operation_id == AVRCP_OPERATION_ID_INVALID){
         printf("AVRCP: passthrough sequence complete\n");
         avrcp_test_sequence = NULL;
         avrcp_test_sequence_waiting_for_release = false;
         return;
     }
 
-    avrcp_operation_id_t operation_id = avrcp_test_sequence[avrcp_test_sequence_action_index++];
     uint8_t status = avrcp_test_send_passthrough_cmd(operation_id);
 
     if (status != ERROR_CODE_SUCCESS){
@@ -280,7 +281,7 @@ static void avrcp_test_send_next_sequence_action(void){
 
 }
 
-static void avrcp_test_start_sequence(const char * name, const avrcp_operation_id_t * sequence, uint8_t num_actions){
+static void avrcp_test_start_sequence(const char * name, const avrcp_operation_id_t * sequence){
     if (avrcp_test_delayed_passthrough_pending || (avrcp_test_sequence != NULL)){
         printf("AVRCP: passthrough sequence already active\n");
         return;
@@ -288,7 +289,6 @@ static void avrcp_test_start_sequence(const char * name, const avrcp_operation_i
 
     avrcp_test_delayed_passthrough_release = true;
     avrcp_test_sequence = sequence;
-    avrcp_test_sequence_num_actions = num_actions;
     avrcp_test_sequence_action_index = 0;
     avrcp_test_sequence_waiting_for_release = false;
     printf("AVRCP: start %s\n", name);
@@ -2370,10 +2370,10 @@ static void stdin_process(char * cmd, int size){
         case 'P':
             switch (cmd[1]){
                 case '2':
-                    avrcp_test_start_sequence("AVRCP/CT/PTH/BV-02-C", avrcp_ct_pth_bv_02_c_sequence, sizeof(avrcp_ct_pth_bv_02_c_sequence) / sizeof(avrcp_ct_pth_bv_02_c_sequence[0]));
+                    avrcp_test_start_sequence("AVRCP/CT/PTH/BV-02-C", avrcp_ct_pth_bv_02_c_sequence);
                     break;
                 case '5':
-                    avrcp_test_start_sequence("AVRCP/CT/PTT/BV-05-C", avrcp_ct_ptt_bv_05_c_sequence, sizeof(avrcp_ct_ptt_bv_05_c_sequence) / sizeof(avrcp_ct_ptt_bv_05_c_sequence[0]));
+                    avrcp_test_start_sequence("AVRCP/CT/PTT/BV-05-C", avrcp_ct_ptt_bv_05_c_sequence);
                     break;
                 default:
                     break;
