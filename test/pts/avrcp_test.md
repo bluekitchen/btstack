@@ -5,28 +5,25 @@ Set PTS addres in pts/pts_addr.h
 - AVRCP/CT/SGSIT/SERR/BV-01-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-01-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-02-C: (wait)
-    + FAILURE: PTS 8.7.3 Build 6: does not find "Additional Protocol Descriptor List, Browsing Channel" although the SDP record is correct
 - AVRCP/CT/SGSIT/ATTR/BV-04-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-05-C: (wait)
 - AVRCP/CT/SGSIT/ATTR/BV-06-C: (wait)
 - AVRCP/CT/SGSIT/OFFS/BV-01-C: (wait)
 - AVRCP/CT/SGSIT/OFFS/BV-01-C: (wait)
 
-- AVRCP/CT/CGSIT/SFC/BV-01-C: OK, c, a
+- AVRCP/CT/CGSIT/SFC/BV-01-C: delete local link keys, OK, c, a
 
 - AVRCP/CT/BGN/BV-01: Ta
-    + FAILURE: PTS 8.7.3 Build 6: fails as the GetCapabilities from our AVRCP Controller is not expected
 - AVRCP/CT/BGN/BV-02: TA
-    * FAILURE: PTS 8.7.3 Build 6: fails as the GetCapabilities from our AVRCP Controller is not expected
 
-- AVRCP/CT/CA/BV-01-C: c, d, #1, pQ
-- AVRCP/CT/CA/BV-03-C: c, d, #1, pQ, pT, pQ, p1
-- AVRCP/CT/CA/BV-05-C: c, #1, $
-- AVRCP/CT/CA/BV-07-C: c, #1, $, 31, 33
-- AVRCP/CT/CA/BV-09-C: c, #1, $, 31, 34
-- AVRCP/CT/CA/BV-11-C: c, #1, $, 35
-- AVRCP/CT/CA/BV-13-C: c, #1, $, 31, 32
-- AVRCP/CT/CA/BV-15-C: c, #1, (auto disconnect), #1, /, 35
+- AVRCP/CT/CA/BV-01-C: #1, pQ
+- AVRCP/CT/CA/BV-03-C: #1, pQ, pT, pQ, p1
+- AVRCP/CT/CA/BV-05-C: #1, $
+- AVRCP/CT/CA/BV-07-C: #1, $, 31, 33, YES
+- AVRCP/CT/CA/BV-09-C: #1, $, 31, 34, YES
+- AVRCP/CT/CA/BV-11-C: #1, $, 35, YES
+- AVRCP/CT/CA/BV-13-C: #1, $, 31, 32, YES
+- AVRCP/CT/CA/BV-15-C: when nothing happens, start sequence: #1
 - AVRCP/CT/CA/BV-17-C: #1, y, (auto disconnect), #1, y, $, 35
 - AVRCP/CT/CA/BV-18-C: #1, pQ, pW, $, 32
 - AVRCP/CT/CA/BV-04-C: #1, $, 31, ok, 33
@@ -108,25 +105,9 @@ Set PTS addres in pts/pts_addr.h
 - AVRCP/CT/PTT/BV-02-C: 40-49,4a,4b,4c,4g,4h,4i,4j,4k,01,03,02, 0r, 04, 05, 0e, 06, 07, 4l, 4m, 4n, 4o, 4p, 4q, 4r, 4s, 0v // also, 
 - AVRCP/CT/PTT/BV-03-C: 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 4a, 4b, 4c, 4d, 4e, 4f, 4g, 4h, 4i, 4j, 4k, 4l, 4m, 4n, 4o, 4p, 4r, 4s, Ta
 - AVRCP/CT/PTT/BV-04-C: 5a, 5b, 5c, 5d, 5e, 5f, 5g, 5h, 5i, 5j, 5k, 5l, 5m, 5n, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 4a, 4b, 4c, 4i, 4j, 5o, 5p, 4k, 4n, 4o, 4p, 4r, 4s, Ta
- 
-TODO: support press and hold for all supported passthrough commands
+- AVRCP/CT/PTT/BV-05-C: P5
 
-- AVRCP/CT/PTT/BV-05-C:  (Yes), 11, (wait 2sec), 2, 
-                        (Yes), 12, (wait 2sec), 2,
-                        (Yes), 13, (wait 2sec), 2,
-                        (Yes), 14, (wait 2sec), 2,
-                        (Yes), 15, (wait 2sec), 2,
-                        (Yes), 16, (wait 2sec), 2,
-                        (Yes), 17, (wait 2sec), 2,
-                        (Yes), 18, (wait 2sec), 2,
-                        (Yes), 19, (wait 2sec), 2,
-                        (Yes), 10, (wait 2sec), 2
-
-
-- AVRCP/CT/RCR/BV-01-C: /  (make sure that max num fragments is greater then 0, otherwise call '\')
-
-TODO: abort?
-
+- AVRCP/CT/RCR/BV-01-C: / (make sure that max num fragments is greater then 0, otherwise call '\')
 - AVRCP/CT/RCR/BV-03-C: \ (toggle max num fragments to 0), /
 
 - AVRCP/CT/VLH/BI-01-C: v, R0
@@ -274,19 +255,14 @@ TODO: abort?
 - AVRCP/TG/VLH/BV-03-C: R5, (OK), (Confirmation expected)
 
 ## AVRCP IOPT tests:
-
-- IOPT/CL/AVRCP-CT/SFC/BV-03-I : 
+- IOPT/AVRCP/CT/CSGIT/SFC/BV-01-I:
+  - desktop: delete link key: rm /tmp/btstack_*
+  - PTS: ok, yes
+  - console: a
+- IOPT/AVRCP/CT/SDRP/BV-01-I: (wait)
+- IOPT/AVRCP/TG/CSGIT/SFC/BV-02-I:
     - desktop: delete link key: rm /tmp/btstack_*
-    - PTS: click OK on presented dialog
-    - desktop: restart test program ./avrcp_test
-    - PTS: click Yes on presented Dialog
-    - desktop: a, c
-    
-
-IOPT/CL/AVRCP-TG/SFC/BV-04-I :
-    - desktop: delete link key: rm /tmp/btstack_*
-    - PTS: click OK on presented dialog
-    - desktop: restart test program ./avrcp_test
-    - PTS: click Yes on presented Dialog
-    - desktop: b, c
+    - PTS: ok, yes
+    - console: a
+- IOPT/AVRCP/TG/SDRP/BV-01-I: (wait)
 

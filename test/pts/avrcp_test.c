@@ -181,21 +181,8 @@ static bool avrcp_test_delayed_passthrough_release = false;
 static bool avrcp_test_delayed_passthrough_pending = false;
 static btstack_timer_source_t avrcp_test_delayed_passthrough_timer;
 
+// in PTS 8.14, ICS AVRCP 3_* are used both: AVRCP/CT/PTH/BV-02-C and AVRCP/CT/PTT/BV-05-C:
 static const avrcp_operation_id_t avrcp_ct_pth_bv_02_c_sequence[] = {
-    AVRCP_OPERATION_ID_0, AVRCP_OPERATION_ID_1, AVRCP_OPERATION_ID_2, AVRCP_OPERATION_ID_3,
-    AVRCP_OPERATION_ID_4, AVRCP_OPERATION_ID_5, AVRCP_OPERATION_ID_6, AVRCP_OPERATION_ID_7,
-    AVRCP_OPERATION_ID_8, AVRCP_OPERATION_ID_9, AVRCP_OPERATION_ID_DOT, AVRCP_OPERATION_ID_ENTER,
-    AVRCP_OPERATION_ID_CLEAR, AVRCP_OPERATION_ID_SOUND_SELECT, AVRCP_OPERATION_ID_INPUT_SELECT,
-    AVRCP_OPERATION_ID_DISPLAY_INFORMATION, AVRCP_OPERATION_ID_HELP, AVRCP_OPERATION_ID_POWER,
-    AVRCP_OPERATION_ID_PLAY, AVRCP_OPERATION_ID_PAUSE, AVRCP_OPERATION_ID_STOP, AVRCP_OPERATION_ID_RECORD,
-    AVRCP_OPERATION_ID_REWIND, AVRCP_OPERATION_ID_FAST_FORWARD, AVRCP_OPERATION_ID_EJECT,
-    AVRCP_OPERATION_ID_FORWARD, AVRCP_OPERATION_ID_BACKWARD, AVRCP_OPERATION_ID_ANGLE,
-    AVRCP_OPERATION_ID_SUBPICTURE, AVRCP_OPERATION_ID_F1, AVRCP_OPERATION_ID_F2, AVRCP_OPERATION_ID_F3,
-    AVRCP_OPERATION_ID_F4, AVRCP_OPERATION_ID_F5, AVRCP_OPERATION_ID_VENDOR_UNIQUE,
-    AVRCP_OPERATION_ID_INVALID,
-};
-
-static const avrcp_operation_id_t avrcp_ct_ptt_bv_05_c_sequence[] = {
     AVRCP_OPERATION_ID_0, AVRCP_OPERATION_ID_1, AVRCP_OPERATION_ID_2, AVRCP_OPERATION_ID_3,
     AVRCP_OPERATION_ID_4, AVRCP_OPERATION_ID_5, AVRCP_OPERATION_ID_6, AVRCP_OPERATION_ID_7,
     AVRCP_OPERATION_ID_8, AVRCP_OPERATION_ID_9, AVRCP_OPERATION_ID_DOT, AVRCP_OPERATION_ID_ENTER,
@@ -2373,7 +2360,7 @@ static void stdin_process(char * cmd, int size){
                     avrcp_test_start_sequence("AVRCP/CT/PTH/BV-02-C", avrcp_ct_pth_bv_02_c_sequence);
                     break;
                 case '5':
-                    avrcp_test_start_sequence("AVRCP/CT/PTT/BV-05-C", avrcp_ct_ptt_bv_05_c_sequence);
+                    avrcp_test_start_sequence("AVRCP/CT/PTT/BV-05-C", avrcp_ct_pth_bv_02_c_sequence);
                     break;
                 default:
                     break;
