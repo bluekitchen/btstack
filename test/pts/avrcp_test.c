@@ -176,6 +176,43 @@ static avrcp_browsing_state_t browsing_state = AVRCP_BROWSING_STATE_IDLE;
 static bool auto_avrcp_browsing = false;
 static bool auto_avrcp_regular  = false;
 
+#ifdef HAVE_BTSTACK_STDIN
+static bool avrcp_test_delayed_passthrough_release = false;
+static bool avrcp_test_delayed_passthrough_pending = false;
+static btstack_timer_source_t avrcp_test_delayed_passthrough_timer;
+
+static void avrcp_test_delayed_passthrough_timer_handler(btstack_timer_source_t * ts){
+    UNUSED(ts);
+
+    avrcp_test_delayed_passthrough_pending = false;
+    uint8_t status = avrcp_controller_release_press_and_hold_cmd(avrcp_cid);
+    printf("AVRCP: send release\n");
+    if (status != ERROR_CODE_SUCCESS){
+        printf("AVRCP: could not release delayed passthrough command, status 0x%02X\n", status);
+    }
+}
+
+static uint8_t avrcp_test_send_passthrough_cmd(avrcp_operation_id_t operation_id){
+    if (!avrcp_test_delayed_passthrough_release){
+        return avrcp_controller_send_pass_through_cmd(avrcp_cid, operation_id);
+    }
+
+    if (avrcp_test_delayed_passthrough_pending){
+        return ERROR_CODE_COMMAND_DISALLOWED;
+    }
+
+    uint8_t status = avrcp_controller_start_press_and_hold_cmd(avrcp_cid, operation_id);
+    if (status == ERROR_CODE_SUCCESS){
+        avrcp_test_delayed_passthrough_pending = true;
+        btstack_run_loop_set_timer_handler(&avrcp_test_delayed_passthrough_timer, avrcp_test_delayed_passthrough_timer_handler);
+        btstack_run_loop_set_timer(&avrcp_test_delayed_passthrough_timer, 3000);
+        btstack_run_loop_add_timer(&avrcp_test_delayed_passthrough_timer);
+    }
+    return status;
+}
+
+#endif
+
 static uint8_t ertm_buffer[10000];
 static l2cap_ertm_config_t ertm_config = {
     1,  // ertm mandatory
@@ -508,6 +545,10 @@ static void reset_avrcp_context(void){
         avrcp_cid = 0;
         avrcp_connected = 0;
         auto_avrcp_regular  = false;
+#ifdef HAVE_BTSTACK_STDIN
+        btstack_run_loop_remove_timer(&avrcp_test_delayed_passthrough_timer);
+        avrcp_test_delayed_passthrough_pending = false;
+#endif
 }
 
 static void reset_avrcp_browsing_context(void){
@@ -1194,7 +1235,7 @@ static void avrcp_controller_packet_handler(uint8_t packet_type, uint16_t channe
             printf("operation done %s\n", avrcp_operation2str(avrcp_subevent_operation_complete_get_operation_id(packet)));
             break;
         case AVRCP_SUBEVENT_OPERATION_START:
-            printf("operation start %s\n", avrcp_operation2str(avrcp_subevent_operation_complete_get_operation_id(packet)));
+            printf("operation start %s\n", avrcp_operation2str(avrcp_subevent_operation_start_get_operation_id(packet)));
             break;
         case AVRCP_SUBEVENT_PLAYER_APPLICATION_VALUE_RESPONSE:
             // response to set shuffle and repeat mode
@@ -1945,6 +1986,7 @@ static void show_usage(void){
     printf("0r - record\n");
     printf("0e - eject\n");
     printf("0v - vendor unique\n");
+    printf("!  - toggle delayed passthrough release (press, wait 2 seconds, release)\n");
 
     printf("11 - press and hold: play\n");
     printf("12 - press and hold: stop\n");
@@ -2225,59 +2267,64 @@ static void stdin_process(char * cmd, int size){
                                                     now_playing_info_title_and_cover_art_attributes);
             break;
 
+        case '!':
+            avrcp_test_delayed_passthrough_release = !avrcp_test_delayed_passthrough_release;
+            printf("AVRCP: delayed passthrough release %s\n", avrcp_test_delayed_passthrough_release ? "enabled" : "disabled");
+            break;
+
         case '0':
             switch (cmd[1]){
                 case '1':
                     printf("AVRCP: play\n");
-                    avrcp_controller_play(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_PLAY);
                     break;
                 case '2':
                     printf("AVRCP: stop\n");
-                    avrcp_controller_stop(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_STOP);
                     break;
                 case '3':
                     printf("AVRCP: pause\n");
-                    avrcp_controller_pause(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_PAUSE);
                     break;
                 case '4':
                     printf("AVRCP: rewind\n");
-                    avrcp_controller_rewind(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_REWIND);
                     break;
                 case '5':
                     printf("AVRCP: fast forward\n");
-                    avrcp_controller_fast_forward(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_FAST_FORWARD);
                     break;
                 case '6':
                     printf("AVRCP: forward\n");
-                    avrcp_controller_forward(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_FORWARD);
                     break;
                 case '7':
                     printf("AVRCP: backward\n");
-                    avrcp_controller_backward(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_BACKWARD);
                     break;
                 case '8':
                     printf("AVRCP: volume up\n");
-                    avrcp_controller_volume_up(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_VOLUME_UP);
                     break;
                 case '9':
                     printf("AVRCP: volume down\n");
-                    avrcp_controller_volume_down(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_VOLUME_DOWN);
                     break;
                 case '0':
                     printf("AVRCP: mute\n");
-                    avrcp_controller_mute(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_MUTE);
                     break;
                 case 'r':
                     printf("AVRCP: record\n");
-                    avrcp_controller_record(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_RECORD);
                     break;
                 case 'e':
                     printf("AVRCP: eject\n");
-                    avrcp_controller_eject(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_EJECT);
                     break;
                 case 'v':
                     printf("AVRCP: vendor unique\n");
-                    avrcp_controller_send_pass_through_cmd(avrcp_cid, AVRCP_OPERATION_ID_VENDOR_UNIQUE);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_VENDOR_UNIQUE);
                     break;
                 default:
                     break;
@@ -2398,7 +2445,7 @@ static void stdin_process(char * cmd, int size){
             break;
         case 'u':
             printf("AVRCP: skip\n");
-            avrcp_controller_skip(avrcp_cid);
+            status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_SKIP);
             break;
 
         case '6':
@@ -2893,115 +2940,115 @@ static void stdin_process(char * cmd, int size){
                 switch (cmd[1]){
                     case '0':
                         printf("AVRCP: 0\n");
-                        status = avrcp_controller_0(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_0);
                         break;
                     case '1':
                         printf("AVRCP: 1\n");
-                        status = avrcp_controller_1(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_1);
                         break;
                     case '2':
                         printf("AVRCP: 2\n");
-                        status = avrcp_controller_2(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_2);
                         break;
                     case '3':
                         printf("AVRCP: 3\n");
-                        status = avrcp_controller_3(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_3);
                         break;
                     case '4':
                         printf("AVRCP: 4\n");
-                        status = avrcp_controller_4(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_4);
                         break;
                     case '5':
                         printf("AVRCP: 5\n");
-                        status = avrcp_controller_5(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_5);
                         break;
                     case '6':
                         printf("AVRCP: 6\n");
-                        status = avrcp_controller_6(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_6);
                         break;
                     case '7':
                         printf("AVRCP: 7\n");
-                        status = avrcp_controller_7(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_7);
                         break;
                     case '8':
                         printf("AVRCP: 8\n");
-                        status = avrcp_controller_8(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_8);
                         break;
                     case '9':
                         printf("AVRCP: 9\n");
-                        status = avrcp_controller_9(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_9);
                         break;
                     case 'a':
                         printf("AVRCP: dot\n");
-                        status = avrcp_controller_dot(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_DOT);
                         break;
                     case 'b':
                         printf("AVRCP: enter\n");
-                        status = avrcp_controller_enter(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_ENTER);
                         break;
                     case 'c':
                         printf("AVRCP: clear\n");
-                        status = avrcp_controller_clear(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_CLEAR);
                         break;
                     case 'd':
                         printf("AVRCP: channel_up\n");
-                        status = avrcp_controller_channel_up(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_CHANNEL_UP);
                         break;
                     case 'e':
                         printf("AVRCP: channel_down\n");
-                        status = avrcp_controller_channel_down(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_CHANNEL_DOWN);
                         break;
                     case 'f':
                         printf("AVRCP: previous_channel\n");
-                        status = avrcp_controller_previous_channel(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_PREVIOUS_CHANNEL);
                         break;
                     case 'g':
                         printf("AVRCP: sound_select\n");
-                        status = avrcp_controller_sound_select(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_SOUND_SELECT);
                         break;
                     case 'h':
                         printf("AVRCP: input_select\n");
-                        status = avrcp_controller_input_select(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_INPUT_SELECT);
                         break;
                     case 'i':
                         printf("AVRCP: display_information\n");
-                        status = avrcp_controller_display_information(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_DISPLAY_INFORMATION);
                         break;
                     case 'j':
                         printf("AVRCP: help\n");
-                        status = avrcp_controller_help(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_HELP);
                         break;
                     case 'k':
                         printf("AVRCP: power\n");
-                        status = avrcp_controller_power(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_POWER);
                         break;
                     case 'l':
                         printf("AVRCP: angle\n");
-                        status = avrcp_controller_angle(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_ANGLE);
                         break;
                     case 'm':
                         printf("AVRCP: subpicture\n");
-                        status = avrcp_controller_subpicture(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_SUBPICTURE);
                         break;
                     case 'n':
                         printf("AVRCP: F1\n");
-                        status = avrcp_controller_F1(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_F1);
                         break;
                     case 'o':
                         printf("AVRCP: F2\n");
-                        status = avrcp_controller_F2(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_F2);
                         break;
                     case 'p':
                         printf("AVRCP: F3\n");
-                        status = avrcp_controller_F3(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_F3);
                         break;
                     case 'r':
                         printf("AVRCP: F4\n");
-                        status = avrcp_controller_F4(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_F4);
                         break;
                     case 's':
                         printf("AVRCP: F5\n");
-                        status = avrcp_controller_F5(avrcp_cid);
+                        status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_F5);
                         break;
                     default:
                         break;
@@ -3012,67 +3059,67 @@ static void stdin_process(char * cmd, int size){
             switch (cmd[1]){
                 case 'a':
                     printf("AVRCP: select\n");
-                    status = avrcp_controller_select(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_SELECT);
                     break;
                 case 'b':
                     printf("AVRCP: up\n");
-                    status = avrcp_controller_up(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_UP);
                     break;
                 case 'c':
                     printf("AVRCP: down\n");
-                    status = avrcp_controller_down(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_DOWN);
                     break;
                 case 'd':
                     printf("AVRCP: left\n");
-                    status = avrcp_controller_left(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_LEFT);
                     break;
                 case 'e':
                     printf("AVRCP: right\n");
-                    status = avrcp_controller_right(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_RIGHT);
                     break;
                 case 'f':
                     printf("AVRCP: right up\n");
-                    status = avrcp_controller_right_up(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_RIGHT_UP);
                     break;
                 case 'g':
                     printf("AVRCP: right down\n");
-                    status = avrcp_controller_right_down(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_RIGHT_DOWN);
                     break;
                 case 'h':
                     printf("AVRCP: left up\n");
-                    status = avrcp_controller_left_up(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_LEFT_UP);
                     break;
                 case 'i':
                     printf("AVRCP: left down\n");
-                    status = avrcp_controller_left_down(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_LEFT_DOWN);
                     break;
                 case 'j':
                     printf("AVRCP: root menu\n");
-                    status = avrcp_controller_root_menu(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_ROOT_MENU);
                     break;
                 case 'k':
                     printf("AVRCP: setup menu\n");
-                    status = avrcp_controller_setup_menu(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_SETUP_MENU);
                     break;
                 case 'l':
                     printf("AVRCP: contents menu\n");
-                    status = avrcp_controller_contents_menu(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_CONTENTS_MENU);
                     break;
                 case 'm':
                     printf("AVRCP: favorite menu\n");
-                    status = avrcp_controller_favorite_menu(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_FAVORITE_MENU);
                     break;
                 case 'n':
                     printf("AVRCP: exit\n");
-                    status = avrcp_controller_exit(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_EXIT);
                     break;
                 case 'o':
                     printf("AVRCP: page up\n");
-                    status = avrcp_controller_page_up(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_PAGE_UP);
                     break;
                 case 'p':
                     printf("AVRCP: page down\n");
-                    status = avrcp_controller_page_down(avrcp_cid);
+                    status = avrcp_test_send_passthrough_cmd(AVRCP_OPERATION_ID_PAGE_DOWN);
                     break;
 
                 default:
