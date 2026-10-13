@@ -1627,14 +1627,11 @@ static void avrcp_browsing_target_packet_handler(uint8_t packet_type, uint16_t c
 
         case AVRCP_SUBEVENT_BROWSING_SET_BROWSED_PLAYER:{
             uint16_t browsed_player_id =  avrcp_subevent_browsing_set_browsed_player_get_player_id(packet);
-            avrcp_status = avrcp_browsing_target_send_accept_set_browsed_player(browsing_cid, browsing_uid_counter, browsed_player_id, browsed_player_data, sizeof(browsed_player_data));
-//           AVRCP/TG/MCN/CB/BV-07-C: To verify the CT is able to correctly browse the folder on a player that is not the currently addressed player as requested by the CT.
-
-//            if (browsed_player_id == 1){
-//                avrcp_status = avrcp_browsing_target_send_accept_set_browsed_player(browsing_cid, browsing_uid_counter, browsed_player_id, browsed_player_data, sizeof(browsed_player_data));
-//            } else {
-//                avrcp_status = avrcp_browsing_target_send_reject_set_browsed_player(browsing_cid, AVRCP_STATUS_INVALID_PLAYER_ID);
-//            }
+            if (browsed_player_id == 1){
+                avrcp_status = avrcp_browsing_target_send_accept_set_browsed_player(browsing_cid, browsing_uid_counter, browsed_player_id, browsed_player_data, sizeof(browsed_player_data));
+            } else {
+                avrcp_status = avrcp_browsing_target_send_reject_set_browsed_player(browsing_cid, AVRCP_STATUS_INVALID_PLAYER_ID);
+            }
             break;
         }
         case AVRCP_SUBEVENT_BROWSING_GET_FOLDER_ITEMS:{
