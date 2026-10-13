@@ -176,8 +176,8 @@ Set PTS addres in pts/pts_addr.h
 - AVRCP/TG/MCN/CB/BI-03-C: (wait)
 - AVRCP/TG/MCN/CB/BI-04-C: (wait)
 - AVRCP/TG/MCN/CB/BI-05-C: (wait)
- <!-- AVRCP/TG/MCN/CB/BV-07-C or AVRCP/TG/MCN/CB/BI-08-C, in this case 7_43a is selected -->
 
+<!-- AVRCP/TG/MCN/CB/BV-07-C or AVRCP/TG/MCN/CB/BI-08-C, in this case 7_43a is selected -->
 
 - AVRCP/TG/MCN/NP/BI-01-C: (wait)
 - AVRCP/TG/MCN/NP/BI-02-C: (wait)
@@ -186,28 +186,26 @@ Set PTS addres in pts/pts_addr.h
 - AVRCP/TG/MCN/NP/BV-03-C: (wait)
 - AVRCP/TG/MCN/NP/BV-04-C: (wait)
 - AVRCP/TG/MCN/NP/BV-05-C: (wait)
-- AVRCP/TG/MCN/NP/BV-06-C: p8
-- AVRCP/TG/MCN/NP/BV-07-C: ta
-- AVRCP/TG/MCN/NP/BV-09-C: p8
-- AVRCP/TG/MCN/NP/BV-11-C: (wait)
-- AVRCP/TG/MCN/NP/BV-01-C: p8
+- AVRCP/TG/MCN/NP/BV-06-C: p8, OK
+- AVRCP/TG/MCN/NP/BV-07-C: tp, OK
+- AVRCP/TG/MCN/NP/BV-09-C: p8, OK
+- AVRCP/TG/MCN/NP/BV-11-C: p8, OK
+- AVRCP/TG/MCN/NP/BV-01-C: p8, OK
 - AVRCP/TG/MCN/NP/BV-08-C: (wait)
 - AVRCP/TG/MCN/NP/BV-03-C: (wait)
-    <!-- Note: PTS sends SERCH cmd with wron param_length param, remove code check in avrcp_browsing_target.c 254-258 -->
-- AVRCP/TG/MCN/NP/BV-10-C: pb, tp
-- AVRCP/TG/MCN/NP/BV-05-C: t8
+- AVRCP/TG/MCN/NP/BV-10-C: p8, OK, -- no dialog, just continue -- pb, tp, YES
+- AVRCP/TG/MCN/NP/BV-05-C: p8, OK
 - AVRCP/TG/MCN/NP/BV-12-C: (wait)
 - AVRCP/TG/MCN/NP/BV-13-C: (wait)
 
-<!-- Note: PTS sends SERCH cmd with wron param_length param, remove code check in avrcp_browsing_target.c 254-258 -->
-- AVRCP/TG/MCN/SRC/BV-01-C: (wait)
 - AVRCP/TG/MCN/SRC/BV-02-C: (wait)
-- AVRCP/TG/MCN/SRC/BV-03-C: (wait)
 - AVRCP/TG/MCN/SRC/BV-04-C: (wait)
-- AVRCP/TG/MCN/SRC/BV-05-C: (wait)
 - AVRCP/TG/MCN/SRC/BV-06-C: (wait)
-- AVRCP/TG/MCN/SRC/BV-07-C: (wait)
 - AVRCP/TG/MCN/SRC/BV-08-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-01-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-05-C: YES
+- AVRCP/TG/MCN/SRC/BV-03-C: (wait)
+- AVRCP/TG/MCN/SRC/BV-07-C: (wait)
 
 - AVRCP/TG/MDI/BV-02-C: (wait)
 - AVRCP/TG/MDI/BV-04-C: (wait)
@@ -217,25 +215,23 @@ Set PTS addres in pts/pts_addr.h
 - AVRCP/TG/MPS/BI-02-C: (wait)
 - AVRCP/TG/MPS/BV-02-C: (wait)
 - AVRCP/TG/MPS/BV-04-C: (wait)
-    + AVRCP/TG/MPS/BV-05-C: (wait)
+- AVRCP/TG/MPS/BV-05-C: (wait) TODO: TrackReachedEnd notification
 - AVRCP/TG/MPS/BV-06-C: (wait)
-    + AVRCP/TG/MPS/BV-07-C: (wait)
+- AVRCP/TG/MPS/BV-07-C: (wait) TODO: AvailablePlayersChanged Notification
 - AVRCP/TG/MPS/BV-09-C: (wait)
-    + AVRCP/TG/MPS/BV-10-C: (wait)
+- AVRCP/TG/MPS/BV-10-C: YES (if we received PLAY)
 - AVRCP/TG/MPS/BV-12-C: (wait)
-- AVRCP/TG/MPS/BV-01-C: (Confirmation expected)
-- AVRCP/TG/MPS/BV-08-C: (Confirmation expected)
-- AVRCP/TG/MPS/BV-03-C: (Confirmation expected)
-
+- AVRCP/TG/MPS/BV-01-C: (wait)
+- AVRCP/TG/MPS/BV-08-C: YES (if we received PLAY)
+- AVRCP/TG/MPS/BV-03-C: YES for each received operation
 
 - AVRCP/TG/NFY/BI-01-C : (wait)
 - AVRCP/TG/NFY/BV-02-C : tt
-- AVRCP/TG/NFY/BV-04-C : t0, (OK)
-- AVRCP/TG/NFY/BV-05-C : ts, (OK)
-- AVRCP/TG/NFY/BV-06-C : td, p8, (OK)
-    + Note: disable get media players on connection establishment, this confuses PTS
-- AVRCP/TG/NFY/BV-07-C : td, p8, p9, (OK)
-    + Note: disable get media players on connection establishment, this confuses PTS
+- AVRCP/TG/NFY/BV-03-C : TODO: PlayerApplicationChanged
+- AVRCP/TG/NFY/BV-04-C : t0, OK
+- AVRCP/TG/NFY/BV-05-C : ts, OK
+- AVRCP/TG/NFY/BV-06-C : p8, OK
+- AVRCP/TG/NFY/BV-07-C : p8, OK, p9, OK
 - AVRCP/TG/NFY/BV-08-C : ts, (OK)
 
 - AVRCP/TG/PTT/BV-01-I : (Confirmation expected)
@@ -252,7 +248,7 @@ Set PTS addres in pts/pts_addr.h
 - AVRCP/TG/VLH/BV-02-C: (wait)
 - AVRCP/TG/VLH/BV-04-C: tv
 - AVRCP/TG/VLH/BV-01-C: tv
-- AVRCP/TG/VLH/BV-03-C: R5, (OK), (Confirmation expected)
+- AVRCP/TG/VLH/BV-03-C: (wait)
 
 ## AVRCP IOPT tests:
 - IOPT/AVRCP/CT/CSGIT/SFC/BV-01-I:
