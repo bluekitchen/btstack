@@ -1008,6 +1008,7 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
     if (hci_event_packet_get_type(packet) != HCI_EVENT_AVRCP_META) return;
 
     avrcp_browsing_scope_t scope;
+    bool response_sent = false;
 
     switch (packet[2]){
         case AVRCP_SUBEVENT_ADD_TO_NOW_PLAYING:
@@ -1027,21 +1028,24 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
             switch (scope) {
                 case AVRCP_BROWSING_MEDIA_PLAYER_VIRTUAL_FILESYSTEM:
                     if (memcmp(&current_virtual_folder_tracks[0], avrcp_subevent_play_item_get_item_id(packet), 8) != 0u){
-                        avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                        avrcp_status = avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                        response_sent = true;
                         break;
                     }
                     break;
                 case AVRCP_BROWSING_SEARCH:
                     if (memcmp(&search_folder_tracks[0], avrcp_subevent_play_item_get_item_id(packet), 8) != 0u){
-                        avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                        avrcp_status = avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                        response_sent = true;
                         break;
                     }
                     break;
                 default:
-                    avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                    avrcp_status = avrcp_target_send_response_for_play_item_cmd(avrcp_cid, AVRCP_STATUS_DOES_NOT_EXIST);
+                        response_sent = true;
                     break;
-
             }
+            if (response_sent) break;
 
             now_playing_tracks_num = 1;
             memcpy( &now_playing_tracks[0], &current_virtual_folder_tracks[0], sizeof(current_virtual_folder_tracks[0]));
