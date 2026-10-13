@@ -1064,6 +1064,9 @@ static void avrcp_target_packet_handler(uint8_t packet_type, uint16_t channel, u
         //     break;
         case AVRCP_SUBEVENT_OPERATION:{
             avrcp_operation_id_t operation_id = avrcp_subevent_operation_get_operation_id(packet);
+            printf("AVRCP Target: received operation %s %s\n",
+                   avrcp_subevent_operation_get_button_pressed(packet) ? "press" : "release",
+                   avrcp_operation2str(operation_id));
             // if (!media_tracker.connected) break;
             switch (operation_id){
                 case AVRCP_OPERATION_ID_PLAY:
