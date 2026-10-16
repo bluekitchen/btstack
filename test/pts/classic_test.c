@@ -117,6 +117,7 @@ static l2cap_ertm_config_t ertm_config = {
 static int ertm_buffer_in_use;
 
 static void rfcomm_ertm_request_handler(rfcomm_ertm_request_t * ertm_request){
+    printf("ERTM Request handler: buffer in use %u\n", ertm_buffer_in_use);
     if (ertm_buffer_in_use) return;
 
     ertm_buffer_in_use = true;
@@ -127,6 +128,7 @@ static void rfcomm_ertm_request_handler(rfcomm_ertm_request_t * ertm_request){
 
 static void rfcomm_ertm_released_handler(uint16_t ertm_id){
     UNUSED(ertm_id);
+    printf("ERTM Release handler called\n");
     ertm_buffer_in_use = false;
 }
 
@@ -508,6 +510,7 @@ static void show_usage(void){
     printf("U - send UCD data\n");
     printf("s - close L2CAP channel\n");
     printf("x - require SSP for outgoing SDP L2CAP channel\n");
+    printf("S - enable SDP single-record response\n");
     printf("+ - initate SSP on current connection\n");
     printf("* - send SSP User Confirm YES\n");
     printf("= - delete link key\n");
@@ -669,6 +672,11 @@ static void stdin_process(char c){
         case 'x':
             printf("Outgoing L2CAP Channels to SDP will also require SSP\n");
             l2cap_require_security_level_2_for_outgoing_sdp();
+            break;
+
+        case 'S':
+            printf("Enabling SDP single-record response\n");
+            sdp_server_set_single_record_response(true);
             break;
 
         case 'l':
@@ -907,8 +915,6 @@ int btstack_main(int argc, const char * argv[]){
     hci_power_control(HCI_POWER_ON);
 
     btstack_stdin_setup(stdin_process);
-
-    // sdp_server_set_single_record_response(true);
 
     return 0;
 }
