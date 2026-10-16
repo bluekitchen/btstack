@@ -102,6 +102,34 @@ static uint32_t  dummy_service_buffer[500/4];  // implicit alignment to 4-byte m
 static uint8_t   dummy_uuid128[] = { 1,1,1,1, 1,1,1,1,  1,1,1,1, 1,1,1,1, 1,1,1,1};
 static uint16_t  mtu;
 
+// RFCOMM uses this buffer to retain L2CAP packets for ERTM retransmission.
+static uint8_t ertm_buffer[20000];
+static l2cap_ertm_config_t ertm_config = {
+    0,       // ERTM optional
+    8,       // max transmit
+    2000,    // retransmission timeout
+    12000,   // monitor timeout
+    1000,    // L2CAP ERTM MTU
+    8,       // number of receive buffers
+    8,       // number of transmit buffers
+    0,       // no FCS
+};
+static int ertm_buffer_in_use;
+
+static void rfcomm_ertm_request_handler(rfcomm_ertm_request_t * ertm_request){
+    if (ertm_buffer_in_use) return;
+
+    ertm_buffer_in_use = true;
+    ertm_request->ertm_config      = &ertm_config;
+    ertm_request->ertm_buffer      = ertm_buffer;
+    ertm_request->ertm_buffer_size = sizeof(ertm_buffer);
+}
+
+static void rfcomm_ertm_released_handler(uint16_t ertm_id){
+    UNUSED(ertm_id);
+    ertm_buffer_in_use = false;
+}
+
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 
 // SDP
@@ -852,6 +880,7 @@ int btstack_main(int argc, const char * argv[]){
 
     rfcomm_init();
     rfcomm_register_service(packet_handler, RFCOMM_SERVER_CHANNEL, 150);  // reserved channel, mtu=100
+    rfcomm_enable_l2cap_ertm(&rfcomm_ertm_request_handler, &rfcomm_ertm_released_handler);
 
     // init SDP, create record for SPP and register with SDP
     sdp_init();
