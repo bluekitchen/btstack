@@ -382,6 +382,10 @@ static void stdin_process(char c){
             printf("eVRA ready for audio\n");
             hfp_hf_enhanced_voice_recognition_report_ready_for_audio(acl_handle);
             break;
+        case '=':
+            printf("Delete link key for %s\n", bd_addr_to_str(device_addr));
+            gap_drop_link_key_for_bd_addr(device_addr);
+            break;
         case '\n':
         case '\r':
             break;
