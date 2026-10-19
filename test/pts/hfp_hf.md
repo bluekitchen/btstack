@@ -9,8 +9,8 @@ Tool: hfp_hf_test
 - HFP/HF/CGSIT/SFC/BV-01-C: delete link keys, a
 - 
 
-HFP/HF/OOR/BV-01-I: f, B, A, (wait 30sec)
-HFP/HF/OOR/BV-02-I: f, B, A, (wait 30sec), a, b
+HFP/HF/OOR/BV-01-I: f, B, A, (wait 55sec)
+HFP/HF/OOR/BV-02-I: f, B, A, (wait 55sec), a, b
 
 HFP/HF/TRS/BV-01-C: f
 
@@ -19,28 +19,28 @@ HFP/HF/PSI/BV-02-C: (confirm)
 HFP/HF/PSI/BV-03-C: (confirm)
 HFP/HF/PSI/BV-04-C: g, (confirm)
 
-HFP/HF/ACS/BV-01-I: b 
-HFP/HF/ACS/BV-03-I: (wait)
-HFP/HF/ACS/BV-05-I: b
-HFP/HF/ACS/BV-07-I: f
-HFP/HF/ACS/BV-09-I: b
-HFP/HF/ACS/BV-12-I: f
-HFP/HF/ACS/BI-13-I: f (Secure Connections not enabled, BTstack will reject connection when Link Key with SC available)
-HFP/HF/ACS/BV-15-I: (confirm)
-? HFP/HF/ACS/BV-17-I: b (requires Controller with Secure Connection)
+HFP/HF/ACS/BV-01-C: b 
+HFP/HF/ACS/BV-03-C: (wait)
+HFP/HF/ACS/BV-05-C: b
+HFP/HF/ACS/BV-07-C: f
+HFP/HF/ACS/BV-09-C: b
+HFP/HF/ACS/BV-12-C: f
+HFP/HF/ACS/BI-13-C: f (Secure Connections not enabled, BTstack will reject connection when Link Key with SC available)
+HFP/HF/ACS/BV-15-C: (confirm)
+? HFP/HF/ACS/BV-17-C: b (requires Controller with Secure Connection)
 
-HFP/HF/ACR/BV-01-I: B
-HFP/HF/ACR/BV-02-I: (wait)
+HFP/HF/ACR/BV-01-C: f, B
+HFP/HF/ACR/BV-02-C: f
 
-HFP/HF/CLI/BV-01-I: L, f
+HFP/HF/CLI/BV-01-C: L, f
 
-HFP/HF/ICA/BV-01-I: f
-HFP/HF/ICA/BV-02-I: f, F, f
-HFP/HF/ICA/BV-03-I: o, f (ok if you see RING message)
-HFP/HF/ICA/BV-04-I: f
-HFP/HF/ICA/BV-05-I: f
-HFP/HF/ICA/BV-06-I: (confirm)
-HFP/HF/ICA/BV-17-I: a, f
+HFP/HF/ICA/BV-01-C: f
+HFP/HF/ICA/BV-02-C: f, F, f
+HFP/HF/ICA/BV-03-C: o, f (ok if you see RING message)
+HFP/HF/ICA/BV-04-C: f
+HFP/HF/ICA/BV-05-C: f
+HFP/HF/ICA/BV-06-C: (confirm)
+HFP/HF/ICA/BV-17-C: a, f
 
 HFP/HF/ICR/BV-01-I: G
 HFP/HF/ICR/BV-02-I: (confirm)
