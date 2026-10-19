@@ -2042,7 +2042,8 @@ static void show_usage(void){
 
     printf("c      - AVRCP create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("C      - AVRCP disconnect\n");
-    printf("d      - AVRCP Browsing Controller create connection to addr %s\n", bd_addr_to_str(device_addr));
+    printf("=      - delete link key for addr %s\n", bd_addr_to_str(device_addr));
+    printf("d      - AVRCP Browsing Controller create connection to addr %s\n", bd_addr_to_str(device_addr_browsing));
     printf("D      - AVRCP Browsing Controller disconnect\n");
     printf("#1     - Cover Art connect to addr %s\n", bd_addr_to_str(iut_address));
     printf("#2     - Cover Art disconnect\n");
@@ -2271,6 +2272,10 @@ static void stdin_process(char * cmd, int size){
         case 'C':
             printf("Disconnect AVRCP\n");
             avrcp_disconnect(avrcp_cid);
+            break;
+        case '=':
+            printf("Delete link key for %s\n", bd_addr_to_str(device_addr));
+            gap_drop_link_key_for_bd_addr(device_addr);
             break;
 
          case 'd':
