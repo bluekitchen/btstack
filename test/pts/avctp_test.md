@@ -1,9 +1,9 @@
 ## AVCTP Controller tests:
 Tool: avrcp_test
 
-AVCTP/CT/CCM/BI-01-C : a, c, c
-AVCTP/CT/CCM/BV-01-C : a, c
-AVCTP/CT/CCM/BV-02-C : C
+AVCTP/CT/CCM/BI-01-C : b, c, c
+AVCTP/CT/CCM/BV-01-C : b, c
+AVCTP/CT/CCM/BV-02-C : C, B
 AVCTP/CT/CCM/BV-03-C : (wait)
 AVCTP/CT/CCM/BV-04-C : (wait)
 
@@ -16,7 +16,7 @@ AVCTP/CT/NFR/BV-04-C : w
 ## AVCTP Target tests:
 Tool: avrcp_test
 
-AVCTP/TG/CCM/BV-01-C : b, c
+AVCTP/TG/CCM/BV-01-C : a, c
 AVCTP/TG/CCM/BV-02-C : C
 AVCTP/TG/CCM/BV-03-C : (wait)
 AVCTP/TG/CCM/BV-04-C : (wait)
