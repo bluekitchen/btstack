@@ -183,6 +183,14 @@ static void app_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *
                     printf("HCI: ACL Connection Complete, connection handle 0x%04x\n", handle_classic);
                     break;
 
+                case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+                    printf("SSP User Confirmation Request with numeric value '%06u'\n",
+                           (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+                    printf("SSP User Confirmation Auto accept\n");
+                    hci_event_user_confirmation_request_get_bd_addr(packet, event_address);
+                    gap_ssp_confirmation_response(event_address);
+                    break;
+
                 case HCI_EVENT_DISCONNECTION_COMPLETE:
                     break;
 

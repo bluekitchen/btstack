@@ -78,6 +78,15 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
     UNUSED(channel);
     if (packet_type != HCI_EVENT_PACKET) return;
     switch (packet[0]) {
+        case HCI_EVENT_USER_CONFIRMATION_REQUEST: {
+            bd_addr_t event_addr;
+            printf("SSP User Confirmation Request with numeric value '%06u'\n",
+                   (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+            printf("SSP User Confirmation Auto accept\n");
+            hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
+            gap_ssp_confirmation_response(event_addr);
+            break;
+        }
         default:
             break;
     }

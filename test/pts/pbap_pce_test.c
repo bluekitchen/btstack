@@ -273,6 +273,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
     UNUSED(size);
     int i;
     uint8_t status;
+    bd_addr_t event_addr;
     char buffer[32];
     bool newline;
     switch (packet_type){
@@ -283,6 +284,13 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                     if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING){
                         show_usage();
                     }
+                    break;
+                case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+                    printf("SSP User Confirmation Request with numeric value '%06u'\n",
+                           (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+                    printf("SSP User Confirmation Auto accept\n");
+                    hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
+                    gap_ssp_confirmation_response(event_addr);
                     break;
                 case HCI_EVENT_PBAP_META:
                     switch (hci_event_pbap_meta_get_subevent_code(packet)){

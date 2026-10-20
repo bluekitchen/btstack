@@ -240,9 +240,23 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * pack
     UNUSED(size);
 
     if (packet_type != HCI_EVENT_PACKET) return;
-    if (hci_event_packet_get_type(packet) == BTSTACK_EVENT_STATE &&
-        btstack_event_state_get_state(packet) == HCI_STATE_WORKING){
-        show_usage();
+    switch (hci_event_packet_get_type(packet)){
+        case BTSTACK_EVENT_STATE:
+            if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING){
+                show_usage();
+            }
+            break;
+        case HCI_EVENT_USER_CONFIRMATION_REQUEST: {
+            bd_addr_t event_addr;
+            printf("SSP User Confirmation Request with numeric value '%06u'\n",
+                   (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+            printf("SSP User Confirmation Auto accept\n");
+            hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
+            gap_ssp_confirmation_response(event_addr);
+            break;
+        }
+        default:
+            break;
     }
 }
 

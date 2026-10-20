@@ -75,6 +75,7 @@ static bd_addr_t pts_addr;
 static const char * pts_addr_string = "00:1B:DC:08:E2:5C";
 
 static char hs_cmd_buffer[100];
+static btstack_packet_callback_registration_t hci_event_callback_registration;
 // prototypes
 static void show_usage(void);
 
@@ -186,6 +187,21 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * even
     }
 }
 
+static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(channel);
+    UNUSED(size);
+
+    if (packet_type != HCI_EVENT_PACKET) return;
+    if (hci_event_packet_get_type(packet) != HCI_EVENT_USER_CONFIRMATION_REQUEST) return;
+
+    bd_addr_t event_addr;
+    printf("SSP User Confirmation Request with numeric value '%06u'\n",
+           (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+    printf("SSP User Confirmation Auto accept\n");
+    hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
+    gap_ssp_confirmation_response(event_addr);
+}
+
 int btstack_main(int argc, const char * argv[]);
 int btstack_main(int argc, const char * argv[]){
     UNUSED(argc);
@@ -195,6 +211,9 @@ int btstack_main(int argc, const char * argv[]){
     rfcomm_init();
     hsp_ag_init(rfcomm_channel_nr);
     hsp_ag_register_packet_handler(packet_handler);
+
+    hci_event_callback_registration.callback = &hci_packet_handler;
+    hci_add_event_handler(&hci_event_callback_registration);
     
     // init SDP, create record for SPP and register with SDP
     sdp_init();
