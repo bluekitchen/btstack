@@ -238,7 +238,9 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                    pbap_subevent_operation_completed_get_status(packet));
                             break;
                         case PBAP_SUBEVENT_AUTHENTICATION_REQUEST:
-                            printf("[?] Authentication requested\n");
+                            pbap_cid = pbap_subevent_authentication_request_get_goep_cid(packet);
+                            printf("[?] Authentication requested, responding with test password\n");
+                            pbap_server_authentication_password(pbap_cid, "0000");
                             break;
                         case PBAP_SUBEVENT_RESET_MISSED_CALLS:
                             pbap_phonebook = pbap_subevent_reset_missed_calls_get_phonebook(packet);
