@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - HFP: handle synchronous-connection command-status failures and use enhanced SCO commands for supported QCA controllers
 - GOEP, OBEX, and PBAP: validate malformed and empty packets, header sizes, and listing parameters
 - PBAP Client: abort phonebook parsing upon yxml error
+- PBAP Server: emit PBAP_SUBEVENT_CONNECTION_OPENED
 - Mesh: validate provisioning, transport, and access PDUs, including segmented-message completion before delivery
 - Mesh: store length of individual segments in buffer for robust reassembly
 - Mesh: validate size of encrypted payload data
