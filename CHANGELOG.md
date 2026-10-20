@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - btstack_util: add `btstack_atoi_n` for fixed-length numeric strings
 - A2DP Sink: add `a2dp_sink_delay_report`
 - A2DP Source: add `a2dp_source_stop_stream`
+- GOEP Server: support OBEX authentication
 - GOEP Server: add 'goep_server_header_add_body' and 'goep_server_header_add_body_or_end_of_body'
 - OTS: add Object Transfer Service client and server implementations
 - GATT Service Client: add registration with multiple UUID16 and CCCD configurations
