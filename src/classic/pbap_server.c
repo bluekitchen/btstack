@@ -45,6 +45,7 @@
 #include "hci_cmd.h"
 #include "btstack_run_loop.h"
 #include "btstack_debug.h"
+#include "hci_event_builder.h"
 #include "l2cap.h"
 #include "bluetooth_sdp.h"
 #include "btstack_event.h"
@@ -517,6 +518,18 @@ static void pbap_server_operation_complete(pbap_server_t * pbap_server){
     obex_srm_server_init(&pbap_server->obex_srm);
 }
 
+static void pbap_server_emit_connection_opened(pbap_server_t * pbap_server){
+    uint8_t event[15];
+    hci_event_builder_context_t context;
+    hci_event_builder_init(&context, event, sizeof(event), HCI_EVENT_PBAP_META, PBAP_SUBEVENT_CONNECTION_OPENED);
+    hci_event_builder_add_16(&context, pbap_server->pbap_cid);
+    hci_event_builder_add_08(&context, ERROR_CODE_SUCCESS);
+    hci_event_builder_add_bd_addr(&context, pbap_server->bd_addr);
+    hci_event_builder_add_con_handle(&context, pbap_server->con_handle);
+    hci_event_builder_add_08(&context, pbap_server->incoming);
+    (*pbap_server_user_packet_handler)(HCI_EVENT_PACKET, 0, event, hci_event_builder_get_length(&context));
+}
+
 static void pbap_server_handle_can_send_now(pbap_server_t * pbap_server){
     uint8_t response_code;
     switch (pbap_server->state){
@@ -542,6 +555,7 @@ static void pbap_server_handle_can_send_now(pbap_server_t * pbap_server){
             pbap_server_operation_complete(pbap_server);
             // send packet
             goep_server_execute(pbap_server->goep_cid, OBEX_RESP_SUCCESS);
+            pbap_server_emit_connection_opened(pbap_server);
             break;
         case PBAP_SERVER_STATE_SEND_INTERNAL_RESPONSE:
             // prepare response
