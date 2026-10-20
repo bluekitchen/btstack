@@ -48,6 +48,7 @@
 #include "l2cap.h"
 #include "bluetooth_sdp.h"
 #include "btstack_event.h"
+#include "md5.h"
 
 #include "classic/obex.h"
 #include "classic/obex_parser.h"
@@ -77,6 +78,7 @@ typedef enum {
     PBAP_SERVER_STATE_W4_OPEN,
     PBAP_SERVER_STATE_W4_CONNECT_OPCODE,
     PBAP_SERVER_STATE_W4_CONNECT_REQUEST,
+    PBAP_SERVER_STATE_W4_USER_AUTHENTICATION,
     PBAP_SERVER_STATE_SEND_CONNECT_RESPONSE_ERROR,
     PBAP_SERVER_STATE_SEND_CONNECT_RESPONSE_SUCCESS,
     PBAP_SERVER_STATE_CONNECTED,
@@ -91,6 +93,23 @@ typedef enum {
     PBAP_SERVER_STATE_ABOUT_TO_SEND,
 } pbap_server_state_t;
 
+typedef enum {
+    PBAP_SERVER_AUTH_PARSER_W4_TYPE,
+    PBAP_SERVER_AUTH_PARSER_W4_LEN,
+    PBAP_SERVER_AUTH_PARSER_W4_VALUE,
+    PBAP_SERVER_AUTH_PARSER_INVALID,
+} pbap_server_auth_parser_state_t;
+
+typedef struct {
+    pbap_server_auth_parser_state_t state;
+    uint8_t type;
+    uint8_t len;
+    uint8_t pos;
+    uint8_t options;
+    bool nonce_received;
+    uint8_t nonce[16];
+} pbap_server_auth_parser_t;
+
 static  btstack_packet_handler_t pbap_server_user_packet_handler;
 
 typedef struct {
@@ -101,6 +120,9 @@ typedef struct {
     bool     incoming;
     pbap_server_state_t state;
     obex_parser_t obex_parser;
+    pbap_server_auth_parser_t auth_parser;
+    uint8_t authentication_response[36];
+    uint8_t authentication_response_len;
     uint16_t pbap_supported_features;
     pbap_server_dir_t pbap_server_dir;
     pbap_phonebook_t  pbap_phonebook;
@@ -170,10 +192,66 @@ static const char pbap_server_default_service_name[] = "PBAP";
 
 // 796135f0-f0c5-11d8-0966- 0800200c9a66
 static const uint8_t pbap_uuid[] = { 0x79, 0x61, 0x35, 0xf0, 0xf0, 0xc5, 0x11, 0xd8, 0x09, 0x66, 0x08, 0x00, 0x20, 0x0c, 0x9a, 0x66};
+static const uint8_t colon = ':';
 
 // Prototypes
 static void pbap_server_handle_get_request(pbap_server_t * pbap_server);
 static void pbap_server_build_response(pbap_server_t * pbap_server);
+
+static void pbap_server_auth_parser_init(pbap_server_auth_parser_t * parser){
+    memset(parser, 0, sizeof(*parser));
+}
+
+static void pbap_server_auth_parser_process_data(pbap_server_auth_parser_t * parser, const uint8_t * data_buffer, uint16_t data_len){
+    while (data_len){
+        uint16_t bytes_to_consume = 1;
+        switch (parser->state){
+            case PBAP_SERVER_AUTH_PARSER_INVALID:
+                return;
+            case PBAP_SERVER_AUTH_PARSER_W4_TYPE:
+                parser->type = *data_buffer;
+                parser->state = PBAP_SERVER_AUTH_PARSER_W4_LEN;
+                break;
+            case PBAP_SERVER_AUTH_PARSER_W4_LEN:
+                parser->len = *data_buffer;
+                parser->pos = 0;
+                if (((parser->type == 0u) && (parser->len != 16u)) || ((parser->type == 1u) && (parser->len != 1u))){
+                    parser->state = PBAP_SERVER_AUTH_PARSER_INVALID;
+                    return;
+                }
+                parser->state = parser->len == 0u ? PBAP_SERVER_AUTH_PARSER_W4_TYPE : PBAP_SERVER_AUTH_PARSER_W4_VALUE;
+                break;
+            case PBAP_SERVER_AUTH_PARSER_W4_VALUE:
+                bytes_to_consume = btstack_min((uint16_t)(parser->len - parser->pos), data_len);
+                if (parser->type == 0u){
+                    memcpy(&parser->nonce[parser->pos], data_buffer, bytes_to_consume);
+                } else if (parser->type == 1u){
+                    parser->options = *data_buffer;
+                }
+                parser->pos += bytes_to_consume;
+                if (parser->pos == parser->len){
+                    if (parser->type == 0u){
+                        parser->nonce_received = true;
+                    }
+                    parser->state = PBAP_SERVER_AUTH_PARSER_W4_TYPE;
+                }
+                break;
+            default:
+                btstack_unreachable();
+                break;
+        }
+        data_buffer += bytes_to_consume;
+        data_len -= bytes_to_consume;
+    }
+}
+
+static void pbap_server_emit_authentication_request(pbap_server_t * pbap_server){
+    uint8_t event[] = { HCI_EVENT_PBAP_META, 5, PBAP_SUBEVENT_AUTHENTICATION_REQUEST, 0, 0, 0, 0 };
+    little_endian_store_16(event, 3, pbap_server->pbap_cid);
+    event[5] = (pbap_server->auth_parser.options & 1u) ? 1u : 0u;
+    event[6] = (pbap_server->auth_parser.options & 2u) ? 1u : 0u;
+    pbap_server_user_packet_handler(HCI_EVENT_PACKET, pbap_server->pbap_cid, event, sizeof(event));
+}
 
 static pbap_server_t * pbap_server_for_goep_cid(uint16_t goep_cid){
     UNUSED(goep_cid);
@@ -454,6 +532,10 @@ static void pbap_server_handle_can_send_now(pbap_server_t * pbap_server){
             // prepare response
             goep_server_response_create_connect(pbap_server->goep_cid, OBEX_VERSION, 0, OBEX_MAX_PACKETLEN_DEFAULT);
             goep_server_header_add_who(pbap_server->goep_cid, pbap_uuid);
+            if (pbap_server->authentication_response_len != 0u){
+                goep_server_header_add_challenge_response(pbap_server->goep_cid, pbap_server->authentication_response,
+                                                          pbap_server->authentication_response_len);
+            }
             // next state
             pbap_server->pbap_server_dir = PBAP_SERVER_DIR_ROOT;
             pbap_server->pbap_phonebook = PBAP_PHONEBOOK_INVALID;
@@ -544,6 +626,7 @@ static void pbap_server_packet_handler_hci(uint8_t *packet, uint16_t size){
                         // TODO: report failed outgoing connection
                     } else {
                         pbap_server->goep_cid = goep_cid;
+                        pbap_server->pbap_cid = goep_cid;
                         goep_subevent_connection_opened_get_bd_addr(packet, pbap_server->bd_addr);
                         pbap_server->con_handle = goep_subevent_connection_opened_get_con_handle(packet);
                         pbap_server->incoming = goep_subevent_connection_opened_get_incoming(packet);
@@ -598,6 +681,9 @@ static void pbap_server_parser_callback_connect(void * user_data, uint8_t header
                                            &pbap_server_app_param_callback_connect, total_len, pbap_server);
             }
             obex_app_param_parser_process_data(&pbap_server->request.app_param_parser, data_buffer, data_len);
+            break;
+        case OBEX_HEADER_AUTHENTICATION_CHALLENGE:
+            pbap_server_auth_parser_process_data(&pbap_server->auth_parser, data_buffer, data_len);
             break;
         default:
             break;
@@ -889,6 +975,8 @@ static void pbap_server_packet_handler_goep(pbap_server_t * pbap_server, uint8_t
         case PBAP_SERVER_STATE_W4_CONNECT_OPCODE:
             pbap_server->state = PBAP_SERVER_STATE_W4_CONNECT_REQUEST;
             pbap_server_default_headers(pbap_server);
+            pbap_server_auth_parser_init(&pbap_server->auth_parser);
+            pbap_server->authentication_response_len = 0;
             obex_parser_init_for_request(&pbap_server->obex_parser, &pbap_server_parser_callback_connect, (void*) pbap_server);
 
             /* fall through */
@@ -910,7 +998,11 @@ static void pbap_server_packet_handler_goep(pbap_server_t * pbap_server, uint8_t
                     // send bad request response
                     pbap_server->state = PBAP_SERVER_STATE_SEND_CONNECT_RESPONSE_ERROR;
                 } else {
-                    // send connect response
+                    if (pbap_server->auth_parser.nonce_received){
+                        pbap_server->state = PBAP_SERVER_STATE_W4_USER_AUTHENTICATION;
+                        pbap_server_emit_authentication_request(pbap_server);
+                        break;
+                    }
                     pbap_server->state = PBAP_SERVER_STATE_SEND_CONNECT_RESPONSE_SUCCESS;
                 }
                 goep_server_request_can_send_now(pbap_server->goep_cid);
@@ -1031,6 +1123,35 @@ uint8_t pbap_server_init(btstack_packet_handler_t packet_handler, uint8_t rfcomm
     uint8_t status = goep_server_register_service(&pbap_server_packet_handler, rfcomm_channel_nr, 0xffff, l2cap_psm, 0xffff, security_level);
     pbap_server_user_packet_handler = packet_handler;
     return status;
+}
+
+uint8_t pbap_server_authentication_password(uint16_t pbap_cid, const char * password){
+    pbap_server_t * pbap_server = pbap_server_for_pbap_cid(pbap_cid);
+    if (pbap_server == NULL){
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
+    if ((password == NULL) || (pbap_server->state != PBAP_SERVER_STATE_W4_USER_AUTHENTICATION)){
+        return BTSTACK_BUSY;
+    }
+
+    MD5_CTX md5_ctx;
+    uint8_t * response = pbap_server->authentication_response;
+    uint16_t pos = 0;
+    response[pos++] = 0;
+    response[pos++] = 16;
+    MD5_Init(&md5_ctx);
+    MD5_Update(&md5_ctx, pbap_server->auth_parser.nonce, sizeof(pbap_server->auth_parser.nonce));
+    MD5_Update(&md5_ctx, &colon, 1);
+    MD5_Update(&md5_ctx, password, (uint16_t) strlen(password));
+    MD5_Final(&response[pos], &md5_ctx);
+    pos += 16;
+    response[pos++] = 2;
+    response[pos++] = 16;
+    memcpy(&response[pos], pbap_server->auth_parser.nonce, sizeof(pbap_server->auth_parser.nonce));
+    pos += sizeof(pbap_server->auth_parser.nonce);
+    pbap_server->authentication_response_len = pos;
+    pbap_server->state = PBAP_SERVER_STATE_SEND_CONNECT_RESPONSE_SUCCESS;
+    return goep_server_request_can_send_now(pbap_server->goep_cid);
 }
 
 void pbap_server_deinit(void){

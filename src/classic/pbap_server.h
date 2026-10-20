@@ -164,6 +164,15 @@ uint8_t pbap_server_connect( bd_addr_t addr, uint16_t * out_cid);
  */
 uint8_t pbap_server_disconnect(uint16_t pbap_cid);
 
+/**
+ * @brief Provide a password in response to an OBEX Authentication Challenge.
+ *        Call this after receiving PBAP_SUBEVENT_AUTHENTICATION_REQUEST.
+ * @param pbap_cid
+ * @param password zero-terminated password
+ * @return status ERROR_CODE_SUCCESS on success, otherwise BTSTACK_BUSY if no authentication response is pending
+ */
+uint8_t pbap_server_authentication_password(uint16_t pbap_cid, const char * password);
+
 /** @brief Set NewMissedCalls header for next response
  * @param pbap_cid
  * @param new_missed_calls
