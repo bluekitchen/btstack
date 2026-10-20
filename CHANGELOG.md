@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - GOEP, OBEX, and PBAP: validate malformed and empty packets, header sizes, and listing parameters
 - PBAP Client: abort phonebook parsing upon yxml error
 - PBAP Server: emit PBAP_SUBEVENT_CONNECTION_OPENED
+- PBAP Server: consider application params for pbap_server_get_max_body_size
 - Mesh: validate provisioning, transport, and access PDUs, including segmented-message completion before delivery
 - Mesh: store length of individual segments in buffer for robust reassembly
 - Mesh: validate size of encrypted payload data
