@@ -362,6 +362,18 @@ static pbap_phonebook_t pbap_server_get_phonebook_by_path(const char * path){
     return PBAP_PHONEBOOK_INVALID;
 }
 
+static pbap_phonebook_t pbap_server_get_phonebook_by_folder_path(const char * path){
+    uint16_t index;
+    size_t path_len = strlen(path);
+    for (index = 0 ; index < (sizeof(pbap_server_phonebooks) / sizeof(pbap_server_phonebooks[0])); index++){
+        const char * phonebook_path = pbap_server_phonebooks[index].path;
+        if ((strlen(phonebook_path) == (path_len + 4u)) && (strncmp(path, phonebook_path, path_len) == 0)){
+            return PBAP_PHONEBOOK_TELECOM_CCH + index;
+        }
+    }
+    return PBAP_PHONEBOOK_INVALID;
+}
+
 static pbap_phonebook_t pbap_server_get_phonebook_by_dir_and_name(pbap_server_dir_t parent_dir, const char * name){
     uint16_t index;
     for (index = 0 ; index < (sizeof(pbap_server_phonebooks) / sizeof(pbap_server_phonebooks[0])); index++){
@@ -373,6 +385,9 @@ static pbap_phonebook_t pbap_server_get_phonebook_by_dir_and_name(pbap_server_di
 }
 
 static void pbap_server_handle_set_path_request(pbap_server_t *pbap_server, uint8_t flags, const char * name){
+    if (name[0] == '/'){
+        name++;
+    }
     uint16_t name_len = (uint16_t) strlen(name);
     uint8_t obex_result = OBEX_RESP_SUCCESS;
     if (name_len == 0){
@@ -401,7 +416,11 @@ static void pbap_server_handle_set_path_request(pbap_server_t *pbap_server, uint
     } else {
         switch (pbap_server->pbap_server_dir){
             case PBAP_SERVER_DIR_ROOT:
-                if (strcmp("telecom", name) == 0){
+                pbap_server->pbap_phonebook = pbap_server_get_phonebook_by_folder_path(name);
+                if (pbap_server->pbap_phonebook != PBAP_PHONEBOOK_INVALID){
+                    pbap_server->pbap_server_dir = pbap_server_phonebooks[pbap_server->pbap_phonebook - PBAP_PHONEBOOK_TELECOM_CCH].parent_dir == PBAP_SERVER_DIR_TELECOM ?
+                                                  PBAP_SERVER_DIR_TELECOM_PHONEBOOK : PBAP_SERVER_DIR_SIM_TELECOM_PHONEBOOK;
+                } else if (strcmp("telecom", name) == 0){
                     pbap_server->pbap_server_dir = PBAP_SERVER_DIR_TELECOM;
                 } else if (strcmp("SIM1", name) == 0){
                     pbap_server->pbap_server_dir  = PBAP_SERVER_DIR_SIM;
@@ -416,16 +435,18 @@ static void pbap_server_handle_set_path_request(pbap_server_t *pbap_server, uint
                     obex_result = OBEX_RESP_NOT_FOUND;
                 }
                 break;
+            case PBAP_SERVER_DIR_TELECOM:
             case PBAP_SERVER_DIR_TELECOM_PHONEBOOK:
-                pbap_server->pbap_phonebook = pbap_server_get_phonebook_by_dir_and_name(pbap_server->pbap_server_dir, name);
+                pbap_server->pbap_phonebook = pbap_server_get_phonebook_by_dir_and_name(PBAP_SERVER_DIR_TELECOM, name);
                 if (pbap_server->pbap_phonebook == PBAP_PHONEBOOK_INVALID){
                     obex_result = OBEX_RESP_NOT_FOUND;
                 } else {
                     pbap_server->pbap_server_dir  = PBAP_SERVER_DIR_TELECOM_PHONEBOOK;
                 }
                 break;
+            case PBAP_SERVER_DIR_SIM_TELECOM:
             case PBAP_SERVER_DIR_SIM_TELECOM_PHONEBOOK:
-                pbap_server->pbap_phonebook = pbap_server_get_phonebook_by_dir_and_name(pbap_server->pbap_server_dir, name);
+                pbap_server->pbap_phonebook = pbap_server_get_phonebook_by_dir_and_name(PBAP_SERVER_DIR_SIM_TELECOM, name);
                 if (pbap_server->pbap_phonebook == PBAP_PHONEBOOK_INVALID){
                     obex_result = OBEX_RESP_NOT_FOUND;
                 } else {
