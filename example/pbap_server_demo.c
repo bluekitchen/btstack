@@ -104,8 +104,7 @@ static uint32_t supported_features_default =
         PBAP_SUPPORTED_FEATURES_BROWSING |
         PBAP_SUPPORTED_FEATURES_DATABASE_IDENTIFIER |
         PBAP_SUPPORTED_FEATURES_FOLDER_VERSION_COUNTERS |
-        PBAP_SUPPORTED_FEATURES_VCARD_SELECTING |
-        PBAP_SUPPORTED_FEATURES_DEFAULT_CONTACT_IMAGE_FORMAT;
+        PBAP_SUPPORTED_FEATURES_VCARD_SELECTING;
 
 static const char * vcard_listing_header = "<?xml version=\"1.0\"?>\n<!DOCTYPE vcard-listing SYSTEM \"vcard-listing.dtd\">\n<vCard-listing version=\"1.0\">";
 static const char * vcard_listing_card   = "<card handle=\"%u.vcf\" name=\"last-%02u;first-%02u\"/>";
@@ -433,9 +432,10 @@ int btstack_main(int argc, const char * argv[]){
 
     // setup SDP Record
     sdp_init();
-    uint32_t supported_features = supported_features_default | PBAP_SUPPORTED_FEATURES_ENHANCED_MISSED_CALLS;
+    uint32_t supported_features = supported_features_default;
+    uint8_t supported_repositories = 0x0f; // local phonebook + SIM1 + Speed Dial + Favorites
     pbap_server_create_sdp_record(service_buffer, sdp_create_service_record_handle(), PBAP_SERVER_RFCOMM_CHANNEL_NR,
-                                  PBAP_SERVER_L2CAP_PSM, "Phonebook Access PSE", 1, supported_features);
+                                  PBAP_SERVER_L2CAP_PSM, "Phonebook Access PSE", supported_repositories, supported_features);
     sdp_register_service(service_buffer);
 
     // register for HCI events
