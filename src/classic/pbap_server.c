@@ -499,6 +499,41 @@ static void pbap_server_add_application_parameters(const pbap_server_t * pbap_se
     }
 }
 
+static uint16_t pbap_server_response_application_params_len(const pbap_server_t * pbap_server){
+    uint16_t len = 0;
+    if (pbap_server->response.phonebook_size_set){
+        len += 4;
+    }
+    if (pbap_server->response.new_missed_calls_set){
+        len += 4;
+    }
+    if (pbap_server->response.primary_folder_version_set){
+        len += 18;
+    }
+    if (pbap_server->response.secondary_folder_version_set){
+        len += 18;
+    }
+    if (pbap_server->response.database_identifier_set){
+        len += 18;
+    }
+    return len;
+}
+
+static uint16_t pbap_server_max_body_size(const pbap_server_t * pbap_server){
+    // Reserve the general OBEX header, optional SRM header, response application parameters, and body header.
+    uint16_t header_len = 3 + 2 + 3;
+    uint16_t app_params_len = pbap_server_response_application_params_len(pbap_server);
+    if (app_params_len > 0){
+        header_len += 3 + app_params_len;
+    }
+
+    uint16_t max_message_size = goep_server_response_get_max_message_size(pbap_server->goep_cid);
+    if (max_message_size < header_len){
+        return 0;
+    }
+    return max_message_size - header_len;
+}
+
 static void pbap_server_default_headers(pbap_server_t * pbap_server){
     (void) memset(&pbap_server->request, 0, sizeof(pbap_server->request));
     pbap_server->request.app_params.max_list_count    = 0xffffU;
@@ -1281,8 +1316,7 @@ uint16_t pbap_server_get_max_body_size(uint16_t pbap_cid){
     }
     btstack_assert(pbap_server->request.object_type != PBAP_OBJECT_TYPE_INVALID);
 
-    // calc max body size without reserving outgoing buffer: packet size - OBEX Header (3) - SRM Header (2) - Body Header (3)
-    return goep_server_response_get_max_message_size(pbap_server->goep_cid) - (3 + 2 + 3);
+    return pbap_server_max_body_size(pbap_server);
 }
 
 uint8_t pbap_server_send_phonebook_size(uint16_t pbap_cid, uint8_t response_code, uint16_t phonebook_size){
@@ -1310,8 +1344,7 @@ uint16_t pbap_server_send_pull_response(uint16_t pbap_cid, uint8_t response_code
 
     // double check size
 
-    // calc max body size without reserving outgoing buffer: packet size - OBEX Header (3) - SRM Header (2) - Body Header (3)
-    uint16_t max_body_size = goep_server_response_get_max_message_size(pbap_server->goep_cid) - (3 + 2 + 3);
+    uint16_t max_body_size = pbap_server_max_body_size(pbap_server);
     if (body_len > max_body_size){
         return ERROR_CODE_MEMORY_CAPACITY_EXCEEDED;
     }
