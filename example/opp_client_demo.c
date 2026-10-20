@@ -695,6 +695,13 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                     hci_event_pin_code_request_get_bd_addr(packet, event_addr);
                     gap_pin_code_response(event_addr, "0000");
                     break;
+                case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+                    printf("SSP User Confirmation Request with numeric value '%06u'\n",
+                           (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+                    printf("SSP User Confirmation Auto accept\n");
+                    hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
+                    gap_ssp_confirmation_response(event_addr);
+                    break;
 
                 case HCI_EVENT_OPP_META:
                     switch (hci_event_opp_meta_get_subevent_code(packet)){
@@ -760,6 +767,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
     int i;
+    bd_addr_t event_addr;
     switch (packet_type){
         case HCI_EVENT_PACKET:
             switch (hci_event_packet_get_type(packet)) {
@@ -769,6 +777,13 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                         printf("[+] Connect to Object Push Server on %s\n", bd_addr_to_str(remote_addr));
                         opp_connect(&packet_handler, remote_addr, &opp_cid);
                     }
+                    break;
+                case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+                    printf("SSP User Confirmation Request with numeric value '%06u'\n",
+                           (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+                    printf("SSP User Confirmation Auto accept\n");
+                    hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
+                    gap_ssp_confirmation_response(event_addr);
                     break;
                 case HCI_EVENT_OPP_META:
                     switch (hci_event_opp_meta_get_subevent_code(packet)){

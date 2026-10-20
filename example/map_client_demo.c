@@ -388,6 +388,14 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             gap_pin_code_response(event_addr, "0000");
             break;
 
+        case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+            printf("SSP User Confirmation Request with numeric value '%06u'\n",
+                   (unsigned int) hci_event_user_confirmation_request_get_numeric_value(packet));
+            printf("SSP User Confirmation Auto accept\n");
+            hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
+            gap_ssp_confirmation_response(event_addr);
+            break;
+
         default:
             break;
     }
