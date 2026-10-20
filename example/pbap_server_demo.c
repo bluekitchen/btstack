@@ -111,10 +111,10 @@ static const char * vcard_listing_header = "<?xml version=\"1.0\"?>\n<!DOCTYPE v
 static const char * vcard_listing_card   = "<card handle=\"%u.vcf\" name=\"last-%02u;first-%02u\"/>";
 static const char * vcard_listing_footer = "</vCard-listing>";
 
-static void create_vcard(char * vcard_buffer, uint16_t index, bool speed_dial, bool date_time){
+static void create_vcard(char * vcard_buffer, uint16_t vcard_buffer_size, uint16_t index, bool speed_dial, bool date_time){
     const char * speed_dial_text = speed_dial ? "X-BT-SPEEDDIALKEY:F1\n" : "";
     const char * date_time_text = date_time ? "X-IRMC-CALL-DATETIME;MISSED:20050320T100000\n" : "";
-    btstack_snprintf_assert_complete(vcard_buffer, sizeof(vcard_buffer),
+    btstack_snprintf_assert_complete(vcard_buffer, vcard_buffer_size,
                                      "BEGIN:VCARD\n"
                                      "VERSION:2.1\n"
                                      "FN:first-%02u last-%02u\n"
@@ -135,7 +135,7 @@ static uint16_t send_vcards(uint16_t phonebook_index, uint16_t first, uint16_t l
     uint16_t pos = 0;
     while ((max_body_size > 0) && (first <= last)){
         // create vcard
-        create_vcard(vcard_buffer, first, phonebooks[phonebook_index].speed_dial, phonebooks[phonebook_index].date_time);
+        create_vcard(vcard_buffer, sizeof(vcard_buffer), first, phonebooks[phonebook_index].speed_dial, phonebooks[phonebook_index].date_time);
         // get len
         uint16_t len = strlen(vcard_buffer);
         if (len > max_body_size){
