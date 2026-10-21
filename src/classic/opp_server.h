@@ -156,8 +156,8 @@ void opp_server_abort_request(uint16_t opp_cid, uint8_t response_code);
  * @brief Send response to OPP_SUBEVENT_PULL including optional headers
  * @param opp_cid
  * @param response_code, see obex.h
- * @param body_len
- * @param body
+ * @param body_len length of body, may be zero for an empty object
+ * @param body body data; may be NULL if body_len is zero. An OBEX Body header is included in a Continue response and an End-of-Body header is included in a final response.
  * @return status ERROR_CODE_SUCCESS on success,
  *                ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER if opp_cid is invalid
  *                BTSTACK_BUSY if in a wrong state, .

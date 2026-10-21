@@ -294,9 +294,10 @@ static void opp_server_handle_can_send_now(opp_server_t * opp_server){
             // prepare response
             goep_server_response_create_general(opp_server->goep_cid);
             obex_srm_server_add_srm_headers(&opp_server->obex_srm, opp_server->goep_cid);
-            goep_server_header_add_end_of_body(opp_server->goep_cid,
-                                               opp_server->response.body_data,
-                                               opp_server->response.body_len);
+            goep_server_header_add_body_or_end_of_body(opp_server->goep_cid,
+                                                       opp_server->response.code,
+                                                       opp_server->response.body_data,
+                                                       opp_server->response.body_len);
 
             // next state
             response_code = opp_server->response.code;
@@ -793,6 +794,8 @@ void opp_server_abort_request (uint16_t opp_cid, uint8_t response_code) {
 }
 
 uint8_t opp_server_send_pull_response(uint16_t opp_cid, uint8_t response_code, uint16_t body_len, const uint8_t * body){
+    btstack_assert((body != NULL) || (body_len == 0));
+
     opp_server_t * opp_server = opp_server_for_opp_cid(opp_cid);
     if (opp_server == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
