@@ -223,8 +223,8 @@ uint8_t pbap_server_send_phonebook_size(uint16_t pbap_cid, uint8_t response_code
  * @param pbap_cid
  * @param response_code, see obex.h
  * @param continuation - 0 if request complete, returned in next pull event
- * @param body_len
- * @param body
+ * @param body_len length of body, may be zero for an empty object
+ * @param body body data; may be NULL if body_len is zero. An OBEX End-of-Body header is included in every pull response.
  * @return max body size or zero if connection invalid
  */
 uint16_t pbap_server_send_pull_response(uint16_t pbap_cid, uint8_t response_code, uint32_t continuation, uint16_t body_len, const uint8_t * body);

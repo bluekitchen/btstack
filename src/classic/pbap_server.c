@@ -194,6 +194,7 @@ static const char pbap_server_default_service_name[] = "PBAP";
 // 796135f0-f0c5-11d8-0966- 0800200c9a66
 static const uint8_t pbap_uuid[] = { 0x79, 0x61, 0x35, 0xf0, 0xf0, 0xc5, 0x11, 0xd8, 0x09, 0x66, 0x08, 0x00, 0x20, 0x0c, 0x9a, 0x66};
 static const uint8_t colon = ':';
+static const uint8_t empty_body;
 
 // Prototypes
 static void pbap_server_handle_get_request(pbap_server_t * pbap_server);
@@ -625,7 +626,7 @@ static void pbap_server_handle_can_send_now(pbap_server_t * pbap_server){
         case PBAP_SERVER_STATE_SEND_USER_RESPONSE:
             // prepare response
             pbap_server_build_response(pbap_server);
-            if (pbap_server->response.body_len > 0){
+            if (pbap_server->response.body_data != NULL){
                 goep_server_header_add_end_of_body(pbap_server->goep_cid,
                                                    pbap_server->response.body_data,
                                                    pbap_server->response.body_len);
@@ -1358,6 +1359,8 @@ uint8_t pbap_server_send_phonebook_size(uint16_t pbap_cid, uint8_t response_code
 }
 
 uint16_t pbap_server_send_pull_response(uint16_t pbap_cid, uint8_t response_code, uint32_t continuation, uint16_t body_len, const uint8_t * body){
+    btstack_assert((body != NULL) || (body_len == 0));
+
     pbap_server_t * pbap_server = pbap_server_for_pbap_cid(pbap_cid);
     if (pbap_server == NULL){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
@@ -1374,7 +1377,7 @@ uint16_t pbap_server_send_pull_response(uint16_t pbap_cid, uint8_t response_code
     pbap_server->response.code = response_code;
     pbap_server->request.continuation = continuation;
     pbap_server->state = PBAP_SERVER_STATE_SEND_USER_RESPONSE;
-    pbap_server->response.body_data = body;
+    pbap_server->response.body_data = (body != NULL) ? body : &empty_body;
     pbap_server->response.body_len = body_len;
     return goep_server_request_can_send_now(pbap_server->goep_cid);
 }
