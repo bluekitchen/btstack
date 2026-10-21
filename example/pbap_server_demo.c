@@ -85,19 +85,30 @@ static struct {
     bool enhanced_missed_calls; // phonebook has missed calls if enhanced missed calls is supported
     uint16_t num_cards;
 } phonebooks[] = {
+    // PBAP_PHONEBOOK_TELECOM_CCH
     { false, true,  false,  true, 1},
+    // PBAP_PHONEBOOK_TELECOM_FAV
     { false, true,  false, false, 1},
+    // PBAP_PHONEBOOK_TELECOM_ICH
     { false, true,  false, false, 1},
+    // PBAP_PHONEBOOK_TELECOM_MCH
     { false, true,  true,  true, 1},
+    // PBAP_PHONEBOOK_TELECOM_OCH
     { false, true,  false, false, 1},
+    // PBAP_PHONEBOOK_TELECOM_PB
     { false, false, false, false, 10},
+    // PBAP_PHONEBOOK_TELECOM_SPD
     { true,  false, false, false, 1},
+    // PBAP_PHONEBOOK_SIM_TELECOM_CCH
     { false, true,  false,  true, 1},
+    // PBAP_PHONEBOOK_SIM_TELECOM_ICH
     { false, true,  false, false, 1},
+    // PBAP_PHONEBOOK_SIM_TELECOM_MCH
     { false, true,  true,  true, 1},
     // PBAP_PHONEBOOK_SIM_TELECOM_OCH - no cards for empty test
     { false, true,  false, false, 0},
-    { false, false, false, false, 100}
+    // PBAP_PHONEBOOK_SIM_TELECOM_PB
+    { false, false, false, false, 10}
 };
 
 static uint32_t supported_features_default =
@@ -196,6 +207,14 @@ static uint16_t send_listing(uint16_t phonebook_index, bool header, uint16_t fir
 
 }
 
+static void set_new_missed_calls_if_needed(uint16_t phonebook_index){
+    if (phonebooks[phonebook_index].missed_calls ||
+        (phonebooks[phonebook_index].enhanced_missed_calls && enhanced_missed_calls_supported)){
+        printf("[-] new missed calls = %u\n", number_missed_calls);
+        pbap_server_set_new_missed_calls(pbap_cid, number_missed_calls);
+    }
+}
+
 // packet handler
 static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
     UNUSED(channel);
@@ -255,6 +274,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                             pbap_server_set_database_identifier(pbap_cid, database_identifier);
                             pbap_server_set_primary_folder_version(pbap_cid, primary_folder_version);
                             pbap_server_set_secondary_folder_version(pbap_cid, secondary_folder_version);
+                            set_new_missed_calls_if_needed(phonebook_index);
                             pbap_server_send_phonebook_size(pbap_cid, OBEX_RESP_SUCCESS, phonebooks[phonebook_index].num_cards);
                             break;
                         case PBAP_SUBEVENT_PULL_PHONEBOOK:
@@ -267,11 +287,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                 pbap_server_set_database_identifier(pbap_cid, database_identifier);
                                 pbap_server_set_primary_folder_version(pbap_cid, primary_folder_version);
                                 pbap_server_set_secondary_folder_version(pbap_cid, secondary_folder_version);
-                                // set new missed calls
-                                if (phonebooks[phonebook_index].missed_calls || (phonebooks[phonebook_index].enhanced_missed_calls && enhanced_missed_calls_supported)){
-                                    printf("[-] new missed calls = %u\n", number_missed_calls);
-                                    pbap_server_set_new_missed_calls(pbap_cid, number_missed_calls);
-                                }
+                                set_new_missed_calls_if_needed(phonebook_index);
                             }
                             // send vcard
                             total_cards = phonebooks[phonebook_index].num_cards;
@@ -298,11 +314,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                                 pbap_server_set_database_identifier(pbap_cid, database_identifier);
                                 pbap_server_set_primary_folder_version(pbap_cid, primary_folder_version);
                                 pbap_server_set_secondary_folder_version(pbap_cid, secondary_folder_version);
-                                // set new missed calls
-                                if (phonebooks[phonebook_index].missed_calls || (phonebooks[phonebook_index].enhanced_missed_calls && enhanced_missed_calls_supported)){
-                                    printf("[-] new missed calls = %u\n", number_missed_calls);
-                                    pbap_server_set_new_missed_calls(pbap_cid, number_missed_calls);
-                                }
+                                set_new_missed_calls_if_needed(phonebook_index);
                             }
                             // send vcard listing
                             total_cards = phonebooks[phonebook_index].num_cards;
