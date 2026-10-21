@@ -206,9 +206,9 @@ static void show_usage(void){
     printf("* - eAVR Msg, Status ready_for_input\n");
     printf("@ - eAVR Msg, Status ready_for_input\n");
 
-    printf("o - Set speaker volume to 0  (minimum)  | O - Set speaker volume to 9  (default)\n");
+    printf("o - Set speaker volume to 0  (minimum)  | O - Set speaker volume to 7  (default)\n");
     printf("p - Set speaker volume to 12 (higher)   | P - Set speaker volume to 15 (maximum)\n");
-    printf("q - Set microphone gain to 0  (minimum) | Q - Set microphone gain to 9  (default)\n");
+    printf("q - Set microphone gain to 0  (minimum) | Q - Set microphone gain to 7  (default)\n");
     printf("s - Set microphone gain to 12 (higher)  | S - Set microphone gain to 15 (maximum)\n");
     printf("t - terminate connection                | T - Disable Three-Way Calling support\n");
     printf("u - join held call\n");
@@ -432,8 +432,8 @@ static void stdin_process(char cmd){
             hfp_ag_set_speaker_gain(acl_handle, 0);
             break;
         case 'O':
-            printf("Set speaker gain to 9 (default)\n");
-            hfp_ag_set_speaker_gain(acl_handle, 9);
+            printf("Set speaker gain to 7 (default)\n");
+            hfp_ag_set_speaker_gain(acl_handle, 7);
             break;
         case 'p':
             printf("Set speaker gain to 12 (higher)\n");
@@ -448,8 +448,10 @@ static void stdin_process(char cmd){
             hfp_ag_set_microphone_gain(acl_handle, 0);
             break;
         case 'Q':
-            printf("Set microphone gain to 9\n");
-            hfp_ag_set_microphone_gain(acl_handle, 9);
+            printf("Set microphone gain to 7\n");
+            static int volume = 0;
+            volume++;
+            hfp_ag_set_microphone_gain(acl_handle, 7);
             break;
         case 's':
             printf("Set microphone gain to 12\n");

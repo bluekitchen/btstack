@@ -386,6 +386,9 @@ static void stdin_process(char c){
             printf("Delete link key for %s\n", bd_addr_to_str(device_addr));
             gap_drop_link_key_for_bd_addr(device_addr);
             break;
+        case '_':
+            gap_discoverable_control(0);
+            break;
         case '\n':
         case '\r':
             break;
@@ -626,7 +629,8 @@ int btstack_main(int argc, const char * argv[]){
         (1<<HFP_HFSF_EC_NR_FUNCTION)                    |
         (1<<HFP_HFSF_REMOTE_VOLUME_CONTROL)             |
         (1<<HFP_HFSF_ENHANCED_VOICE_RECOGNITION_STATUS) |
-        (1<<HFP_HFSF_VOICE_RECOGNITION_TEXT);
+        (1<<HFP_HFSF_VOICE_RECOGNITION_TEXT)            |
+        (1<<HFP_HFSF_HF_INDICATORS);
     
     rfcomm_init();
     hfp_hf_init(rfcomm_channel_nr);
