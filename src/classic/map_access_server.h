@@ -201,13 +201,15 @@ uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr
 uint16_t map_access_server_send_response(uint16_t map_cid, map_application_parameters_t * app_params, uint8_t response_code);
 
 /**
- * @brief Send app_params with provided body. Body will be sent in multiple OBEX messages if needed
+ * @brief Send application parameters with body data
+ * @details A Continue response uses an OBEX Body header. A final response with
+ * body data uses an OBEX End-of-Body header.
  * @param map_cid
  * @param app_params
  * @param response_code
  * @param continuation provided in next event for next get request
- * @param body_len
- * @param body
+ * @param body_len length of body data
+ * @param body body data; may be NULL if body_len is zero
  * @return
  */
 uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_application_parameters_t * app_params, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body);

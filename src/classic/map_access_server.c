@@ -380,7 +380,8 @@ static void map_server_handle_can_send_now(map_server_connection_t* mas) {
         // prepare response
         map_server_build_response(mas);
         if (mas->response.body_len > 0) {
-            goep_server_header_add_end_of_body(mas->goep_cid,
+            goep_server_header_add_body_or_end_of_body(mas->goep_cid,
+                response_code,
                 mas->response.body_data,
                 mas->response.body_len);
         }
@@ -1177,6 +1178,7 @@ uint8_t map_access_server_set_response_type_and_name(uint16_t map_cid, char* hdr
 
 uint16_t map_access_server_send_response_with_body(uint16_t map_cid, map_application_parameters_t * app_params, uint8_t response_code, uint32_t continuation, size_t body_len, const uint8_t* body) {
     btstack_assert(app_params != NULL);
+    btstack_assert((body != NULL) || (body_len == 0));
 
     map_server_connection_t* mas = map_server_for_goep_cid(map_cid);
 
