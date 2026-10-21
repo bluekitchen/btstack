@@ -59,12 +59,19 @@
 #include "classic/pbap.h"
 #include "classic/pbap_server.h"
 
+// application parameter sizes
+#define PBAP_SERVER_APPLICATION_PARAMETER_HEADER_LEN 2
+#define PBAP_SERVER_APPLICATION_PARAMETER_UINT16_LEN (PBAP_SERVER_APPLICATION_PARAMETER_HEADER_LEN + 2)
+#define PBAP_SERVER_APPLICATION_PARAMETER_DATABASE_IDENTIFIER_LEN (PBAP_SERVER_APPLICATION_PARAMETER_HEADER_LEN + PBAP_DATABASE_IDENTIFIER_LEN)
+#define PBAP_SERVER_APPLICATION_PARAMETER_FOLDER_VERSION_LEN (PBAP_SERVER_APPLICATION_PARAMETER_HEADER_LEN + PBAP_FOLDER_VERSION_LEN)
+
 // max app params for vcard listing and phonebook response:
+// - PhonebookSize
 // - NewMissedCalls
 // - DatabaseIdentifier
 // - PrimaryFolderVersion,
 // - SecondaryFolderVersion
-#define PBAP_SERVER_MAX_APP_PARAMS_LEN ((4*2) + 2 + PBAP_DATABASE_IDENTIFIER_LEN + (2*PBAP_FOLDER_VERSION_LEN))
+#define PBAP_SERVER_MAX_APP_PARAMS_LEN ((2 * PBAP_SERVER_APPLICATION_PARAMETER_UINT16_LEN) + PBAP_SERVER_APPLICATION_PARAMETER_DATABASE_IDENTIFIER_LEN + (2 * PBAP_SERVER_APPLICATION_PARAMETER_FOLDER_VERSION_LEN))
 
 typedef enum {
     PBAP_SERVER_DIR_ROOT,
@@ -524,19 +531,19 @@ static void pbap_server_add_application_parameters(const pbap_server_t * pbap_se
 static uint16_t pbap_server_response_application_params_len(const pbap_server_t * pbap_server){
     uint16_t len = 0;
     if (pbap_server->response.phonebook_size_set){
-        len += 4;
+        len += PBAP_SERVER_APPLICATION_PARAMETER_UINT16_LEN;
     }
     if (pbap_server->response.new_missed_calls_set){
-        len += 4;
+        len += PBAP_SERVER_APPLICATION_PARAMETER_UINT16_LEN;
     }
     if (pbap_server->response.primary_folder_version_set){
-        len += 18;
+        len += PBAP_SERVER_APPLICATION_PARAMETER_FOLDER_VERSION_LEN;
     }
     if (pbap_server->response.secondary_folder_version_set){
-        len += 18;
+        len += PBAP_SERVER_APPLICATION_PARAMETER_FOLDER_VERSION_LEN;
     }
     if (pbap_server->response.database_identifier_set){
-        len += 18;
+        len += PBAP_SERVER_APPLICATION_PARAMETER_DATABASE_IDENTIFIER_LEN;
     }
     return len;
 }
