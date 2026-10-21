@@ -95,8 +95,9 @@ static struct {
     { false, true,  false,  true, 1},
     { false, true,  false, false, 1},
     { false, true,  true,  true, 1},
-    { false, true,  false, false, 1},
-    { false, false, false, false, 10}
+    // PBAP_PHONEBOOK_SIM_TELECOM_OCH - no cards for empty test
+    { false, true,  false, false, 0},
+    { false, false, false, false, 100}
 };
 
 static uint32_t supported_features_default =
@@ -128,11 +129,11 @@ static void create_item(char * buffer, uint16_t buffer_size, uint16_t index){
 }
 
 // send vcards first-last, returns index of next card
-static uint16_t send_vcards(uint16_t phonebook_index, uint16_t first, uint16_t last){
+static uint16_t send_vcards(uint16_t phonebook_index, uint32_t first, uint32_t last){
     uint16_t max_body_size = pbap_server_get_max_body_size(pbap_cid);
     char vcard_buffer[200];
     uint16_t pos = 0;
-    while ((max_body_size > 0) && (first <= last)){
+    while ((max_body_size > 0) && (first < last)){
         // create vcard
         create_vcard(vcard_buffer, sizeof(vcard_buffer), first, phonebooks[phonebook_index].speed_dial, phonebooks[phonebook_index].date_time);
         // get len
@@ -145,7 +146,7 @@ static uint16_t send_vcards(uint16_t phonebook_index, uint16_t first, uint16_t l
         max_body_size -= len;
         first++;
     }
-    uint8_t response_code = (first > last) ? OBEX_RESP_SUCCESS : OBEX_RESP_CONTINUE;
+    uint8_t response_code = (first == last) ? OBEX_RESP_SUCCESS : OBEX_RESP_CONTINUE;
     pbap_server_send_pull_response(pbap_cid, response_code, first, pos, upload_buffer);
     return first;
 }
@@ -284,7 +285,7 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
                             // consider already sent cards
                             num_cards_selected -= continuation;
                             start_index += continuation;
-                            uint16_t end_index = start_index + num_cards_selected - 1;
+                            uint16_t end_index = start_index + num_cards_selected;
                             printf("[-] continuation %" PRIu32 ", num cards %u, start index %u, end index %u\n", continuation, num_cards_selected, start_index, end_index);
                             send_vcards(phonebook_index, start_index, end_index);
                             break;
@@ -356,16 +357,18 @@ static void show_usage(void){
     bd_addr_t iut_address;
     gap_local_bd_addr(iut_address);
 
-    printf("\n--- Bluetooth PBAP Server Test Console %s ---\n", bd_addr_to_str(iut_address));
+    printf("--- Bluetooth PBAP Server Test Console %s ---\n", bd_addr_to_str(iut_address));
     printf("a: set nr missed calls to 5\n");
     printf("b: increment database identifier\n");
     printf("c: increment primary folder version\n");
     printf("d: increment secondary folder version\n");
     printf("e: disable enhanced missed calls\n");
+    printf("l: set phonebook pb to 100 cards\n");
     printf("\n");
 }
 
 static void stdin_process(char c) {
+    uint8_t phonebook_index;
     log_info("stdin: %c", c);
     switch (c) {
         case '\n':
@@ -398,6 +401,11 @@ static void stdin_process(char c) {
             sdp_unregister_service(sdp_service_record_handle);
             pbap_server_create_sdp_record(service_buffer, sdp_service_record_handle, PBAP_SERVER_RFCOMM_CHANNEL_NR, PBAP_SERVER_L2CAP_PSM, "Phonebook Access PSE", 1, supported_features);
             sdp_register_service(service_buffer);
+            break;
+        case 'l':
+            printf("Increase phonebook 'pb' to 100 cards\n");
+            phonebook_index = PBAP_PHONEBOOK_TELECOM_PB - PBAP_PHONEBOOK_TELECOM_CCH;
+            phonebooks[phonebook_index].num_cards = 100;
             break;
         default:
             show_usage();
