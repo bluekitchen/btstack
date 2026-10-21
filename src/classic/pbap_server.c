@@ -633,11 +633,10 @@ static void pbap_server_handle_can_send_now(pbap_server_t * pbap_server){
         case PBAP_SERVER_STATE_SEND_USER_RESPONSE:
             // prepare response
             pbap_server_build_response(pbap_server);
-            if (pbap_server->response.body_data != NULL){
-                goep_server_header_add_end_of_body(pbap_server->goep_cid,
-                                                   pbap_server->response.body_data,
-                                                   pbap_server->response.body_len);
-            }
+            goep_server_header_add_body_or_end_of_body(pbap_server->goep_cid,
+                                                       pbap_server->response.code,
+                                                       pbap_server->response.body_data,
+                                                       pbap_server->response.body_len);
             // next state
             response_code = pbap_server->response.code;
             if (response_code == OBEX_RESP_CONTINUE){
@@ -1308,6 +1307,7 @@ uint8_t pbap_server_set_database_identifier(uint16_t pbap_cid, const uint8_t * d
 
 static void pbap_server_build_response(pbap_server_t * pbap_server){
     goep_server_response_create_general(pbap_server->goep_cid);
+    obex_srm_server_add_srm_headers(&pbap_server->obex_srm, pbap_server->goep_cid);
     obex_srm_server_reset_fields(&pbap_server->obex_srm);
     // Application Params
     uint8_t app_params[PBAP_SERVER_MAX_APP_PARAMS_LEN];
