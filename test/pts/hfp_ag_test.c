@@ -216,6 +216,7 @@ static void show_usage(void){
     printf("w - put incoming call on hold (Response and Hold)\n");
     printf("x - accept held incoming call (Response and Hold)\n");
     printf("X - reject held incoming call (Response and Hold)\n");
+    printf("y - put active call on hold\n");
     printf("---\n");
 }
 
@@ -492,6 +493,10 @@ static void stdin_process(char cmd){
         case 'X':
             printf("AG: Reject held incoming call (Response and Hold)\n");
             hfp_ag_reject_held_incoming_call();
+            break;
+        case 'y':
+            printf("AG: Put active call on hold\n");
+            hfp_ag_hold_active_call();
             break;
         case '\n':
         case '\r':
