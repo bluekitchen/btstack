@@ -2043,7 +2043,7 @@ static void show_usage(void){
     printf("c      - AVRCP create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("C      - AVRCP disconnect\n");
     printf("=      - delete link key for addr %s\n", bd_addr_to_str(device_addr));
-    printf("d      - AVRCP Browsing Controller create connection to addr %s\n", bd_addr_to_str(device_addr_browsing));
+    printf("d      - AVRCP Browsing Controller create connection to addr %s\n", bd_addr_to_str(device_addr));
     printf("D      - AVRCP Browsing Controller disconnect\n");
     printf("#1     - Cover Art connect to addr %s\n", bd_addr_to_str(iut_address));
     printf("#2     - Cover Art disconnect\n");
