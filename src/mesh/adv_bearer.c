@@ -132,6 +132,7 @@ static void adv_bearer_packet_handler (uint8_t packet_type, uint16_t channel, ui
                     adv_bearer_run();
                     break;
                 case GAP_EVENT_ADVERTISING_REPORT:
+                    if (size < 12u) break;
                     // only non-connectable ind
                     if (gap_event_advertising_report_get_advertising_event_type(packet) != 0x03) break;
                     data = gap_event_advertising_report_get_data(packet);
