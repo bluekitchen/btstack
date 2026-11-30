@@ -1,10 +1,8 @@
-# Declarative requirements for the examples currently listed in
-# example/CMakeLists.txt.
+# Declarative requirements for the BTstack examples in this folder
 #
 # Include tool/cmake/BTstack.cmake before including this file. Declarations
 # state what an example needs; they do not enable BTstack features or create
-# targets. The current CMakeLists.txt remains a compatibility list until ports
-# are migrated to consume these declarations.
+# targets.
 
 # Shared application-support sources. These stay with the example declarations
 # rather than the generated BTstack source catalog because they are not BTstack
