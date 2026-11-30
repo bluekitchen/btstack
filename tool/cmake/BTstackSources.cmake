@@ -134,7 +134,7 @@ set(btstack_source_groups
     hci-transport-h4
     hci-transport-h5
     hci-transport-linux
-    hid-descriptor
+    hid-core
     hid-parser
     hsm
     l2cap
@@ -1331,11 +1331,11 @@ set(btstack_consumer_include_directories_hci_transport_linux
     platform/linux
 )
 
-set(btstack_sources_hid_descriptor
+set(btstack_sources_hid_core
     src/btstack_hid.c
 )
 
-set(btstack_include_directories_hid_descriptor
+set(btstack_include_directories_hid_core
     src
 )
 

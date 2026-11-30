@@ -172,7 +172,7 @@ btstack_declare_application(gatt_battery_query
 btstack_declare_application(hog_host_demo
     SOURCES hog_host_demo.c
     GATT_DB hog_host_demo.gatt
-    NEEDS gatt-server gatt-service-hids-host hid-parser hid-descriptor
+    NEEDS gatt-server gatt-service-hids-host hid-parser
 )
 
 btstack_declare_application(ancs_client_demo

@@ -74,7 +74,7 @@ RULES = [
     ("src/btstack_chunk_buffer.c", "chunk-buffer"),
     ("src/btstack_fsm.c", "fsm"),
     ("src/btstack_hsm.c", "hsm"),
-    ("src/btstack_hid.c", "hid-descriptor"),
+    ("src/btstack_hid.c", "hid-core"),
     ("src/btstack_hid_parser.c", "hid-parser"),
     ("src/btstack_resample.c", "resample"),
     ("src/btstack_ring_buffer.c", "ring-buffer"),
