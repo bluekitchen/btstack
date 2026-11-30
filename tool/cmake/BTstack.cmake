@@ -27,6 +27,21 @@ set(btstack_group_dependencies_l2cap
 set(btstack_group_dependencies_base64
     core
 )
+set(btstack_group_dependencies_chunk_buffer core)
+set(btstack_group_dependencies_fsm core)
+set(btstack_group_dependencies_hsm core)
+set(btstack_group_dependencies_linked_queue core)
+set(btstack_group_dependencies_ltv_builder core)
+set(btstack_group_dependencies_tlv_builder core)
+set(btstack_group_dependencies_chipset_bcm
+    ltv-builder
+)
+set(btstack_group_dependencies_chipset_realtek
+    ltv-builder
+)
+set(btstack_group_dependencies_chipset_sx128x
+    linked-queue
+)
 set(btstack_group_dependencies_ble_core
     l2cap
     requires-enable-ble

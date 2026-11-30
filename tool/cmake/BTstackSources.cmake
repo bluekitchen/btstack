@@ -45,6 +45,7 @@ set(btstack_source_groups
     chipset-sx128x
     chipset-tc3566x
     chipset-zephyr
+    chunk-buffer
     classic-a2dp
     classic-a2dp-sink
     classic-a2dp-source
@@ -97,6 +98,7 @@ set(btstack_source_groups
     classic-sdp-util
     classic-spp-server
     core
+    fsm
     gatt
     gatt-client
     gatt-server
@@ -132,6 +134,7 @@ set(btstack_source_groups
     hci-transport-h4
     hci-transport-h5
     hci-transport-linux
+    hsm
     l2cap
     lc3
     le-audio
@@ -140,6 +143,8 @@ set(btstack_source_groups
     link-key-db-memory
     link-key-db-static
     link-key-db-tlv
+    linked-queue
+    ltv-builder
     lwip-core
     lwip-dhcp-server
     lwip-httpd
@@ -174,6 +179,7 @@ set(btstack_source_groups
     platform-posix-wav
     platform-windows
     platform-winusb-h2
+    run-loop-base
     third-party-bluedroid-sbc
     third-party-bluedroid-sbc-decoder
     third-party-bluedroid-sbc-encoder
@@ -188,6 +194,7 @@ set(btstack_source_groups
     third-party-segger-rtt-printf
     third-party-segger-rtt-syscalls
     third-party-yxml
+    tlv-builder
     tlv-none
 )
 
@@ -435,6 +442,14 @@ set(btstack_sources_chipset_zephyr
 set(btstack_include_directories_chipset_zephyr
     src
     chipset/zephyr
+)
+
+set(btstack_sources_chunk_buffer
+    src/btstack_chunk_buffer.c
+)
+
+set(btstack_include_directories_chunk_buffer
+    src
 )
 
 set(btstack_sources_classic_a2dp
@@ -937,25 +952,18 @@ set(btstack_include_directories_classic_spp_server
 set(btstack_sources_core
     src/ad_parser.c
     src/btstack_audio.c
-    src/btstack_chunk_buffer.c
     src/btstack_crypto.c
-    src/btstack_fsm.c
     src/btstack_hid.c
     src/btstack_hid_parser.c
-    src/btstack_hsm.c
     src/btstack_linked_list.c
-    src/btstack_linked_queue.c
-    src/btstack_ltv_builder.c
     src/btstack_memory.c
     src/btstack_memory_pool.c
     src/btstack_resample.c
     src/btstack_ring_buffer.c
     src/btstack_run_loop.c
-    src/btstack_run_loop_base.c
     src/btstack_sample_rate_compensation.c
     src/btstack_slip.c
     src/btstack_tlv.c
-    src/btstack_tlv_builder.c
     src/btstack_util.c
     src/hci.c
     src/hci_cmd.c
@@ -977,6 +985,14 @@ set(btstack_include_directories_core
 set(btstack_component_dependencies_core
     3rd-party/micro-ecc
     3rd-party/rijndael
+)
+
+set(btstack_sources_fsm
+    src/btstack_fsm.c
+)
+
+set(btstack_include_directories_fsm
+    src
 )
 
 set(btstack_sources_gatt
@@ -1315,6 +1331,14 @@ set(btstack_consumer_include_directories_hci_transport_linux
     platform/linux
 )
 
+set(btstack_sources_hsm
+    src/btstack_hsm.c
+)
+
+set(btstack_include_directories_hsm
+    src
+)
+
 set(btstack_sources_l2cap
     src/l2cap.c
     src/l2cap_signaling.c
@@ -1386,6 +1410,22 @@ set(btstack_sources_link_key_db_tlv
 )
 
 set(btstack_include_directories_link_key_db_tlv
+    src
+)
+
+set(btstack_sources_linked_queue
+    src/btstack_linked_queue.c
+)
+
+set(btstack_include_directories_linked_queue
+    src
+)
+
+set(btstack_sources_ltv_builder
+    src/btstack_ltv_builder.c
+)
+
+set(btstack_include_directories_ltv_builder
     src
 )
 
@@ -1779,6 +1819,14 @@ set(btstack_include_directories_platform_winusb_h2
     platform/windows
 )
 
+set(btstack_sources_run_loop_base
+    src/btstack_run_loop_base.c
+)
+
+set(btstack_include_directories_run_loop_base
+    src
+)
+
 set(btstack_sources_third_party_bluedroid_sbc
     3rd-party/bluedroid/decoder/srce/alloc.c
     3rd-party/bluedroid/decoder/srce/bitalloc-sbc.c
@@ -1965,6 +2013,14 @@ set(btstack_sources_third_party_yxml
 
 set(btstack_include_directories_third_party_yxml
     3rd-party/yxml
+)
+
+set(btstack_sources_tlv_builder
+    src/btstack_tlv_builder.c
+)
+
+set(btstack_include_directories_tlv_builder
+    src
 )
 
 set(btstack_sources_tlv_none
