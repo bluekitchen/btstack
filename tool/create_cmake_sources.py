@@ -19,7 +19,7 @@ from pathlib import Path
 # lower-case, with hyphens where that reads better.  Generated variable names
 # use the corresponding underscore spelling.
 #
-# Each GATT service is a leaf group. gatt-clients, gatt-servers, and
+# Each GATT service is a leaf group. gatt-service-clients, gatt-service-servers, and
 # gatt-services are convenience aggregates; they intentionally overlap leaf
 # groups. The resolver decides which of these groups a port should use.
 # Classic sources are leaf groups too; classic is their convenience aggregate.
@@ -492,8 +492,8 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
     def sources_for(source_groups: list[str]) -> list[str]:
         return [source for group in source_groups for source in groups[group]]
 
-    groups["gatt-clients"] = sources_for(gatt_client_groups)
-    groups["gatt-servers"] = sources_for(gatt_server_groups)
+    groups["gatt-service-clients"] = sources_for(gatt_client_groups)
+    groups["gatt-service-servers"] = sources_for(gatt_server_groups)
     groups["gatt-services"] = sources_for(gatt_service_groups)
     groups["gatt"] = sources_for(GATT_IMPLEMENTATION_GROUPS)
 
