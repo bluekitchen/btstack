@@ -69,6 +69,8 @@ RULES = [
     ("src/btstack_audio_generator.c", "audio-player"),
     ("src/btstack_audio_player.c", "audio-player"),
     ("src/btstack_audio_song.c", "audio-player"),
+    ("src/btstack_base64_decoder.c", "base64"),
+    ("src/btstack_base64_encoder.c", "base64"),
     # LC3 is also used by HFP; the future resolver supplies it to both users
     ("src/btstack_lc3*.c", "lc3"),
     # Keep GATT implementation layers separate from the common LE foundation.

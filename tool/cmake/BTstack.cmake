@@ -24,6 +24,9 @@ set(btstack_sources_requires_enable_ble)
 set(btstack_group_dependencies_l2cap
     core
 )
+set(btstack_group_dependencies_base64
+    core
+)
 set(btstack_group_dependencies_ble_core
     l2cap
     requires-enable-ble
@@ -382,6 +385,7 @@ set(btstack_group_dependencies_classic_avrcp_browsing_target
 )
 set(btstack_group_dependencies_le_audio
     ble-core
+    base64
     lc3
     third-party-lc3-google
 )

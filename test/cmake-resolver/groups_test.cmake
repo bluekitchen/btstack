@@ -22,6 +22,8 @@ if(NOT command_output MATCHES "Description: HCI H4 UART transport")
 endif()
 check_command("Core and utilities:\n  audio-player" -DMODE=list -DFILTER=audio-player)
 check_command("src/btstack_audio_player.c" -DMODE=info -DGROUP=audio-player)
+check_command("Core and utilities:\n  base64" -DMODE=list -DFILTER=base64)
+check_command("src/btstack_base64_encoder.c" -DMODE=info -DGROUP=base64)
 check_command("Persistent Storage:\n  le-device-db-memory" -DMODE=list)
 set(storage_list "${command_output}")
 foreach(group IN ITEMS le-device-db-memory le-device-db-tlv link-key-db-memory

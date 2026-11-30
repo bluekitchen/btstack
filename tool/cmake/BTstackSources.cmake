@@ -23,6 +23,7 @@ set(btstack_source_groups
     att-db-util
     att-dispatch
     audio-player
+    base64
     ble-all
     ble-core
     bnep
@@ -227,6 +228,15 @@ set(btstack_include_directories_audio_player
 set(btstack_component_dependencies_audio_player
     3rd-party/hxcmod-player
     3rd-party/stb/stb_vorbis.c
+)
+
+set(btstack_sources_base64
+    src/btstack_base64_decoder.c
+    src/btstack_base64_encoder.c
+)
+
+set(btstack_include_directories_base64
+    src
 )
 
 set(btstack_sources_ble_all "")
@@ -927,8 +937,6 @@ set(btstack_include_directories_classic_spp_server
 set(btstack_sources_core
     src/ad_parser.c
     src/btstack_audio.c
-    src/btstack_base64_decoder.c
-    src/btstack_base64_encoder.c
     src/btstack_chunk_buffer.c
     src/btstack_crypto.c
     src/btstack_fsm.c
