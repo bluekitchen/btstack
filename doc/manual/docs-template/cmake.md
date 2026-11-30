@@ -2,7 +2,7 @@
 
 Before the introduction of BTstack’s CMake helpers, you had to manually maintain BTstack source-file and include-directory lists by hand. Now, you can use the CMake helpers to add only BTstack code your Bluetooth application needs. They support two workflows:
 
-- application workflow: add BTstack to an existing CMake project that already owns its application target; or
+- integration workflow: add BTstack to an existing CMake project that already owns its application target; or
 - port workflow: author a new BTstack port that builds one or more applications for a board.
 
 The helpers do not define a top-level project or choose a toolchain, SDK, board, or Bluetooth controller. Those decisions remain with your project or port.
@@ -35,7 +35,7 @@ The catalog in `tool/cmake/BTstackSources.cmake` lists the source files, as well
 
 Private include directories are used to compile the files in the source groups itself. Public include directories contain headers needed by higher-layer source groups and the application. Source groups, ports, and capabilities can each contribute public include directories when they are selected.
 
-Groups are reusable BTstack components, not complete board configurations. An application or port still has to choose its run loop, HCI transport, storage backend, chipset support, SDK integration, and board-specific files.
+Groups are reusable BTstack components, not complete board configurations. A custom project or port still has to choose its run loop, HCI transport, storage backend, chipset support, SDK integration, and board-specific files.
 
 To browse the catalog from the BTstack repository root:
 
@@ -242,7 +242,7 @@ After the application loop, call `btstack_add_info_targets` to add optional buil
 btstack_add_info_targets()
 ```
 
-## Workflow: add BTstack to an existing CMake project
+## Integration Workflow: add BTstack to an existing CMake project
 
 Use this workflow when your project already has an executable target, board support, and toolchain configuration. `btstack_add_library` resolves the selected groups, validates the configuration, creates a static library, and links it to your application target.
 
@@ -275,7 +275,7 @@ The output lists requested and resolved groups, required and detected configurat
 
 If `btstack_add_library` does not fit your target layout, compose your own target with `btstack_resolve_groups` and the `btstack_collect_*` helpers. `btstack_target_warnings` can optionally apply BTstack's warning policy; the convenience helper does not modify project-wide warnings or suppress warnings in third-party sources.
 
-## Workflow: author a BTstack port
+## Port Workflow: author a BTstack port
 
 Use this workflow when one board configuration should build multiple BTstack applications. First complete the port-configuration stages above: declare the port, discover and declare optional capabilities, and register its port-wide configuration. Then include application declarations, filter them for the port, register the baseline, and create the selected application targets.
 
