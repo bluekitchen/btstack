@@ -58,7 +58,7 @@ set(BTSTACK_LINUX_BASE_GROUPS
     le-device-db-tlv
     link-key-db-tlv
     tlv-none
-    transport-linux
+    hci-transport-linux
     platform-posix-run-loop
     platform-posix-signal
     platform-posix-stdin

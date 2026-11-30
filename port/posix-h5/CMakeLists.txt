@@ -82,7 +82,7 @@ set(BTSTACK_POSIX_H5_BLUETOOTH_GROUPS
     le-device-db-tlv
     link-key-db-tlv
     tlv-none
-    transport-h5
+    hci-transport-h5
     platform-posix-main-config
     platform-posix-tlv
     platform-posix-uart

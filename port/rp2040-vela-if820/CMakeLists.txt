@@ -61,7 +61,7 @@ set(BTSTACK_RP2040_VELA_BASE_GROUPS
     ble
     le-device-db-tlv
     link-key-db-tlv
-    transport-h4
+    hci-transport-h4
     third-party-micro-ecc
     third-party-rijndael
     platform-embedded-audio

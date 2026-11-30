@@ -27,7 +27,7 @@ class GroupsWrapperTest(unittest.TestCase):
         result = self.run_wrapper("list", "--filter", "run-loop")
         self.assertEqual(result.returncode, 0)
         self.assertIn("platform-posix-run-loop", result.stderr + result.stdout)
-        self.assertNotIn("transport-h4", result.stderr + result.stdout)
+        self.assertNotIn("hci-transport-h4", result.stderr + result.stdout)
         result = self.run_wrapper("info", "gatt-server")
         self.assertEqual(result.returncode, 0)
         self.assertIn("ENABLE_BLE", result.stderr + result.stdout)

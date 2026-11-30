@@ -49,7 +49,7 @@ set(BTSTACK_POSIX_H4_LE_BASE_GROUPS
     ble
     le-device-db-tlv
     tlv-none
-    transport-h4
+    hci-transport-h4
     platform-posix-run-loop
     platform-posix-signal
     platform-posix-stdin

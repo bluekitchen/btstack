@@ -30,7 +30,7 @@ The following terms have cyclic dependencies in their explanation, so we start w
 
 Let's consider an application that wants to provide a GATT server. For this you need to add the server implementation and its lower protocol layers. Bluetooth profiles and shared infrastructure recur often enough that maintaining their individual file lists would be impractical. A source group is BTstack's name for such a collection of related source files. It allows to request the `gatt-server` group, rather than its individual files.
 
-Most source group names correspond to a Bluetooth protocol or profile, such as `gatt-server` or `classic-rfcomm`. Others describe infrastructure, such as `transport-h4`, `platform-posix-run-loop`, chipset support, or third-party C code. Group names use lowercase hyphenated words. Source groups can depend hierarchically on other source groups; the resolver manages those dependencies.
+Most source group names correspond to a Bluetooth protocol or profile, such as `gatt-server` or `classic-rfcomm`. Others describe infrastructure, such as `hci-transport-h4`, `platform-posix-run-loop`, chipset support, or third-party C code. Group names use lowercase hyphenated words. Source groups can depend hierarchically on other source groups; the resolver manages those dependencies.
 
 The catalog in `tool/cmake/BTstackSources.cmake` lists the source files, as well as private and public include directories associated with each group. It also contains BTstack's common public include directories. BlueKitchen maintains the catalog with `tool/create_cmake_sources.py`.
 
@@ -257,7 +257,7 @@ include("${BTSTACK_ROOT}/tool/cmake/BTstack.cmake")
 # Create a BTstack library from the groups used by this project.
 btstack_add_library(my_btstack
     CONFIG "${CMAKE_CURRENT_LIST_DIR}/config/btstack_config.h"
-    GROUPS gatt-server transport-h4 platform-posix-run-loop)
+    GROUPS gatt-server hci-transport-h4 platform-posix-run-loop)
 
 target_link_libraries(my_application PRIVATE my_btstack)
 ```

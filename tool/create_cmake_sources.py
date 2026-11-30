@@ -30,7 +30,7 @@ RULES = [
     # because it is deprecated in favor of src/ble/le_device_db_tlv.c.
     ("platform/libusb/hci_transport_h2_libusb.c", "platform-libusb-h2"),
     ("platform/linux/btstack_audio_alsa.c", "platform-linux-audio-alsa"),
-    ("platform/linux/hci_transport_linux.c", "transport-linux"),
+    ("platform/linux/hci_transport_linux.c", "hci-transport-linux"),
     ("platform/windows/hci_transport_h2_winusb.c", "platform-winusb-h2"),
     ("platform/windows/*.c", "platform-windows"),
     ("platform/posix/btstack_audio_portaudio.c", "platform-posix-audio-portaudio"),
@@ -54,11 +54,11 @@ RULES = [
     ("chipset/da145xx/hci_531_active_uart_460800.c", "chipset-da145xx-531"),
     ("chipset/da145xx/hci_581_active_uart.c", "chipset-da145xx-581"),
     ("chipset/da145xx/hci_585.c", "chipset-da145xx-585"),
-    ("src/hci_transport_h4.c", "transport-h4"),
-    ("src/hci_transport_h5.c", "transport-h5"),
-    ("src/hci_transport_em9304_spi.c", "transport-em9304-spi"),
+    ("src/hci_transport_h4.c", "hci-transport-h4"),
+    ("src/hci_transport_h5.c", "hci-transport-h5"),
+    ("src/hci_transport_em9304_spi.c", "hci-transport-em9304-spi"),
     # The SLIP wrapper is an implementation detail of H5, not a transport.
-    ("src/btstack_uart_slip_wrapper.c", "transport-h5"),
+    ("src/btstack_uart_slip_wrapper.c", "hci-transport-h5"),
     ("src/btstack_tlv_none.c", "tlv-none"),
     ("src/ble/le_device_db_memory.c", "le-device-db-memory"),
     ("src/ble/le_device_db_tlv.c", "le-device-db-tlv"),
@@ -366,7 +366,7 @@ GROUP_CONSUMER_INCLUDE_DIRECTORIES = {
     "platform-embedded-run-loop": ["platform/embedded"],
     "platform-posix-run-loop": ["platform/posix"],
     "platform-posix-wav": ["platform/posix"],
-    "transport-linux": ["platform/linux"],
+    "hci-transport-linux": ["platform/linux"],
 }
 
 # Include paths required by BTstack's public headers. These are intentionally

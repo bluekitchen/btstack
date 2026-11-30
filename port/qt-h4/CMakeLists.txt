@@ -34,7 +34,7 @@ btstack_filter_examples_for_port(EXAMPLES
 set(BTSTACK_QT_H4_GROUPS
     ble le-device-db-tlv link-key-db-tlv tlv-none platform-posix-tlv
     platform-posix-hci-dump platform-posix-network platform-posix-uart
-    transport-h4
+    hci-transport-h4
     platform-posix-signal platform-posix-stdin platform-posix-hal-led
     chipset-bcm chipset-cc256x chipset-csr
     third-party-micro-ecc third-party-rijndael)

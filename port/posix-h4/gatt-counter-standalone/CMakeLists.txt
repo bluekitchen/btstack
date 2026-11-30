@@ -6,7 +6,7 @@ include("${BTSTACK_ROOT}/tool/cmake/BTstack.cmake")
 
 btstack_add_library(standalone_btstack
     CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/btstack_config.h"
-    GROUPS gatt-server transport-h4 platform-posix-run-loop platform-posix-uart
+    GROUPS gatt-server hci-transport-h4 platform-posix-run-loop platform-posix-uart
         le-device-db-memory third-party-rijndael)
 
 add_executable(gatt_counter main.c "${BTSTACK_ROOT}/example/gatt_counter.c")

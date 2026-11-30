@@ -594,7 +594,7 @@ endfunction()
 # Usage:
 #   include("${BTSTACK_ROOT}/tool/cmake/BTstack.cmake")
 #   btstack_collect_sources(BTSTACK_SOURCES
-#       GROUPS core ble le-audio lc3 transport-h5)
+#       GROUPS core ble le-audio lc3 hci-transport-h5)
 #
 # The requested group IDs must be listed in btstack_source_groups. Group IDs
 # use lower-case hyphenated names; their backing variables use underscores.

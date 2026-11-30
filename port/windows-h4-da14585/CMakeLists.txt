@@ -40,7 +40,7 @@ set(BTSTACK_WINDOWS_H4_DA14585_BASE_GROUPS
     ble
     le-device-db-tlv
     tlv-none
-    transport-h4
+    hci-transport-h4
     platform-windows
     chipset-da145xx
     chipset-da145xx-585

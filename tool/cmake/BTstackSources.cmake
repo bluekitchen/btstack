@@ -126,6 +126,10 @@ set(btstack_source_groups
     gatt-service-tx-power-service-server
     gatt-service-ublox-spp-service-server
     gatt-services
+    hci-transport-em9304-spi
+    hci-transport-h4
+    hci-transport-h5
+    hci-transport-linux
     l2cap
     lc3
     le-audio
@@ -183,10 +187,6 @@ set(btstack_source_groups
     third-party-segger-rtt-syscalls
     third-party-yxml
     tlv-none
-    transport-em9304-spi
-    transport-h4
-    transport-h5
-    transport-linux
 )
 
 set(btstack_sources_att_db
@@ -1266,6 +1266,44 @@ set(btstack_include_directories_gatt_services
     src
 )
 
+set(btstack_sources_hci_transport_em9304_spi
+    src/hci_transport_em9304_spi.c
+)
+
+set(btstack_include_directories_hci_transport_em9304_spi
+    src
+)
+
+set(btstack_sources_hci_transport_h4
+    src/hci_transport_h4.c
+)
+
+set(btstack_include_directories_hci_transport_h4
+    src
+)
+
+set(btstack_sources_hci_transport_h5
+    src/btstack_uart_slip_wrapper.c
+    src/hci_transport_h5.c
+)
+
+set(btstack_include_directories_hci_transport_h5
+    src
+)
+
+set(btstack_sources_hci_transport_linux
+    platform/linux/hci_transport_linux.c
+)
+
+set(btstack_include_directories_hci_transport_linux
+    src
+    platform/linux
+)
+
+set(btstack_consumer_include_directories_hci_transport_linux
+    platform/linux
+)
+
 set(btstack_sources_l2cap
     src/l2cap.c
     src/l2cap_signaling.c
@@ -1924,42 +1962,4 @@ set(btstack_sources_tlv_none
 
 set(btstack_include_directories_tlv_none
     src
-)
-
-set(btstack_sources_transport_em9304_spi
-    src/hci_transport_em9304_spi.c
-)
-
-set(btstack_include_directories_transport_em9304_spi
-    src
-)
-
-set(btstack_sources_transport_h4
-    src/hci_transport_h4.c
-)
-
-set(btstack_include_directories_transport_h4
-    src
-)
-
-set(btstack_sources_transport_h5
-    src/btstack_uart_slip_wrapper.c
-    src/hci_transport_h5.c
-)
-
-set(btstack_include_directories_transport_h5
-    src
-)
-
-set(btstack_sources_transport_linux
-    platform/linux/hci_transport_linux.c
-)
-
-set(btstack_include_directories_transport_linux
-    src
-    platform/linux
-)
-
-set(btstack_consumer_include_directories_transport_linux
-    platform/linux
 )
