@@ -1,39 +1,39 @@
 # CMake Integration
 
-Before introducing BTstack’s CMake helpers, you had to maintain BTstack source-file and include-directory lists by hand. Now, you can use the helpers to add the BTstack code your Bluetooth application needs. They support two workflows:
+Before the introduction of BTstack’s CMake helpers, you had to manually maintain BTstack source-file and include-directory lists by hand. Now, you can use the CMake helpers to add only BTstack code your Bluetooth application needs. They support two workflows:
 
 - application workflow: add BTstack to an existing CMake project that already owns its application target; or
-- port workflow: author a BTstack port that builds one or more applications for a board.
+- port workflow: author a new BTstack port that builds one or more applications for a board.
 
 The helpers do not define a top-level project or choose a toolchain, SDK, board, or Bluetooth controller. Those decisions remain with your project or port.
 
 ## Concepts
 
-The following terms have cyclic dependencies, so we start with a quick overview before we introduce them in detail:
+The following terms have cyclic dependencies in their explanation, so we start with a quick overview before we introduce them in detail:
 
 ![cmake_concepts](picts/cmake.png)
 
 | Term | Meaning |
 | --- | --- |
 | Configuration macro | A C preprocessor macro, normally `HAVE_*` or `ENABLE_*`, that describes a platform property or an enabled BTstack feature. |
-| Source group | A named collection of related BTstack source files; the catalog maps it to the required build metadata. A source group can depend hierarchically on other source groups.|
-| Application | A named Bluetooth program, with its own source files and optional GATT database, that declares what it needs. BTstack's built-in examples are applications. Application is independent of a port.|
+| Source group | A named collection of related BTstack source files. A source group can depend hierarchically on other source groups.|
+| Application | A named Bluetooth program, with its own source files and optional GATT database, that declares what it needs. BTstack's built-in examples are applications. An application is independent of a port.|
 | Needs | The application property that lists required source groups, configuration macros, and capabilities. |
-| Resolver | The CMake logic that expands an application's requested needs into a resolved group set and checks its macro and capability requirements against a port. |
+| Resolver | The CMake logic that expands an application's requested needs into a resolved group set and verifies its macro and capability requirements. |
 | Port | The board- and platform-specific CMake setup. It defines the common baseline, configuration, and optional services used to build supported applications. |
-| Baseline | The source groups and port-local sources that the port supplies to every application it builds. |
+| Baseline | The source groups and port-local sources that a port supplies to every application it builds. |
 | Capability | An optional service that a port offers to applications, together with the build inputs that implement it. |
 
 
 ### Source groups
 
-Let's consider that an application provides a GATT server. For this you need to add the server implementation and its lower protocol layers. Bluetooth profiles and shared infrastructure recur often enough that maintaining their individual file lists would be impractical. A source group is BTstack's name for such a collection of related source files. Request the `gatt-server` group, rather than its individual files.
+Let's consider an application that wants to provide a GATT server. For this you need to add the server implementation and its lower protocol layers. Bluetooth profiles and shared infrastructure recur often enough that maintaining their individual file lists would be impractical. A source group is BTstack's name for such a collection of related source files. It allows to request the `gatt-server` group, rather than its individual files.
 
 Most source group names correspond to a Bluetooth protocol or profile, such as `gatt-server` or `classic-rfcomm`. Others describe infrastructure, such as `transport-h4`, `platform-posix-run-loop`, chipset support, or third-party C code. Group names use lowercase hyphenated words. Source groups can depend hierarchically on other source groups; the resolver manages those dependencies.
 
-The catalog in `tool/cmake/BTstackSources.cmake` lists the source files, as well as private and public include directories associated with groups. It also containes BTstack's common public include directories. BlueKitchen maintains the catalog with `tool/create_cmake_sources.py`.
+The catalog in `tool/cmake/BTstackSources.cmake` lists the source files, as well as private and public include directories associated with each group. It also contains BTstack's common public include directories. BlueKitchen maintains the catalog with `tool/create_cmake_sources.py`.
 
-Private include directories are used to compile the files in the source groups. Public include directories contain headers needed by higher-layer source groups and the application. Source groups, ports, and capabilities can each contribute public include directories when they are selected.
+Private include directories are used to compile the files in the source groups itself. Public include directories contain headers needed by higher-layer source groups and the application. Source groups, ports, and capabilities can each contribute public include directories when they are selected.
 
 Groups are reusable BTstack components, not complete board configurations. An application or port still has to choose its run loop, HCI transport, storage backend, chipset support, SDK integration, and board-specific files.
 
@@ -49,13 +49,13 @@ python3 tool/btstack_groups.py info gatt-server
 
 ### Configuration macros in `btstack_config.h`
 
-BTstack is configured by the C preprocessor macros visible while it is compiled. `btstack_config.h` defines most of them, although the build can also provide additional compiler definitions. This header file is owned by the port; the CMake helpers do not generate or modify it.
+BTstack is configured by the C set of preprocessor macros visible during compilation. `btstack_config.h` defines most of them, although the build can also provide additional compiler definitions. This header file is owned by the port; the CMake helpers do not generate or modify it.
 
 The macros fall into three broad categories:
 
 - `HAVE_*` describes services supplied by the platform, such as dynamic memory or an audio HAL.
-- `ENABLE_*` selects BTstack protocols and features, such as Classic Bluetooth or BLE.
-- Other macros set sizes, structure limits, and implementation options such as static-memory and persistent-storage configuration.
+- `ENABLE_*` selects BTstack protocols and features, such as Classic Bluetooth, BLE, or Cross-Transport Key-Derivation.
+- Other macros set buffer sizes, structure limits, and implementation options such as static-memory and persistent-storage configuration.
 
 For the complete list and their C-level meaning, see the [general configuration reference](how_to.md#sec:btstackConfigHowTo).
 
@@ -86,14 +86,14 @@ if(PORTAUDIO_FOUND)
 endif()
 ```
 
-The port detects PortAudio before declaring the capability. `INCLUDE_DIRECTORIES` supplies private paths to the application library’s port sources and group objects; `PUBLIC_INCLUDE_DIRECTORIES` is for headers also needed by targets linking that library. Link directories and libraries are propagated to the final executable only when the capability is requested. Group object targets are shared only when capability definitions and private include paths match.
+The port detects PortAudio before declaring the capability. `INCLUDE_DIRECTORIES` supplies private paths to the application library’s port sources and group objects; `PUBLIC_INCLUDE_DIRECTORIES` is for headers also needed by targets linking that library. Defines, Public directories, link directories and libraries are propagated to the final executable only when the capability is requested. Group object targets are shared only when capability definitions and private include paths match.
 
 ### Needs
 
 An application declares its dependencies following the 'NEEDS' keyword via `btstack_declare_application`. Each argument is one of the following:
 
 - a source group, such as `gatt-server`;
-- a configuration macro, such as `ENABLE_LE_PERIPHERAL` or `HAVE_MALLOC`; or
+- a configuration macro, such as `ENABLE_LE_PERIPHERAL` or `ENABLE_CLASSIC`; or
 - a capability, such as `audio`.
 
 For example:
@@ -107,7 +107,7 @@ btstack_declare_application(gatt_counter
 
 Source groups express the BTstack implementation required by the application. Macro and capability requirements decide whether a port can support it. `NEEDS` only describes and validates requirements; it never enables a BTstack feature. To enable features you need to edit `btstack_config.h`. Optional services can be provided through port capabilities.
 
-Dependencies of BTstack's examples are in `example/requirements.cmake`. An external project can use the same declaration format. Relative `SOURCES` and `GATT_DB` paths are resolved against the file that calls `btstack_declare_application` function; absolute paths are unchanged. You can query the resolved values with `btstack_get_application_property(output application SOURCES)` or `btstack_get_application_property(output application GATT_DB)`.
+The dependencies for BTstack's examples are in `example/requirements.cmake`. An external project can use the same declaration format. Relative `SOURCES` and `GATT_DB` paths are resolved against the file that calls the `btstack_declare_application` function; absolute paths are unchanged. You can query the resolved values with `btstack_get_application_property(output application SOURCES)` or `btstack_get_application_property(output application GATT_DB)`.
 
 ### Resolver
 
@@ -133,7 +133,7 @@ A port's `CMakeLists.txt` normally proceeds in these stages:
 
 ### Set up
 
-Start the port's `CMakeLists.txt` as any other CMake project, then make the BTstack helpers available. Set `BTSTACK_ROOT` to the root of the BTstack checkout; the port can use this variable for source groups, platform files, and application requirements later in the file.
+Start the port's `CMakeLists.txt` like any other CMake project, then make the BTstack helpers available. Set `BTSTACK_ROOT` to the root of the BTstack checkout; the port can use this variable for source groups, platform files, and application requirements later in the file.
 
 ```cmake
 cmake_minimum_required(VERSION 3.18)
@@ -175,7 +175,7 @@ endif()
 
 `btstack_configure_port` normally preprocesses `btstack_config.h` at CMake configure time and registers the resulting `ENABLE_*` and `HAVE_*` macro names. Preprocessing supports conditional definitions and included headers, so CMake evaluates the same configuration logic as the compiler.
 
-For Microsoft Visual Studio, we have not found a way to use its preprocessor to obtain the complete macro list needed by the resolver. The helper instead uses a limited parser for `btstack_config.h` that handles simple `#define`, `#ifdef`, `#ifndef`, and `#else` directives. It does not evaluate general `#if` expressions or included headers, so keep the configuration compatible with this parser when using Microsoft Visual Studio.
+For Microsoft Visual Studio, we have not found a way to use its preprocessor to obtain the complete macro list needed by the resolver. The helper instead uses a limited parser for `btstack_config.h` that handles basic `#define`, `#ifdef`, `#ifndef`, and `#else` directives. It does not evaluate general `#if` expressions or included headers, so you need to keep the configuration compatible with this parser when using Microsoft Visual Studio.
 
 Call it after declaring the port and before filtering applications:
 
@@ -187,11 +187,11 @@ btstack_configure_port(
     INCLUDE_DIRECTORIES ${MY_PORT_CONFIG_INCLUDE_DIRECTORIES})
 ```
 
-Pass the port-wide definitions and include directories needed to preprocess `btstack_config.h`. Apply the same settings to compilation yourself: `btstack_configure_port` uses them for configuration-time preprocessing, but does not add them to targets.
+Pass port-wide definitions and include directories needed to preprocess `btstack_config.h` if needed. Apply the same settings to compilation yourself: `btstack_configure_port` uses them for configuration-time preprocessing, but does not add them to targets.
 
 ### Declare or include application requirements
 
-Most ports include BTstack's shared application catalog. It declares each application, its sources, and its `NEEDS`; no target is created at this stage. A port can also declare its own application with `btstack_declare_application` using the same format.
+Most ports include BTstack's shared application catalog `example/equirements.cmake`. It declares each application, its sources, and its `NEEDS`; no target is created at this stage. A port can also declare its own application with `btstack_declare_application` using the same format.
 
 ```cmake
 include("${BTSTACK_ROOT}/example/requirements.cmake")
@@ -329,7 +329,7 @@ cmake --build build --target group-graph
 
 `port-info` prints the port-wide configuration macro names and declared capabilities. `list-applications` lists candidates for the current port, and `application-info` explains whether a named application is included. For an excluded application, it reports missing macros or capabilities; for an included one, it prints capability definitions and the complete source and include-directory lists. Capability definitions are passed to compilation, but are not a complete listing of the macros produced when the compiler preprocesses the application.
 
-`list-examples` and `example-info` remain available for BTstack's built-in example workflow; `list-examples` groups examples by radio requirements. `group-graph` writes `btstack-groups.dot` to the build directory and, when Graphviz is installed, also writes an SVG.
+`list-examples` and `example-info` remain available for BTstack's built-in example workflow; `list-examples` groups examples by radio requirements. `group-graph` writes `btstack-groups.dot` to the build directory and, when Graphviz is installed, also creates an SVG diagram.
 
 ## Reusing resolved data in another build system
 
