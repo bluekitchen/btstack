@@ -66,9 +66,9 @@ RULES = [
     ("src/classic/btstack_link_key_db_static.c", "link-key-db-static"),
     ("src/classic/btstack_link_key_db_tlv.c", "link-key-db-tlv"),
     ("src/classic/bnep.c", "bnep"),
-    ("src/btstack_audio_generator.c", "audio-demo"),
-    ("src/btstack_audio_player.c", "audio-demo"),
-    ("src/btstack_audio_song.c", "audio-demo"),
+    ("src/btstack_audio_generator.c", "audio-player"),
+    ("src/btstack_audio_player.c", "audio-player"),
+    ("src/btstack_audio_song.c", "audio-player"),
     # LC3 is also used by HFP; the future resolver supplies it to both users
     ("src/btstack_lc3*.c", "lc3"),
     # Keep GATT implementation layers separate from the common LE foundation.

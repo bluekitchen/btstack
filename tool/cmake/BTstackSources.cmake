@@ -22,7 +22,7 @@ set(btstack_source_groups
     att-db
     att-db-util
     att-dispatch
-    audio-demo
+    audio-player
     ble
     bnep
     bnep-lwip
@@ -213,17 +213,17 @@ set(btstack_include_directories_att_dispatch
     src
 )
 
-set(btstack_sources_audio_demo
+set(btstack_sources_audio_player
     src/btstack_audio_generator.c
     src/btstack_audio_player.c
     src/btstack_audio_song.c
 )
 
-set(btstack_include_directories_audio_demo
+set(btstack_include_directories_audio_player
     src
 )
 
-set(btstack_component_dependencies_audio_demo
+set(btstack_component_dependencies_audio_player
     3rd-party/hxcmod-player
     3rd-party/stb/stb_vorbis.c
 )

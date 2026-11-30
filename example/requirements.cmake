@@ -46,7 +46,7 @@ btstack_declare_application(mod_player
 
 btstack_declare_application(audio_player
     SOURCES audio_player.c ${audio_demo_util_sources}
-    NEEDS core audio-demo third-party-hxcmod audio
+    NEEDS core audio-player third-party-hxcmod audio
 )
 
 # Classic-only examples. ublox_spp_le_counter is declared with the LE GATT
@@ -114,15 +114,15 @@ btstack_declare_application(avrcp_browsing_client SOURCES avrcp_browsing_client.
           classic-avrcp-browsing-target classic-avrcp-media-item-iterator
           classic-sdp-server)
 
-btstack_declare_application(hfp_ag_demo SOURCES hfp_ag_demo.c ${sco_demo_util_sources} NEEDS classic-hfp-ag audio-demo audio)
-btstack_declare_application(hfp_hf_demo SOURCES hfp_hf_demo.c ${sco_demo_util_sources} NEEDS classic-hfp-hf audio-demo audio)
-btstack_declare_application(hsp_ag_demo SOURCES hsp_ag_demo.c ${sco_demo_util_sources} NEEDS classic-hsp-ag audio-demo audio)
-btstack_declare_application(hsp_hs_demo SOURCES hsp_hs_demo.c ${sco_demo_util_sources} NEEDS classic-hsp-hs audio-demo audio)
+btstack_declare_application(hfp_ag_demo SOURCES hfp_ag_demo.c ${sco_demo_util_sources} NEEDS classic-hfp-ag audio-player audio)
+btstack_declare_application(hfp_hf_demo SOURCES hfp_hf_demo.c ${sco_demo_util_sources} NEEDS classic-hfp-hf audio-player audio)
+btstack_declare_application(hsp_ag_demo SOURCES hsp_ag_demo.c ${sco_demo_util_sources} NEEDS classic-hsp-ag audio-player audio)
+btstack_declare_application(hsp_hs_demo SOURCES hsp_hs_demo.c ${sco_demo_util_sources} NEEDS classic-hsp-hs audio-player audio)
 
 btstack_declare_application(a2dp_source_demo
     SOURCES a2dp_source_demo.c
     NEEDS classic-a2dp-source classic-avrcp-controller classic-avrcp-target
-          audio-demo third-party-hxcmod audio
+          audio-player third-party-hxcmod audio
           classic-sdp-server classic-device-id-server
 )
 
@@ -273,7 +273,7 @@ btstack_declare_application(le_audio_broadcast_source_lite
     SOURCES le_audio_broadcast_source_lite.c
             ${audio_demo_util_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-demo third-party-hxcmod audio
+    NEEDS le-audio audio-player third-party-hxcmod audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_EXTENDED_ADVERTISING
           ENABLE_LE_PERIODIC_ADVERTISING
@@ -283,7 +283,7 @@ btstack_declare_application(le_audio_unicast_gateway_lite
             ${audio_demo_util_sources}
             ${le_audio_demo_util_sink_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-demo third-party-hxcmod audio
+    NEEDS le-audio audio-player third-party-hxcmod audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_EXTENDED_ADVERTISING
 )
@@ -291,7 +291,7 @@ btstack_declare_application(le_audio_unicast_headset_lite
     SOURCES le_audio_unicast_headset_lite.c
             ${le_audio_demo_util_sink_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-demo third-party-hxcmod audio
+    NEEDS le-audio audio-player third-party-hxcmod audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
 )
 
