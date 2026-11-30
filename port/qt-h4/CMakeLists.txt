@@ -32,7 +32,7 @@ set(EXAMPLES ${btstack_declared_applications})
 btstack_filter_examples_for_port(EXAMPLES
     CANDIDATES ${EXAMPLES})
 set(BTSTACK_QT_H4_GROUPS
-    ble le-device-db-tlv link-key-db-tlv tlv-none platform-posix-tlv
+    ble-core le-device-db-tlv link-key-db-tlv tlv-none platform-posix-tlv
     platform-posix-hci-dump platform-posix-network platform-posix-uart
     hci-transport-h4
     platform-posix-signal platform-posix-stdin platform-posix-hal-led

@@ -30,7 +30,7 @@ btstack_configure_port(CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/btstack_config.h")
 
 # main.c sets up both persistent key databases and the POSIX event loop.
 set(BTSTACK_NETGRAPH_BASE_GROUPS
-    ble le-device-db-tlv link-key-db-tlv platform-posix-tlv
+    ble-core le-device-db-tlv link-key-db-tlv platform-posix-tlv
     platform-posix-run-loop platform-posix-signal platform-posix-stdin
     platform-posix-hci-dump third-party-micro-ecc third-party-rijndael)
 set(SOURCES_PORT main.c hci_transport_netgraph.c)

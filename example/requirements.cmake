@@ -135,7 +135,7 @@ foreach(example IN ITEMS
 )
     btstack_declare_application(${example}
         SOURCES ${example}.c
-        NEEDS ble
+        NEEDS ble-core
     )
 endforeach()
 

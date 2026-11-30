@@ -50,7 +50,7 @@ set(PORT_INCLUDES
 set(PORT_SOURCES main.c port/hal_timer_nrf5.c port/ll_nrf5.c port/radio_nrf5.c
     "${NRF5_SDK_ROOT}/modules/nrfx/mdk/system_nrf52.c"
     "${NRF5_SDK_ROOT}/components/boards/boards.c")
-set(BASE_GROUPS core ble le-device-db-tlv tlv-none chipset-cinnamon
+set(BASE_GROUPS core ble-core le-device-db-tlv tlv-none chipset-cinnamon
     platform-embedded-run-loop third-party-segger-rtt-core third-party-segger-rtt-printf
     third-party-segger-rtt-syscalls third-party-micro-ecc third-party-rijndael)
 

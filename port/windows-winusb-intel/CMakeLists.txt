@@ -28,7 +28,7 @@ set(EXAMPLES ${btstack_declared_applications})
 btstack_filter_examples_for_port(EXAMPLES CANDIDATES ${EXAMPLES})
 list(REMOVE_ITEM EXAMPLES mesh_node_demo)
 set(BTSTACK_WINDOWS_WINUSB_INTEL_BASE_GROUPS
-    ble le-device-db-tlv link-key-db-tlv tlv-none
+    ble-core le-device-db-tlv link-key-db-tlv tlv-none
     platform-windows platform-winusb-h2
     chipset-csr chipset-intel chipset-zephyr
     third-party-micro-ecc third-party-rijndael)

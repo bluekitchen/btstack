@@ -37,7 +37,7 @@ btstack_filter_examples_for_port(EXAMPLES
 list(REMOVE_ITEM EXAMPLES mesh_node_demo)
 
 set(BTSTACK_WEB_H4_GROUPS
-    ble le-device-db-tlv link-key-db-tlv tlv-none
+    ble-core le-device-db-tlv link-key-db-tlv tlv-none
     chipset-bcm chipset-zephyr
     platform-embedded-hci-dump-stdout
     platform-posix-audio-sdl2

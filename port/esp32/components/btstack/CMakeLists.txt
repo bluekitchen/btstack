@@ -102,7 +102,7 @@ set(BTSTACK_ESP32_BASE_GROUPS
 # controller transport. The internal ESP VHCI controller needs no BLE source
 # baseline beyond the selected application and LE device database.
 if(CONFIG_BTSTACK_EXTERNAL_UART_BT)
-    list(APPEND BTSTACK_ESP32_BASE_GROUPS ble)
+    list(APPEND BTSTACK_ESP32_BASE_GROUPS ble-core)
 endif()
 btstack_filter_groups_for_port(BTSTACK_ESP32_ACTIVE_BASE_GROUPS
     GROUPS ${BTSTACK_ESP32_BASE_GROUPS})

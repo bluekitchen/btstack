@@ -47,7 +47,7 @@ endfunction()
 # Curated descriptions for common entry points. Groups without a description
 # still report their exact catalog and resolver metadata.
 set(description_core "Shared BTstack runtime and HCI implementation")
-set(description_ble "Bluetooth Low Energy host and security manager")
+set(description_ble_core "Bluetooth Low Energy host and security manager")
 set(description_gatt_server "GATT server and ATT request handling")
 set(description_gatt_client "GATT client procedures")
 set(description_hci_transport_h4 "HCI H4 UART transport")

@@ -235,7 +235,7 @@ else()
     # feature setup with the same ENABLE_* macros.
     btstack_filter_groups_for_port(classic_base_groups
         PORT test-classic
-        GROUPS core ble le-device-db-tlv link-key-db-tlv)
+        GROUPS core ble-core le-device-db-tlv link-key-db-tlv)
     if(NOT "${classic_base_groups}" STREQUAL "core;link-key-db-tlv")
         message(FATAL_ERROR "Unexpected Classic baseline group selection: ${classic_base_groups}")
     endif()
@@ -258,7 +258,7 @@ else()
         message(FATAL_ERROR "Unexpected ble-all dependencies: ${btstack_group_dependencies_ble_all}")
     endif()
     btstack_resolve_groups(ble_all_groups GROUPS ble-all)
-    foreach(group IN ITEMS gatt gatt-services mesh le-audio ble ble-all)
+    foreach(group IN ITEMS gatt gatt-services mesh le-audio ble-core ble-all)
         if(NOT group IN_LIST ble_all_groups)
             message(FATAL_ERROR "ble-all did not resolve ${group}: ${ble_all_groups}")
         endif()
@@ -290,7 +290,7 @@ else()
     endif()
 
     btstack_resolve_example(spp_and_gatt_counter spp_and_gatt_counter_groups spp_and_gatt_counter_configurations)
-    if(NOT "${spp_and_gatt_counter_groups}" STREQUAL "core;l2cap;classic-sdp-util;att-db;att-dispatch;ble;classic-rfcomm;classic-sdp-server;gatt-server;classic-spp-server")
+    if(NOT "${spp_and_gatt_counter_groups}" STREQUAL "core;l2cap;classic-sdp-util;att-db;att-dispatch;ble-core;classic-rfcomm;classic-sdp-server;gatt-server;classic-spp-server")
         message(FATAL_ERROR "Unexpected spp_and_gatt_counter source groups: ${spp_and_gatt_counter_groups}")
     endif()
 
@@ -305,7 +305,7 @@ else()
     endif()
 
     btstack_resolve_example(gatt_counter gatt_counter_groups gatt_counter_configurations)
-    if(NOT "${gatt_counter_groups}" STREQUAL "core;l2cap;att-db;att-dispatch;ble;gatt-server")
+    if(NOT "${gatt_counter_groups}" STREQUAL "core;l2cap;att-db;att-dispatch;ble-core;gatt-server")
         message(FATAL_ERROR "Unexpected gatt_counter source groups: ${gatt_counter_groups}")
     endif()
     if(NOT "${gatt_counter_configurations}" STREQUAL "ENABLE_LE_PERIPHERAL")
@@ -322,7 +322,7 @@ else()
     endif()
 
     btstack_resolve_groups(gatt_service_client_groups GROUPS gatt-service-client)
-    if(NOT "${gatt_service_client_groups}" STREQUAL "core;l2cap;att-dispatch;ble;gatt-client;gatt-service-client")
+    if(NOT "${gatt_service_client_groups}" STREQUAL "core;l2cap;att-dispatch;ble-core;gatt-client;gatt-service-client")
         message(FATAL_ERROR
             "Unexpected gatt-service-client source groups: ${gatt_service_client_groups}")
     endif()
@@ -334,7 +334,7 @@ else()
     endif()
 
     btstack_resolve_example(gatt_battery_query gatt_battery_query_groups gatt_battery_query_configurations)
-    if(NOT "${gatt_battery_query_groups}" STREQUAL "core;l2cap;att-db;att-dispatch;ble;gatt-client;gatt-server;gatt-service-battery-service-client")
+    if(NOT "${gatt_battery_query_groups}" STREQUAL "core;l2cap;att-db;att-dispatch;ble-core;gatt-client;gatt-server;gatt-service-battery-service-client")
         message(FATAL_ERROR
             "Unexpected gatt_battery_query source groups: ${gatt_battery_query_groups}")
     endif()
@@ -344,7 +344,7 @@ else()
     endif()
 
     btstack_resolve_example(hog_host_demo hog_host_demo_groups hog_host_demo_configurations)
-    if(NOT "${hog_host_demo_groups}" STREQUAL "core;l2cap;att-db;att-dispatch;ble;gatt-client;gatt-server;gatt-service-client;gatt-service-hids-host")
+    if(NOT "${hog_host_demo_groups}" STREQUAL "core;l2cap;att-db;att-dispatch;ble-core;gatt-client;gatt-server;gatt-service-client;gatt-service-hids-host")
         message(FATAL_ERROR
             "Unexpected hog_host_demo source groups: ${hog_host_demo_groups}")
     endif()

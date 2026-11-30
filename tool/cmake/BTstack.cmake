@@ -24,7 +24,7 @@ set(btstack_sources_core_le)
 set(btstack_group_dependencies_l2cap
     core
 )
-set(btstack_group_dependencies_ble
+set(btstack_group_dependencies_ble_core
     l2cap
     core-le
 )
@@ -127,11 +127,11 @@ set(btstack_group_dependencies_att_dispatch
 set(btstack_group_dependencies_gatt_server
     att-db
     att-dispatch
-    ble
+    ble-core
 )
 set(btstack_group_dependencies_gatt_client
     att-dispatch
-    ble
+    ble-core
 )
 set(btstack_group_dependencies_gatt_service_client
     gatt-client
@@ -381,7 +381,7 @@ set(btstack_group_dependencies_classic_avrcp_browsing_target
     core-classic
 )
 set(btstack_group_dependencies_le_audio
-    ble
+    ble-core
     lc3
     third-party-lc3-google
 )
@@ -509,7 +509,7 @@ function(btstack_collect_group_configuration_requirements output_variable)
         if(group MATCHES "^classic(-|$)")
             list(APPEND configuration_requirements
                 ${btstack_group_configuration_requirements_core_classic})
-        elseif(group STREQUAL "ble")
+        elseif(group STREQUAL "ble-core")
             list(APPEND configuration_requirements
                 ${btstack_group_configuration_requirements_core_le})
         endif()
@@ -600,7 +600,7 @@ endfunction()
 # Usage:
 #   include("${BTSTACK_ROOT}/tool/cmake/BTstack.cmake")
 #   btstack_collect_sources(BTSTACK_SOURCES
-#       GROUPS core ble le-audio lc3 hci-transport-h5)
+#       GROUPS core ble-core le-audio lc3 hci-transport-h5)
 #
 # The requested group IDs must be listed in btstack_source_groups. Group IDs
 # use lower-case hyphenated names; their backing variables use underscores.
@@ -732,7 +732,7 @@ endfunction()
 #   btstack_declare_application(gatt_counter
 #       SOURCES gatt_counter.c
 #       GATT_DB gatt_counter.gatt
-#       NEEDS ble ENABLE_LE_PERIPHERAL)
+#       NEEDS ble-core ENABLE_LE_PERIPHERAL)
 function(btstack_declare_application application)
     cmake_parse_arguments(ARG "" "GATT_DB" "SOURCES;NEEDS;COMPONENTS" ${ARGN})
     if(NOT ARG_SOURCES)

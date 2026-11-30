@@ -33,7 +33,7 @@ set(EXAMPLES ${btstack_declared_applications})
 btstack_filter_examples_for_port(EXAMPLES
     CANDIDATES ${EXAMPLES})
 set(BTSTACK_QT_USB_GROUPS
-    ble le-device-db-tlv link-key-db-tlv tlv-none platform-posix-tlv
+    ble-core le-device-db-tlv link-key-db-tlv tlv-none platform-posix-tlv
     platform-posix-hci-dump platform-posix-network platform-posix-signal
     platform-posix-stdin platform-posix-hal-led
     platform-libusb-h2 third-party-micro-ecc third-party-rijndael)

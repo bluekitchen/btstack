@@ -35,7 +35,7 @@ btstack_filter_examples_for_port(EXAMPLES
     CANDIDATES ${EXAMPLES})
 set(BTSTACK_LIBUSB_INTEL_GROUPS
     platform-posix-run-loop platform-posix-signal platform-posix-stdin
-    ble le-device-db-tlv link-key-db-tlv tlv-none platform-posix-tlv
+    ble-core le-device-db-tlv link-key-db-tlv tlv-none platform-posix-tlv
     platform-posix-hci-dump platform-libusb-h2 chipset-intel
     platform-posix-hal-led third-party-micro-ecc third-party-rijndael)
 

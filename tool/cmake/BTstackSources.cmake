@@ -23,8 +23,8 @@ set(btstack_source_groups
     att-db-util
     att-dispatch
     audio-player
-    ble
     ble-all
+    ble-core
     bnep
     bnep-lwip
     chipset-atwilc3000
@@ -229,17 +229,17 @@ set(btstack_component_dependencies_audio_player
     3rd-party/stb/stb_vorbis.c
 )
 
-set(btstack_sources_ble
-    src/ble/sm.c
-)
-
-set(btstack_include_directories_ble
-    src
-)
-
 set(btstack_sources_ble_all "")
 
 set(btstack_include_directories_ble_all "")
+
+set(btstack_sources_ble_core
+    src/ble/sm.c
+)
+
+set(btstack_include_directories_ble_core
+    src
+)
 
 set(btstack_sources_bnep
     src/classic/bnep.c

@@ -40,7 +40,7 @@ set(EXAMPLES ${btstack_declared_applications})
 btstack_filter_examples_for_port(EXAMPLES CANDIDATES ${EXAMPLES})
 list(REMOVE_ITEM EXAMPLES mesh_node_demo)
 set(BTSTACK_WINDOWS_H4_BASE_GROUPS
-    ble le-device-db-tlv link-key-db-tlv tlv-none hci-transport-h4 platform-windows
+    ble-core le-device-db-tlv link-key-db-tlv tlv-none hci-transport-h4 platform-windows
     chipset-bcm chipset-cc256x chipset-csr chipset-em9301 chipset-realtek
     chipset-stlc2500d chipset-tc3566x chipset-zephyr
     third-party-micro-ecc third-party-rijndael)

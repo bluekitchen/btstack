@@ -80,7 +80,7 @@ RULES = [
     ("src/ble/att_server.c", "gatt-server"),
     ("src/ble/gatt_client.c", "gatt-client"),
     ("src/ble/gatt_service_client.c", "gatt-service-client"),
-    ("src/ble/*.c", "ble"),
+    ("src/ble/*.c", "ble-core"),
     ("src/le-audio/*.c", "le-audio"),
     ("src/mesh/*.c", "mesh"),
     ("src/mesh/gatt-service/*.c", "mesh"),

@@ -38,7 +38,7 @@ btstack_filter_examples_for_port(EXAMPLES
     CANDIDATES ${EXAMPLES})
 
 set(BTSTACK_POSIX_H4_LE_BASE_GROUPS
-    ble le-device-db-tlv tlv-none hci-transport-h4
+    ble-core le-device-db-tlv tlv-none hci-transport-h4
     platform-posix-run-loop platform-posix-signal platform-posix-stdin
     platform-posix-main-config platform-posix-tlv platform-posix-uart
     platform-posix-hci-dump
