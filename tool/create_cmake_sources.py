@@ -500,6 +500,8 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
     groups["gatt-service-servers"] = sources_for(gatt_server_groups)
     groups["gatt-services"] = sources_for(gatt_service_groups)
     groups["gatt"] = sources_for(GATT_IMPLEMENTATION_GROUPS)
+    # This aggregate owns no sources; the resolver selects its components.
+    groups["ble-all"] = []
 
     classic_leaf_groups = sorted(group for group in groups if group.startswith("classic-"))
     groups["classic-all"] = sources_for(classic_leaf_groups)
@@ -572,13 +574,19 @@ def render(groups: dict[str, list[str]], unclassified: list[str]) -> str:
     lines.extend([")", ""])
 
     for group in sorted(groups):
-        lines.append(f"set(btstack_sources_{variable_suffix(group)}")
-        lines.extend(f"    {source}" for source in groups[group])
-        lines.extend([")", ""])
+        if groups[group]:
+            lines.append(f"set(btstack_sources_{variable_suffix(group)}")
+            lines.extend(f"    {source}" for source in groups[group])
+            lines.extend([")", ""])
+        else:
+            lines.extend([f'set(btstack_sources_{variable_suffix(group)} "")', ""])
 
-        lines.append(f"set(btstack_include_directories_{variable_suffix(group)}")
-        lines.extend(f"    {directory}" for directory in group_include_directories[group])
-        lines.extend([")", ""])
+        if group_include_directories[group]:
+            lines.append(f"set(btstack_include_directories_{variable_suffix(group)}")
+            lines.extend(f"    {directory}" for directory in group_include_directories[group])
+            lines.extend([")", ""])
+        else:
+            lines.extend([f'set(btstack_include_directories_{variable_suffix(group)} "")', ""])
 
         components = sorted({component for source in groups[group]
                              for component in SOURCE_COMPONENT_DEPENDENCIES.get(source, [])})

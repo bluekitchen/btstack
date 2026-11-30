@@ -28,6 +28,12 @@ set(btstack_group_dependencies_ble
     l2cap
     core-le
 )
+set(btstack_group_dependencies_ble_all
+    gatt
+    gatt-services
+    mesh
+    le-audio
+)
 set(btstack_group_configuration_requirements_core_classic
     ENABLE_CLASSIC
 )

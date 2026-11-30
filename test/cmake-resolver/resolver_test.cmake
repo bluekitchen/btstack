@@ -254,6 +254,16 @@ else()
         message(FATAL_ERROR "Unexpected resolver closure: ${resolved}")
     endif()
 
+    if(NOT "${btstack_group_dependencies_ble_all}" STREQUAL "gatt;gatt-services;mesh;le-audio")
+        message(FATAL_ERROR "Unexpected ble-all dependencies: ${btstack_group_dependencies_ble_all}")
+    endif()
+    btstack_resolve_groups(ble_all_groups GROUPS ble-all)
+    foreach(group IN ITEMS gatt gatt-services mesh le-audio ble ble-all)
+        if(NOT group IN_LIST ble_all_groups)
+            message(FATAL_ERROR "ble-all did not resolve ${group}: ${ble_all_groups}")
+        endif()
+    endforeach()
+
     # Repeated requested groups must not occur in the resolved closure.
     btstack_resolve_groups(resolved GROUPS classic-rfcomm l2cap classic-rfcomm)
     if(NOT "${resolved}" STREQUAL "core;l2cap;classic-rfcomm")

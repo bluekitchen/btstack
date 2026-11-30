@@ -24,6 +24,7 @@ set(btstack_source_groups
     att-dispatch
     audio-player
     ble
+    ble-all
     bnep
     bnep-lwip
     chipset-atwilc3000
@@ -235,6 +236,10 @@ set(btstack_sources_ble
 set(btstack_include_directories_ble
     src
 )
+
+set(btstack_sources_ble_all "")
+
+set(btstack_include_directories_ble_all "")
 
 set(btstack_sources_bnep
     src/classic/bnep.c
