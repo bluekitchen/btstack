@@ -37,7 +37,7 @@ btstack_filter_examples_for_port(EXAMPLES
 list(REMOVE_ITEM EXAMPLES mesh_node_demo)
 
 set(BTSTACK_WINDOWS_H4_DA14585_BASE_GROUPS
-    ble
+    ble-core
     le-device-db-tlv
     tlv-none
     hci-transport-h4

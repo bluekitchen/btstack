@@ -38,7 +38,7 @@ btstack_filter_examples_for_port(EXAMPLES
 list(REMOVE_ITEM EXAMPLES mesh_node_demo)
 
 set(BTSTACK_WINDOWS_WINUSB_BASE_GROUPS
-    ble
+    ble-core
     le-device-db-tlv
     link-key-db-tlv
     tlv-none

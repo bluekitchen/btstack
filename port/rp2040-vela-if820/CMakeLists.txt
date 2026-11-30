@@ -58,7 +58,7 @@ list(REMOVE_ITEM EXAMPLES mesh_node_demo)
 
 set(BTSTACK_RP2040_VELA_BASE_GROUPS
     core
-    ble
+    ble-core
     le-device-db-tlv
     link-key-db-tlv
     hci-transport-h4

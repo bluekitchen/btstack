@@ -46,7 +46,7 @@ btstack_filter_examples_for_port(EXAMPLES
     CANDIDATES ${EXAMPLES})
 
 set(BTSTACK_POSIX_H4_LE_BASE_GROUPS
-    ble
+    ble-core
     le-device-db-tlv
     tlv-none
     hci-transport-h4

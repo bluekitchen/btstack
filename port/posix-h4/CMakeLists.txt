@@ -98,7 +98,7 @@ set(BTSTACK_POSIX_H4_RUNTIME_PLATFORM_GROUPS
 set(BTSTACK_POSIX_H4_BLUETOOTH_GROUPS
     # This dual-mode port enables BLE in btstack_config.h. All Classic examples
     # support pairing, and cross-transport key derivation requires SM.
-    ble
+    ble-core
     le-device-db-tlv
     link-key-db-tlv
     tlv-none

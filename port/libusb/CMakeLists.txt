@@ -51,7 +51,7 @@ set(BTSTACK_LIBUSB_GROUPS
         platform-posix-run-loop
         platform-posix-signal
         platform-posix-stdin
-        ble
+        ble-core
         le-device-db-tlv
         link-key-db-tlv
         tlv-none

@@ -66,7 +66,7 @@ set(BTSTACK_POSIX_H4_NXP_RUNTIME_PLATFORM_GROUPS
 # This is a dual-mode port. All Classic examples support pairing, and
 # cross-transport key derivation requires SM when BLE is enabled.
 set(BTSTACK_POSIX_H4_NXP_BLUETOOTH_GROUPS
-    ble
+    ble-core
     le-device-db-tlv
     link-key-db-tlv
     tlv-none
