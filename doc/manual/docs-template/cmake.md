@@ -17,6 +17,7 @@ The following terms have cyclic dependencies in their explanation, so we start w
 | --- | --- |
 | Configuration macro | A C preprocessor macro, normally `HAVE_*` or `ENABLE_*`, that describes a platform property or an enabled BTstack feature. |
 | Source group | A named collection of related BTstack source files. A source group can depend hierarchically on other source groups.|
+| Catalog | CMake data that stores source groups, their source files, dependencies, and include directories. |
 | Application | A named Bluetooth program, with its own source files and optional GATT database, that declares what it needs. BTstack's built-in examples are applications. An application is independent of a port.|
 | Needs | The application property that lists required source groups, configuration macros, and capabilities. |
 | Resolver | The CMake logic that expands an application's requested needs into a resolved group set and verifies its macro and capability requirements. |
