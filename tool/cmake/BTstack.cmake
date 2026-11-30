@@ -39,6 +39,10 @@ set(btstack_group_dependencies_ring_buffer core)
 set(btstack_group_dependencies_sample_rate_compensation core)
 set(btstack_group_dependencies_slip core)
 set(btstack_group_dependencies_audio_player ring-buffer)
+# Alternating configuration macro and source group; multiple pairs are allowed.
+set(btstack_group_conditional_dependencies_audio_player
+    ENABLE_MODPLAYER third-party-hxcmod
+)
 set(btstack_group_dependencies_hci_transport_em9304_spi ring-buffer)
 set(btstack_group_dependencies_hci_transport_h5 slip)
 set(btstack_group_dependencies_platform_posix_uart slip)
@@ -445,11 +449,50 @@ set(btstack_group_object_excluded_sources_core
 #   btstack_resolve_groups(BTSTACK_GROUPS
 #       GROUPS classic-rfcomm)
 #
-# The initial result is: core; l2cap; classic-rfcomm. The resolver only adds
-# explicit internal dependencies; provider selection and port capabilities are
-# intentionally handled by later resolver stages.
+# CONFIGURATION_MACROS supplies effective macro names for conditional dependencies.
+# Provider selection and port capabilities are handled by later resolver stages.
+function(btstack_get_group_conditional_dependencies output_variable group)
+    string(REPLACE "-" "_" suffix "${group}")
+    set(pairs ${btstack_group_conditional_dependencies_${suffix}})
+    list(LENGTH pairs pair_count)
+    math(EXPR remainder "${pair_count} % 2")
+    if(remainder)
+        message(FATAL_ERROR "Conditional dependencies for '${group}' must be macro/group pairs")
+    endif()
+    set(remaining ${pairs})
+    while(remaining)
+        list(GET remaining 0 macro)
+        list(GET remaining 1 dependency)
+        list(REMOVE_AT remaining 0 1)
+        if(NOT macro MATCHES "^(ENABLE|HAVE)_[A-Z0-9_]+$")
+            message(FATAL_ERROR "Invalid conditional dependency macro '${macro}' for '${group}'")
+        endif()
+        if(NOT dependency IN_LIST btstack_source_groups)
+            message(FATAL_ERROR "Unknown conditional dependency '${dependency}' of group '${group}'")
+        endif()
+    endwhile()
+    set(${output_variable} "${pairs}" PARENT_SCOPE)
+endfunction()
+
+function(btstack_get_group_dependencies output_variable group)
+    cmake_parse_arguments(ARG "" "" "CONFIGURATION_MACROS" ${ARGN})
+    string(REPLACE "-" "_" suffix "${group}")
+    set(dependencies ${btstack_group_dependencies_${suffix}})
+    btstack_get_group_conditional_dependencies(pairs "${group}")
+    while(pairs)
+        list(GET pairs 0 macro)
+        list(GET pairs 1 dependency)
+        list(REMOVE_AT pairs 0 1)
+        if(macro IN_LIST ARG_CONFIGURATION_MACROS)
+            list(APPEND dependencies "${dependency}")
+        endif()
+    endwhile()
+    list(REMOVE_DUPLICATES dependencies)
+    set(${output_variable} "${dependencies}" PARENT_SCOPE)
+endfunction()
+
 function(btstack_resolve_groups output_variable)
-    cmake_parse_arguments(ARG "" "" "GROUPS" ${ARGN})
+    cmake_parse_arguments(ARG "" "" "GROUPS;CONFIGURATION_MACROS" ${ARGN})
 
     if(NOT ARG_GROUPS)
         message(FATAL_ERROR "btstack_resolve_groups requires at least one GROUP")
@@ -472,9 +515,7 @@ function(btstack_resolve_groups output_variable)
         list(FIND closure "${group}" closure_index)
         if(closure_index EQUAL -1)
             list(APPEND closure "${group}")
-            string(REPLACE "-" "_" group_suffix "${group}")
-            set(dependency_variable "btstack_group_dependencies_${group_suffix}")
-            set(dependencies ${${dependency_variable}})
+            btstack_get_group_dependencies(dependencies "${group}" CONFIGURATION_MACROS ${ARG_CONFIGURATION_MACROS})
             list(APPEND pending ${dependencies})
         endif()
     endwhile()
@@ -485,9 +526,7 @@ function(btstack_resolve_groups output_variable)
     while(remaining)
         set(progress FALSE)
         foreach(group IN LISTS remaining)
-            string(REPLACE "-" "_" group_suffix "${group}")
-            set(dependency_variable "btstack_group_dependencies_${group_suffix}")
-            set(dependencies ${${dependency_variable}})
+            btstack_get_group_dependencies(dependencies "${group}" CONFIGURATION_MACROS ${ARG_CONFIGURATION_MACROS})
             # Marker groups express eligibility, not source ordering.
             list(REMOVE_ITEM dependencies requires-enable-classic requires-enable-ble)
             set(blocked FALSE)
@@ -523,7 +562,7 @@ endfunction()
 # btstack_resolve_groups, so Classic and LE requirements are derived from the
 # source groups that depend on them as well.
 function(btstack_collect_group_configuration_requirements output_variable)
-    cmake_parse_arguments(ARG "" "" "GROUPS" ${ARGN})
+    cmake_parse_arguments(ARG "" "" "GROUPS;CONFIGURATION_MACROS" ${ARGN})
     if(NOT ARG_GROUPS)
         message(FATAL_ERROR "btstack_collect_group_configuration_requirements requires at least one GROUP")
     endif()
@@ -535,7 +574,7 @@ function(btstack_collect_group_configuration_requirements output_variable)
             ${btstack_group_configuration_requirements_${group_suffix}})
     endforeach()
 
-    btstack_resolve_groups(resolved_groups GROUPS ${ARG_GROUPS})
+    btstack_resolve_groups(resolved_groups GROUPS ${ARG_GROUPS} CONFIGURATION_MACROS ${ARG_CONFIGURATION_MACROS})
     foreach(group IN LISTS resolved_groups)
         string(REPLACE "-" "_" group_suffix "${group}")
         list(APPEND configuration_requirements
@@ -573,7 +612,7 @@ function(btstack_filter_groups_for_port output_variable)
     set(selected_groups)
     foreach(group IN LISTS ARG_GROUPS)
         btstack_collect_group_configuration_requirements(group_configuration_requirements
-            GROUPS ${group})
+            GROUPS ${group} CONFIGURATION_MACROS ${configuration_macros})
         set(group_enabled TRUE)
         foreach(configuration_requirement IN LISTS group_configuration_requirements)
             list(FIND configuration_macros "${configuration_requirement}" configuration_index)
@@ -1038,13 +1077,13 @@ function(btstack_add_library target)
     btstack_collect_port_configuration_macros(config_macros CONFIG "${config}"
         DEFINITIONS ${ARG_CONFIG_DEFINITIONS}
         INCLUDE_DIRECTORIES "${config_directory}" ${ARG_CONFIG_INCLUDE_DIRECTORIES})
-    btstack_collect_group_configuration_requirements(required_macros GROUPS ${ARG_GROUPS})
+    btstack_collect_group_configuration_requirements(required_macros GROUPS ${ARG_GROUPS} CONFIGURATION_MACROS ${config_macros})
     foreach(required IN LISTS required_macros)
         if(NOT required IN_LIST config_macros)
             message(FATAL_ERROR "btstack_add_library(${target}): ${config} does not define ${required}, required by the selected groups")
         endif()
     endforeach()
-    btstack_resolve_groups(groups GROUPS ${ARG_GROUPS})
+    btstack_resolve_groups(groups GROUPS ${ARG_GROUPS} CONFIGURATION_MACROS ${config_macros})
     btstack_collect_sources(sources GROUPS ${groups})
     btstack_collect_include_directories(private_includes GROUPS ${groups})
     btstack_collect_consumer_include_directories(consumer_includes GROUPS ${groups})
@@ -1197,9 +1236,11 @@ function(btstack_collect_application_requirements example port groups_out capabi
         endif()
     endforeach()
     set(processed_capabilities)
+    string(REPLACE "-" "_" port_suffix "${port}")
+    set(configuration_macros ${btstack_port_${port_suffix}_configuration_macros})
     while(TRUE)
         if(groups)
-            btstack_resolve_groups(groups GROUPS ${groups})
+            btstack_resolve_groups(groups GROUPS ${groups} CONFIGURATION_MACROS ${configuration_macros})
         endif()
         foreach(group IN LISTS groups)
             string(REPLACE "-" "_" suffix "${group}")
@@ -1348,6 +1389,15 @@ function(btstack_filter_examples_for_port output_variable)
     # Capability definitions must not change any macro used to select an
     # application or baseline group. Eligibility is deliberately port-wide.
     btstack_collect_group_configuration_requirements(selection_macros GROUPS ${btstack_source_groups})
+    foreach(group IN LISTS btstack_source_groups)
+        btstack_get_group_conditional_dependencies(pairs "${group}")
+        while(pairs)
+            list(GET pairs 0 macro)
+            list(GET pairs 1 dependency)
+            list(REMOVE_AT pairs 0 1)
+            list(APPEND selection_macros "${macro}")
+        endwhile()
+    endforeach()
     foreach(candidate IN LISTS btstack_declared_applications)
         foreach(requirement IN LISTS btstack_application_${candidate}_needs)
             if(requirement MATCHES "^(ENABLE|HAVE)_[A-Z0-9_]+$")
@@ -1391,7 +1441,7 @@ function(btstack_filter_examples_for_port output_variable)
             btstack_resolve_example_for_port(${ARG_PORT} ${example}
                 example_groups example_configuration_requirements)
             btstack_collect_group_configuration_requirements(group_configuration_requirements
-                GROUPS ${example_groups})
+                GROUPS ${example_groups} CONFIGURATION_MACROS ${configuration_macros})
             list(APPEND example_configuration_requirements
                 ${group_configuration_requirements})
             list(REMOVE_DUPLICATES example_configuration_requirements)
@@ -1617,7 +1667,7 @@ endfunction()
 function(btstack_add_scoped_group_object_library)
     cmake_parse_arguments(ARG ""
         "OUTPUT_TARGET;TARGET_PREFIX;GROUP"
-        "PUBLIC_INCLUDE_DIRECTORIES;PRIVATE_INCLUDE_DIRECTORIES;PRIVATE_COMPILE_OPTIONS;CAPABILITY_INCLUDE_DIRECTORIES;DEFINES"
+        "PUBLIC_INCLUDE_DIRECTORIES;PRIVATE_INCLUDE_DIRECTORIES;PRIVATE_COMPILE_OPTIONS;CAPABILITY_INCLUDE_DIRECTORIES;DEFINES;CONFIGURATION_MACROS"
         ${ARGN})
 
     foreach(required OUTPUT_TARGET TARGET_PREFIX GROUP)
@@ -1660,7 +1710,7 @@ function(btstack_add_scoped_group_object_library)
         endforeach()
         # Object targets compile one group at a time, but that group's source
         # files may include headers owned by its declared dependencies.
-        btstack_resolve_groups(group_include_groups GROUPS ${ARG_GROUP})
+        btstack_resolve_groups(group_include_groups GROUPS ${ARG_GROUP} CONFIGURATION_MACROS ${ARG_CONFIGURATION_MACROS})
         btstack_collect_include_directories(group_include_directories
             GROUPS ${group_include_groups}
         )
@@ -1788,7 +1838,9 @@ function(btstack_add_application_library)
         ${example_groups}
         ${active_base_groups}
     )
-    btstack_resolve_groups(library_groups GROUPS ${requested_library_groups})
+    string(REPLACE "-" "_" port_suffix "${ARG_PORT}")
+    set(configuration_macros ${btstack_port_${port_suffix}_configuration_macros})
+    btstack_resolve_groups(library_groups GROUPS ${requested_library_groups} CONFIGURATION_MACROS ${configuration_macros})
     btstack_record_application_components(PORT "${ARG_PORT}" APPLICATION "${ARG_APPLICATION}"
         GROUPS ${library_groups} COMPONENTS ${baseline_components})
     btstack_collect_include_directories(example_include_directories
@@ -1804,6 +1856,7 @@ function(btstack_add_application_library)
             OUTPUT_TARGET group_object_target
             TARGET_PREFIX "btstack_${ARG_PORT}"
             GROUP "${group}"
+            CONFIGURATION_MACROS ${configuration_macros}
             DEFINES ${example_defines}
             CAPABILITY_INCLUDE_DIRECTORIES ${example_capability_include_directories} ${example_port_public_include_directories}
             PUBLIC_INCLUDE_DIRECTORIES ${public_include_directories}

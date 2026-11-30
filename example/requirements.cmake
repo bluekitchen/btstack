@@ -44,7 +44,7 @@ btstack_declare_application(mod_player
 
 btstack_declare_application(audio_player
     SOURCES audio_player.c ${audio_demo_util_sources}
-    NEEDS core audio-player third-party-hxcmod audio
+    NEEDS core audio-player audio
 )
 
 # Classic-only examples. ublox_spp_le_counter is declared with the LE GATT
@@ -121,7 +121,7 @@ btstack_declare_application(hsp_hs_demo SOURCES hsp_hs_demo.c ${sco_demo_util_so
 btstack_declare_application(a2dp_source_demo
     SOURCES a2dp_source_demo.c
     NEEDS classic-a2dp-source classic-avrcp-controller classic-avrcp-target
-          audio-player third-party-hxcmod audio
+          audio-player audio
           classic-sdp-server classic-device-id-server
 )
 
@@ -273,7 +273,7 @@ btstack_declare_application(le_audio_broadcast_source_lite
     SOURCES le_audio_broadcast_source_lite.c
             ${audio_demo_util_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-player third-party-hxcmod audio
+    NEEDS le-audio audio-player audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_EXTENDED_ADVERTISING
           ENABLE_LE_PERIODIC_ADVERTISING
@@ -283,7 +283,7 @@ btstack_declare_application(le_audio_unicast_gateway_lite
             ${audio_demo_util_sources}
             ${le_audio_demo_util_sink_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-player third-party-hxcmod resample sample-rate-compensation audio
+    NEEDS le-audio audio-player resample sample-rate-compensation audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_EXTENDED_ADVERTISING
 )
@@ -291,7 +291,7 @@ btstack_declare_application(le_audio_unicast_headset_lite
     SOURCES le_audio_unicast_headset_lite.c
             ${le_audio_demo_util_sink_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-player third-party-hxcmod resample sample-rate-compensation audio
+    NEEDS le-audio audio-player resample sample-rate-compensation audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
 )
 

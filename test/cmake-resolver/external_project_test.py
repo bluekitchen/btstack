@@ -28,6 +28,49 @@ class ExternalProjectTest(unittest.TestCase):
         return subprocess.run(["cmake", *map(str, args)], cwd=self.directory,
                               env=self.env, text=True, capture_output=True)
 
+    def test_modplayer_conditional_dependency(self):
+        source = self.directory / "modplayer"
+        source.mkdir()
+        (source / "btstack_config.h").write_text(
+            (ROOT / "port/libusb/btstack_config.h").read_text(encoding="utf-8").replace(
+                "#define ENABLE_MODPLAYER", "#ifdef TEST_MODPLAYER\n#define ENABLE_MODPLAYER\n#endif"),
+            encoding="utf-8")
+        (source / "main.c").write_text("int main(void) { return 0; }\n", encoding="utf-8")
+        (source / "CMakeLists.txt").write_text(
+            'cmake_minimum_required(VERSION 3.18)\n'
+            'project(modplayer C)\n'
+            'include("${BTSTACK_MODULE}")\n'
+            'if(WITH_MOD)\n  set(defs TEST_MODPLAYER)\n  add_compile_definitions(TEST_MODPLAYER)\nendif()\n'
+            'btstack_add_library(standalone CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/btstack_config.h" '
+            'GROUPS audio-player CONFIG_DEFINITIONS ${defs})\n'
+            'get_target_property(sources standalone SOURCES)\n'
+            'string(JOIN ";" sources_text ${sources})\n'
+            'if(WITH_MOD AND NOT sources_text MATCHES "hxcmod.c")\n'
+            '  message(FATAL_ERROR "MOD source missing")\n'
+            'elseif(NOT WITH_MOD AND sources_text MATCHES "hxcmod.c")\n'
+            '  message(FATAL_ERROR "Unexpected MOD source")\nendif()\n'
+            'btstack_declare_port(test-port)\n'
+            'btstack_configure_port(CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/btstack_config.h" DEFINITIONS ${defs})\n'
+            'btstack_set_port_baseline(GROUPS core PUBLIC_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}")\n'
+            'btstack_declare_application(test SOURCES main.c NEEDS audio-player)\n'
+            'btstack_add_application_library(TARGET scoped APPLICATION test)\n'
+            'get_property(targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)\n'
+            'string(JOIN ";" targets_text ${targets})\n'
+            'if(WITH_MOD AND NOT targets_text MATCHES "group_third_party_hxcmod_")\n'
+            '  message(FATAL_ERROR "Scoped MOD target missing")\n'
+            'elseif(NOT WITH_MOD AND targets_text MATCHES "group_third_party_hxcmod_")\n'
+            '  message(FATAL_ERROR "Unexpected scoped MOD target")\nendif()\n'
+            'btstack_add_application_executable(test APPLICATION test)\n'
+            'target_link_libraries(test PRIVATE scoped)\n', encoding="utf-8")
+        for enabled in (False, True):
+            build = self.directory / ("mod-on" if enabled else "mod-off")
+            result = self.cmake("-S", source, "-B", build,
+                                f"-DBTSTACK_MODULE={ROOT / 'tool/cmake/BTstack.cmake'}",
+                                f"-DWITH_MOD={'ON' if enabled else 'OFF'}")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            result = self.cmake("--build", build, "--parallel", "2")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_rtt_bundled_and_pico_sdk_core(self):
         compiler = shutil.which("arm-none-eabi-gcc")
         linker = shutil.which("arm-none-eabi-ld")
