@@ -1046,7 +1046,6 @@ set(btstack_include_directories_gatt_service_client
 set(btstack_sources_gatt_service_clients
     src/ble/gatt-service/ancs_client.c
     src/ble/gatt-service/battery_service_client.c
-    src/ble/gatt_service_client.c
     src/ble/gatt-service/device_information_service_client.c
     src/ble/gatt-service/hids_host.c
     src/ble/gatt-service/immediate_alert_service_client.c
@@ -1240,7 +1239,6 @@ set(btstack_sources_gatt_services
     src/ble/gatt-service/battery_service_server.c
     src/ble/gatt-service/battery_service_v1_server.c
     src/ble/gatt-service/bond_management_service_server.c
-    src/ble/gatt_service_client.c
     src/ble/gatt-service/cycling_power_service_server.c
     src/ble/gatt-service/cycling_speed_and_cadence_service_server.c
     src/ble/gatt-service/device_information_service_client.c

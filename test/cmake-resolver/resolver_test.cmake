@@ -316,6 +316,12 @@ else()
         message(FATAL_ERROR
             "Unexpected gatt-service-client source groups: ${gatt_service_client_groups}")
     endif()
+    if("src/ble/gatt_service_client.c" IN_LIST btstack_sources_gatt_service_clients)
+        message(FATAL_ERROR "gatt-service-clients includes the shared client helper")
+    endif()
+    if("src/ble/gatt_service_client.c" IN_LIST btstack_sources_gatt_services)
+        message(FATAL_ERROR "gatt-services includes the shared client helper")
+    endif()
 
     btstack_resolve_example(gatt_battery_query gatt_battery_query_groups gatt_battery_query_configurations)
     if(NOT "${gatt_battery_query_groups}" STREQUAL "core;l2cap;att-db;att-dispatch;ble;gatt-client;gatt-server;gatt-service-battery-service-client")

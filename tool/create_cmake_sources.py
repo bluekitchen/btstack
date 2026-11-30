@@ -472,7 +472,11 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
                 raise RuntimeError(f"Core leaf group '{group}' references missing file: {relative}")
         groups[group] = sources
 
-    gatt_service_groups = sorted(group for group in groups if group.startswith("gatt-service-"))
+    # The shared gatt-service-client helper is not a service leaf. Clients that
+    # use it declare that dependency in the resolver.
+    gatt_service_groups = sorted(group for group in groups
+                                 if group.startswith("gatt-service-")
+                                 and group != "gatt-service-client")
     gatt_client_groups = []
     gatt_server_groups = []
     for group in gatt_service_groups:
