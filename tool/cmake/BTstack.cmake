@@ -40,7 +40,7 @@ set(btstack_group_configuration_requirements_le_device_db_tlv
 set(btstack_group_configuration_requirements_link_key_db_tlv
     ENABLE_CLASSIC
 )
-set(btstack_group_dependencies_classic
+set(btstack_group_dependencies_classic_all
     core-classic
 )
 set(btstack_group_dependencies_classic_avdtp_util

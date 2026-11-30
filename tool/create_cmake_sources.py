@@ -22,7 +22,7 @@ from pathlib import Path
 # Each GATT service is a leaf group. gatt-service-clients, gatt-service-servers, and
 # gatt-services are convenience aggregates; they intentionally overlap leaf
 # groups. The resolver decides which of these groups a port should use.
-# Classic sources are leaf groups too; classic is their convenience aggregate.
+# Classic sources are leaf groups too; classic-all is their convenience aggregate.
 # BNEP and link-key database providers remain separate because their selection
 # semantics differ from normal Classic protocol/profile sources.
 RULES = [
@@ -502,7 +502,7 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
     groups["gatt"] = sources_for(GATT_IMPLEMENTATION_GROUPS)
 
     classic_leaf_groups = sorted(group for group in groups if group.startswith("classic-"))
-    groups["classic"] = sources_for(classic_leaf_groups)
+    groups["classic-all"] = sources_for(classic_leaf_groups)
     for aggregate, leaf_groups in CLASSIC_CONVENIENCE_GROUPS.items():
         missing_groups = [group for group in leaf_groups if group not in groups]
         if missing_groups:

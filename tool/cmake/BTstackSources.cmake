@@ -43,10 +43,10 @@ set(btstack_source_groups
     chipset-sx128x
     chipset-tc3566x
     chipset-zephyr
-    classic
     classic-a2dp
     classic-a2dp-sink
     classic-a2dp-source
+    classic-all
     classic-avdtp
     classic-avdtp-acceptor
     classic-avdtp-initiator
@@ -422,7 +422,31 @@ set(btstack_include_directories_chipset_zephyr
     chipset/zephyr
 )
 
-set(btstack_sources_classic
+set(btstack_sources_classic_a2dp
+    src/classic/a2dp.c
+)
+
+set(btstack_include_directories_classic_a2dp
+    src
+)
+
+set(btstack_sources_classic_a2dp_sink
+    src/classic/a2dp_sink.c
+)
+
+set(btstack_include_directories_classic_a2dp_sink
+    src
+)
+
+set(btstack_sources_classic_a2dp_source
+    src/classic/a2dp_source.c
+)
+
+set(btstack_include_directories_classic_a2dp_source
+    src
+)
+
+set(btstack_sources_classic_all
     src/classic/a2dp.c
     src/classic/a2dp_sink.c
     src/classic/a2dp_source.c
@@ -474,40 +498,16 @@ set(btstack_sources_classic
     src/classic/spp_server.c
 )
 
-set(btstack_include_directories_classic
+set(btstack_include_directories_classic_all
     src
 )
 
-set(btstack_component_dependencies_classic
+set(btstack_component_dependencies_classic_all
     3rd-party/bluedroid/decoder
     3rd-party/bluedroid/encoder
     3rd-party/lc3-google
     3rd-party/md5
     3rd-party/yxml
-)
-
-set(btstack_sources_classic_a2dp
-    src/classic/a2dp.c
-)
-
-set(btstack_include_directories_classic_a2dp
-    src
-)
-
-set(btstack_sources_classic_a2dp_sink
-    src/classic/a2dp_sink.c
-)
-
-set(btstack_include_directories_classic_a2dp_sink
-    src
-)
-
-set(btstack_sources_classic_a2dp_source
-    src/classic/a2dp_source.c
-)
-
-set(btstack_include_directories_classic_a2dp_source
-    src
 )
 
 set(btstack_sources_classic_avdtp
