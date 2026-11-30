@@ -30,7 +30,7 @@ foreach(example IN ITEMS
 )
     btstack_declare_application(${example}
         SOURCES ${example}.c
-        NEEDS core audio
+        NEEDS core ring-buffer audio
     )
 endforeach()
 
@@ -53,7 +53,8 @@ btstack_declare_application(audio_player
 # examples below because its default configuration is LE.
 btstack_declare_application(a2dp_sink_demo SOURCES a2dp_sink_demo.c
     NEEDS classic-a2dp-sink classic-avrcp-controller classic-avrcp-target
-          classic-avrcp-cover-art-client classic-sdp-server classic-device-id-server audio)
+          classic-avrcp-cover-art-client classic-sdp-server classic-device-id-server
+          ring-buffer resample sample-rate-compensation audio)
 
 btstack_declare_application(spp_counter
     SOURCES spp_counter.c
@@ -91,13 +92,13 @@ foreach(example IN ITEMS
 )
     btstack_declare_application(${example}
         SOURCES ${example}.c
-        NEEDS classic-hid-device classic-device-id-server
+        NEEDS classic-hid-device classic-device-id-server ring-buffer
     )
 endforeach()
 
 btstack_declare_application(hid_host_demo
     SOURCES hid_host_demo.c
-    NEEDS classic-hid-host
+    NEEDS classic-hid-host hid-parser
 )
 
 foreach(example IN ITEMS dut_mode_classic gap_dedicated_bonding gap_inquiry gap_link_keys)
@@ -171,7 +172,7 @@ btstack_declare_application(gatt_battery_query
 btstack_declare_application(hog_host_demo
     SOURCES hog_host_demo.c
     GATT_DB hog_host_demo.gatt
-    NEEDS gatt-server gatt-service-hids-host
+    NEEDS gatt-server gatt-service-hids-host hid-parser hid-descriptor
 )
 
 btstack_declare_application(ancs_client_demo
@@ -216,6 +217,7 @@ foreach(example IN ITEMS
             gatt-service-battery-service-server
             gatt-service-device-information-service-server
             gatt-service-hids-device
+            ring-buffer
     )
 endforeach()
 
@@ -265,7 +267,7 @@ btstack_declare_application(ublox_spp_le_counter
 # LE Audio examples, enabled by selected ports.
 btstack_declare_application(le_audio_broadcast_sink_lite
     SOURCES le_audio_broadcast_sink_lite.c ${le_audio_demo_util_sink_sources}
-    NEEDS le-audio audio
+    NEEDS le-audio resample sample-rate-compensation audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_PERIODIC_ADVERTISING
 )
@@ -283,7 +285,7 @@ btstack_declare_application(le_audio_unicast_gateway_lite
             ${audio_demo_util_sources}
             ${le_audio_demo_util_sink_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-player third-party-hxcmod audio
+    NEEDS le-audio audio-player third-party-hxcmod resample sample-rate-compensation audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_EXTENDED_ADVERTISING
 )
@@ -291,7 +293,7 @@ btstack_declare_application(le_audio_unicast_headset_lite
     SOURCES le_audio_unicast_headset_lite.c
             ${le_audio_demo_util_sink_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-player third-party-hxcmod audio
+    NEEDS le-audio audio-player third-party-hxcmod resample sample-rate-compensation audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
 )
 

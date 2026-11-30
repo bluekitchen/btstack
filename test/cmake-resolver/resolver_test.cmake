@@ -323,12 +323,12 @@ else()
     endif()
 
     btstack_resolve_example(hid_keyboard_demo hid_keyboard_demo_groups hid_keyboard_demo_configurations)
-    if(NOT "${hid_keyboard_demo_groups}" STREQUAL "classic-sdp-util;core;classic-device-id-server;l2cap;classic-sdp-server;classic-hid-device")
+    if(NOT "${hid_keyboard_demo_groups}" STREQUAL "classic-sdp-util;core;classic-device-id-server;ring-buffer;l2cap;classic-sdp-server;hid-parser;classic-hid-device")
         message(FATAL_ERROR "Unexpected hid_keyboard_demo source groups: ${hid_keyboard_demo_groups}")
     endif()
 
     btstack_resolve_example(hid_host_demo hid_host_demo_groups hid_host_demo_configurations)
-    if(NOT "${hid_host_demo_groups}" STREQUAL "core;classic-sdp-util;l2cap;classic-sdp-client;classic-hid-host")
+    if(NOT "${hid_host_demo_groups}" STREQUAL "core;classic-sdp-util;hid-parser;l2cap;classic-sdp-client;classic-hid-host")
         message(FATAL_ERROR "Unexpected hid_host_demo source groups: ${hid_host_demo_groups}")
     endif()
 
@@ -372,7 +372,7 @@ else()
     endif()
 
     btstack_resolve_example(hog_host_demo hog_host_demo_groups hog_host_demo_configurations)
-    if(NOT "${hog_host_demo_groups}" STREQUAL "core;l2cap;att-db;att-dispatch;ble-core;gatt-client;gatt-server;gatt-service-client;gatt-service-hids-host")
+    if(NOT "${hog_host_demo_groups}" STREQUAL "hid-descriptor;core;l2cap;hid-parser;att-db;att-dispatch;ble-core;gatt-client;gatt-server;gatt-service-client;gatt-service-hids-host")
         message(FATAL_ERROR
             "Unexpected hog_host_demo source groups: ${hog_host_demo_groups}")
     endif()

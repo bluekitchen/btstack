@@ -134,6 +134,8 @@ set(btstack_source_groups
     hci-transport-h4
     hci-transport-h5
     hci-transport-linux
+    hid-descriptor
+    hid-parser
     hsm
     l2cap
     lc3
@@ -179,7 +181,11 @@ set(btstack_source_groups
     platform-posix-wav
     platform-windows
     platform-winusb-h2
+    resample
+    ring-buffer
     run-loop-base
+    sample-rate-compensation
+    slip
     third-party-bluedroid-sbc
     third-party-bluedroid-sbc-decoder
     third-party-bluedroid-sbc-encoder
@@ -953,16 +959,10 @@ set(btstack_sources_core
     src/ad_parser.c
     src/btstack_audio.c
     src/btstack_crypto.c
-    src/btstack_hid.c
-    src/btstack_hid_parser.c
     src/btstack_linked_list.c
     src/btstack_memory.c
     src/btstack_memory_pool.c
-    src/btstack_resample.c
-    src/btstack_ring_buffer.c
     src/btstack_run_loop.c
-    src/btstack_sample_rate_compensation.c
-    src/btstack_slip.c
     src/btstack_tlv.c
     src/btstack_util.c
     src/hci.c
@@ -1329,6 +1329,22 @@ set(btstack_include_directories_hci_transport_linux
 
 set(btstack_consumer_include_directories_hci_transport_linux
     platform/linux
+)
+
+set(btstack_sources_hid_descriptor
+    src/btstack_hid.c
+)
+
+set(btstack_include_directories_hid_descriptor
+    src
+)
+
+set(btstack_sources_hid_parser
+    src/btstack_hid_parser.c
+)
+
+set(btstack_include_directories_hid_parser
+    src
 )
 
 set(btstack_sources_hsm
@@ -1819,11 +1835,43 @@ set(btstack_include_directories_platform_winusb_h2
     platform/windows
 )
 
+set(btstack_sources_resample
+    src/btstack_resample.c
+)
+
+set(btstack_include_directories_resample
+    src
+)
+
+set(btstack_sources_ring_buffer
+    src/btstack_ring_buffer.c
+)
+
+set(btstack_include_directories_ring_buffer
+    src
+)
+
 set(btstack_sources_run_loop_base
     src/btstack_run_loop_base.c
 )
 
 set(btstack_include_directories_run_loop_base
+    src
+)
+
+set(btstack_sources_sample_rate_compensation
+    src/btstack_sample_rate_compensation.c
+)
+
+set(btstack_include_directories_sample_rate_compensation
+    src
+)
+
+set(btstack_sources_slip
+    src/btstack_slip.c
+)
+
+set(btstack_include_directories_slip
     src
 )
 

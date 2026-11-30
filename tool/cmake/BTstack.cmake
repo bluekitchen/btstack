@@ -33,6 +33,17 @@ set(btstack_group_dependencies_hsm core)
 set(btstack_group_dependencies_linked_queue core)
 set(btstack_group_dependencies_ltv_builder core)
 set(btstack_group_dependencies_tlv_builder core)
+set(btstack_group_dependencies_hid_parser core)
+set(btstack_group_dependencies_resample core)
+set(btstack_group_dependencies_ring_buffer core)
+set(btstack_group_dependencies_sample_rate_compensation core)
+set(btstack_group_dependencies_slip core)
+set(btstack_group_dependencies_audio_player ring-buffer)
+set(btstack_group_dependencies_hci_transport_em9304_spi ring-buffer)
+set(btstack_group_dependencies_hci_transport_h5 slip)
+set(btstack_group_dependencies_platform_posix_uart slip)
+set(btstack_group_dependencies_platform_posix slip)
+set(btstack_group_dependencies_gatt_services hid-parser)
 set(btstack_group_dependencies_chipset_bcm
     ltv-builder
 )
@@ -66,6 +77,7 @@ set(btstack_group_configuration_requirements_link_key_db_tlv
 )
 set(btstack_group_dependencies_classic_all
     requires-enable-classic
+    hid-parser
 )
 set(btstack_group_dependencies_classic_avdtp_util
     requires-enable-classic
@@ -130,6 +142,7 @@ set(btstack_group_dependencies_bnep
 )
 set(btstack_group_dependencies_bnep_lwip
     bnep
+    ring-buffer
 )
 # The implementation and configuration are selected by the port.
 set(btstack_group_capabilities_bnep_lwip lwip)
@@ -204,6 +217,7 @@ set(btstack_group_dependencies_gatt_service_heart_rate_service_server
 )
 set(btstack_group_dependencies_gatt_service_hids_device
     gatt-server
+    hid-parser
 )
 set(btstack_group_dependencies_gatt_service_immediate_alert_service_server
     gatt-server
@@ -247,6 +261,7 @@ set(btstack_group_dependencies_classic_sdp_client_rfcomm
 set(btstack_group_dependencies_classic_hid_device
     l2cap
     classic-sdp-server
+    hid-parser
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hid_host
