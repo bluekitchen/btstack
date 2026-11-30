@@ -6,7 +6,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/BTstack.cmake")
 
 # Marker groups are internal resolver metadata, not source groups to select.
 set(selectable_groups ${btstack_source_groups})
-list(REMOVE_ITEM selectable_groups core-classic core-le)
+list(REMOVE_ITEM selectable_groups requires-enable-classic requires-enable-ble)
 list(REMOVE_DUPLICATES selectable_groups)
 list(SORT selectable_groups)
 

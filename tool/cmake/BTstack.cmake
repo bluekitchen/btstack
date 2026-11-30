@@ -13,9 +13,9 @@ set(btstack_library_info_script "${CMAKE_CURRENT_LIST_DIR}/BTstackLibraryInfo.cm
 
 # Configuration marker groups are resolver-only metadata and deliberately
 # stay out of the generated source catalog.
-list(APPEND btstack_source_groups core-classic core-le)
-set(btstack_sources_core_classic)
-set(btstack_sources_core_le)
+list(APPEND btstack_source_groups requires-enable-classic requires-enable-ble)
+set(btstack_sources_requires_enable_classic)
+set(btstack_sources_requires_enable_ble)
 
 # Explicit internal source-group dependencies. This is resolver metadata, not
 # source-catalog metadata: the generator classifies files but never infers
@@ -26,7 +26,7 @@ set(btstack_group_dependencies_l2cap
 )
 set(btstack_group_dependencies_ble_core
     l2cap
-    core-le
+    requires-enable-ble
 )
 set(btstack_group_dependencies_ble_all
     gatt
@@ -34,10 +34,10 @@ set(btstack_group_dependencies_ble_all
     mesh
     le-audio
 )
-set(btstack_group_configuration_requirements_core_classic
+set(btstack_group_configuration_requirements_requires_enable_classic
     ENABLE_CLASSIC
 )
-set(btstack_group_configuration_requirements_core_le
+set(btstack_group_configuration_requirements_requires_enable_ble
     ENABLE_BLE
 )
 set(btstack_group_configuration_requirements_le_device_db_tlv
@@ -47,68 +47,68 @@ set(btstack_group_configuration_requirements_link_key_db_tlv
     ENABLE_CLASSIC
 )
 set(btstack_group_dependencies_classic_all
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avdtp_util
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp_media_item_iterator
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_cvsd_plc
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc_bluedroid
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc_decoder_bluedroid
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc_encoder_bluedroid
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc_plc
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_gatt_sdp
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_goep_server
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hfp_codec
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hfp_gsm_model
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hfp_msbc
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_obex_iterator
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_obex_message_builder
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_obex_parser
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_obex_srm_client
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_obex_srm_server
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_pan
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_bnep
     l2cap
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_bnep_lwip
     bnep
@@ -116,7 +116,7 @@ set(btstack_group_dependencies_bnep_lwip
 # The implementation and configuration are selected by the port.
 set(btstack_group_capabilities_bnep_lwip lwip)
 set(btstack_group_dependencies_classic_sdp_util
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_att_db
     core
@@ -210,42 +210,42 @@ set(btstack_group_dependencies_gatt_service_ublox_spp_service_server
 )
 set(btstack_group_dependencies_classic_rfcomm
     l2cap
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_sdp_server
     l2cap
     classic-sdp-util
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_sdp_client
     l2cap
     classic-sdp-util
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_sdp_client_rfcomm
     classic-sdp-client
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hid_device
     l2cap
     classic-sdp-server
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hid_host
     l2cap
     classic-sdp-client
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_device_id_server
     classic-sdp-util
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_goep_client
     classic-rfcomm
     classic-sdp-client
     classic-obex-message-builder
     classic-obex-iterator
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_pbap_client
     classic-goep-client
@@ -253,7 +253,7 @@ set(btstack_group_dependencies_classic_pbap_client
     third-party-md5
     classic-obex-srm-client
     third-party-yxml
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hfp
     classic-rfcomm
@@ -267,16 +267,16 @@ set(btstack_group_dependencies_classic_hfp
     classic-btstack-sbc-plc
     third-party-bluedroid-sbc
     third-party-hxcmod
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hfp_ag
     classic-hfp
     classic-hfp-gsm-model
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hfp_hf
     classic-hfp
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hsp_ag
     classic-rfcomm
@@ -289,7 +289,7 @@ set(btstack_group_dependencies_classic_hsp_ag
     classic-btstack-sbc-plc
     third-party-bluedroid-sbc
     third-party-hxcmod
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hsp_hs
     classic-rfcomm
@@ -302,83 +302,83 @@ set(btstack_group_dependencies_classic_hsp_hs
     classic-btstack-sbc-plc
     third-party-bluedroid-sbc
     third-party-hxcmod
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp
     l2cap
     classic-sdp-client
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp_controller
     classic-avrcp
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp_browsing
     l2cap
     classic-sdp-client
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp_browsing_controller
     classic-avrcp-browsing
     classic-avrcp-controller
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avdtp
     l2cap
     classic-sdp-client
     classic-avdtp-util
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avdtp_acceptor
     classic-avdtp
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avdtp_initiator
     classic-avdtp
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avdtp_sink
     classic-avdtp-acceptor
     classic-avdtp-initiator
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_a2dp
     classic-avdtp
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_a2dp_sink
     classic-a2dp
     classic-avdtp-sink
     classic-btstack-sbc
     third-party-bluedroid-sbc
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avdtp_source
     classic-avdtp-initiator
     classic-avdtp-acceptor
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_a2dp_source
     classic-a2dp
     classic-avdtp-source
     classic-btstack-sbc
     third-party-bluedroid-sbc
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp_cover_art_client
     classic-goep-client
     classic-obex-parser
     classic-obex-srm-client
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp_target
     classic-avrcp
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp_browsing_target
     classic-avrcp-browsing
     classic-avrcp-target
-    core-classic
+    requires-enable-classic
 )
 set(btstack_group_dependencies_le_audio
     ble-core
@@ -391,7 +391,7 @@ set(btstack_group_dependencies_le_audio
 set(btstack_group_dependencies_classic_spp_server
     classic-rfcomm
     classic-sdp-server
-    core-classic
+    requires-enable-classic
 )
 
 # Ports explicitly select an RTT core, printf and syscall retargeting as
@@ -455,7 +455,7 @@ function(btstack_resolve_groups output_variable)
             set(dependency_variable "btstack_group_dependencies_${group_suffix}")
             set(dependencies ${${dependency_variable}})
             # Marker groups express eligibility, not source ordering.
-            list(REMOVE_ITEM dependencies core-classic core-le)
+            list(REMOVE_ITEM dependencies requires-enable-classic requires-enable-ble)
             set(blocked FALSE)
             foreach(dependency IN LISTS dependencies)
                 list(FIND remaining "${dependency}" dependency_index)
@@ -479,7 +479,7 @@ function(btstack_resolve_groups output_variable)
 
     # Marker groups only encode configuration prerequisites; they never own
     # source files and must not reach source collection/object-target creation.
-    list(REMOVE_ITEM resolved core-classic core-le)
+    list(REMOVE_ITEM resolved requires-enable-classic requires-enable-ble)
     set(${output_variable} "${resolved}" PARENT_SCOPE)
 endfunction()
 
@@ -508,10 +508,10 @@ function(btstack_collect_group_configuration_requirements output_variable)
             ${btstack_group_configuration_requirements_${group_suffix}})
         if(group MATCHES "^classic(-|$)")
             list(APPEND configuration_requirements
-                ${btstack_group_configuration_requirements_core_classic})
+                ${btstack_group_configuration_requirements_requires_enable_classic})
         elseif(group STREQUAL "ble-core")
             list(APPEND configuration_requirements
-                ${btstack_group_configuration_requirements_core_le})
+                ${btstack_group_configuration_requirements_requires_enable_ble})
         endif()
     endforeach()
     list(REMOVE_DUPLICATES configuration_requirements)
@@ -958,7 +958,7 @@ function(btstack_configure_port)
     # are compiled by the port targets that select them.
     if(NOT CMAKE_SCRIPT_MODE_FILE AND NOT TARGET btstack)
         set(catalog_groups ${btstack_source_groups})
-        list(REMOVE_ITEM catalog_groups core-classic core-le)
+        list(REMOVE_ITEM catalog_groups requires-enable-classic requires-enable-ble)
         btstack_collect_sources(catalog_sources GROUPS ${catalog_groups})
         list(FILTER catalog_sources INCLUDE REGEX "^${btstack_cmake_root}/src/.*\\.c$")
         if(NOT ENABLE_CLASSIC IN_LIST configuration)
