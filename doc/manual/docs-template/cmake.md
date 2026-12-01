@@ -68,7 +68,7 @@ Capabilities and `HAVE_*` macros can describe related aspects of a port, but the
 
 | Use | Meaning | Effect |
 | --- | --- | --- |
-| `HAVE_*` macro | A C-level fact about the selected platform implementation. | Lets C code conditionally compile for that fact. It does not add source files, headers, or libraries. |
+| `HAVE_*` macro | A C-level fact about the selected platform implementation. | Can control C compilation and activate conditional dependencies declared by a source group. |
 | Capability | An application-facing service offered by the port. | Adds the build inputs required by that service when an application requests it. |
 
 For example, `HAVE_PORTAUDIO` allows a port's `main.c` to select its PortAudio backend. The `audio` capability lets an application request audio without knowing whether the port uses PortAudio, an embedded driver, or another implementation. Discovering PortAudio and defining `HAVE_PORTAUDIO` alone does not make the `audio` capability available: the port must declare and integrate the service.
@@ -112,9 +112,22 @@ The dependencies for BTstack's examples are in `example/requirements.cmake`. An 
 
 ### Resolver
 
-The groups requested by application and port are only a starting point. The resolver follows group dependencies to produce the complete source-group set. For example, `gatt-server` also selects the ATT database, ATT dispatch, and LE support; a Classic profile can select RFCOMM, SDP, and lower protocol layers. `btstack_resolve_groups` returns the resolved group set and identifies its required `ENABLE_*` macros.
+The groups requested by the application and port are only a starting point. The resolver follows group dependencies to produce the complete source group set. For example, `gatt-server` also selects the ATT database, ATT dispatch, and LE support. `btstack_resolve_groups` returns the groups in dependency order, and `btstack_collect_group_configuration_requirements` reports their required configuration macros.
 
 When CMake resolves an application for a port, it also checks the macro and capability entries in `NEEDS`. An application whose requirements are unavailable is excluded before CMake creates its targets.
+
+#### Conditional dependencies
+
+A selected group can pull in another group when an `ENABLE_*` or `HAVE_*` macro is defined. For example, `audio-player` pulls in `third-party-hxcmod` when the configuration enables MOD playback with `ENABLE_MODPLAYER`. The resolver follows such dependencies and places them before the groups that depend on them.
+
+Declare these rules in `tool/cmake/BTstack.cmake` as macro and dependency group name pairs. The name has to be 'btstack_group_conditional_dependencies_' + the name of the group that owns the rule, using underscores instead of dashes.
+
+The existing declaration for the `audio-player` group is:
+
+```cmake
+set(btstack_group_conditional_dependencies_audio_player
+    ENABLE_MODPLAYER third-party-hxcmod)
+```
 
 ## Configuring a port
 
@@ -330,7 +343,7 @@ cmake --build build --target group-graph
 
 `port-info` prints the port-wide configuration macro names and declared capabilities. `list-applications` lists candidates for the current port, and `application-info` explains whether a named application is included. For an excluded application, it reports missing macros or capabilities; for an included one, it prints capability definitions and the complete source and include-directory lists. Capability definitions are passed to compilation, but are not a complete listing of the macros produced when the compiler preprocesses the application.
 
-`list-examples` and `example-info` remain available for BTstack's built-in example workflow; `list-examples` groups examples by radio requirements. `group-graph` writes `btstack-groups.dot` to the build directory and, when Graphviz is installed, also creates an SVG diagram.
+`list-examples` and `example-info` remain available for BTstack's built-in example workflow. `list-examples` groups examples by radio requirements. `group-graph` writes `btstack-groups.dot` to the build directory and, when Graphviz is installed, also creates an SVG diagram. Conditional dependencies appear as dashed arrows labelled with the macro that activates them.
 
 ## Reusing resolved data in another build system
 
