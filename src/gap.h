@@ -1130,8 +1130,13 @@ uint8_t gap_whitelist_remove(bd_addr_type_t address_type, const bd_addr_t addres
 uint8_t gap_whitelist_clear(void);
 
 /**
- * @brief Connect to remote LE device
+ * @brief Connect to remote device
+ * @param addr
+ * @param addr_type
  * @return status
+ * @events: GAP_SUBEVENT_LE_CONNECTION_COMPLETE for LE connections,
+ *          GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE for Classic connections
+ *
  */
 uint8_t gap_connect(const bd_addr_t addr, bd_addr_type_t addr_type);
 
