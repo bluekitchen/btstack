@@ -357,6 +357,22 @@ TEST(L2CAP_CHANNELS, outgoing_classic_disconnect_while_waiting_for_acl_connectio
     CHECK_EQUAL(L2CAP_LOCAL_CID_DOES_NOT_EXIST, l2cap_disconnect(local_cid));
 }
 
+TEST(L2CAP_CHANNELS, outgoing_classic_gap_connection_failure){
+    bd_addr_t address = { 0, 1, 2, 3, 4, 5 };
+    uint16_t local_cid;
+
+    uint8_t status = l2cap_create_channel(&l2cap_channel_packet_handler, address, TEST_PSM, TEST_PACKET_SIZE, &local_cid);
+    CHECK_EQUAL(ERROR_CODE_SUCCESS, status);
+
+    uint8_t event[] = { HCI_EVENT_META_GAP, 13, GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE,
+                        ERROR_CODE_PAGE_TIMEOUT, 0xff, 0xff, 5, 4, 3, 2, 1, 0, 0, HCI_LINK_TYPE_ACL, 0 };
+    hci_emit_btstack_event(event, sizeof(event), 0);
+
+    CHECK_EQUAL(local_cid, classic_l2cap_cid);
+    CHECK_EQUAL(ERROR_CODE_PAGE_TIMEOUT, classic_l2cap_open_status);
+    CHECK_EQUAL(L2CAP_LOCAL_CID_DOES_NOT_EXIST, l2cap_disconnect(local_cid));
+}
+
 TEST(L2CAP_CHANNELS, setup_api_errors){
     uint16_t cids[2];
     bd_addr_t addr = { 0 };
