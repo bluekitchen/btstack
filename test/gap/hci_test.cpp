@@ -39,6 +39,18 @@ static uint16_t received_acl_packets;
 static uint16_t received_gap_inquiry_results;
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 
+#ifdef ENABLE_LE_EXTENDED_ADVERTISING
+static uint8_t extended_reports[2][26];
+static unsigned int extended_report_count;
+
+static void extended_report_handler(uint8_t packet_type, uint16_t channel, uint8_t * packet, uint16_t size){
+    UNUSED(channel);
+    if (packet_type != HCI_EVENT_PACKET || packet[0] != GAP_EVENT_EXTENDED_ADVERTISING_REPORT) return;
+    if (extended_report_count >= 2 || size != sizeof(extended_reports[0])) return;
+    memcpy(extended_reports[extended_report_count++], packet, size);
+}
+#endif
+
 #if 0
 static btstack_timer_source_t packet_sent_timer;
 
@@ -719,6 +731,36 @@ TEST(HCI, incoming_event_packet_bounds_check) {
     packet_handler(HCI_EVENT_PACKET, packet, sizeof(packet));
     CHECK_EQUAL(1, received_hci_events);
 }
+
+#ifdef ENABLE_LE_EXTENDED_ADVERTISING
+TEST(HCI, extended_advertising_reports_respect_packet_boundaries) {
+    hci_event_callback_registration.callback = &extended_report_handler;
+    hci_add_event_handler(&hci_event_callback_registration);
+    hci_stack->le_scanning_enabled = true;
+    extended_report_count = 0;
+
+    // Two complete non-legacy reports, each with no advertising data.
+    uint8_t packet[4 + 2 * 24] = { HCI_EVENT_LE_META, sizeof(packet) - 2,
+        HCI_SUBEVENT_LE_EXTENDED_ADVERTISING_REPORT, 2 };
+    packet[4 + 2] = 1;
+    packet[4 + 24 + 2] = 2;
+    packet_handler(HCI_EVENT_PACKET, packet, sizeof(packet));
+    CHECK_EQUAL(2, extended_report_count);
+    for (unsigned int i = 0; i < 2; i++) {
+        BYTES_EQUAL(GAP_EVENT_EXTENDED_ADVERTISING_REPORT, extended_reports[i][0]);
+        BYTES_EQUAL(24, extended_reports[i][1]);
+        CHECK_EQUAL_ARRAY(&packet[4 + i * 24], &extended_reports[i][2], 24);
+    }
+
+    // The report ends exactly at the end of this stack-allocated packet.
+    uint8_t single[4 + 24] = { HCI_EVENT_LE_META, sizeof(single) - 2,
+        HCI_SUBEVENT_LE_EXTENDED_ADVERTISING_REPORT, 1 };
+    extended_report_count = 0;
+    packet_handler(HCI_EVENT_PACKET, single, sizeof(single));
+    CHECK_EQUAL(1, extended_report_count);
+    CHECK_EQUAL_ARRAY(&single[4], &extended_reports[0][2], 24);
+}
+#endif
 
 #ifdef ENABLE_LE_ISOCHRONOUS_STREAMS
 TEST(HCI, cis_established_for_unknown_handle_is_ignored) {

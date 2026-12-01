@@ -47,6 +47,8 @@ set(SOURCES
 add_library(btstack STATIC ${SOURCES})
 add_library(btstack_classic STATIC ${SOURCES})
 target_compile_definitions(btstack_classic PRIVATE ENABLE_CLASSIC ENABLE_SCO_OVER_HCI)
+add_library(btstack_extended STATIC ${SOURCES})
+target_compile_definitions(btstack_extended PUBLIC ENABLE_LE_EXTENDED_ADVERTISING)
 
 # create targets
 foreach(EXAMPLE_FILE test_le_scan.cpp hci_test.cpp)
@@ -55,6 +57,9 @@ foreach(EXAMPLE_FILE test_le_scan.cpp hci_test.cpp)
 	add_executable(${EXAMPLE} ${SOURCE_FILES} )
 	target_link_libraries(${EXAMPLE} btstack)
 endforeach(EXAMPLE_FILE)
+
+add_executable(hci_extended_test hci_test.cpp)
+target_link_libraries(hci_extended_test btstack_extended)
 
 add_executable(hci_classic_test hci_classic_test.cpp)
 target_compile_definitions(hci_classic_test PRIVATE ENABLE_CLASSIC ENABLE_SCO_OVER_HCI)
