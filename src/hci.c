@@ -9502,6 +9502,50 @@ void gap_set_local_name(const char * local_name){
 }
 #endif
 
+#if defined(ENABLE_CLASSIC) || defined(ENABLE_LE_CENTRAL)
+uint8_t gap_connect(const bd_addr_t addr, bd_addr_type_t addr_type) {
+#ifdef ENABLE_LE_CENTRAL
+    // disallow le connection if outgoing already active
+    if (hci_is_le_connection_type(addr_type) && hci_stack->le_connecting_request != LE_CONNECTING_IDLE){
+        log_error("le connect already active");
+        return ERROR_CODE_COMMAND_DISALLOWED;
+    }
+#endif
+
+    hci_connection_t * conn = hci_connection_for_bd_addr_and_type(addr, addr_type);
+    if (conn == NULL) {
+        conn = create_connection_for_bd_addr_and_type(addr, addr_type, HCI_ROLE_MASTER);
+        if (conn == NULL){
+            // alloc failed
+            log_info("gap_connect: failed to alloc hci_connection_t");
+            return BTSTACK_MEMORY_ALLOC_FAILED;
+        }
+    } else {
+        switch (conn->state) {
+            case RECEIVED_DISCONNECTION_COMPLETE:
+                // connection was just disconnected, reset state and allow re-connect
+                conn->role = HCI_ROLE_MASTER;
+                break;
+            default:
+                return ERROR_CODE_COMMAND_DISALLOWED;
+        }
+    }
+
+#ifdef ENABLE_LE_CENTRAL
+    // set le connecting state
+    if (hci_is_le_connection_type(addr_type)){
+        hci_stack->le_connecting_request = LE_CONNECTING_DIRECT;
+    }
+#endif
+
+    // trigger connect
+    log_info("gap_connect: send create connection next");
+    conn->state = SEND_CREATE_CONNECTION;
+    hci_run();
+    return ERROR_CODE_SUCCESS;
+}
+#endif
+
 
 #ifdef ENABLE_BLE
 
@@ -9544,44 +9588,6 @@ void gap_set_scan_duplicate_filter(bool enabled){
 void gap_set_scan_phys(uint8_t phys){
     // LE Coded and LE 1M PHY
     hci_stack->le_scan_phys = phys & 0x05;
-}
-
-uint8_t gap_connect(const bd_addr_t addr, bd_addr_type_t addr_type) {
-    // disallow le connection if outgoing already active
-    if (hci_is_le_connection_type(addr_type) && hci_stack->le_connecting_request != LE_CONNECTING_IDLE){
-        log_error("le connect already active");
-        return ERROR_CODE_COMMAND_DISALLOWED;
-    }
-
-    hci_connection_t * conn = hci_connection_for_bd_addr_and_type(addr, addr_type);
-    if (conn == NULL) {
-        conn = create_connection_for_bd_addr_and_type(addr, addr_type, HCI_ROLE_MASTER);
-        if (conn == NULL){
-            // alloc failed
-            log_info("gap_connect: failed to alloc hci_connection_t");
-            return BTSTACK_MEMORY_ALLOC_FAILED;
-        }
-    } else {
-        switch (conn->state) {
-            case RECEIVED_DISCONNECTION_COMPLETE:
-                // connection was just disconnected, reset state and allow re-connect
-                conn->role = HCI_ROLE_MASTER;
-                break;
-            default:
-                return ERROR_CODE_COMMAND_DISALLOWED;
-        }
-    }
-
-    // set le connecting state
-    if (hci_is_le_connection_type(addr_type)){
-        hci_stack->le_connecting_request = LE_CONNECTING_DIRECT;
-    }
-
-    // trigger connect
-    log_info("gap_connect: send create connection next");
-    conn->state = SEND_CREATE_CONNECTION;
-    hci_run();
-    return ERROR_CODE_SUCCESS;
 }
 
 // @assumption: only a single outgoing LE Connection exists
