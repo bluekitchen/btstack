@@ -2292,6 +2292,20 @@ typedef SSIZE_T ssize_t;
  */
 #define GAP_SUBEVENT_BONDING_DELETED                            0x09u
 
+/**
+ * @brief Result of a Classic connection attempt
+ *
+ * @format 11HB111
+ * @param subevent_code
+ * @param status
+ * @param connection_handle - HCI_CON_HANDLE_INVALID on failure
+ * @param bd_addr
+ * @param incoming - 1 if the remote device initiated the connection
+ * @param link_type
+ * @param encryption_enabled
+ */
+#define GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE                0x0Au
+
 /** HSP Subevent */
 
 /**

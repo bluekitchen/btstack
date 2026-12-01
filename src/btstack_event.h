@@ -8027,6 +8027,61 @@ static inline hci_con_handle_t gap_subevent_bonding_deleted_get_handle(const uin
 }
 
 /**
+ * @brief Get field status from event GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE
+ * @param event packet
+ * @return status
+ * @note: btstack_type 1
+ */
+static inline uint8_t gap_subevent_classic_connection_complete_get_status(const uint8_t * event){
+    return event[3];
+}
+/**
+ * @brief Get field connection_handle from event GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE
+ * @param event packet
+ * @return connection_handle
+ * @note: btstack_type H
+ */
+static inline hci_con_handle_t gap_subevent_classic_connection_complete_get_connection_handle(const uint8_t * event){
+    return little_endian_read_16(event, 4);
+}
+/**
+ * @brief Get field bd_addr from event GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE
+ * @param event packet
+ * @param Pointer to storage for bd_addr
+ * @note: btstack_type B
+ */
+static inline void gap_subevent_classic_connection_complete_get_bd_addr(const uint8_t * event, bd_addr_t bd_addr){
+    reverse_bytes(&event[6], bd_addr, 6);
+}
+/**
+ * @brief Get field incoming from event GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE
+ * @param event packet
+ * @return incoming
+ * @note: btstack_type 1
+ */
+static inline uint8_t gap_subevent_classic_connection_complete_get_incoming(const uint8_t * event){
+    return event[12];
+}
+/**
+ * @brief Get field link_type from event GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE
+ * @param event packet
+ * @return link_type
+ * @note: btstack_type 1
+ */
+static inline uint8_t gap_subevent_classic_connection_complete_get_link_type(const uint8_t * event){
+    return event[13];
+}
+/**
+ * @brief Get field encryption_enabled from event GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE
+ * @param event packet
+ * @return encryption_enabled
+ * @note: btstack_type 1
+ */
+static inline uint8_t gap_subevent_classic_connection_complete_get_encryption_enabled(const uint8_t * event){
+    return event[14];
+}
+
+/**
  * @brief Get field acl_handle from event HSP_SUBEVENT_RFCOMM_CONNECTION_COMPLETE
  * @param event packet
  * @return acl_handle
