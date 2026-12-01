@@ -165,6 +165,8 @@ static uint8_t  l2cap_next_sig_id(void);
 #endif
 static l2cap_fixed_channel_t * l2cap_fixed_channel_for_channel_id(uint16_t local_cid);
 #ifdef ENABLE_CLASSIC
+static void l2cap_start_classic_connection(l2cap_channel_t * channel);
+static void l2cap_handle_connection_failed_for_addr(bd_addr_t address, uint8_t status);
 static void l2cap_handle_security_level_incoming_sufficient(l2cap_channel_t * channel);
 static int l2cap_security_level_0_allowed_for_PSM(uint16_t psm);
 static void l2cap_handle_remote_supported_features_received(l2cap_channel_t * channel);
@@ -794,7 +796,7 @@ uint8_t l2cap_ertm_create_channel(btstack_packet_handler_t packet_handler, bd_ad
     if (!channel) {
         return BTSTACK_MEMORY_ALLOC_FAILED;
     }
-    channel->state = L2CAP_STATE_WILL_SEND_CREATE_CONNECTION;
+    channel->state = L2CAP_STATE_WAIT_CONNECTION_COMPLETE;
 
     // configure ERTM
     l2cap_ertm_configure_channel(channel, ertm_config, buffer, size);
@@ -809,7 +811,7 @@ uint8_t l2cap_ertm_create_channel(btstack_packet_handler_t packet_handler, bd_ad
 
     // check if hci connection is already usable
     hci_connection_t * conn = hci_connection_for_bd_addr_and_type(address, BD_ADDR_TYPE_ACL);
-    if (conn){
+    if (conn && conn->state == OPEN){
         log_info("l2cap_create_channel, hci connection already exists");
         l2cap_handle_connection_complete(conn->con_handle, channel);
         // check if remote supported fearures are already received
@@ -818,6 +820,8 @@ uint8_t l2cap_ertm_create_channel(btstack_packet_handler_t packet_handler, bd_ad
         } else {
             hci_remote_features_query(conn->con_handle);
         };
+    } else {
+        l2cap_start_classic_connection(channel);
     }
 
     l2cap_run(); 
@@ -1645,6 +1649,18 @@ uint8_t result = l2cap_send_signaling_packet(handle, pb_flags, signaling_cid, cm
 
 #ifdef ENABLE_CLASSIC
 
+static void l2cap_start_classic_connection(l2cap_channel_t * channel){
+    channel->state = L2CAP_STATE_WAIT_CONNECTION_COMPLETE;
+    uint8_t status = gap_connect(channel->address, BD_ADDR_TYPE_ACL);
+    if (status == BTSTACK_MEMORY_ALLOC_FAILED){
+        // cache address as l2cap_handle_connection_failed_for_addr will free all
+        // l2cap channels including ours, but needs the address
+        bd_addr_t address;
+        bd_addr_copy(address, channel->address);
+        l2cap_handle_connection_failed_for_addr(address, status);
+    }
+}
+
 static void l2cap_start_rtx(l2cap_channel_t * channel){
     l2cap_stop_rtx(channel);
     log_info("l2cap_start_rtx for local cid 0x%02x", channel->local_cid);
@@ -1884,14 +1900,6 @@ static bool l2cap_run_for_classic_channel(l2cap_channel_t * channel){
                 l2cap_send_classic_signaling_packet(channel->con_handle, CONNECTION_RESPONSE, channel->remote_sig_id,
                                                     channel->local_cid, channel->remote_cid, 1, 0);
             }
-            break;
-
-        case L2CAP_STATE_WILL_SEND_CREATE_CONNECTION:
-            if (!hci_can_send_command_packet_now()) break;
-            // send connection request - set state first
-            channel->state = L2CAP_STATE_WAIT_CONNECTION_COMPLETE;
-            // BD_ADDR, Packet_Type, Page_Scan_Repetition_Mode, Reserved, Clock_Offset, Allow_Role_Switch
-            hci_send_cmd(&hci_create_connection, channel->address, hci_usable_acl_packet_types(), 0, 0, 0, hci_get_allow_role_switch());
             break;
 
         case L2CAP_STATE_WILL_SEND_CONNECTION_RESPONSE_DECLINE:
@@ -2638,7 +2646,7 @@ static void l2cap_ready_to_connect(l2cap_channel_t * channel){
 }
 
 static void l2cap_handle_connection_complete(hci_con_handle_t con_handle, l2cap_channel_t * channel){
-    if ((channel->state == L2CAP_STATE_WAIT_CONNECTION_COMPLETE) || (channel->state == L2CAP_STATE_WILL_SEND_CREATE_CONNECTION)) {
+    if (channel->state == L2CAP_STATE_WAIT_CONNECTION_COMPLETE) {
         log_info("connection complete con_handle %04x - for channel %p cid 0x%04x",
             (int) con_handle, (void *) channel, channel->local_cid);
         channel->con_handle = con_handle;
@@ -2791,7 +2799,7 @@ uint8_t l2cap_create_channel(btstack_packet_handler_t channel_packet_handler, bd
     if (!channel) {
         return BTSTACK_MEMORY_ALLOC_FAILED;
     }
-    channel->state = L2CAP_STATE_WILL_SEND_CREATE_CONNECTION;
+    channel->state = L2CAP_STATE_WAIT_CONNECTION_COMPLETE;
 
 #ifdef ENABLE_L2CAP_ENHANCED_RETRANSMISSION_MODE
     channel->mode = L2CAP_CHANNEL_MODE_BASIC;
@@ -2804,8 +2812,6 @@ uint8_t l2cap_create_channel(btstack_packet_handler_t channel_packet_handler, bd
     if (out_local_cid){
        *out_local_cid = channel->local_cid;
     }
-
-	// state: L2CAP_STATE_WILL_SEND_CREATE_CONNECTION
 
     // check if hci connection is already usable,
     hci_connection_t * conn = hci_connection_for_bd_addr_and_type(address, BD_ADDR_TYPE_ACL);
@@ -2820,6 +2826,8 @@ uint8_t l2cap_create_channel(btstack_packet_handler_t channel_packet_handler, bd
         	// simulate remote features received
             l2cap_handle_remote_supported_features_received(channel);
         }
+    } else {
+        l2cap_start_classic_connection(channel);
     }
 
     l2cap_run();
@@ -2838,7 +2846,6 @@ static void l2cap_handle_connection_failed_for_addr(bd_addr_t address, uint8_t s
         // channel for this address found
         switch (channel->state){
             case L2CAP_STATE_WAIT_CONNECTION_COMPLETE:
-            case L2CAP_STATE_WILL_SEND_CREATE_CONNECTION:
                 channel->state = L2CAP_STATE_EMIT_OPEN_FAILED_AND_DISCARD;
                 break;
             default:
@@ -3029,8 +3036,7 @@ uint8_t l2cap_disconnect(uint16_t local_cid){
     // handle yet, so it cannot send an L2CAP Disconnection Request. Cancel the
     // pending open instead.
     if ((channel->channel_type == L2CAP_CHANNEL_TYPE_CLASSIC) &&
-        ((channel->state == L2CAP_STATE_WILL_SEND_CREATE_CONNECTION) ||
-         (channel->state == L2CAP_STATE_WAIT_CONNECTION_COMPLETE))){
+        (channel->state == L2CAP_STATE_WAIT_CONNECTION_COMPLETE)){
         l2cap_handle_channel_open_failed(channel, ERROR_CODE_CONNECTION_TERMINATED_BY_LOCAL_HOST);
         btstack_linked_list_remove(&l2cap_channels, (btstack_linked_item_t *) channel);
         l2cap_free_channel_entry(channel);
@@ -3049,7 +3055,6 @@ static int l2cap_send_open_failed_on_hci_disconnect(l2cap_channel_t * channel){
 
     // check state
     switch (channel->state){
-        case L2CAP_STATE_WILL_SEND_CREATE_CONNECTION:
         case L2CAP_STATE_WAIT_CONNECTION_COMPLETE:
         case L2CAP_STATE_WAIT_REMOTE_SUPPORTED_FEATURES:
         case L2CAP_STATE_WAIT_OUTGOING_SECURITY_LEVEL_UPDATE:
@@ -6292,7 +6297,7 @@ void l2cap_setup_test_channels_fuzz(void) {
     channel = l2cap_create_channel_entry(fuzz_packet_handler, L2CAP_CHANNEL_TYPE_CLASSIC, address,
         BD_ADDR_TYPE_ACL, 0x01, 100, LEVEL_4);
 #ifdef ENABLE_CLASSIC
-    channel->state = L2CAP_STATE_WILL_SEND_CREATE_CONNECTION;
+    channel->state = L2CAP_STATE_WAIT_CONNECTION_COMPLETE;
 #endif
     btstack_linked_list_add_tail(&l2cap_channels, (btstack_linked_item_t *) channel);
 
@@ -6321,7 +6326,7 @@ void l2cap_setup_test_channels_fuzz(void) {
 
     channel = l2cap_create_channel_entry(fuzz_packet_handler, L2CAP_CHANNEL_TYPE_CLASSIC, address,
         BD_ADDR_TYPE_ACL, 0x07, ertm_config.local_mtu, LEVEL_4);
-    channel->state = L2CAP_STATE_WILL_SEND_CREATE_CONNECTION;
+    channel->state = L2CAP_STATE_WAIT_CONNECTION_COMPLETE;
     l2cap_ertm_configure_channel(channel, &ertm_config, l2cap_ertm_fuzz_storage, sizeof(l2cap_ertm_fuzz_storage));
     btstack_assert(channel->ertm != NULL);
     btstack_assert((uint8_t *) channel->ertm >= l2cap_ertm_fuzz_storage);
