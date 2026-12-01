@@ -3119,23 +3119,16 @@ static void l2cap_check_classic_timeout(hci_con_handle_t handle){
     if (hci_authentication_active_for_handle(handle)) {
         return;
     }
-    bool hci_con_used = false;
     btstack_linked_list_iterator_t it;
     btstack_linked_list_iterator_init(&it, &l2cap_channels);
     while (btstack_linked_list_iterator_has_next(&it)){
         l2cap_channel_t * channel = (l2cap_channel_t *) btstack_linked_list_iterator_next(&it);
         if (!l2cap_is_dynamic_channel_type(channel->channel_type)) continue;
-        if (channel->con_handle != handle) continue;
-        hci_con_used = true;
-        break;
+        // active channel -> connection needed
+        if (channel->con_handle == handle) return;
     }
-    if (hci_con_used) {
-        return;
-    }
-    if (!hci_can_send_command_packet_now()) {
-        return;
-    }
-    hci_send_cmd(&hci_disconnect, handle, 0x13); // remote closed connection
+    // connection not used -> trigger disconnect
+    gap_disconnect(handle);
 }
 
 static void l2cap_handle_features_complete(hci_con_handle_t handle){
