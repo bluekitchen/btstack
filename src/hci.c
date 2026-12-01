@@ -200,6 +200,8 @@ static bool hci_remote_ssp_supported(hci_con_handle_t con_handle);
 static bool hci_ssp_supported(hci_connection_t * connection);
 static void hci_notify_if_sco_can_send_now(void);
 static void hci_emit_connection_complete(bd_addr_t address, hci_con_handle_t con_handle, uint8_t status);
+static void hci_emit_gap_classic_connection_complete(uint8_t status, hci_con_handle_t con_handle, const bd_addr_t address,
+                                                     hci_link_type_t link_type, uint8_t encryption_enabled, bool incoming);
 static gap_security_level_t gap_security_level_for_connection(hci_connection_t * connection);
 static void hci_emit_security_level(hci_con_handle_t con_handle, gap_security_level_t level, uint8_t status);
 static void hci_connection_timeout_handler(btstack_timer_source_t *timer);
@@ -3625,6 +3627,11 @@ static void handle_command_status_event(uint8_t * packet, uint16_t size) {
                 if (conn != NULL){
                     hci_handle_connection_failed(conn, status);
                 }
+#ifdef ENABLE_CLASSIC
+                if (opcode == HCI_OPCODE_HCI_CREATE_CONNECTION){
+                    hci_emit_gap_classic_connection_complete(status, HCI_CON_HANDLE_INVALID, addr, HCI_LINK_TYPE_ACL, 0, false);
+                }
+#endif
             }
             break;
 #endif
@@ -4768,9 +4775,13 @@ static void event_handler(uint8_t *packet, uint16_t size){
                     default:
                         return;
                 }
+                bool incoming = (conn->state == RECEIVED_CONNECTION_REQUEST) || (conn->state == ACCEPTED_CONNECTION_REQUEST);
+                link_type = (hci_link_type_t) hci_event_connection_complete_get_link_type(packet);
+                handle = HCI_CON_HANDLE_INVALID;
                 if (hci_event_connection_complete_get_status(packet) == ERROR_CODE_SUCCESS){
                     conn->state = OPEN;
-                    conn->con_handle = little_endian_read_16(packet, 3);
+                    handle = hci_event_connection_complete_get_connection_handle(packet);
+                    conn->con_handle = handle;
 
                     // trigger write supervision timeout if we're master
                     if ((hci_stack->link_supervision_timeout != HCI_LINK_SUPERVISION_TIMEOUT_DEFAULT) && (conn->role == HCI_ROLE_MASTER)){
@@ -4799,6 +4810,9 @@ static void event_handler(uint8_t *packet, uint16_t size){
                 } else {
                     // connection failed
                     hci_handle_connection_failed(conn, hci_event_connection_complete_get_status(packet));
+                }
+                if (link_type == HCI_LINK_TYPE_ACL){
+                    hci_emit_gap_classic_connection_complete(packet[2], handle, addr, link_type, packet[12], incoming);
                 }
             }
             break;
@@ -9099,6 +9113,21 @@ void hci_emit_state(void){
 }
 
 #ifdef ENABLE_CLASSIC
+static void hci_emit_gap_classic_connection_complete(uint8_t status, hci_con_handle_t con_handle, const bd_addr_t address,
+                                                     hci_link_type_t link_type, uint8_t encryption_enabled, bool incoming){
+    uint8_t event[15];
+    event[0] = HCI_EVENT_META_GAP;
+    event[1] = sizeof(event) - 2;
+    event[2] = GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE;
+    event[3] = status;
+    little_endian_store_16(event, 4, con_handle);
+    reverse_bd_addr(address, &event[6]);
+    event[12] = incoming ? 1 : 0;
+    event[13] = (uint8_t) link_type;
+    event[14] = encryption_enabled;
+    hci_emit_btstack_event(event, sizeof(event), 1);
+}
+
 static void hci_emit_connection_complete(bd_addr_t address, hci_con_handle_t con_handle, uint8_t status){
     uint8_t event[13];
     event[0] = HCI_EVENT_CONNECTION_COMPLETE;
@@ -9106,10 +9135,13 @@ static void hci_emit_connection_complete(bd_addr_t address, hci_con_handle_t con
     event[2] = status;
     little_endian_store_16(event, 3, con_handle);
     reverse_bd_addr(address, &event[5]);
-    event[11] = 1; // ACL connection
+    event[11] = (uint8_t) HCI_LINK_TYPE_ACL;
     event[12] = 0; // encryption disabled
     hci_emit_btstack_event(event, sizeof(event), 1);
+    hci_con_handle_t gap_handle = (status == ERROR_CODE_SUCCESS) ? con_handle : HCI_CON_HANDLE_INVALID;
+    hci_emit_gap_classic_connection_complete(status, gap_handle, address, HCI_LINK_TYPE_ACL, 0, 0);
 }
+
 static void hci_emit_l2cap_check_timeout(hci_connection_t *conn){
     if (disable_l2cap_timeouts) return;
     log_info("L2CAP_EVENT_TIMEOUT_CHECK");

@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "CppUTest/TestHarness.h"
 #include "CppUTest/CommandLineTestRunner.h"
@@ -8,8 +9,21 @@
 #include "btstack_run_loop_posix.h"
 #include "gap.h"
 #include "hci.h"
+#include "btstack_event.h"
 
 static void (*packet_handler)(uint8_t packet_type, uint8_t *packet, uint16_t size);
+static uint8_t classic_connection_event[15];
+static int classic_connection_event_count;
+
+static void classic_connection_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(channel);
+    if (packet_type != HCI_EVENT_PACKET) return;
+    if (size != sizeof(classic_connection_event)) return;
+    if (hci_event_packet_get_type(packet) != HCI_EVENT_META_GAP) return;
+    if (hci_event_gap_meta_get_subevent_code(packet) != GAP_SUBEVENT_CLASSIC_CONNECTION_COMPLETE) return;
+    memcpy(classic_connection_event, packet, size);
+    classic_connection_event_count++;
+}
 
 static int hci_transport_test_send_packet(uint8_t packet_type, uint8_t *packet, int size){
     UNUSED(packet_type);
@@ -56,12 +70,124 @@ TEST_GROUP(HCI_CLASSIC){
         hci_simulate_working_fuzz();
         hci_setup_test_connections_fuzz();
         mock().expectOneCall("hci_can_send_packet_now_using_packet_buffer").andReturnValue(1);
+        classic_connection_event_count = 0;
     }
 
     void teardown(void){
         mock().clear();
     }
 };
+
+TEST(HCI_CLASSIC, create_connection_command_status_error_emits_gap_completion){
+    bd_addr_t address = { 0x66, 0x55, 0x44, 0x33, 0x00, 0x01 };
+    hci_connection_t * conn = hci_connection_for_bd_addr_and_type(address, BD_ADDR_TYPE_ACL);
+    CHECK(conn != NULL);
+    conn->state = SENT_CREATE_CONNECTION;
+    hci_stack->outgoing_addr_type = BD_ADDR_TYPE_ACL;
+    memcpy(hci_stack->outgoing_addr, address, sizeof(address));
+
+    btstack_packet_callback_registration_t registration = {};
+    registration.callback = classic_connection_event_handler;
+    hci_add_event_handler(&registration);
+
+    uint8_t event[] = { HCI_EVENT_COMMAND_STATUS, 4, ERROR_CODE_COMMAND_DISALLOWED, 1, 0x05, 0x04 };
+    packet_handler(HCI_EVENT_PACKET, event, sizeof(event));
+
+    CHECK_EQUAL(1, classic_connection_event_count);
+    CHECK_EQUAL(ERROR_CODE_COMMAND_DISALLOWED, gap_subevent_classic_connection_complete_get_status(classic_connection_event));
+    CHECK_EQUAL(HCI_CON_HANDLE_INVALID, gap_subevent_classic_connection_complete_get_connection_handle(classic_connection_event));
+    bd_addr_t event_address;
+    gap_subevent_classic_connection_complete_get_bd_addr(classic_connection_event, event_address);
+    MEMCMP_EQUAL(address, event_address, sizeof(address));
+    CHECK_EQUAL(HCI_LINK_TYPE_ACL, gap_subevent_classic_connection_complete_get_link_type(classic_connection_event));
+    CHECK_EQUAL(0, gap_subevent_classic_connection_complete_get_encryption_enabled(classic_connection_event));
+    CHECK_EQUAL(0, gap_subevent_classic_connection_complete_get_incoming(classic_connection_event));
+    hci_remove_event_handler(&registration);
+}
+
+TEST(HCI_CLASSIC, outgoing_connection_complete_emits_gap_completion){
+    bd_addr_t address = { 0x66, 0x55, 0x44, 0x33, 0x00, 0x01 };
+    hci_connection_t * conn = hci_connection_for_bd_addr_and_type(address, BD_ADDR_TYPE_ACL);
+    CHECK(conn != NULL);
+    conn->state = SENT_CREATE_CONNECTION;
+
+    btstack_packet_callback_registration_t registration = {};
+    registration.callback = classic_connection_event_handler;
+    hci_add_event_handler(&registration);
+
+    uint8_t event[] = { HCI_EVENT_CONNECTION_COMPLETE, 11, ERROR_CODE_SUCCESS, 0x42, 0x00,
+                        0x01, 0x00, 0x33, 0x44, 0x55, 0x66, HCI_LINK_TYPE_ACL, 1 };
+    packet_handler(HCI_EVENT_PACKET, event, sizeof(event));
+
+    CHECK_EQUAL(1, classic_connection_event_count);
+    CHECK_EQUAL(ERROR_CODE_SUCCESS, gap_subevent_classic_connection_complete_get_status(classic_connection_event));
+    CHECK_EQUAL(0x0042, gap_subevent_classic_connection_complete_get_connection_handle(classic_connection_event));
+    bd_addr_t event_address;
+    gap_subevent_classic_connection_complete_get_bd_addr(classic_connection_event, event_address);
+    MEMCMP_EQUAL(address, event_address, sizeof(address));
+    CHECK_EQUAL(HCI_LINK_TYPE_ACL, gap_subevent_classic_connection_complete_get_link_type(classic_connection_event));
+    CHECK_EQUAL(1, gap_subevent_classic_connection_complete_get_encryption_enabled(classic_connection_event));
+    CHECK_EQUAL(0, gap_subevent_classic_connection_complete_get_incoming(classic_connection_event));
+    hci_remove_event_handler(&registration);
+}
+
+TEST(HCI_CLASSIC, outgoing_connection_failure_emits_gap_completion){
+    bd_addr_t address = { 0x66, 0x55, 0x44, 0x33, 0x00, 0x01 };
+    hci_connection_t * conn = hci_connection_for_bd_addr_and_type(address, BD_ADDR_TYPE_ACL);
+    CHECK(conn != NULL);
+    conn->state = SENT_CREATE_CONNECTION;
+
+    btstack_packet_callback_registration_t registration = {};
+    registration.callback = classic_connection_event_handler;
+    hci_add_event_handler(&registration);
+
+    uint8_t event[] = { HCI_EVENT_CONNECTION_COMPLETE, 11, ERROR_CODE_PAGE_TIMEOUT, 0x00, 0x00,
+                        0x01, 0x00, 0x33, 0x44, 0x55, 0x66, HCI_LINK_TYPE_ACL, 0 };
+    packet_handler(HCI_EVENT_PACKET, event, sizeof(event));
+
+    CHECK_EQUAL(1, classic_connection_event_count);
+    CHECK_EQUAL(ERROR_CODE_PAGE_TIMEOUT, gap_subevent_classic_connection_complete_get_status(classic_connection_event));
+    CHECK_EQUAL(HCI_CON_HANDLE_INVALID, gap_subevent_classic_connection_complete_get_connection_handle(classic_connection_event));
+    bd_addr_t event_address;
+    gap_subevent_classic_connection_complete_get_bd_addr(classic_connection_event, event_address);
+    MEMCMP_EQUAL(address, event_address, sizeof(address));
+    CHECK_EQUAL(0, gap_subevent_classic_connection_complete_get_incoming(classic_connection_event));
+    hci_remove_event_handler(&registration);
+}
+
+TEST(HCI_CLASSIC, incoming_connection_complete_sets_incoming_flag){
+    bd_addr_t address = { 0x66, 0x55, 0x44, 0x33, 0x00, 0x01 };
+    hci_connection_t * conn = hci_connection_for_bd_addr_and_type(address, BD_ADDR_TYPE_ACL);
+    CHECK(conn != NULL);
+    conn->state = ACCEPTED_CONNECTION_REQUEST;
+
+    btstack_packet_callback_registration_t registration = {};
+    registration.callback = classic_connection_event_handler;
+    hci_add_event_handler(&registration);
+
+    uint8_t event[] = { HCI_EVENT_CONNECTION_COMPLETE, 11, ERROR_CODE_SUCCESS, 0x42, 0x00,
+                        0x01, 0x00, 0x33, 0x44, 0x55, 0x66, HCI_LINK_TYPE_ACL, 0 };
+    packet_handler(HCI_EVENT_PACKET, event, sizeof(event));
+
+    CHECK_EQUAL(1, classic_connection_event_count);
+    CHECK_EQUAL(ERROR_CODE_SUCCESS, gap_subevent_classic_connection_complete_get_status(classic_connection_event));
+    CHECK_EQUAL(0x0042, gap_subevent_classic_connection_complete_get_connection_handle(classic_connection_event));
+    CHECK_EQUAL(1, gap_subevent_classic_connection_complete_get_incoming(classic_connection_event));
+    hci_remove_event_handler(&registration);
+}
+
+TEST(HCI_CLASSIC, connection_complete_without_connection_does_not_emit_gap_completion){
+    btstack_packet_callback_registration_t registration = {};
+    registration.callback = classic_connection_event_handler;
+    hci_add_event_handler(&registration);
+
+    uint8_t event[] = { HCI_EVENT_CONNECTION_COMPLETE, 11, ERROR_CODE_SUCCESS, 0x42, 0x00,
+                        0x99, 0x88, 0x77, 0x66, 0x55, 0x44, HCI_LINK_TYPE_ACL, 0 };
+    packet_handler(HCI_EVENT_PACKET, event, sizeof(event));
+
+    CHECK_EQUAL(0, classic_connection_event_count);
+    hci_remove_event_handler(&registration);
+}
 
 TEST(HCI_CLASSIC, sco_implicit_flow_control_accumulates_received_payload_bytes){
     hci_connection_t *conn = hci_connection_for_handle(0x0004);
