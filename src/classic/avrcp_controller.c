@@ -530,6 +530,7 @@ static void avrcp_controller_emit_operation_complete(btstack_packet_handler_t ca
 static void avrcp_parser_reset(avrcp_connection_t * connection){
     connection->list_offset = 0;
     connection->parser_attribute_header_pos = 0;
+    connection->attribute_value_offset = 0;
     connection->controller_num_received_fragments = 0;
     connection->parser_state = AVRCP_PARSER_GET_ATTRIBUTE_HEADER;
 }
@@ -560,6 +561,8 @@ static void avrcp_parser_process_byte(uint8_t byte, avrcp_connection_t * connect
             break;
 
         case AVRCP_PARSER_GET_ATTRIBUTE_VALUE:
+            btstack_assert(connection->attribute_value_offset < AVRCP_MAX_ATTRIBUTE_SIZE);
+
             connection->attribute_value[connection->attribute_value_offset++] = byte;
             connection->list_offset++;
 
