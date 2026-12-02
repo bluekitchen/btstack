@@ -76,6 +76,9 @@ static inline bool hci_event_can_store(uint16_t pos, uint16_t size, uint16_t to_
  */
 uint16_t hci_event_create_from_template_and_arglist(uint8_t *hci_event_buffer, uint16_t buffer_size, const hci_event_t *event, va_list argptr){
 
+    // Event code, length
+    btstack_assert(buffer_size >= 2);
+
     hci_event_buffer[0] = event->event_code;
     hci_event_buffer[1] = 0;
 
@@ -86,7 +89,7 @@ uint16_t hci_event_create_from_template_and_arglist(uint8_t *hci_event_buffer, u
     // store subevent code if set
     if (event->subevent_code != 0){
         hci_event_buffer[pos++] = event->subevent_code;
-        btstack_assert(*format == '1');
+        btstack_assert((*format == '1') && (buffer_size >= 3));
         format++;
     }
     
@@ -157,6 +160,7 @@ uint16_t hci_event_create_from_template_and_arglist(uint8_t *hci_event_buffer, u
                 break;
         }
         if (overrun){
+            btstack_assert(false);
             return 0;
         }
         format++;
