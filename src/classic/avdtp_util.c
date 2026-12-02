@@ -272,7 +272,7 @@ int avdtp_pack_service_capabilities(uint8_t *buffer, int size, avdtp_capabilitie
             break;
         case AVDTP_CONTENT_PROTECTION:
             btstack_assert(caps.content_protection.cp_type_value_len <= sizeof(caps.content_protection.cp_type_value));
-            required_size += 2 + caps.content_protection.cp_type_value_len;
+            required_size += 3 + caps.content_protection.cp_type_value_len;
             break;
         case AVDTP_HEADER_COMPRESSION:
             required_size += 1;
