@@ -12,12 +12,14 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     list_parser = commands.add_parser("list", help="list available source groups")
     list_parser.add_argument("--filter", default="", help="case-insensitive substring to match")
+    list_parser.add_argument("--markdown", action="store_true", help="show groups and descriptions as a Markdown table")
     info_parser = commands.add_parser("info", help="show details for a source group")
     info_parser.add_argument("group", help="source group name, e.g. gatt-server")
     args = parser.parse_args()
 
     script = Path(__file__).resolve().parent / "cmake" / "BTstackGroups.cmake"
-    command = ["cmake", f"-DMODE={args.command}"]
+    mode = "markdown" if args.command == "list" and args.markdown else args.command
+    command = ["cmake", f"-DMODE={mode}"]
     if args.command == "list":
         command.append(f"-DFILTER={args.filter}")
     else:

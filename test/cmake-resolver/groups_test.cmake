@@ -11,6 +11,16 @@ function(check_command expected)
     set(command_output "${text}" PARENT_SCOPE)
 endfunction()
 
+execute_process(COMMAND "${CMAKE_COMMAND}" -DMODE=markdown -DFILTER=TRANSPORT-H4 -P "${groups_script}"
+    RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(NOT result EQUAL 0 OR NOT output STREQUAL "| Group            | Description           |\n| ---------------- | --------------------- |\n| hci-transport-h4 | HCI H4 UART transport |\n" OR NOT error STREQUAL "")
+    message(FATAL_ERROR "Unexpected Markdown table (${result}):\n${output}${error}")
+endif()
+check_command("[|] att-db +[|] ATT attribute database +[|]" -DMODE=markdown)
+if(NOT command_output MATCHES "[|] tlv-none +[|] No-op TLV storage backend +[|]" OR command_output MATCHES "requires-enable")
+    message(FATAL_ERROR "Markdown table has unexpected groups: ${command_output}")
+endif()
+
 check_command("platform-posix-run-loop" -DMODE=list -DFILTER=RUN-LOOP)
 if(NOT command_output MATCHES "platform-embedded-run-loop" OR command_output MATCHES "hci-transport-h4")
     message(FATAL_ERROR "Group list filter returned unexpected groups: ${command_output}")

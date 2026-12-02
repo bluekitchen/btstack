@@ -43,10 +43,11 @@ To browse the catalog from the BTstack repository root:
 ```sh
 python3 tool/btstack_groups.py list
 python3 tool/btstack_groups.py list --filter run-loop
+python3 tool/btstack_groups.py list --markdown
 python3 tool/btstack_groups.py info gatt-server
 ```
 
-`info` shows a source group's direct dependencies, resolved source group set, required configuration macros, source files, and public include directories. Both source and include paths are relative to the BTstack root. Some direct dependencies are internal configuration markers, so they are not selectable groups and do not appear in the resolved source closure. Run `python3 tool/btstack_groups.py --help` for all commands and options. The wrapper requires CMake on `PATH`, but can run from any directory.
+`list --markdown` prints a table of groups and their descriptions; it can also be combined with `--filter`. `info` shows a source group's direct dependencies, resolved source group set, required configuration macros, source files, and public include directories. Both source and include paths are relative to the BTstack root. Some direct dependencies are internal configuration markers, so they are not selectable groups and do not appear in the resolved source closure. Run `python3 tool/btstack_groups.py --help` for all commands and options. The wrapper requires CMake on `PATH`, but can run from any directory.
 
 ### Configuration macros in `btstack_config.h`
 

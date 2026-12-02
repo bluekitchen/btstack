@@ -40,6 +40,15 @@ class GroupsWrapperTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("group", result.stderr)
 
+    def test_markdown_list(self):
+        result = self.run_wrapper("list", "--markdown", "--filter", "TRANSPORT-H4")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout,
+                         "| Group            | Description           |\n"
+                         "| ---------------- | --------------------- |\n"
+                         "| hci-transport-h4 | HCI H4 UART transport |\n")
+
 
 if __name__ == "__main__":
     unittest.main()
