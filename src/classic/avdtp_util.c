@@ -262,9 +262,10 @@ static bool avdtp_is_basic_capability(int service_category){
     return (AVDTP_MEDIA_TRANSPORT <= service_category) && (service_category <= AVDTP_MEDIA_CODEC);
 }
 
-int avdtp_pack_service_capabilities(uint8_t *buffer, int size, avdtp_capabilities_t caps, avdtp_service_category_t category) {
+uint16_t avdtp_pack_service_capabilities(uint8_t* buffer, uint16_t size, avdtp_capabilities_t caps,
+                                         avdtp_service_category_t category) {
     int i;
-    int required_size = 1;
+    uint16_t required_size = 1;
 
     switch (category){
         case AVDTP_RECOVERY:
@@ -291,7 +292,7 @@ int avdtp_pack_service_capabilities(uint8_t *buffer, int size, avdtp_capabilitie
     btstack_assert(required_size <= size);
 
     // pos = 0 reserved for length
-    int pos = 1;
+    uint16_t pos = 1;
     switch(category){
         case AVDTP_MEDIA_TRANSPORT:
         case AVDTP_REPORTING:
@@ -560,7 +561,7 @@ void avdtp_prepare_capabilities(avdtp_signaling_packet_t * signaling_packet, uin
             btstack_assert(signaling_packet->size < sizeof(signaling_packet->command));
             signaling_packet->command[signaling_packet->size++] = i;
             signaling_packet->size += avdtp_pack_service_capabilities(signaling_packet->command + signaling_packet->size,
-                    sizeof(signaling_packet->command) - signaling_packet->size, capabilities, (avdtp_service_category_t) i);
+                                                                      sizeof(signaling_packet->command) - signaling_packet->size, capabilities, (avdtp_service_category_t) i);
         }
     }
     signaling_packet->signal_identifier = (avdtp_signal_identifier_t)identifier;
