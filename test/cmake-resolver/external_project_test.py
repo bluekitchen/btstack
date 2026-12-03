@@ -265,18 +265,25 @@ class ExternalProjectTest(unittest.TestCase):
         self.env["APPLICATION"] = "audio_app"
         result = self.cmake("--build", build, "--target", "application-sources")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        manifest = json.loads((build / "btstack-application-sources.json").read_text())
+        audio_manifest = build / "audio_app-application_sources.json"
+        manifest = json.loads(audio_manifest.read_text())
         self.assertEqual(manifest["schema_version"], 1)
         self.assertEqual((manifest["port"], manifest["application"]), ("test", "audio_app"))
         self.assertIn(str(source / "port.c"), manifest["sources"])
         self.assertIn(str(source / "audio-include"), manifest["include_directories"])
         result = subprocess.run([sys.executable, str(ROOT / "tool/generate_sbom.py"), "--sources",
-                                 str(build / "btstack-application-sources.json")],
+                                 str(audio_manifest)],
                                 text=True, capture_output=True, env=self.env)
         self.assertEqual(result.returncode, 0, result.stderr)
         bom = json.loads(result.stdout)
         self.assertIn({"name": "btstack:build:application", "value": "audio_app"},
                       bom["metadata"]["properties"])
+        self.env["APPLICATION"] = "plain_app"
+        result = self.cmake("--build", build, "--target", "application-sources")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(json.loads((build / "plain_app-application_sources.json").read_text())["application"],
+                         "plain_app")
+        self.assertEqual(json.loads(audio_manifest.read_text())["application"], "audio_app")
         self.env["APPLICATION"] = "unknown"
         result = self.cmake("--build", build, "--target", "application-sources")
         self.assertNotEqual(result.returncode, 0)
@@ -317,7 +324,7 @@ class ExternalProjectTest(unittest.TestCase):
             self.env["APPLICATION"] = app
             result = self.cmake("--build", build, "--target", "application-sources")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            path = build / "btstack-application-sources.json"
+            path = build / f"{app}-application_sources.json"
             manifest = json.loads(path.read_text())
             self.assertIn("core", manifest["groups"])
             if app == "plain":

@@ -1615,7 +1615,7 @@ function(btstack_add_info_targets)
         COMMENT "Display BTstack application information")
     add_custom_target(application-sources
         COMMAND "${CMAKE_COMMAND}" "-DINFO_FILE=${info_file}" -DINFO_MODE=manifest
-            "-DOUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/btstack-application-sources.json"
+            "-DOUTPUT_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}"
             -P "${btstack_info_script}"
         COMMENT "Export BTstack application sources and include directories"
         VERBATIM)
