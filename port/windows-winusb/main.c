@@ -119,7 +119,6 @@ static void trigger_shutdown(void){
     hci_power_control(HCI_POWER_OFF);
 }
 
-
 #define USB_MAX_PATH_LEN 7
 int main(int argc, char * argv[]){
 

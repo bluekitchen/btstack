@@ -95,6 +95,8 @@ int btstack_main(int argc, const char * argv[]);
 static void local_version_information_handler(uint8_t * packet);
 
 static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    UNUSED(channel);
+    UNUSED(size);
     static bd_addr_t local_addr;
     if (packet_type != HCI_EVENT_PACKET) return;
     switch (hci_event_packet_get_type(packet)){
@@ -158,7 +160,6 @@ static void trigger_shutdown(void){
     shutdown_triggered = true;
     hci_power_control(HCI_POWER_OFF);
 }
-
 
 static void local_version_information_handler(uint8_t * packet){
     printf("Local version information:\n");

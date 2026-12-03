@@ -149,7 +149,6 @@ static void trigger_shutdown(void){
     hci_power_control(HCI_POWER_OFF);
 }
 
-
 static void nxp_phase2(uint8_t status){
 
     if (status){

@@ -100,7 +100,6 @@ static bool                  airoc_download_mode;
 static char                  normalized_device_name[100];
 static bool shutdown_triggered;
 
-
 static void trigger_shutdown(void){
     printf("CTRL-C - SIGINT received, shutting down..\n");
     log_info("sigint_handler: shutting down");

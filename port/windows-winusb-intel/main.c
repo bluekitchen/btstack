@@ -125,7 +125,6 @@ static void trigger_shutdown(void){
 }
 
 
-
 static void intel_firmware_done(int result){
 
     printf("Done %x\n", result);

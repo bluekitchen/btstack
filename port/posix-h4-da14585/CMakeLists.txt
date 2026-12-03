@@ -1,0 +1,65 @@
+cmake_minimum_required(VERSION 3.18)
+
+project(BTstack-posix-h4-da14585)
+
+set(BTSTACK_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+
+include(${BTSTACK_ROOT}/tool/cmake/BTstack.cmake)
+
+btstack_declare_port(posix-h4-da14585)
+
+set(SOURCES_PORT main.c)
+
+find_package(PkgConfig)
+if(PkgConfig_FOUND)
+    pkg_check_modules(PORTAUDIO portaudio-2.0)
+    if(PORTAUDIO_FOUND)
+        message("HAVE_PORTAUDIO")
+        btstack_declare_port_capability(CAPABILITY audio
+            DEFINES HAVE_PORTAUDIO
+            INCLUDE_DIRECTORIES ${PORTAUDIO_INCLUDE_DIRS}
+            LINK_DIRECTORIES ${PORTAUDIO_LIBRARY_DIRS}
+            LINK_LIBRARIES ${PORTAUDIO_LIBRARIES}
+            GROUPS platform-posix-audio-portaudio platform-posix-wav)
+    endif()
+endif()
+btstack_declare_port_capability(CAPABILITY led
+    GROUPS platform-posix-hal-led
+    PUBLIC_INCLUDE_DIRECTORIES "${BTSTACK_ROOT}/platform/embedded")
+
+find_package(Threads)
+
+btstack_configure_port(CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/btstack_config.h")
+
+
+include(${BTSTACK_ROOT}/example/requirements.cmake)
+set(EXAMPLES ${btstack_declared_applications})
+btstack_filter_examples_for_port(EXAMPLES
+    CANDIDATES ${EXAMPLES})
+
+set(BTSTACK_POSIX_H4_LE_BASE_GROUPS
+    ble-core le-device-db-tlv tlv-none hci-transport-h4
+    platform-posix-run-loop platform-posix-signal platform-posix-stdin
+    platform-posix-main-config platform-posix-tlv platform-posix-uart
+    platform-posix-hci-dump
+    chipset-da145xx chipset-da145xx-585
+    third-party-micro-ecc third-party-rijndael)
+
+btstack_set_port_baseline(
+        GROUPS ${BTSTACK_POSIX_H4_LE_BASE_GROUPS}
+        SOURCES ${SOURCES_PORT}
+        PUBLIC_INCLUDE_DIRECTORIES
+            "${CMAKE_CURRENT_SOURCE_DIR}"
+        LINK_LIBRARIES ${CMAKE_THREAD_LIBS_INIT} m)
+
+foreach(EXAMPLE IN LISTS EXAMPLES)
+    btstack_add_application_library(
+        TARGET btstack_${EXAMPLE}_library
+        APPLICATION ${EXAMPLE})
+
+    btstack_add_application_executable(${EXAMPLE} APPLICATION ${EXAMPLE})
+    btstack_target_warnings(${EXAMPLE} STRICT)
+    target_link_libraries(${EXAMPLE} btstack_${EXAMPLE}_library pthread)
+endforeach()
+
+btstack_add_info_targets()

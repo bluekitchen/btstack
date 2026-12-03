@@ -49,106 +49,75 @@ include(cmake/bsp.cmake)
 # Build information
 message("Build: ${CMAKE_BUILD_TYPE}\n")
 
-# Include BTStack
-include(cmake/btstack.cmake)
+# Include BTstack.
+set(BTSTACK_ROOT ${CMAKE_SOURCE_DIR}/../..)
+include(${BTSTACK_ROOT}/tool/cmake/BTstack.cmake)
+
+btstack_declare_port(stm32-f4discovery-cc256x)
+include(${BTSTACK_ROOT}/platform/lwip/btstack_lwip.cmake)
+btstack_declare_port_capability(CAPABILITY audio
+    GROUPS platform-embedded-audio
+    PUBLIC_INCLUDE_DIRECTORIES
+        "${CMAKE_CURRENT_SOURCE_DIR}/port"
+        "${BTSTACK_ROOT}/platform/embedded")
+btstack_declare_port_capability(CAPABILITY led
+    PUBLIC_INCLUDE_DIRECTORIES
+        "${CMAKE_CURRENT_SOURCE_DIR}/port"
+        "${BTSTACK_ROOT}/platform/embedded")
 
 # Add CC256x Support and specify init script
 set(CC256X_INIT_SCRIPT bluetooth_init_cc2564C_1.5.c)
 include(${BTSTACK_ROOT}/chipset/cc256x/cc256x.cmake)
-target_sources(btstack PRIVATE
-    ${BTSTACK_ROOT}/chipset/cc256x/btstack_chipset_cc256x.c
+set(SOURCES_PORT
+    port/hal_audio_f4discovery.c port/hal_flash_bank_stm32.c port/port.c
     ${CC256X_INIT_SCRIPT_SOURCES}
 )
-add_dependencies(btstack ${CC256X_INIT_SCRIPT_TARGETS})
 
-# get list of examples
-include(${BTSTACK_ROOT}/example/CMakeLists.txt)
-set (EXAMPLES ${EXAMPLES_GENERAL} ${EXAMPLES_CLASSIC_ONLY} ${EXAMPLES_LE_ONLY} ${EXAMPLES_DUAL_MODE})
-list(REMOVE_DUPLICATES EXAMPLES)
-list(REMOVE_ITEM EXAMPLES "avrcp_browsing_client" "mesh_node_demo")
+btstack_configure_port(CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/port/btstack_config.h")
 
-# .gatt files in src
-file(GLOB GATT_FILES "../../src/*/gatt-service/*.gatt")
 
-# on Mac 10.14, adding lwip to libstack results in a yet not understood link error
-# workaround: add lwip sources only to lwip_examples
-set (LWIP_EXAMPLES pan_lwip_http_server)
+include(${BTSTACK_ROOT}/example/requirements.cmake)
+set(EXAMPLES ${btstack_declared_applications})
+btstack_filter_examples_for_port(EXAMPLES
+    CANDIDATES ${EXAMPLES})
+list(REMOVE_ITEM EXAMPLES
+    avrcp_browsing_client
+    mesh_node_demo)
 
-# Sources that implement this board's platform are identical for every
-# example. Build them once instead of adding them to each executable below.
-add_library(stm32f4_discovery_cc256x_port STATIC
-    port/hal_audio_f4discovery.c
-    port/hal_flash_bank_stm32.c
-    port/port.c
-)
-target_link_libraries(stm32f4_discovery_cc256x_port PRIVATE
-    stm32cubemx
-    bsp
-    btstack
-)
+set(BTSTACK_STM32_F4_BASE_GROUPS
+    core ble-core le-device-db-tlv link-key-db-tlv hci-transport-h4 chipset-cc256x
+    third-party-micro-ecc third-party-rijndael
+    third-party-segger-rtt-core third-party-segger-rtt-printf
+    third-party-segger-rtt-syscalls platform-embedded-audio platform-embedded-run-loop
+    platform-embedded-stdin platform-embedded-tlv-flash-bank
+    platform-embedded-uart-block platform-embedded-hci-dump-segger-rtt)
 
-# Create targets
-foreach(EXAMPLE ${EXAMPLES})
-    # get c file
-    set (SOURCES_EXAMPLE ${BTSTACK_ROOT}/example/${EXAMPLE}.c)
+btstack_set_port_baseline(
+        GROUPS ${BTSTACK_STM32_F4_BASE_GROUPS}
+        SOURCES ${SOURCES_PORT}
+        # These libraries and headers are supplied by the linked CubeMX/BSP
+        # targets, so they are not in the resolver's source groups.
+        COMPONENTS
+            3rd-party/STM32CubeF4/Drivers/CMSIS/Include
+            3rd-party/STM32CubeF4/Drivers/CMSIS/Device/ST/STM32F4xx
+            3rd-party/STM32CubeF4/Drivers/STM32F4xx_HAL_Driver
+            3rd-party/STM32CubeF4/Drivers/BSP
+            3rd-party/STM32CubeF4/Middlewares/ST/STM32_Audio/Addons/PDM
+        PUBLIC_INCLUDE_DIRECTORIES
+            "${CMAKE_CURRENT_SOURCE_DIR}/port"
+            "${BTSTACK_ROOT}/3rd-party/segger-rtt"
+        PRIVATE_INCLUDE_DIRECTORIES "${BTSTACK_ROOT}/chipset/cc256x"
+        LINK_LIBRARIES stm32cubemx bsp)
 
-    # add SCO Demo util
-    if ("hfp_ag_demo hfp_hf_demo hsp_hs_demo hsp_ag_demo" MATCHES ${EXAMPLE})
-        list(APPEND SOURCES_EXAMPLE ${BTSTACK_ROOT}/example/sco_demo_util.c)
-    endif()
+foreach(EXAMPLE IN LISTS EXAMPLES)
+    btstack_add_application_library(
+        TARGET btstack_${EXAMPLE}_library
+        APPLICATION ${EXAMPLE})
+    add_dependencies(btstack_${EXAMPLE}_library ${CC256X_INIT_SCRIPT_TARGETS})
 
-    # add lwip sources for lwip examples
-    if ( "${LWIP_EXAMPLES}" MATCHES ${EXAMPLE} )
-        list(APPEND SOURCES_EXAMPLE ${SOURCES_LWIP})
-    endif()
-
-    # add Audio Player Demo Util
-    if ("audio_player" MATCHES ${EXAMPLE})
-        list(APPEND SOURCES_EXAMPLE ${BTSTACK_ROOT}/example/audio_player_demo_util.c)
-    endif()
-
-    # add GATT DB creation
-    if ( "${EXAMPLES_GATT_FILES}" MATCHES ${EXAMPLE} )
-        message("example ${EXAMPLE} -- with GATT DB")
-        add_custom_command(
-            OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-            DEPENDS ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${GATT_FILES}
-            COMMAND ${Python3_EXECUTABLE}
-            ARGS ${BTSTACK_ROOT}/tool/compile_gatt.py ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-        )
-        list(APPEND SOURCES_EXAMPLE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h)
-    else()
-        message("example ${EXAMPLE}")
-    endif()
-
-    # Create Ozone Project
-    set(OZONE_PROJECT_FILE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.jdebug)
-    configure_file(${CMAKE_SOURCE_DIR}/ozone.jdebug ${OZONE_PROJECT_FILE})
-    list(APPEND SOURCES_EXAMPLE ${OZONE_PROJECT_FILE})
-
-    # Create an executable target for the example
-    add_executable(${EXAMPLE} ${SOURCES_EXAMPLE} )
-
-    # Add project symbols (macros)
-    target_compile_definitions(${EXAMPLE} PRIVATE
-            # Add user-defined symbols
-    )
-
-    # Add include paths
-    target_include_directories(${EXAMPLE} PRIVATE
-        # Add user defined include paths
-        port
-    )
-
-    # Link directories and libraries
-    target_link_directories(${EXAMPLE} PRIVATE
-        # Add user-defined library search paths
-    )
-    target_link_libraries(${EXAMPLE}
-        stm32f4_discovery_cc256x_port
-        stm32cubemx
-        bsp
-        btstack
-    )
-
+    btstack_add_application_executable(${EXAMPLE} APPLICATION ${EXAMPLE})
+    btstack_target_warnings(${EXAMPLE} STRICT)
+    target_link_libraries(${EXAMPLE} btstack_${EXAMPLE}_library)
 endforeach()
+
+btstack_add_info_targets()

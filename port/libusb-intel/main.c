@@ -152,7 +152,6 @@ static void trigger_shutdown(void){
     hci_power_control(HCI_POWER_OFF);
 }
 
-
 static void intel_firmware_done(int result){
 
     printf("Done %x\n", result);

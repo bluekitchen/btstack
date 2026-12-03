@@ -1,113 +1,68 @@
-cmake_minimum_required (VERSION 3.5)
+cmake_minimum_required(VERSION 3.18)
 
 project(BTstack-windows-h4-da14585)
 
-SET(BTSTACK_ROOT ${CMAKE_SOURCE_DIR}/../..)
+set(BTSTACK_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
-# extra compiler warnings
-if ("${CMAKE_C_COMPILER_ID}" MATCHES ".*Clang.*")
-    # using Clang
-    SET(CMAKE_C_FLAGS  "${CMAKE_C_FLAGS} -Wunused-variable -Wswitch-default -Werror")
-elseif ("${CMAKE_C_COMPILER_ID}" STREQUAL "GNU")
-    # using GCC
-    SET(CMAKE_C_FLAGS  "${CMAKE_C_FLAGS} -Wunused-but-set-variable -Wunused-variable -Wswitch-default -Werror")
-elseif ("${CMAKE_C_COMPILER_ID}" STREQUAL "Intel")
-    # using Intel C++
-elseif ("${CMAKE_C_COMPILER_ID}" STREQUAL "MSVC")
-    # using Visual Studio C++
-endif()
+include(${BTSTACK_ROOT}/tool/cmake/BTstack.cmake)
 
-# to generate .h from .gatt files
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-include_directories(${CMAKE_CURRENT_BINARY_DIR})
+btstack_declare_port(windows-h4-da14585)
 
-# local dir for btstack_config.h after build dir to avoid using .h from Makefile
-include_directories(.)
+set(SOURCES_PORT main.c)
 
-include_directories(../../3rd-party/micro-ecc)
-include_directories(../../3rd-party/lc3-google/include)
-include_directories(../../3rd-party/md5)
-include_directories(../../3rd-party/hxcmod-player)
-include_directories(../../3rd-party/hxcmod-player/mod)
-include_directories(../../3rd-party/rijndael)
-include_directories(../../src)
-include_directories(../../chipset/da145xx)
-include_directories(../../platform/embedded)
-include_directories(../../platform/windows)
-
-file(GLOB SOURCES_SRC       "../../src/*.c")
-file(GLOB SOURCES_BLE       "../../src/ble/*.c")
-file(GLOB SOURCES_GATT      "../../src/ble/gatt-service/*.c")
-file(GLOB SOURCES_UECC      "../../3rd-party/micro-ecc/uECC.c")
-file(GLOB SOURCES_HXCMOD    "../../3rd-party/hxcmod-player/*.c"  "../../3rd-party/hxcmod-player/mods/*.c")
-file(GLOB SOURCES_RIJNDAEL  "../../3rd-party/rijndael/rijndael.c")
-file(GLOB SOURCES_WINDOWS   "../../platform/windows/*.c")
-file(GLOB SOURCES_DA145XX    "../../chipset/da145xx/btstack_chipset_da145xx.c" "../../chipset/da145xx/hci_585.c")
-file(GLOB SOURCES_LC3_GOOGLE "../../3rd-party/lc3-google/src/*.c")
-file(GLOB SOURCES_PORT      "*.c")
-
-file(GLOB SOURCES_BLE_OFF "../../src/ble/le_device_db_memory.c")
-list(REMOVE_ITEM SOURCES_BLE   ${SOURCES_BLE_OFF})
-
-file(GLOB SOURCES_WINDOWS_OFF "../../platform/windows/hci_transport_h2_winusb.c")
-list(REMOVE_ITEM SOURCES_WINDOWS   ${SOURCES_WINDOWS_OFF})
-
-
-set(SOURCES
- ${SOURCES_BLE}
- ${SOURCES_GATT}
- ${SOURCES_HXCMOD}
- ${SOURCES_PORT}
- ${SOURCES_RIJNDAEL}
- ${SOURCES_SRC}
- ${SOURCES_UECC}
- ${SOURCES_DA145XX}
- ${SOURCES_WINDOWS}
-)
-list(APPEND SOURCES ${BTSTACK_ROOT}/platform/posix/hal_led_posix.c)
-list(SORT SOURCES)
-
-# create static lib
-add_library(btstack STATIC ${SOURCES})
-
-# pkgconfig
-find_package(PkgConfig)
-
-# portaudio
-if (PkgConfig_FOUND)
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
     pkg_check_modules(PORTAUDIO portaudio-2.0)
     if(PORTAUDIO_FOUND)
         message("HAVE_PORTAUDIO")
-        target_include_directories(btstack PUBLIC ${PORTAUDIO_INCLUDE_DIRS})
-        target_link_directories(btstack PUBLIC ${PORTAUDIO_LIBRARY_DIRS})
-        target_link_libraries(btstack ${PORTAUDIO_LIBRARIES})
-        add_compile_definitions(HAVE_PORTAUDIO)
+        btstack_declare_port_capability(CAPABILITY audio
+            DEFINES HAVE_PORTAUDIO
+            INCLUDE_DIRECTORIES ${PORTAUDIO_INCLUDE_DIRS}
+            LINK_DIRECTORIES ${PORTAUDIO_LIBRARY_DIRS}
+            LINK_LIBRARIES ${PORTAUDIO_LIBRARIES}
+            GROUPS platform-posix-audio-portaudio platform-posix-wav)
     endif()
 endif()
+btstack_declare_port_capability(CAPABILITY led
+    GROUPS platform-posix-hal-led
+    PUBLIC_INCLUDE_DIRECTORIES "${BTSTACK_ROOT}/platform/embedded")
 
-# get list of examples, skipping mesh_node_demo
-include(../../example/CMakeLists.txt)
-set (EXAMPLES ${EXAMPLES_LE_ONLY} ${EXAMPLES_GENERAL})
-list(REMOVE_ITEM EXAMPLES "mesh_node_demo")
+btstack_configure_port(CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/btstack_config.h")
 
-# create targets
-foreach(EXAMPLE ${EXAMPLES})
-    # get c file
-    set (SOURCES_EXAMPLE ${BTSTACK_ROOT}/example/${EXAMPLE}.c)
 
-    # add GATT DB creation
-    if ( "${EXAMPLES_GATT_FILES}" MATCHES ${EXAMPLE} )
-        message("example ${EXAMPLE} -- with GATT DB")
-        add_custom_command(
-      OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-   DEPENDS ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt
-   COMMAND ${Python3_EXECUTABLE}
-   ARGS ${BTSTACK_ROOT}/tool/compile_gatt.py ${BTSTACK_ROOT}/example/${EXAMPLE}.gatt ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h
-  )
-        list(APPEND SOURCES_EXAMPLE ${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE}.h)
-    else()
-        message("example ${EXAMPLE}")
-    endif()
-    add_executable(${EXAMPLE} ${SOURCES_EXAMPLE})
-    target_link_libraries(${EXAMPLE} btstack)
-endforeach(EXAMPLE)
+include(${BTSTACK_ROOT}/example/requirements.cmake)
+set(EXAMPLES ${btstack_declared_applications})
+btstack_filter_examples_for_port(EXAMPLES
+    CANDIDATES ${EXAMPLES})
+list(REMOVE_ITEM EXAMPLES mesh_node_demo)
+
+set(BTSTACK_WINDOWS_H4_DA14585_BASE_GROUPS
+    ble-core
+    le-device-db-tlv
+    tlv-none
+    hci-transport-h4
+    platform-windows
+    chipset-da145xx
+    chipset-da145xx-585
+    third-party-micro-ecc
+    third-party-rijndael)
+
+btstack_set_port_baseline(
+        GROUPS ${BTSTACK_WINDOWS_H4_DA14585_BASE_GROUPS}
+        SOURCES ${SOURCES_PORT}
+        PUBLIC_INCLUDE_DIRECTORIES
+            "${CMAKE_CURRENT_SOURCE_DIR}"
+        LINK_LIBRARIES)
+
+foreach(EXAMPLE IN LISTS EXAMPLES)
+    btstack_add_application_library(
+        TARGET btstack_${EXAMPLE}_library
+        APPLICATION ${EXAMPLE})
+
+    btstack_add_application_executable(${EXAMPLE} APPLICATION ${EXAMPLE})
+
+    btstack_target_warnings(${EXAMPLE} STRICT)
+    target_link_libraries(${EXAMPLE} PRIVATE btstack_${EXAMPLE}_library)
+endforeach()
+
+btstack_add_info_targets()
