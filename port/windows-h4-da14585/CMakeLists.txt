@@ -64,6 +64,7 @@ set(SOURCES
  ${SOURCES_DA145XX}
  ${SOURCES_WINDOWS}
 )
+list(APPEND SOURCES ${BTSTACK_ROOT}/platform/posix/hal_led_posix.c)
 list(SORT SOURCES)
 
 # create static lib

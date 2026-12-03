@@ -11,6 +11,7 @@ CORE += \
 	hci_transport_h4.c \
 	le_device_db_tlv.c \
 	main.c \
+	hal_led_posix.c \
 	wav_util.c 					\
 	btstack_stdin_posix.c \
 	btstack_signal.c \

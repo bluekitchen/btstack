@@ -80,6 +80,7 @@ set(SOURCES
  ${SOURCES_INTEL}
  ${SOURCES_ZEPHYR}
 )
+list(APPEND SOURCES ${BTSTACK_ROOT}/platform/posix/hal_led_posix.c)
 list(SORT SOURCES)
 
 # create static lib
