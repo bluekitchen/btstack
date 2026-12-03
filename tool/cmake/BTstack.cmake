@@ -65,7 +65,7 @@ set(btstack_group_dependencies_ble_all
     gatt
     gatt-services
     mesh
-    le-audio
+    le-audio-core
 )
 set(btstack_group_configuration_requirements_requires_enable_classic
     ENABLE_CLASSIC
@@ -417,7 +417,7 @@ set(btstack_group_dependencies_classic_avrcp_browsing_target
     classic-avrcp-target
     requires-enable-classic
 )
-set(btstack_group_dependencies_le_audio
+set(btstack_group_dependencies_le_audio_core
     ble-core
     base64
     lc3
@@ -673,7 +673,7 @@ endfunction()
 # Usage:
 #   include("${BTSTACK_ROOT}/tool/cmake/BTstack.cmake")
 #   btstack_collect_sources(BTSTACK_SOURCES
-#       GROUPS core ble-core le-audio lc3 hci-transport-h5)
+#       GROUPS core ble-core le-audio-core lc3 hci-transport-h5)
 #
 # The requested group IDs must be listed in btstack_source_groups. Group IDs
 # use lower-case hyphenated names; their backing variables use underscores.

@@ -5,7 +5,7 @@
 # This catalog covers src/, reviewed shared platform sources, and selected
 # third-party source lists. Paths are relative to BTSTACK_ROOT. Group IDs are
 # lower-case and hyphenated; variable names
-# use underscores, e.g. group le-audio -> btstack_sources_le_audio.
+# use underscores, e.g. group le-audio-core -> btstack_sources_le_audio_core.
 
 # Include paths required by public BTstack headers. Apply these to consumers
 # independently of the source groups selected for a target.
@@ -139,7 +139,7 @@ set(btstack_source_groups
     hsm
     l2cap
     lc3
-    le-audio
+    le-audio-core
     le-device-db-memory
     le-device-db-tlv
     link-key-db-memory
@@ -1378,14 +1378,14 @@ set(btstack_component_dependencies_lc3
     3rd-party/lc3-google
 )
 
-set(btstack_sources_le_audio
+set(btstack_sources_le_audio_core
     src/le-audio/broadcast_audio_uri_builder.c
     src/le-audio/le_audio_base_builder.c
     src/le-audio/le_audio_base_parser.c
     src/le-audio/le_audio_util.c
 )
 
-set(btstack_include_directories_le_audio
+set(btstack_include_directories_le_audio_core
     src
 )
 

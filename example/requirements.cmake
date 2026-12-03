@@ -265,7 +265,7 @@ btstack_declare_application(ublox_spp_le_counter
 # LE Audio examples, enabled by selected ports.
 btstack_declare_application(le_audio_broadcast_sink_lite
     SOURCES le_audio_broadcast_sink_lite.c ${le_audio_demo_util_sink_sources}
-    NEEDS le-audio resample sample-rate-compensation audio
+    NEEDS le-audio-core resample sample-rate-compensation audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_PERIODIC_ADVERTISING
 )
@@ -273,7 +273,7 @@ btstack_declare_application(le_audio_broadcast_source_lite
     SOURCES le_audio_broadcast_source_lite.c
             ${audio_demo_util_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-player audio
+    NEEDS le-audio-core audio-player audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_EXTENDED_ADVERTISING
           ENABLE_LE_PERIODIC_ADVERTISING
@@ -283,7 +283,7 @@ btstack_declare_application(le_audio_unicast_gateway_lite
             ${audio_demo_util_sources}
             ${le_audio_demo_util_sink_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-player resample sample-rate-compensation audio
+    NEEDS le-audio-core audio-player resample sample-rate-compensation audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
           ENABLE_LE_EXTENDED_ADVERTISING
 )
@@ -291,7 +291,7 @@ btstack_declare_application(le_audio_unicast_headset_lite
     SOURCES le_audio_unicast_headset_lite.c
             ${le_audio_demo_util_sink_sources}
             ${le_audio_demo_util_source_sources}
-    NEEDS le-audio audio-player resample sample-rate-compensation audio
+    NEEDS le-audio-core audio-player resample sample-rate-compensation audio
           ENABLE_LE_ISOCHRONOUS_STREAMS
 )
 
