@@ -19,6 +19,17 @@ python3 tool/generate_sbom.py                 # stdout
 python3 tool/generate_sbom.py -o sbom.json    # file
 ```
 
+To filter the inventory conservatively for an application on a CMake port that provides `application-sources`:
+
+```sh
+APPLICATION=gatt_counter cmake --build build-posix-h4 --target application-sources
+python3 tool/generate_sbom.py --sources build-posix-h4/gatt_counter-application_sources.json -o sbom.json
+```
+
+The first line creates `gatt_counter-application_sources.json` in the build folder, a JSON file that contains
+the resolver's application, port and group source files, resolved groups, declared component dependencies,
+include directories and configuration macros. It can be used as input to the `generate_sbom.py` tool to generate a reduced SBOM.
+
 The generator requires Python 3 and no extra packages. It records inventory paths, revisions, license-file paths,
 usage, and notes as component properties. Custom `LicenseRef-` values are recorded as license names; SPDX expressions
 remain expressions. Descriptions such as `Git snapshot` are kept as inventory properties rather than release versions.
