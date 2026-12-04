@@ -745,7 +745,7 @@ static void a2dp_sink_demo_cover_art_packet_handler(uint8_t packet_type, uint16_
                                 fclose(a2dp_sink_cover_art_file);
                                 a2dp_sink_cover_art_file = NULL;
 #else
-                                printf("Cover Art: download completed\n");
+                                printf("Cover Art       : download completed, size %u bytes\n", a2dp_sink_cover_art_file_size);
 #endif
                             }
                             break;
