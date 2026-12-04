@@ -48,6 +48,8 @@ RULES = [
     ("platform/posix/hci_dump_posix_*.c", "platform-posix-hci-dump"),
     ("platform/posix/wav_util.c", "platform-posix-wav"),
     ("platform/posix/*.c", "platform-posix"),
+    # The UART firmware downloader is optional and independent of BCM startup.
+    ("chipset/bcm/btstack_chipset_bcm_download_firmware.c", "chipset-bcm-firmware-downloader"),
     # DA145xx firmware images define the same symbols. Keep each selectable
     # image in its own leaf group instead of compiling all of them together.
     ("chipset/da145xx/btstack_chipset_da145xx.c", "chipset-da145xx"),

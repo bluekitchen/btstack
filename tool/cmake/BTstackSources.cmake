@@ -30,6 +30,7 @@ set(btstack_source_groups
     bnep-lwip
     chipset-atwilc3000
     chipset-bcm
+    chipset-bcm-firmware-downloader
     chipset-cc256x
     chipset-cinnamon
     chipset-csr
@@ -296,7 +297,6 @@ set(btstack_include_directories_chipset_atwilc3000
 
 set(btstack_sources_chipset_bcm
     chipset/bcm/btstack_chipset_bcm.c
-    chipset/bcm/btstack_chipset_bcm_download_firmware.c
 )
 
 set(btstack_include_directories_chipset_bcm
@@ -307,6 +307,15 @@ set(btstack_include_directories_chipset_bcm
 
 set(btstack_component_dependencies_chipset_bcm
     3rd-party/tinydir
+)
+
+set(btstack_sources_chipset_bcm_firmware_downloader
+    chipset/bcm/btstack_chipset_bcm_download_firmware.c
+)
+
+set(btstack_include_directories_chipset_bcm_firmware_downloader
+    src
+    chipset/bcm
 )
 
 set(btstack_sources_chipset_cc256x

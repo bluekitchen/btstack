@@ -51,6 +51,9 @@ set(btstack_group_dependencies_gatt_services hid-parser)
 set(btstack_group_dependencies_chipset_bcm
     ltv-builder
 )
+set(btstack_group_dependencies_chipset_bcm_firmware_downloader
+    chipset-bcm
+)
 set(btstack_group_dependencies_chipset_realtek
     ltv-builder
 )
