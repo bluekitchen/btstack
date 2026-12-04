@@ -81,8 +81,6 @@ static const uint8_t hci_command_complete_reset[] = { 0x04, 0x0e, 0x04, 0x01, 0x
 
 static void (*download_complete)(int result);
 
-static uint32_t baudrate;
-
 static inline void bcm_hci_dump_event(void){
     uint16_t event_len = 2 + response_buffer[2];
     hci_dump_packet(HCI_EVENT_PACKET, 0, &response_buffer[1], event_len);
@@ -186,23 +184,6 @@ static void bcm_send_hci_reset(void){
 
 // Other
 
-#if 0
-static void bcm_set_local_baudrate(void){
-    bcm_hci_dump_event();
-    uart_driver->set_baudrate(baudrate);
-    uart_driver->set_block_received(&bcm_w4_command_complete);
-    bcm_send_next_init_script_command();
-}
-static void bcm_send_hci_baudrate(void){
-    bcm_hci_dump_event();
-    chipset->set_baudrate_command(baudrate, &command_buffer[1]);
-    uart_driver->set_block_received(&bcm_set_local_baudrate);
-    uart_driver->receive_block(&response_buffer[0], hci_command_complete_len);
-    log_info("bcm: send baud rate command - %u", baudrate);
-    bcm_send_prepared_command();
-}
-#endif
-
 static void bcm_w4_command_complete(void){
     bcm_hci_dump_event();
     uart_driver->set_block_received(&bcm_w4_command_complete);
@@ -240,7 +221,7 @@ void btstack_chipset_bcm_download_firmware_with_uart(const btstack_uart_t * the_
     // 
     uart_driver = the_uart_driver;
     chipset     = btstack_chipset_bcm_instance();
-    baudrate    = baudrate_upload; 
+    UNUSED(baudrate_upload);
     download_complete = done;
     btstack_chipset_bcm_enable_init_script(1);
 
