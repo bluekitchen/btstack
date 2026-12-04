@@ -132,9 +132,6 @@ static btstack_lc3_frame_duration_t frame_duration;
 static uint16_t octets_per_frame;
 static uint8_t  num_bis;
 
-// ui configuration
-static bool ui_wait_for_configuration;
-
 // Bluetooth Audio Timesync
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 #define ISO_TIME_SYNC_PERIOD_MS 100
@@ -561,7 +558,6 @@ int btstack_main(int argc, const char * argv[]){
     // turn on!
     hci_power_control(HCI_POWER_ON);
 
-    ui_wait_for_configuration = true;
     btstack_stdin_setup(stdin_process);
 
     return 0;
