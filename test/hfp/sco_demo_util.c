@@ -120,8 +120,7 @@ static btstack_ring_buffer_t audio_input_ring_buffer;
 
 static int dump_data = 1;
 static int count_sent = 0;
-static int count_received = 0;
-static int negotiated_codec = -1; 
+static int negotiated_codec = -1;
 
 #ifdef ENABLE_HFP_WIDE_BAND_SPEECH
 static btstack_sbc_decoder_state_t decoder_state;
@@ -672,7 +671,6 @@ void sco_demo_receive(uint8_t * packet, uint16_t size){
 
     dump_data = 1;
 
-    count_received++;
     static uint32_t packets = 0;
     static uint32_t crc_errors = 0;
     static uint32_t data_received = 0;
