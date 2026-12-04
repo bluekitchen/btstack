@@ -62,18 +62,17 @@ btstack_configure_port(CONFIG "${CMAKE_CURRENT_LIST_DIR}/../btstack_config/inclu
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_BINARY_DIR}/config/sdkconfig.h")
 
-
+# Report audio capability if enabled in Kconfig
 if(CONFIG_BTSTACK_AUDIO)
-    # The audio implementation is part of the port baseline because
-    # btstack_port_esp32.c installs it whenever this Kconfig option is set.
-    # The provider declaration only describes example availability.
     btstack_declare_port_capability(CAPABILITY audio
         PUBLIC_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/include")
 endif()
 
+# Filter examples based on their requirements
 btstack_filter_examples_for_port(BTSTACK_ESP32_EXAMPLES
     CANDIDATES ${btstack_declared_applications})
 
+# Support for custom applications from esp32 port folder
 list(FIND btstack_declared_applications "${BTSTACK_EXAMPLE}" BTSTACK_ESP32_EXAMPLE_INDEX)
 if(BTSTACK_ESP32_EXAMPLE_INDEX EQUAL -1)
     message(STATUS "Building custom ESP32 application '${BTSTACK_EXAMPLE}' with the port baseline")
@@ -93,17 +92,29 @@ endif()
 # guarded in btstack_port_esp32.c. 
 set(BTSTACK_ESP32_BASE_GROUPS
     core
-    chipset-zephyr
     le-device-db-tlv
     link-key-db-tlv)
 
-# A static random address is only queried for the optional external Zephyr
-# controller transport. The internal ESP VHCI controller needs no BLE source
-# baseline beyond the selected application and LE device database.
+# Collect port-specific sources
+set(BTSTACK_PORT_SOURCES "")
+
+# Zephyr or other controller support is required for external Bluetooth support
 if(CONFIG_BTSTACK_EXTERNAL_UART_BT)
-    list(APPEND BTSTACK_ESP32_BASE_GROUPS ble-core)
+    list(APPEND BTSTACK_ESP32_BASE_GROUPS hci-transport-h4 chipset-zephyr
+    list(APPEND BTSTACK_PORT_SOURCES
+        hal_uart_dma_esp32.c
+        ${BTSTACK_ROOT}/platform/embedded/btstack_uart_block_embedded.c)
+)
 endif()
 
+# Internal Bluetooth requires the ring buffer
+if(CONFIG_BTSTACK_INTERNAL_BT)
+    list(APPEND BTSTACK_ESP32_BASE_GROUPS ring-buffer)
+    list(APPEND BTSTACK_PORT_SOURCES  "hci_transport_esp32_vhci.c")
+
+endif()
+
+# Filter and resolve, then collect sources and include directories
 btstack_filter_groups_for_port(BTSTACK_ESP32_ACTIVE_BASE_GROUPS
     GROUPS ${BTSTACK_ESP32_BASE_GROUPS})
 btstack_resolve_groups(BTSTACK_ESP32_GROUPS
@@ -126,28 +137,20 @@ set(include_dirs
     ${CMAKE_CURRENT_LIST_DIR}/include)
 
 set(srcs
+    ${BTSTACK_PORT_SOURCES}
     ${BTSTACK_ESP32_SOURCES}
     ${BTSTACK_ROOT}/platform/freertos/btstack_run_loop_freertos.c
     btstack_port_esp32.c
     btstack_stdio_esp32.c
     btstack_tlv_esp32.c)
 
+# BTstack's audio driver are enabled in Kconfig, even if application doesn't require it
 if(${CONFIG_BTSTACK_AUDIO})
     if("${IDF_VERSION_MAJOR}.${IDF_VERSION_MINOR}" VERSION_GREATER_EQUAL "5.0")
         list(APPEND srcs "btstack_audio_esp32_v5.c")
     else()
         list(APPEND srcs "btstack_audio_esp32_v4.c")
     endif()
-endif()
-
-if(CONFIG_BTSTACK_INTERNAL_BT)
-    list(APPEND srcs "hci_transport_esp32_vhci.c")
-endif()
-
-if(CONFIG_BTSTACK_EXTERNAL_UART_BT)
-    list(APPEND srcs
-        hal_uart_dma_esp32.c
-        ${BTSTACK_ROOT}/platform/embedded/btstack_uart_block_embedded.c)
 endif()
 
 if(CONFIG_BTSTACK_HCI_DUMP_STDOUT)
