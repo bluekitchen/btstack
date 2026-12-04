@@ -158,10 +158,6 @@ static uint8_t media_sbc_codec_configuration[] = {
 }; 
 
 static bool     browsing_query_active = false;
-// static avrcp_media_item_context_t media_item_context;
-
-static int playable_folder_index = 0;
-
 
 static uint16_t browsing_uid_counter = 0;
 
@@ -514,9 +510,6 @@ static void avrcp_browsing_controller_packet_handler(uint8_t packet_type, uint16
 
                     printf("Folder UID 0x%08" PRIx32 "%08" PRIx32 ", type 0x%02x, is_playable %d, charset 0x%02x, name %s\n", 
                         folder_uid_high, folder_uid_low, folder_type, is_playable, charset, value);
-                    if (is_playable){
-                        playable_folder_index = index;
-                    }
                     memcpy(folders[index].name, value, value_len);
                     folders[index].name_len = value_len;
                     break;
