@@ -2,6 +2,22 @@ cmake_minimum_required(VERSION 3.13)
 project(BTstack-Web-H4 C)
 set(CMAKE_C_STANDARD 99)
 
+# CMake caches compiler identification, so report the current Emscripten and
+# bundled Clang versions on every configure, including their revision hashes.
+execute_process(
+    COMMAND "${CMAKE_C_COMPILER}" -v
+    RESULT_VARIABLE compiler_version_result
+    OUTPUT_VARIABLE compiler_version_stdout
+    ERROR_VARIABLE compiler_version_stderr
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_STRIP_TRAILING_WHITESPACE)
+if(compiler_version_result EQUAL 0)
+    message(STATUS "C compiler: ${CMAKE_C_COMPILER}")
+    message(STATUS "Compiler version details:\n${compiler_version_stdout}${compiler_version_stderr}")
+else()
+    message(WARNING "Could not determine compiler version: ${compiler_version_stderr}")
+endif()
+
 set(BTSTACK_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 set(SHELL_FILE_TEMPLATE ${CMAKE_CURRENT_SOURCE_DIR}/html/shell_template.html)
 set(PRE_JS ${CMAKE_CURRENT_SOURCE_DIR}/js/interop.js)
