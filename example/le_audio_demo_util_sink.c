@@ -130,11 +130,11 @@ static enum {
     LE_AUDIO_SINK_CONFIGURED,
 } le_audio_demo_util_sink_state = LE_AUDIO_SINK_IDLE;
 
+#ifdef HAVE_POSIX_FILE_IO
 static const char * le_audio_demo_sink_filename_wav;
-
+#endif
 
 static btstack_lc3_frame_duration_t le_audio_demo_sink_frame_duration;
-static hci_iso_type_t               le_audio_demo_sink_type;
 
 static uint32_t le_audio_demo_sink_sampling_frequency_hz;
 static uint16_t le_audio_demo_sink_num_samples_per_frame;
@@ -142,9 +142,6 @@ static uint8_t  le_audio_demo_sink_num_streams;
 static uint8_t  le_audio_demo_sink_num_channels_per_stream;
 static uint8_t  le_audio_demo_sink_num_channels;
 static uint16_t le_audio_demo_sink_octets_per_frame;
-static uint16_t le_audio_demo_sink_iso_interval_1250us;
-static uint8_t  le_audio_demo_sink_flush_timeout;
-static uint8_t  le_audio_demo_sink_pre_transmission_offset;
 
 // PLC
 static uint32_t samples_received;
@@ -184,7 +181,9 @@ static bool sample_rate_compensation_started;
 #endif
 
 // accurate playback
+#ifdef ENABLE_ACCURATE_PLAYBACK
 static uint32_t le_audio_demo_util_sink_presentation_delay_us;
+#endif
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
 static int32_t  le_audio_demo_util_sink_time_offset_us;
 #endif
@@ -333,7 +332,7 @@ static void le_audio_connection_sink_playback(int16_t * buffer, uint16_t num_sam
     }
 #ifdef HAVE_POSIX_FILE_IO
     // write wav samples
-    wav_writer_write_int16(le_audio_demo_sink_num_channels * orignal_num_samples, original_buffer);
+    wav_writer_write_int16(le_audio_demo_sink_num_channels * original_num_samples, original_buffer);
 #endif
 
     if (le_audio_demo_util_sink_visualizer != NULL) {
@@ -534,7 +533,7 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
     le_audio_demo_sink_sampling_frequency_hz = sampling_frequency_hz;
     le_audio_demo_sink_frame_duration = frame_duration;
     le_audio_demo_sink_octets_per_frame = octets_per_frame;
-    le_audio_demo_sink_iso_interval_1250us = iso_interval_1250us;
+    UNUSED(iso_interval_1250us);
     le_audio_demo_sink_num_streams = num_streams;
     le_audio_demo_sink_num_channels_per_stream = num_channels_per_stream;
 
@@ -611,8 +610,7 @@ void le_audio_demo_util_sink_configure_general(uint8_t num_streams, uint8_t num_
 void le_audio_demo_util_sink_configure_unicast(uint8_t num_streams, uint8_t num_channels_per_stream, uint32_t sampling_frequency_hz,
                                                btstack_lc3_frame_duration_t frame_duration, uint16_t octets_per_frame,
                                                uint32_t iso_interval_1250us, uint8_t flush_timeout){
-    le_audio_demo_sink_type = HCI_ISO_TYPE_CIS;
-    le_audio_demo_sink_flush_timeout = flush_timeout;
+    UNUSED(flush_timeout);
 
     le_audio_demo_util_sink_configure_general(num_streams, num_channels_per_stream, sampling_frequency_hz,
                                               frame_duration, octets_per_frame, iso_interval_1250us);
@@ -621,8 +619,7 @@ void le_audio_demo_util_sink_configure_unicast(uint8_t num_streams, uint8_t num_
 void le_audio_demo_util_sink_configure_broadcast(uint8_t num_streams, uint8_t num_channels_per_stream, uint32_t sampling_frequency_hz,
                                                btstack_lc3_frame_duration_t frame_duration, uint16_t octets_per_frame,
                                                uint32_t iso_interval_1250us, uint8_t pre_transmission_offset) {
-    le_audio_demo_sink_type = HCI_ISO_TYPE_BIS;
-    le_audio_demo_sink_pre_transmission_offset = pre_transmission_offset;
+    UNUSED(pre_transmission_offset);
 
     le_audio_demo_util_sink_configure_general(num_streams, num_channels_per_stream, sampling_frequency_hz, frame_duration, octets_per_frame, iso_interval_1250us);
 }
@@ -717,7 +714,11 @@ void le_audio_demo_util_sink_receive(uint8_t stream_index, uint8_t *packet, uint
 }
 
 void le_audio_demo_util_sink_init(const char * filename_wav){
+#ifdef HAVE_POSIX_FILE_IO
     le_audio_demo_sink_filename_wav = filename_wav;
+#else
+    UNUSED(filename_wav);
+#endif
     le_audio_demo_util_sink_state = LE_AUDIO_SINK_INIT;
 }
 
@@ -739,7 +740,11 @@ void le_audio_demo_util_sink_close(void){
 }
 
 void le_audio_demo_util_sink_set_presentation_delay(uint32_t presentation_delay_us) {
+#ifdef ENABLE_ACCURATE_PLAYBACK
     le_audio_demo_util_sink_presentation_delay_us = presentation_delay_us;
+#else
+    UNUSED(presentation_delay_us);
+#endif
 }
 
 #ifdef HAVE_HAL_AUDIO_EXTERNAL_TRIGGER
