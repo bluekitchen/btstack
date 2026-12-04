@@ -64,12 +64,9 @@
 // config
 static int  num_channels_sink;
 static int  num_channels_source;
-static int  num_bytes_per_sample_sink;
 static int  num_bytes_per_sample_source;
 
 // state
-static int source_initialized;
-static int sink_initialized;
 static int source_active;
 static int sink_active;
 
@@ -203,7 +200,6 @@ static int btstack_audio_sdl2_sink_init(
     btstack_assert(playback != NULL);
 
     num_channels_sink = channels;
-    num_bytes_per_sample_sink = 2 * channels;
 
     for (int i=0;i<NUM_OUTPUT_BUFFERS;i++){
         output_buffers[i] = &output_buffer_storage[i * NUM_FRAMES_PER_AUDIO_BUFFER * MAX_NR_AUDIO_CHANNELS];
@@ -237,7 +233,6 @@ static int btstack_audio_sdl2_sink_init(
 
     playback_callback  = playback;
 
-    sink_initialized = 1;
     sink_volume = 127;
 
     return 0;
@@ -285,8 +280,6 @@ static int btstack_audio_sdl2_source_init(
     }
 
     recording_callback = recording;
-
-    source_initialized = 1;
 
     return 0;
 }
@@ -382,8 +375,6 @@ static void btstack_audio_sdl2_sink_close(void){
     }
 
     SDL_CloseAudioDevice(output_device);
-
-    sink_initialized = 0;
 }
 
 static void btstack_audio_sdl2_source_close(void){
@@ -395,8 +386,6 @@ static void btstack_audio_sdl2_source_close(void){
     }
 
     SDL_CloseAudioDevice(input_device);
-
-    source_initialized = 0;
 }
 
 static const btstack_audio_sink_t btstack_audio_sdl2_sink = {
