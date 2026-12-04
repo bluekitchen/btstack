@@ -18,6 +18,24 @@ target automatically. An existing target named `btstack` is left untouched.
 
 # Resolver dependency graph
 
+## Port-local source groups
+
+After declaring a port, its CMake file may register source groups alongside
+the shared catalog. Paths are relative to the BTstack root; dependencies must
+already be registered. Groups are visible in the declaring CMake directory
+scope and its children.
+
+```cmake
+btstack_declare_port_source_group(NAME esp32-vhci
+    SOURCES port/esp32/components/btstack/hci_transport_esp32_vhci.c
+    DEPENDS ring-buffer
+    INCLUDE_DIRECTORIES port/esp32/components/btstack/include)
+```
+
+Select the group using `btstack_resolve_groups` like any catalog group. The
+optional `CONSUMER_INCLUDE_DIRECTORIES` argument supplies headers needed by
+consumers. Group names must be unique, lower-case and hyphenated.
+
 Generate the complete source-group dependency graph without configuring a port:
 
 ```sh

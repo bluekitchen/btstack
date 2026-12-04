@@ -882,6 +882,44 @@ function(btstack_declare_port port)
 
 endfunction()
 
+# Register a port-owned source group in the caller's CMake scope. Paths are
+# relative to the BTstack root, just like paths in the generated catalog.
+# Dependencies must already be registered; declarations are visible in this
+# directory scope and its children, not to unrelated port configurations.
+function(btstack_declare_port_source_group)
+    cmake_parse_arguments(ARG "" "PORT;NAME" "SOURCES;DEPENDS;INCLUDE_DIRECTORIES;CONSUMER_INCLUDE_DIRECTORIES" ${ARGN})
+    if(ARG_UNPARSED_ARGUMENTS OR ARG_KEYWORDS_MISSING_VALUES)
+        message(FATAL_ERROR "btstack_declare_port_source_group: invalid arguments: ${ARG_UNPARSED_ARGUMENTS} ${ARG_KEYWORDS_MISSING_VALUES}")
+    endif()
+    btstack_select_port(port "${ARG_PORT}")
+    if(NOT ARG_NAME MATCHES "^[a-z0-9]+(-[a-z0-9]+)*$")
+        message(FATAL_ERROR "Invalid port source group name '${ARG_NAME}'")
+    endif()
+    if(ARG_NAME IN_LIST btstack_source_groups)
+        message(FATAL_ERROR "BTstack source group '${ARG_NAME}' is already registered")
+    endif()
+    if(NOT ARG_SOURCES)
+        message(FATAL_ERROR "BTstack port source group '${ARG_NAME}' requires SOURCES")
+    endif()
+    foreach(dependency IN LISTS ARG_DEPENDS)
+        if(NOT dependency IN_LIST btstack_source_groups)
+            message(FATAL_ERROR "Unknown dependency '${dependency}' of port source group '${ARG_NAME}'")
+        endif()
+    endforeach()
+    foreach(path IN LISTS ARG_SOURCES ARG_INCLUDE_DIRECTORIES ARG_CONSUMER_INCLUDE_DIRECTORIES)
+        if(IS_ABSOLUTE "${path}" OR path MATCHES "(^|/)\\.\\.(/|$)")
+            message(FATAL_ERROR "Port source group paths must be relative to the BTstack root: '${path}'")
+        endif()
+    endforeach()
+    string(REPLACE "-" "_" suffix "${ARG_NAME}")
+    list(APPEND btstack_source_groups "${ARG_NAME}")
+    set(btstack_source_groups "${btstack_source_groups}" PARENT_SCOPE)
+    set(btstack_sources_${suffix} "${ARG_SOURCES}" PARENT_SCOPE)
+    set(btstack_include_directories_${suffix} "${ARG_INCLUDE_DIRECTORIES}" PARENT_SCOPE)
+    set(btstack_consumer_include_directories_${suffix} "${ARG_CONSUMER_INCLUDE_DIRECTORIES}" PARENT_SCOPE)
+    set(btstack_group_dependencies_${suffix} "${ARG_DEPENDS}" PARENT_SCOPE)
+endfunction()
+
 # Register the build inputs shared by every application built by a port.
 # Applications contribute their own requirements; this baseline supplies the
 # board, controller, SDK, and other port-local inputs.
