@@ -302,8 +302,10 @@ void sm_test_enable_secure_connections_debug_keys(void);
 
 // PTS testing
 void sm_test_set_irk(sm_key_t irk);
-void sm_test_use_fixed_local_csrk(void);
 
+#ifdef ENABLE_LE_SIGNED_WRITE
+void sm_test_use_fixed_local_csrk(void);
+#endif
 
 #ifdef ENABLE_TESTING_SUPPORT
 void sm_test_set_pairing_failure(int reason);

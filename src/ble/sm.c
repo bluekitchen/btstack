@@ -190,7 +190,10 @@ typedef uint8_t sm_key256_t[32];
 
 static bool sm_initialized;
 
+#ifdef ENABLE_LE_SIGNED_WRITE
 static bool test_use_fixed_local_csrk;
+#endif
+
 static bool test_use_fixed_local_irk;
 
 #ifdef ENABLE_TESTING_SUPPORT
@@ -2606,16 +2609,16 @@ static void sm_run_distribute_keys(sm_connection_t * connection){
 
 #ifdef ENABLE_LE_SIGNED_WRITE
         // hack to reproduce test runs
-                    if (test_use_fixed_local_csrk){
-                        memset(setup->sm_local_csrk, 0xcc, 16);
-                    }
+        if (test_use_fixed_local_csrk){
+            memset(setup->sm_local_csrk, 0xcc, 16);
+        }
 
-                    // store local CSRK
-                    if (setup->sm_le_device_index >= 0){
-                        log_info("sm: store local CSRK");
-                        le_device_db_local_csrk_set(setup->sm_le_device_index, setup->sm_local_csrk);
-                        le_device_db_local_counter_set(setup->sm_le_device_index, 0);
-                    }
+        // store local CSRK
+        if (setup->sm_le_device_index >= 0){
+            log_info("sm: store local CSRK");
+            le_device_db_local_csrk_set(setup->sm_le_device_index, setup->sm_local_csrk);
+            le_device_db_local_counter_set(setup->sm_le_device_index, 0);
+        }
 #endif
 
         uint8_t buffer[17];
@@ -5156,9 +5159,11 @@ void sm_test_set_irk(sm_key_t irk){
     test_use_fixed_local_irk = true;
 }
 
+#ifdef ENABLE_LE_SIGNED_WRITE
 void sm_test_use_fixed_local_csrk(void){
     test_use_fixed_local_csrk = true;
 }
+#endif
 
 #ifdef ENABLE_LE_SECURE_CONNECTIONS
 static void sm_ec_generated(void * arg){
@@ -5243,7 +5248,9 @@ void sm_init(void){
 
     gap_random_adress_update_period = 15 * 60 * 1000L;
 
+#ifdef ENABLE_LE_SIGNED_WRITE
     test_use_fixed_local_csrk = false;
+#endif
 
     // other
     btstack_run_loop_set_timer_handler(&sm_run_timer, &sm_run_timer_handler);
