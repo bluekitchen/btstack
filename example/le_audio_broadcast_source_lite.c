@@ -167,7 +167,6 @@ static uint16_t counter_packet_sequence_number;
 // lc3 codec config
 static uint16_t sampling_frequency_hz;
 static btstack_lc3_frame_duration_t frame_duration;
-static uint16_t number_samples_per_frame;
 static uint16_t octets_per_frame;
 
 static uint8_t num_stereo_streams = 0;
@@ -354,7 +353,6 @@ static void start_broadcast() {
     extended_adv_data[BROADCAST_LITE_ADV_OFFSET_FRAME_DURATION] = frame_duration == BTSTACK_LC3_FRAME_DURATION_7500US ? 0 : 1;
     extended_adv_data[BROADCAST_LITE_ADV_OFFSET_OCTETS_PER_FRAME] = octets_per_frame;
 
-    number_samples_per_frame = btstack_lc3_samples_per_frame(sampling_frequency_hz, frame_duration);
 
     // generate playlist for audio player
     btstack_linked_list_t playlist = audio_player_demo_util_get_playlist_instance();
