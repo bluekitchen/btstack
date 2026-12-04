@@ -117,12 +117,6 @@ static const uint8_t keytable_us_shift[] = {
 // SDP
 static uint8_t hid_descriptor_storage[MAX_ATTRIBUTE_VALUE_SIZE];
 
-// App
-static enum {
-    APP_IDLE,
-    APP_CONNECTED
-} app_state = APP_IDLE;
-
 static uint16_t hid_host_cid = 0;
 static bool     hid_host_descriptor_available = false;
 static hid_protocol_mode_t hid_host_report_mode = HID_PROTOCOL_MODE_REPORT;
@@ -368,11 +362,9 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
                             status = hid_subevent_connection_opened_get_status(packet);
                             if (status != ERROR_CODE_SUCCESS) {
                                 printf("Connection failed, status 0x%02x\n", status);
-                                app_state = APP_IDLE;
                                 hid_host_cid = 0;
                                 return;
                             }
-                            app_state = APP_CONNECTED;
                             hid_host_descriptor_available = false;
                             hid_host_cid = hid_subevent_connection_opened_get_hid_cid(packet);
                             hid_host_caps_lock = false;
