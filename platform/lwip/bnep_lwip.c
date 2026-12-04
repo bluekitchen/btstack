@@ -94,7 +94,6 @@ static bool bnep_lwip_outgoing_packets_empty(void);
 // lwip data
 static struct netif btstack_netif;
 static bool bnep_lwip_initialized;
-static void (*bnep_lwip_init_callback)(uint8_t status);
 
 #if !NO_SYS
 // Protected by netif_mutex. The BTstack thread publishes desired state, and
@@ -107,6 +106,7 @@ static uint16_t netif_desired_mtu;
 static uint32_t netif_desired_epoch;
 static uint32_t netif_generation;
 static btstack_timer_source_t netif_retry_timer;
+static void (*bnep_lwip_init_callback)(uint8_t status);
 static btstack_context_callback_registration_t netif_init_complete_registration;
 static uint8_t netif_init_status;
 #endif
@@ -763,7 +763,6 @@ static void packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *pack
  * @param send_packet_callback
  */
 void bnep_lwip_init_with_callback(void (*callback)(uint8_t status)){
-    bnep_lwip_init_callback = callback;
     if (bnep_lwip_outgoing_init_queue() != 0){
         if (callback != NULL) callback(BTSTACK_MEMORY_ALLOC_FAILED);
         return;
@@ -774,6 +773,7 @@ void bnep_lwip_init_with_callback(void (*callback)(uint8_t status)){
         callback(bnep_lwip_initialized ? ERROR_CODE_SUCCESS : BTSTACK_MEMORY_ALLOC_FAILED);
     }
 #else
+    bnep_lwip_init_callback = callback;
     netif_mutex = xSemaphoreCreateMutex();
     if (netif_mutex == NULL){
         vQueueDelete(bnep_lwip_outgoing_queue);
