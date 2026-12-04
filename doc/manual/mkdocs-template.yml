@@ -34,7 +34,7 @@ nav:
   - 'How to configure BTstack': how_to.md
     # explain esp32 config
     # explain malloc on desktop
-  - 'CMake build system' : cmake.md
+  - 'CMake Integration Helpers' : cmake_integration.md
   - 'Porting to Other Platforms': porting.md
   - 'Integrating with Existing Systems': integration.md
 

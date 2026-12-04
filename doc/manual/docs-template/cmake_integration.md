@@ -1,6 +1,4 @@
-# CMake Integration
-
-Before the introduction of BTstack’s CMake helpers, you had to manually maintain BTstack source-file and include-directory lists by hand. Now, you can use the CMake helpers to add only BTstack code your Bluetooth application needs. They support two workflows:
+Before the introduction of BTstack’s CMake integration helpers, you had to manually maintain BTstack source-file and include-directory lists by hand. Now, you can use the integration helpers - only referred to as 'helpers' in the following - to add only the BTstack code that your Bluetooth application needs. They support two workflows:
 
 - integration workflow: add BTstack to an existing CMake project that already owns its application target; or
 - port workflow: author a new BTstack port that builds one or more applications for a board.
@@ -51,7 +49,7 @@ python3 tool/btstack_groups.py info gatt-server
 
 ### Configuration macros in `btstack_config.h`
 
-BTstack is configured by the C set of preprocessor macros visible during compilation. `btstack_config.h` defines most of them, although the build can also provide additional compiler definitions. This header file is owned by the port; the CMake helpers do not generate or modify it.
+BTstack is configured by the C set of preprocessor macros visible during compilation. `btstack_config.h` defines most of them, although the build can also provide additional compiler definitions. This header file is owned by the port; the helpers do not generate or modify it.
 
 The macros fall into three broad categories:
 
