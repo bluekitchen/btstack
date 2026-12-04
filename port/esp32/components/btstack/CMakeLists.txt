@@ -3,18 +3,6 @@ set(IDF_PATH $ENV{IDF_PATH})
 set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH}" "${CMAKE_CURRENT_LIST_DIR}/cmake")
 set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH}" PARENT_SCOPE)
 
-include(BTstack_project)
-
-if( NOT DEFINED BTSTACK_ROOT )
-    if( NOT DEFINED ENV{BTSTACK_ROOT} )
-        set(BTSTACK_ROOT ${CMAKE_SOURCE_DIR}/../..)
-    else()
-        set(BTSTACK_ROOT $ENV{BTSTACK_ROOT})
-    endif()
-    set(BTSTACK_ROOT "${BTSTACK_ROOT}" PARENT_SCOPE)
-endif()
-message( "BTstack root: \"${BTSTACK_ROOT}\"" )
-
 # ESP-IDF first evaluates every component in a lightweight, script-mode pass
 # to discover only component dependencies. There is no configured C compiler
 # in that pass, so defer btstack_config.h preprocessing and source selection
@@ -47,6 +35,9 @@ else()
     set(BTSTACK_EXAMPLE gatt_counter)
 endif()
 
+# Set up BTstack root
+include(BTstack_project)
+message( "BTstack root: \"${BTSTACK_ROOT}\"" )
 
 # Activate BTstack CMake Integration Helper
 include("${BTSTACK_ROOT}/tool/cmake/BTstack.cmake")
@@ -64,6 +55,7 @@ btstack_configure_port(CONFIG "${CMAKE_CURRENT_LIST_DIR}/../btstack_config/inclu
     INCLUDE_DIRECTORIES
         "${CMAKE_BINARY_DIR}/config"
         "${IDF_PATH}/components/esp_common/include")
+
 # ESP-IDF already reconfigures after sdkconfig changes; retain this explicit
 # dependency as well because its generated header directly controls the
 # preprocessor result consumed by the resolver.
@@ -97,20 +89,21 @@ else()
         BTSTACK_ESP32_EXAMPLE_GROUPS BTSTACK_ESP32_EXAMPLE_CONFIGURATION)
 endif()
 
-# The port itself always needs its run loop, controller chipset adapter, and
-# the persistent databases guarded in btstack_port_esp32.c. The latter two
-# are pruned automatically for LE-only and Classic-only controller configs.
+# The port itself always needs its run loop, and thee persistent databases 
+# guarded in btstack_port_esp32.c. 
 set(BTSTACK_ESP32_BASE_GROUPS
     core
     chipset-zephyr
     le-device-db-tlv
     link-key-db-tlv)
+
 # A static random address is only queried for the optional external Zephyr
 # controller transport. The internal ESP VHCI controller needs no BLE source
 # baseline beyond the selected application and LE device database.
 if(CONFIG_BTSTACK_EXTERNAL_UART_BT)
     list(APPEND BTSTACK_ESP32_BASE_GROUPS ble-core)
 endif()
+
 btstack_filter_groups_for_port(BTSTACK_ESP32_ACTIVE_BASE_GROUPS
     GROUPS ${BTSTACK_ESP32_BASE_GROUPS})
 btstack_resolve_groups(BTSTACK_ESP32_GROUPS
