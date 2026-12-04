@@ -114,8 +114,6 @@
 #define SAMPLES_PER_FRAME_MAX 60
 #endif
 
-static uint16_t              audio_prebuffer_bytes;
-
 // output
 static uint8_t               audio_output_ring_buffer_storage[2 * PREBUFFER_BYTES_MAX];
 static btstack_audio_generator_bridge_t audio_output_bridge;
@@ -513,8 +511,6 @@ void sco_demo_set_codec(uint8_t negotiated_codec){
             break;
     }
     codec_current->init();
-
-    audio_prebuffer_bytes = SCO_PREBUFFER_MS * (codec_current->sample_rate/1000) * BYTES_PER_FRAME;
 
 #ifdef SCO_WAV_FILENAME
     num_samples_to_write = codec_current->sample_rate * SCO_WAV_DURATION_IN_SECONDS;
