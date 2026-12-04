@@ -48,7 +48,9 @@
 
 #include "btstack_config.h"
 #include "bluetooth_company_id.h"
+#if defined(CONFIG_BTSTACK_EXTERNAL_UART_BT)
 #include "btstack_chipset_zephyr.h"
+#endif
 #include "btstack_event.h"
 #include "btstack_memory.h"
 #include "btstack_run_loop.h"
@@ -117,10 +119,12 @@ static void local_version_information_handler(uint8_t * packet){
     printf("- LMP Subversion 0x%04x\n", lmp_subversion);
     printf("- Manufacturer 0x%04x\n", manufacturer);
     switch (manufacturer){
+#if defined(CONFIG_BTSTACK_EXTERNAL_UART_BT)
         case BLUETOOTH_COMPANY_ID_NORDIC_SEMICONDUCTOR_ASA:
             printf("Nordic Semiconductor nRF5 chipset.\n");
             hci_set_chipset(btstack_chipset_zephyr_instance());
             break;
+#endif
         case BLUETOOTH_COMPANY_ID_ESPRESSIF_INCORPORATED:
             printf("Espressif SoC.\n");
             break;
