@@ -97,6 +97,30 @@ BTSTACK_NORETURN void btstack_assert_failed(const char * file, uint16_t line_nr)
 #endif /* HAVE_ASSERT */
 #endif /* UNIT_TEST_ASSERT */
 
+// Check an internal invariant and leave the function safely if it fails.
+// Conditions must have no side effects: dedicated coverage builds omit these
+// expected-unreachable fallback branches, while release builds retain them.
+#ifdef BTSTACK_COVERAGE
+#define btstack_assert_or_return(condition) do { (void)sizeof(condition); } while (0)
+#define btstack_assert_or_return_value(condition, value) \
+    do { (void)sizeof(condition); (void)sizeof(value); } while (0)
+#else
+#define btstack_assert_or_return(condition) \
+    do { \
+        if (!(condition)) { \
+            btstack_assert(false); \
+            return; \
+        } \
+    } while (0)
+#define btstack_assert_or_return_value(condition, value) \
+    do { \
+        if (!(condition)) { \
+            btstack_assert(false); \
+            return (value); \
+        } \
+    } while (0)
+#endif
+
  // mark code that should not be reached. Similar to assert, but mapped to NOP for coverage
 #ifdef UNIT_TEST
 #define btstack_unreachable()

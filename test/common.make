@@ -22,8 +22,8 @@ CFLAGS   += ${GENERIC_FLAGS} -std=gnu11
 CXXFLAGS += ${GENERIC_FLAGS} -std=gnu++17
 
 # Coverage
-CFLAGS_COVERAGE   = ${CFLAGS} -Ibuild-coverage -fprofile-instr-generate -fcoverage-mapping
-CXXFLAGS_COVERAGE = ${CXXFLAGS} -Ibuild-coverage -fprofile-instr-generate -fcoverage-mapping
+CFLAGS_COVERAGE   = ${CFLAGS} -Ibuild-coverage -DBTSTACK_COVERAGE -fprofile-instr-generate -fcoverage-mapping
+CXXFLAGS_COVERAGE = ${CXXFLAGS} -Ibuild-coverage -DBTSTACK_COVERAGE -fprofile-instr-generate -fcoverage-mapping
 LDFLAGS_COVERAGE  = ${LDFLAGS} -fprofile-instr-generate
 
 # Address sanitiser
