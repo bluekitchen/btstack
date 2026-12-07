@@ -679,11 +679,6 @@ typedef struct {
     uint16_t gap_connection_tasks_pending;
     uint16_t gap_connection_tasks_active;
 
-    btstack_timer_source_t timeout;
-
-    // timeout in system ticks (HAVE_EMBEDDED_TICK) or milliseconds (HAVE_EMBEDDED_TIME_MS)
-    uint32_t timestamp;
-
     // ACL packet recombination - PRE_BUFFER + ACL Header + ACL payload
     uint8_t  acl_recombination_buffer[HCI_INCOMING_PRE_BUFFER_SIZE + 4 + HCI_ACL_BUFFER_SIZE];
     uint16_t acl_recombination_pos;
@@ -2043,11 +2038,6 @@ void hci_emit_btstack_event(uint8_t * event, uint16_t size, int dump);
 
 // internal, called by security manager
 void hci_add_event_handler_for_security_manager(btstack_packet_callback_registration_t * callback_handler);
-
-// Only for PTS testing
-
-// Disable automatic L2CAP disconnect if no L2CAP connection is established
-void hci_disable_l2cap_timeout_check(void);
 
 // called from test/ble_client/advertising_data_parser.c
 void hci_le_handle_advertisement_report(uint8_t *packet, uint16_t size);

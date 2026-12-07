@@ -112,8 +112,6 @@
 #error "SCO data can either be routed over HCI or over PCM, but not over both. Please only enable ENABLE_SCO_OVER_HCI or HAVE_SCO_TRANSPORT."
 #endif
 
-#define HCI_CONNECTION_TIMEOUT_MS 10000
-
 #ifndef HCI_RESET_RESEND_TIMEOUT_MS
 #define HCI_RESET_RESEND_TIMEOUT_MS 200
 #endif
@@ -204,9 +202,6 @@ static void hci_emit_gap_classic_connection_complete(uint8_t status, hci_con_han
                                                      hci_link_type_t link_type, uint8_t encryption_enabled, bool incoming);
 static gap_security_level_t gap_security_level_for_connection(hci_connection_t * connection);
 static void hci_emit_security_level(hci_con_handle_t con_handle, gap_security_level_t level, uint8_t status);
-static void hci_connection_timeout_handler(btstack_timer_source_t *timer);
-static void hci_connection_timestamp(hci_connection_t *connection);
-static void hci_emit_l2cap_check_timeout(hci_connection_t *conn);
 static void gap_inquiry_explode(uint8_t *packet, uint16_t size);
 #endif
 
@@ -287,8 +282,6 @@ static btstack_context_callback_registration_t hci_transport_packet_sent_callbac
 // default name
 static const char * default_classic_name = "BTstack 00:00:00:00:00:00";
 
-// test helper
-static uint8_t disable_l2cap_timeouts = 0;
 #endif
 
 // reset connection state on create and on reconnect
@@ -305,9 +298,6 @@ static void hci_connection_init(hci_connection_t * conn){
     conn->qos_service_type = HCI_SERVICE_TYPE_INVALID;
     conn->automatic_flush_timeout = 0;
     conn->link_watchdog_enabled = false;
-    btstack_run_loop_set_timer_handler(&conn->timeout, hci_connection_timeout_handler);
-    btstack_run_loop_set_timer_context(&conn->timeout, conn);
-    hci_connection_timestamp(conn);
 #endif
     conn->acl_recombination_length = 0;
     conn->acl_recombination_pos = 0;
@@ -471,29 +461,6 @@ static int hci_number_sco_connections(void){
     return connections;
 }
 #endif
-
-static void hci_connection_timeout_handler(btstack_timer_source_t *timer){
-    hci_connection_t * connection = (hci_connection_t *) btstack_run_loop_get_timer_context(timer);
-#ifdef HAVE_EMBEDDED_TICK
-    if (btstack_run_loop_embedded_get_ticks() > connection->timestamp + btstack_run_loop_embedded_ticks_for_ms(HCI_CONNECTION_TIMEOUT_MS)){
-        // connections might be timed out
-        hci_emit_l2cap_check_timeout(connection);
-    }
-#else 
-    if (btstack_run_loop_get_time_ms() > (connection->timestamp + HCI_CONNECTION_TIMEOUT_MS)){
-        // connections might be timed out
-        hci_emit_l2cap_check_timeout(connection);
-    }
-#endif
-}
-
-static void hci_connection_timestamp(hci_connection_t *connection){
-#ifdef HAVE_EMBEDDED_TICK
-    connection->timestamp = btstack_run_loop_embedded_get_ticks();
-#else
-    connection->timestamp = btstack_run_loop_get_time_ms();
-#endif
-}
 
 static bool hci_pairing_active(hci_connection_t * hci_connection){
     return (hci_connection->authentication_flags & AUTH_FLAG_PAIRING_ACTIVE_MASK) != 0;
@@ -1062,10 +1029,6 @@ uint8_t hci_send_acl_packet_buffer(int size){
         return BTSTACK_ACL_BUFFERS_FULL;
     }
 
-#ifdef ENABLE_CLASSIC
-    hci_connection_timestamp(connection);
-#endif
-
     // hci_dump_packet( HCI_ACL_DATA_PACKET, 0, packet, size);
 
     // setup data
@@ -1289,11 +1252,6 @@ static void acl_handler(uint8_t *packet, uint16_t size){
         return;
     }
 
-#ifdef ENABLE_CLASSIC
-    // update idle timestamp
-    hci_connection_timestamp(conn);
-#endif
-
 #ifdef ENABLE_HCI_CONTROLLER_TO_HOST_FLOW_CONTROL
     hci_stack->host_completed_packets = 1;
     conn->num_packets_completed++;
@@ -1382,10 +1340,6 @@ static void acl_handler(uint8_t *packet, uint16_t size){
     hci_run();
 }
 
-static void hci_connection_stop_timer(hci_connection_t * conn){
-    btstack_run_loop_remove_timer(&conn->timeout);
-}
-
 static void hci_shutdown_connection(hci_connection_t *connection){
     log_info("Connection closed: handle 0x%x, %s", connection->con_handle, bd_addr_to_str(connection->address));
 
@@ -1397,8 +1351,6 @@ static void hci_shutdown_connection(hci_connection_t *connection){
     hci_con_handle_t con_handle = connection->con_handle;
 #endif
 #endif
-
-    hci_connection_stop_timer(connection);
 
     btstack_linked_list_remove(&hci_stack->connections, (btstack_linked_item_t *) connection);
     btstack_memory_hci_connection_free( connection );
@@ -3922,10 +3874,6 @@ static void hci_handle_le_connection_complete_event(const uint8_t * hci_event){
 
     // TODO: store - role, peer address type, conn_interval, conn_latency, supervision timeout, master clock
 
-	// restart timer
-	// btstack_run_loop_set_timer(&conn->timeout, HCI_CONNECTION_TIMEOUT_MS);
-	// btstack_run_loop_add_timer(&conn->timeout);
-
 	log_info("New connection: handle %u, %s", conn->con_handle, bd_addr_to_str(conn->address));
 
     // emit GAP_SUBEVENT_LE_CONNECTION_COMPLETE
@@ -4604,9 +4552,8 @@ static void hci_handle_disconnection_complete_event(uint8_t * packet, uint16_t s
         hci_emit_dedicated_bonding_result(conn->address, conn->bonding_status);
     }
 
-    // mark connection for shutdown, stop timers, reset state
+    // mark connection for shutdown and reset state
     conn->state = RECEIVED_DISCONNECTION_COMPLETE;
-    hci_connection_stop_timer(conn);
     hci_connection_init(conn);
 
 #ifdef ENABLE_BLE
@@ -4794,10 +4741,6 @@ static void event_handler(uint8_t *packet, uint16_t size){
                         conn->link_watchdog_enabled = true;
                         conn->gap_connection_tasks_pending |= GAP_CONNECTION_TASK_WRITE_AUTOMATIC_FLUSH_TIMEOUT;
                     }
-
-                    // restart timer
-                    btstack_run_loop_set_timer(&conn->timeout, HCI_CONNECTION_TIMEOUT_MS);
-                    btstack_run_loop_add_timer(&conn->timeout);
 
                     // trigger remote features for dedicated bonding
                     if ((conn->bonding_flags & BONDING_DEDICATED) != 0){
@@ -5014,7 +4957,6 @@ static void event_handler(uint8_t *packet, uint16_t size){
             if (!conn) break;
 
             hci_connection_set_authentication_flags(conn, AUTH_FLAG_RECV_IO_CAPABILITIES_RESPONSE);
-            hci_connection_timestamp(conn);
             hci_pairing_started(conn, true);
             conn->io_cap_response_auth_req = hci_event_io_capability_response_get_authentication_requirements(packet);
             conn->io_cap_response_io       = hci_event_io_capability_response_get_io_capability(packet);
@@ -5030,7 +4972,6 @@ static void event_handler(uint8_t *packet, uint16_t size){
             if (!conn) break;
 
             hci_connection_set_authentication_flags(conn, AUTH_FLAG_RECV_IO_CAPABILITIES_REQUEST);
-            hci_connection_timestamp(conn);
             hci_pairing_started(conn, true);
             break;
 
@@ -5040,8 +4981,6 @@ static void event_handler(uint8_t *packet, uint16_t size){
             hci_event_remote_oob_data_request_get_bd_addr(packet, addr);
             conn = hci_connection_for_bd_addr_and_type(addr, BD_ADDR_TYPE_ACL);
             if (!conn) break;
-
-            hci_connection_timestamp(conn);
 
             hci_pairing_started(conn, true);
 
@@ -5057,12 +4996,10 @@ static void event_handler(uint8_t *packet, uint16_t size){
             if (hci_ssp_security_level_possible_for_io_cap(conn->requested_security_level, hci_stack->ssp_io_capability, conn->io_cap_response_io)) {
                 if (hci_stack->ssp_auto_accept){
                     hci_connection_set_authentication_flags(conn, AUTH_FLAG_SEND_USER_CONFIRM_REPLY);
-                    hci_connection_timestamp(conn);
                 };
             } else {
                 hci_pairing_complete(conn, ERROR_CODE_INSUFFICIENT_SECURITY);
                 hci_connection_set_authentication_flags(conn, AUTH_FLAG_SEND_USER_CONFIRM_NEGATIVE_REPLY);
-                hci_connection_timestamp(conn);
                 // don't forward event to app
                 hci_run();
                 return;
@@ -5077,7 +5014,6 @@ static void event_handler(uint8_t *packet, uint16_t size){
                 conn = hci_connection_for_bd_addr_and_type(addr, BD_ADDR_TYPE_ACL);
                 if (!conn) break;
                 hci_connection_set_authentication_flags(conn, AUTH_FLAG_SEND_USER_PASSKEY_REPLY);
-                hci_connection_timestamp(conn);
             };
             break;
 
@@ -5842,10 +5778,6 @@ void hci_deinit(void){
     }
 #endif
     hci_stack = NULL;
-
-#ifdef ENABLE_CLASSIC
-    disable_l2cap_timeouts = 0;
-#endif
 }
 
 /**
@@ -6041,9 +5973,6 @@ uint16_t hci_automatic_flush_timeout_for_connection(hci_con_handle_t con_handle)
     return connection->automatic_flush_timeout;
 }
 
-void hci_disable_l2cap_timeout_check(void){
-    disable_l2cap_timeouts = 1;
-}
 #endif
 
 #ifndef HAVE_HOST_CONTROLLER_API
@@ -9141,16 +9070,6 @@ static void hci_emit_connection_complete(bd_addr_t address, hci_con_handle_t con
     hci_con_handle_t gap_handle = (status == ERROR_CODE_SUCCESS) ? con_handle : HCI_CON_HANDLE_INVALID;
     hci_emit_gap_classic_connection_complete(status, gap_handle, address, HCI_LINK_TYPE_ACL, 0, 0);
 }
-
-static void hci_emit_l2cap_check_timeout(hci_connection_t *conn){
-    if (disable_l2cap_timeouts) return;
-    log_info("L2CAP_EVENT_TIMEOUT_CHECK");
-    uint8_t event[4];
-    event[0] = L2CAP_EVENT_TIMEOUT_CHECK;
-    event[1] = sizeof(event) - 2;
-    little_endian_store_16(event, 2, conn->con_handle);
-    hci_emit_btstack_event(event, sizeof(event), 1);
-}
 #endif
 
 #ifdef ENABLE_BLE
@@ -12076,7 +11995,6 @@ void hci_free_connections_fuzz(void){                                           
     btstack_linked_list_iterator_init(&it, &hci_stack->connections);                         // LCOV_EXCL_LINE
     while (btstack_linked_list_iterator_has_next(&it)){                                      // LCOV_EXCL_LINE
         hci_connection_t * con = (hci_connection_t*) btstack_linked_list_iterator_next(&it); // LCOV_EXCL_LINE
-        hci_connection_stop_timer(con);                                                      // LCOV_EXCL_LINE
         btstack_linked_list_iterator_remove(&it);                                            // LCOV_EXCL_LINE
         btstack_memory_hci_connection_free(con);                                             // LCOV_EXCL_LINE
     }                                                                                        // LCOV_EXCL_LINE

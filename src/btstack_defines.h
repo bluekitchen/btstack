@@ -1393,10 +1393,6 @@ typedef SSIZE_T ssize_t;
  */
 #define L2CAP_EVENT_INCOMING_CONNECTION                    0x72u
 
-// ??
-// data: event(8), len(8), handle(16)
-#define L2CAP_EVENT_TIMEOUT_CHECK                          0x73u
-
 /**
  * @format H2222
  * @param handle

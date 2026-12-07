@@ -3114,25 +3114,6 @@ static void l2cap_handle_hci_le_disconnect_event(l2cap_channel_t * channel){
 #endif
 
 #ifdef ENABLE_CLASSIC
-static void l2cap_check_classic_timeout(hci_con_handle_t handle){
-    if (gap_get_connection_type(handle) != GAP_CONNECTION_ACL) {
-        return;
-    }
-    if (hci_authentication_active_for_handle(handle)) {
-        return;
-    }
-    btstack_linked_list_iterator_t it;
-    btstack_linked_list_iterator_init(&it, &l2cap_channels);
-    while (btstack_linked_list_iterator_has_next(&it)){
-        l2cap_channel_t * channel = (l2cap_channel_t *) btstack_linked_list_iterator_next(&it);
-        if (!l2cap_is_dynamic_channel_type(channel->channel_type)) continue;
-        // active channel -> connection needed
-        if (channel->con_handle == handle) return;
-    }
-    // connection not used -> trigger disconnect
-    gap_disconnect(handle);
-}
-
 static void l2cap_handle_features_complete(hci_con_handle_t handle){
     if (hci_remote_features_available(handle) == false){
         return;
@@ -3353,13 +3334,7 @@ static void l2cap_hci_event_handler(uint8_t packet_type, uint16_t cid, uint8_t *
             break;
 #endif
 
-        // HCI Connection Timeouts
 #ifdef ENABLE_CLASSIC
-        case L2CAP_EVENT_TIMEOUT_CHECK:
-            handle = little_endian_read_16(packet, 2);
-            l2cap_check_classic_timeout(handle);
-            break;
-
         case HCI_EVENT_READ_REMOTE_SUPPORTED_FEATURES_COMPLETE:
         case HCI_EVENT_READ_REMOTE_EXTENDED_FEATURES_COMPLETE:
             handle = little_endian_read_16(packet, 3);
