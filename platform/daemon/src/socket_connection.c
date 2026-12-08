@@ -42,7 +42,6 @@
  *  
  *  Handles multiple connections to a single socket without blocking
  *
- *  Created by Matthias Ringwald on 6/6/09.
  *
  */
 

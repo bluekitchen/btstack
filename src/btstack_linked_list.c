@@ -40,7 +40,6 @@
 /*
  *  linked_list.c
  *
- *  Created by Matthias Ringwald on 7/13/09.
  */
 
 #include "btstack_linked_list.h"

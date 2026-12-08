@@ -42,7 +42,6 @@
  *
  *  HCI Transport API implementation for H4 protocol over POSIX with optional support for eHCILL
  *
- *  Created by Matthias Ringwald on 4/29/09.
  */
 
 

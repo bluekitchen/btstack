@@ -40,7 +40,6 @@
 /*
  *  run_loop.c
  *
- *  Created by Matthias Ringwald on 6/6/09.
  */
 
 #include "btstack_run_loop.h"

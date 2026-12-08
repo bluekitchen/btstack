@@ -39,7 +39,6 @@
 /*
  *  socket_connection.h
  *
- *  Created by Matthias Ringwald on 6/6/09.
  */
 
 #ifndef SOCKET_CONNECTION_H

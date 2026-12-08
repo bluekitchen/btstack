@@ -40,7 +40,6 @@
 /*
  *  l2cap_server.c
  * 
- *  Created by Matthias Ringwald on 7/14/09.
  */
 
 #include <unistd.h>

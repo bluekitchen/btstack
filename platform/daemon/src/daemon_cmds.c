@@ -40,7 +40,6 @@
 /*
  *  hci_cmd.c
  *
- *  Created by Matthias Ringwald on 7/23/09.
  */
 
 #include "daemon_cmds.h"

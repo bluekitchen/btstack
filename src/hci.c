@@ -40,7 +40,6 @@
 /*
  *  hci.c
  *
- *  Created by Matthias Ringwald on 4/29/09.
  *
  */
 

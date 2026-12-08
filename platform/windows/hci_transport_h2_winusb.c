@@ -42,7 +42,6 @@
  *
  *  HCI Transport API implementation for USB
  *
- *  Created by Matthias Ringwald on 7/5/09.
  */
 
 // Interface Number - Alternate Setting - suggested Endpoint Address - Endpoint Type - Suggested Max Packet Size 
