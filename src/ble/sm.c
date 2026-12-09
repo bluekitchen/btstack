@@ -2709,6 +2709,14 @@ static void sm_run_state_sc_send_confirmation(sm_connection_t *connection) {
 }
 
 static void sm_run_state_sc_send_pairing_random(sm_connection_t *connection) {
+    // An application may have declined pairing while the nonce exchange was
+    // in progress. Abort before sending another pairing packet.
+    if (setup->sm_user_response == SM_USER_RESPONSE_DECLINE){
+        sm_pairing_error(connection, SM_REASON_UNSPECIFIED_REASON);
+        sm_trigger_run();
+        return;
+    }
+
     uint8_t buffer[17];
     buffer[0] = SM_CODE_PAIRING_RANDOM;
     reverse_128(setup->sm_local_nonce, &buffer[1]);
