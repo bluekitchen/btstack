@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - hci_transport_h5: fix handling of empty link control config packets on active link
 - L2CAP: correctly cancel an outgoing Classic channel before its ACL connection completes
 - AVDTP Util: limit Content Protection data
+- AVRCP Controller: reset element-attribute parser state between responses
 - AVRCP Browsing Target: fix AVRCP_SUBEVENT_BROWSING_SEARCH
 - BNEP: free queued packets on disconnect, drop packets when queue is full, honor negotiated MTU
 - HFP HF: support codec negotiation with active audio connection

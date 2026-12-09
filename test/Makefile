@@ -95,7 +95,10 @@ SUBDIRS_BLE := \
 SUBDIRS_UNIQ := $(sort $(SUBDIRS) $(SUBDIRS_BLE))
 test coverage-all clean: $(SUBDIRS_UNIQ)
 
-test: version-test cmake-resolver-test cmake-firmware-test
+test: version-test cmake-resolver-test cmake-firmware-test avrcp-parser-regression-test
+
+avrcp-parser-regression-test:
+	$(MAKE) -C avrcp_parser_regression test
 
 version-test:
 	python3 version_test.py
@@ -115,7 +118,7 @@ coverage-ble: $(SUBDIRS_BLE)
 $(SUBDIRS_UNIQ):
 	$(MAKE) -C $@ $(MAKECMDGOALS)
 
-.PHONY: $(SUBDIRS_UNIQ) version-test cmake-resolver-test cmake-firmware-test
+.PHONY: $(SUBDIRS_UNIQ) version-test cmake-resolver-test cmake-firmware-test avrcp-parser-regression-test
 .SUFFIXES:
 
 coverage%: export LLVM_PROFILE_FILE=coverage-%m-%p.profraw
