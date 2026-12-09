@@ -18,6 +18,7 @@
 
 #include "hci_cmd.h"
 #include "btstack_util.h"
+#include "btstack_crypto.h"
 #include "btstack_debug.h"
 #include "btstack_memory.h"
 #include "hci.h"
@@ -108,6 +109,12 @@ uint8_t test_acl_packet_22[] = {
 bd_addr_t test_device_addr = {0x34, 0xb1, 0xf7, 0xd1, 0x77, 0x9b};
 
 static btstack_packet_callback_registration_t sm_event_callback_registration;
+static bool confirm_just_works = true;
+static int just_works_requests;
+static int numeric_comparison_requests;
+static int passkey_input_requests;
+static int passkey_display_requests;
+static int pairing_complete_status;
 
 extern "C" {
     void mock_init(void);
@@ -129,13 +136,15 @@ void app_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet,
         case HCI_EVENT_PACKET:
             switch (packet[0]) {
                 case SM_EVENT_PASSKEY_INPUT_NUMBER: 
+                    passkey_input_requests++;
                     // store peer address for input
                     printf("\nGAP Bonding: Enter 6 digit passkey: '");
                     fflush(stdout);
                     break;
 
                 case SM_EVENT_PASSKEY_DISPLAY_NUMBER:
-                    printf("\nGAP Bonding: Display Passkey '%06u\n", little_endian_read_32(packet, 11));
+                    passkey_display_requests++;
+                    printf("\nGAP Bonding: Display Passkey '%06u'\n", little_endian_read_32(packet, 12));
                     break;
 
                 case SM_EVENT_PASSKEY_DISPLAY_CANCEL: 
@@ -143,9 +152,18 @@ void app_packet_handler (uint8_t packet_type, uint16_t channel, uint8_t *packet,
                     break;
 
                 case SM_EVENT_JUST_WORKS_REQUEST:
-                    // auto-authorize connection if requested
-                    sm_just_works_confirm(little_endian_read_16(packet, 2));
-                    printf("Just Works request confirmed\n");
+                    just_works_requests++;
+                    if (confirm_just_works){
+                        sm_just_works_confirm(little_endian_read_16(packet, 2));
+                    }
+                    break;
+
+                case SM_EVENT_NUMERIC_COMPARISON_REQUEST:
+                    numeric_comparison_requests++;
+                    break;
+
+                case SM_EVENT_PAIRING_COMPLETE:
+                    pairing_complete_status = packet[11];
                     break;
 
                 case SM_EVENT_AUTHORIZATION_REQUEST:
@@ -193,6 +211,12 @@ TEST_GROUP(SecurityManager){
             btstack_run_loop_init(btstack_run_loop_embedded_get_instance());
         }
 	    sm_init();
+	    confirm_just_works = true;
+	    just_works_requests = 0;
+	    numeric_comparison_requests = 0;
+	    passkey_input_requests = 0;
+	    passkey_display_requests = 0;
+	    pairing_complete_status = -1;
 	    sm_set_io_capabilities(IO_CAPABILITY_NO_INPUT_NO_OUTPUT);
 	    sm_set_authentication_requirements( SM_AUTHREQ_BONDING ); 
         sm_event_callback_registration.callback = &app_packet_handler;
@@ -206,6 +230,85 @@ TEST_GROUP(SecurityManager){
         printf("Packet Log: %s\n", log_path);
     }
 };
+
+static void start_responder_pairing(io_capability_t local_io, uint8_t local_auth_req,
+                                             uint8_t peer_io, uint8_t peer_auth_req,
+                                             bool responder_displays_passkey = false,
+                                             bool secure_connections_only = true){
+    sm_deinit();
+    btstack_crypto_reset();
+    sm_init();
+    confirm_just_works = false;
+    mock_init();
+    mock_clear_packet_buffer();
+    mock_simulate_hci_state_working();
+    sm_set_io_capabilities(local_io);
+    sm_set_authentication_requirements(local_auth_req);
+    sm_set_secure_connections_only_mode(secure_connections_only);
+
+    // Generate the local P-256 key with the mock controller's random responses.
+    for (int i = 0; i < 8; i++){
+        CHECK_HCI_COMMAND(test_command_packet_04);
+        uint8_t random_event[] = { 0x0e, 0x0c, 0x01, 0x18, 0x20, 0x00,
+                                   0x2f, 0x04, 0x82, 0x84, 0x72, 0x46, 0x9c, 0x93 };
+        mock_simulate_hci_event(random_event, sizeof(random_event));
+    }
+    mock_clear_packet_buffer();
+    mock_simulate_connected();
+
+    uint8_t pairing_request[] = { 0x01, peer_io, 0x00, peer_auth_req, 0x10, 0x00, 0x00 };
+    mock_simulate_sm_data_packet(pairing_request, sizeof(pairing_request));
+    if (responder_displays_passkey){
+        CHECK_HCI_COMMAND(test_command_packet_04);
+        uint8_t random_event[] = { 0x0e, 0x0c, 0x01, 0x18, 0x20, 0x00,
+                                   0x2f, 0x04, 0x82, 0x84, 0x72, 0x46, 0x9c, 0x93 };
+        mock_simulate_hci_event(random_event, sizeof(random_event));
+    }
+    CHECK_EQUAL(0x02, mock_packet_buffer()[8]);
+    mock_clear_packet_buffer();
+}
+
+static void start_secure_connections_just_works_pairing(void){
+    start_responder_pairing(IO_CAPABILITY_NO_INPUT_NO_OUTPUT,
+        SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING,
+        IO_CAPABILITY_NO_INPUT_NO_OUTPUT,
+        SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING);
+    CHECK_EQUAL(1, just_works_requests);
+}
+
+static void send_sc_peer_public_key(void){
+    // Valid P-256 public key from a controller test vector.
+    uint8_t public_key[] = {
+        0x0c,
+        0xD1, 0xD2, 0x7C, 0xF7, 0x08, 0x34, 0xC8, 0x19,
+        0xEC, 0x92, 0x39, 0x8D, 0x55, 0xE7, 0xAB, 0x25,
+        0xDE, 0x7B, 0x32, 0x05, 0x64, 0xA8, 0x90, 0xA7,
+        0xE6, 0x52, 0x7B, 0x41, 0x29, 0x14, 0xA3, 0xAE,
+        0x73, 0xC9, 0x57, 0x20, 0xA8, 0x5F, 0xFE, 0xE7,
+        0xC1, 0x27, 0xDE, 0x7D, 0xB7, 0x25, 0xB0, 0xC1,
+        0x9E, 0x1F, 0xFE, 0xD1, 0xF0, 0x21, 0x22, 0x7E,
+        0x1F, 0xF4, 0x5D, 0x07, 0x6D, 0x6F, 0x12, 0x06
+    };
+    mock_simulate_sm_data_packet(public_key, sizeof(public_key));
+}
+
+static void send_sc_responder_confirmation(void){
+    // Complete nonce generation and send the responder's confirmation value.
+    for (int i = 0; i < 2; i++){
+        CHECK_HCI_COMMAND(test_command_packet_04);
+        uint8_t random_event[] = { 0x0e, 0x0c, 0x01, 0x18, 0x20, 0x00,
+                                   0x2f, 0x04, 0x82, 0x84, 0x72, 0x46, 0x9c, 0x93 };
+        mock_simulate_hci_event(random_event, sizeof(random_event));
+    }
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_CONFIRM, mock_packet_buffer()[8]);
+    mock_clear_packet_buffer();
+}
+
+static void send_sc_peer_random(void){
+    uint8_t pairing_random[17] = { 0x04, 2 };
+    mock_simulate_sm_data_packet(pairing_random, sizeof(pairing_random));
+}
 
 TEST(SecurityManager, CallFunctions){
     sm_register_ltk_callback(&get_ltk_callback);
@@ -230,6 +333,230 @@ TEST(SecurityManager, CallFunctions){
     sm_identity_resolving_state(HCI_CON_HANDLE_INVALID);
     sm_authorization_decline(HCI_CON_HANDLE_INVALID);
     sm_request_pairing(HCI_CON_HANDLE_INVALID);
+}
+
+static void start_legacy_just_works_pairing(void){
+    start_responder_pairing(IO_CAPABILITY_NO_INPUT_NO_OUTPUT, SM_AUTHREQ_BONDING,
+        IO_CAPABILITY_NO_INPUT_NO_OUTPUT, SM_AUTHREQ_BONDING, false, false);
+    CHECK_EQUAL(1, just_works_requests);
+    CHECK_EQUAL(SM_RESPONDER_PH1_W4_PAIRING_CONFIRM,
+        hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+}
+
+static void send_legacy_peer_confirm(void){
+    uint8_t pairing_confirm[17] = { 0x03, 1 };
+    mock_simulate_sm_data_packet(pairing_confirm, sizeof(pairing_confirm));
+}
+
+TEST(SecurityManager, LegacyJustWorksConfirmBeforePeerConfirm){
+    start_legacy_just_works_pairing();
+    sm_just_works_confirm(0x0040);
+    mock_clear_packet_buffer();
+    send_legacy_peer_confirm();
+    CHECK_HCI_COMMAND(test_command_packet_04);
+    CHECK_EQUAL(-1, pairing_complete_status);
+}
+
+TEST(SecurityManager, LegacyJustWorksConfirmAfterPeerConfirm){
+    start_legacy_just_works_pairing();
+    mock_clear_packet_buffer();
+    send_legacy_peer_confirm();
+    CHECK_EQUAL(SM_PH1_W4_USER_RESPONSE,
+        hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+    sm_just_works_confirm(0x0040);
+    CHECK_HCI_COMMAND(test_command_packet_04);
+    CHECK_EQUAL(-1, pairing_complete_status);
+}
+
+TEST(SecurityManager, LegacyJustWorksDeclineBeforePeerConfirm){
+    start_legacy_just_works_pairing();
+    sm_bonding_decline(0x0040);
+    CHECK_EQUAL(-1, pairing_complete_status);
+    mock_clear_packet_buffer();
+    send_legacy_peer_confirm();
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_FAILED, mock_packet_buffer()[8]);
+    CHECK_EQUAL(ERROR_CODE_AUTHENTICATION_FAILURE, pairing_complete_status);
+}
+
+TEST(SecurityManager, LegacyJustWorksDeclineAfterPeerConfirm){
+    start_legacy_just_works_pairing();
+    mock_clear_packet_buffer();
+    send_legacy_peer_confirm();
+    CHECK_EQUAL(SM_PH1_W4_USER_RESPONSE,
+        hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+    sm_bonding_decline(0x0040);
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_FAILED, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_REASON_UNSPECIFIED_REASON, mock_packet_buffer()[9]);
+    CHECK_EQUAL(ERROR_CODE_AUTHENTICATION_FAILURE, pairing_complete_status);
+}
+
+static void start_sc_passkey_input_waiting_for_response(void){
+    start_responder_pairing(IO_CAPABILITY_KEYBOARD_ONLY,
+        SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING | SM_AUTHREQ_MITM_PROTECTION,
+        IO_CAPABILITY_DISPLAY_ONLY,
+        SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING | SM_AUTHREQ_MITM_PROTECTION);
+    send_sc_peer_public_key();
+    CHECK_EQUAL(1, passkey_input_requests);
+    CHECK_EQUAL(SM_SC_W4_CONFIRMATION, hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+}
+
+static void complete_first_passkey_round_with_bad_peer_confirm(void){
+    mock_clear_packet_buffer();
+    uint8_t pairing_confirm[17] = { 0x03, 1 };
+    mock_simulate_sm_data_packet(pairing_confirm, sizeof(pairing_confirm));
+    for (int i = 0; i < 2; i++){
+        CHECK_HCI_COMMAND(test_command_packet_04);
+        uint8_t random_event[] = { 0x0e, 0x0c, 0x01, 0x18, 0x20, 0x00,
+                                   0x2f, 0x04, 0x82, 0x84, 0x72, 0x46, 0x9c, 0x93 };
+        mock_simulate_hci_event(random_event, sizeof(random_event));
+    }
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_CONFIRM, mock_packet_buffer()[8]);
+    mock_clear_packet_buffer();
+
+    // The test peer's arbitrary confirm does not match its nonce.
+    send_sc_peer_random();
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_FAILED, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_REASON_CONFIRM_VALUE_FAILED, mock_packet_buffer()[9]);
+}
+
+TEST(SecurityManager, SecureConnectionsPasskeyInputDecline){
+    start_sc_passkey_input_waiting_for_response();
+    mock_clear_packet_buffer();
+    sm_bonding_decline(0x0040);
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_FAILED, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_REASON_PASSKEY_ENTRY_FAILED, mock_packet_buffer()[9]);
+    CHECK_EQUAL(ERROR_CODE_AUTHENTICATION_FAILURE, pairing_complete_status);
+}
+
+TEST(SecurityManager, SecureConnectionsPasskeyInputStartsConfirmation){
+    start_sc_passkey_input_waiting_for_response();
+    sm_passkey_input(0x0040, 123456);
+    complete_first_passkey_round_with_bad_peer_confirm();
+}
+
+static void start_sc_passkey_display_waiting_for_response(void){
+    start_responder_pairing(IO_CAPABILITY_DISPLAY_ONLY,
+        SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING | SM_AUTHREQ_MITM_PROTECTION,
+        IO_CAPABILITY_KEYBOARD_ONLY,
+        SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING | SM_AUTHREQ_MITM_PROTECTION,
+        true);
+    send_sc_peer_public_key();
+    CHECK_EQUAL(1, passkey_display_requests);
+    CHECK_EQUAL(SM_SC_W4_CONFIRMATION, hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+}
+
+TEST(SecurityManager, SecureConnectionsPasskeyDisplayDecline){
+    start_sc_passkey_display_waiting_for_response();
+    mock_clear_packet_buffer();
+    sm_bonding_decline(0x0040);
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_FAILED, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_REASON_PASSKEY_ENTRY_FAILED, mock_packet_buffer()[9]);
+    CHECK_EQUAL(ERROR_CODE_AUTHENTICATION_FAILURE, pairing_complete_status);
+}
+
+TEST(SecurityManager, SecureConnectionsPasskeyDisplayStartsConfirmation){
+    start_sc_passkey_display_waiting_for_response();
+    complete_first_passkey_round_with_bad_peer_confirm();
+}
+
+TEST(SecurityManager, SecureConnectionsJustWorksDeclineDuringNonceGeneration){
+    start_secure_connections_just_works_pairing();
+    send_sc_peer_public_key();
+    sm_bonding_decline(0x0040);
+    CHECK_EQUAL(-1, pairing_complete_status);
+
+    send_sc_responder_confirmation();
+    send_sc_peer_random();
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_FAILED, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_REASON_UNSPECIFIED_REASON, mock_packet_buffer()[9]);
+    CHECK_EQUAL(ERROR_CODE_AUTHENTICATION_FAILURE, pairing_complete_status);
+}
+
+TEST(SecurityManager, SecureConnectionsJustWorksRequiresConfirmation){
+    start_secure_connections_just_works_pairing();
+    send_sc_peer_public_key();
+    send_sc_responder_confirmation();
+
+    // The peer's nonce completes the Just Works exchange.
+    send_sc_peer_random();
+    mock_clear_packet_buffer();
+    btstack_run_loop_embedded_execute_once();
+    mock_clear_packet_buffer();
+
+    CHECK_EQUAL(-1, pairing_complete_status);
+    sm_bonding_decline(0x0040);
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_FAILED, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_REASON_UNSPECIFIED_REASON, mock_packet_buffer()[9]);
+    CHECK_EQUAL(ERROR_CODE_AUTHENTICATION_FAILURE, pairing_complete_status);
+}
+
+TEST(SecurityManager, SecureConnectionsJustWorksConfirmDuringNonceGeneration){
+    start_secure_connections_just_works_pairing();
+    send_sc_peer_public_key();
+    sm_just_works_confirm(0x0040);
+
+    send_sc_responder_confirmation();
+    send_sc_peer_random();
+    CHECK_EQUAL(SM_CODE_PAIRING_RANDOM, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_SC_W2_CALCULATE_F5_SALT, hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+    CHECK_EQUAL(-1, pairing_complete_status);
+}
+
+TEST(SecurityManager, SecureConnectionsJustWorksConfirmAfterNonceExchange){
+    start_secure_connections_just_works_pairing();
+    send_sc_peer_public_key();
+    send_sc_responder_confirmation();
+    send_sc_peer_random();
+    CHECK_EQUAL(SM_CODE_PAIRING_RANDOM, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_SC_W4_USER_RESPONSE, hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+
+    sm_just_works_confirm(0x0040);
+    CHECK_EQUAL(SM_SC_W2_CALCULATE_F5_SALT, hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+    CHECK_EQUAL(-1, pairing_complete_status);
+}
+
+static void start_sc_numeric_comparison_waiting_for_response(void){
+    start_responder_pairing(IO_CAPABILITY_DISPLAY_YES_NO,
+        SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING | SM_AUTHREQ_MITM_PROTECTION,
+        IO_CAPABILITY_DISPLAY_YES_NO,
+        SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING | SM_AUTHREQ_MITM_PROTECTION);
+    CHECK_EQUAL(0, just_works_requests);
+    send_sc_peer_public_key();
+    send_sc_responder_confirmation();
+    send_sc_peer_random();
+    CHECK_EQUAL(SM_CODE_PAIRING_RANDOM, mock_packet_buffer()[8]);
+    mock_clear_packet_buffer();
+    uint8_t num_completed_packets_event[] = { 0x13, 0x05, 0x01, 0x40, 0x00, 0x01, 0x00 };
+    mock_simulate_hci_event(num_completed_packets_event, sizeof(num_completed_packets_event));
+    for (int i = 0; i < 4 && numeric_comparison_requests == 0; i++){
+        btstack_run_loop_embedded_execute_once();
+    }
+    CHECK_EQUAL(1, numeric_comparison_requests);
+    CHECK_EQUAL(SM_SC_W4_USER_RESPONSE, hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+}
+
+TEST(SecurityManager, SecureConnectionsNumericComparisonDecline){
+    start_sc_numeric_comparison_waiting_for_response();
+    sm_bonding_decline(0x0040);
+    btstack_run_loop_embedded_execute_once();
+    CHECK_EQUAL(SM_CODE_PAIRING_FAILED, mock_packet_buffer()[8]);
+    CHECK_EQUAL(SM_REASON_NUMERIC_COMPARISON_FAILED, mock_packet_buffer()[9]);
+    CHECK_EQUAL(ERROR_CODE_AUTHENTICATION_FAILURE, pairing_complete_status);
+}
+
+TEST(SecurityManager, SecureConnectionsNumericComparisonConfirm){
+    start_sc_numeric_comparison_waiting_for_response();
+    sm_numeric_comparison_confirm(0x0040);
+    CHECK_EQUAL(SM_SC_W2_CALCULATE_F5_SALT, hci_connection_for_handle(0x0040)->sm_connection.sm_engine_state);
+    CHECK_EQUAL(-1, pairing_complete_status);
 }
 
 TEST(SecurityManager, MainTest){
