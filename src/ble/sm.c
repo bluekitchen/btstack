@@ -2737,6 +2737,10 @@ static void sm_run_state_sc_send_pairing_random(sm_connection_t *connection) {
             if (setup->sm_stk_generation_method == NUMERIC_COMPARISON){
                 log_info("SM_SC_SEND_PAIRING_RANDOM B1");
                 connection->sm_engine_state = SM_SC_W2_CALCULATE_G2;
+            } else if ((setup->sm_stk_generation_method == JUST_WORKS) &&
+                       (setup->sm_user_response == SM_USER_RESPONSE_PENDING)){
+                // Just Works requested confirmation after the Pairing Response, wait for user
+                connection->sm_engine_state = SM_SC_W4_USER_RESPONSE;
             } else {
                 log_info("SM_SC_SEND_PAIRING_RANDOM B2");
                 sm_sc_prepare_dhkey_check(connection);

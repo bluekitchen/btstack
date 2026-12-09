@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - hci_transport_h5: fix handling of empty link control config packets on active link
 - L2CAP: correctly cancel an outgoing Classic channel before its ACL connection completes
 - SM: enforce pairing decline during nonce exchange
+- SM: await user confirmation in LE Secure Connection Just Works pairing mode
 - AVDTP Util: limit Content Protection data
 - AVRCP Controller: reset element-attribute parser state between responses
 - AVRCP Browsing Target: fix AVRCP_SUBEVENT_BROWSING_SEARCH
