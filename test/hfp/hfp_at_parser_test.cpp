@@ -319,7 +319,7 @@ TEST(HFPParser, HFP_HF_ERROR){
 }
 
 TEST(HFPParser, HFP_HF_EXTENDED_AUDIO_GATEWAY_ERROR){
-    snprintf(packet, sizeof(packet), "\r\n%s:%d\r\n", HFP_EXTENDED_AUDIO_GATEWAY_ERROR, HFP_CME_ERROR_NO_NETWORK_SERVICE);
+    snprintf(packet, sizeof(packet), "\r\n%s: %d\r\n", HFP_EXTENDED_AUDIO_GATEWAY_ERROR, HFP_CME_ERROR_NO_NETWORK_SERVICE);
 
     parse_hf(packet);
     CHECK_EQUAL(HFP_CMD_EXTENDED_AUDIO_GATEWAY_ERROR, context.command);

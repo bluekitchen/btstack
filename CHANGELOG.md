@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - AVRCP Browsing Target: fix AVRCP_SUBEVENT_BROWSING_SEARCH
 - BNEP: free queued packets on disconnect, drop packets when queue is full, honor negotiated MTU
 - HFP HF: support codec negotiation with active audio connection
+- HFP AG: fix syntax for +CME: <err>
 - gatt_client, avdtp, avrcp, hid_host: validate nested SDP descriptors
 - sdp_util: avoid OOB read in SDP Attribute List
 - btstack_hid_parser: ignore reserved global items

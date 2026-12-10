@@ -513,6 +513,15 @@ TEST(HFP_AG_VRA, test_send_error_HFP_VRA_OFF) {
     check_equal_cmd_error();
 }
 
+TEST(HFP_AG_VRA, test_send_extended_audio_gateway_error) {
+    hfp_connection->rfcomm_cid = 1;
+    hfp_connection->enable_extended_audio_gateway_error_report = 1;
+
+    CHECK_EQUAL(ERROR_CODE_SUCCESS, hfp_ag_report_extended_audio_gateway_error_result_code(
+            hfp_connection->acl_handle, HFP_CME_ERROR_NO_NETWORK_SERVICE));
+    STRCMP_EQUAL("+CME ERROR: 30", get_next_hfp_ag_command());
+}
+
 TEST(HFP_AG_VRA, test_send_error_HFP_VRA_ACTIVE) {
     hfp_connection->vra_engine_current_state = HFP_VRA_ACTIVE;
     test_hfp_ag_vra_state_machine(hfp_connection, HFP_AG_VRA_EVENT_HF_ACTIVATE);
