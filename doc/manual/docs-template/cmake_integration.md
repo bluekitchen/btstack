@@ -204,7 +204,7 @@ Pass port-wide definitions and include directories needed to preprocess `btstack
 
 ### Declare or include application requirements
 
-Most ports include BTstack's shared application catalog `example/equirements.cmake`. It declares each application, its sources, and its `NEEDS`; no target is created at this stage. A port can also declare its own application with `btstack_declare_application` using the same format.
+Most ports include BTstack's shared application catalog `example/requirements.cmake`. It declares each application, its sources, and its `NEEDS`; no target is created at this stage. A port can also declare its own application with `btstack_declare_application` using the same format.
 
 ```cmake
 include("${BTSTACK_ROOT}/example/requirements.cmake")
