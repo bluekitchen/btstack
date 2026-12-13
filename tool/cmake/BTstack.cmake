@@ -45,7 +45,7 @@ set(btstack_group_conditional_dependencies_audio_player
 )
 set(btstack_group_dependencies_hci_transport_em9304_spi ring-buffer)
 set(btstack_group_dependencies_hci_transport_h5 slip)
-set(btstack_group_dependencies_platform_posix_uart slip)
+set(btstack_group_conditional_dependencies_platform_posix_uart ENABLE_H5 slip)
 set(btstack_group_dependencies_gatt
     att-db
     att-db-util
@@ -65,7 +65,6 @@ set(btstack_group_dependencies_platform_posix_audio
     platform-posix-wav
 )
 set(btstack_group_dependencies_platform_posix
-    slip
     platform-posix-audio
     platform-posix-hal-led
     platform-posix-link-key-db-fs

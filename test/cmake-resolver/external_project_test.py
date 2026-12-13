@@ -28,6 +28,29 @@ class ExternalProjectTest(unittest.TestCase):
         return subprocess.run(["cmake", *map(str, args)], cwd=self.directory,
                               env=self.env, text=True, capture_output=True)
 
+    def test_posix_uart_h5_config_selects_slip(self):
+        source = self.directory / "posix-uart"
+        source.mkdir()
+        (source / "btstack_config.h").write_text(
+            '#ifdef TEST_H5\n#define ENABLE_H5\n#endif\n', encoding="utf-8")
+        (source / "CMakeLists.txt").write_text(
+            'cmake_minimum_required(VERSION 3.18)\nproject(posix_uart C)\n'
+            'include("${BTSTACK_MODULE}")\n'
+            'if(WITH_H5)\n  set(defs TEST_H5)\nendif()\n'
+            'btstack_add_library(btstack CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/btstack_config.h" '
+            'GROUPS platform-posix-uart CONFIG_DEFINITIONS ${defs})\n'
+            'get_target_property(sources btstack SOURCES)\n'
+            'string(JOIN ";" sources_text ${sources})\n'
+            'if(WITH_H5 AND NOT sources_text MATCHES "btstack_slip.c")\n'
+            '  message(FATAL_ERROR "SLIP source missing")\n'
+            'elseif(NOT WITH_H5 AND sources_text MATCHES "btstack_slip.c")\n'
+            '  message(FATAL_ERROR "Unexpected SLIP source")\nendif()\n', encoding="utf-8")
+        for enabled in (False, True):
+            result = self.cmake("-S", source, "-B", self.directory / ("h5-on" if enabled else "h5-off"),
+                                f"-DBTSTACK_MODULE={ROOT / 'tool/cmake/BTstack.cmake'}",
+                                f"-DWITH_H5={'ON' if enabled else 'OFF'}")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_modplayer_conditional_dependency(self):
         source = self.directory / "modplayer"
         source.mkdir()
