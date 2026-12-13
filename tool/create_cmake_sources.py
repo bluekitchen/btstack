@@ -254,35 +254,6 @@ EXPLICIT_GROUP_SOURCES = {
     ],
 }
 
-LWIP_GROUPS = [
-    "lwip-core",
-    "lwip-ipv4",
-    "lwip-netif",
-]
-
-PLATFORM_POSIX_GROUPS = [
-    "platform-posix-audio-portaudio",
-    "platform-posix-audio-sdl2",
-    "platform-posix-hal-led",
-    "platform-posix-link-key-db-fs",
-    "platform-posix-main-config",
-    "platform-posix-network",
-    "platform-posix-run-loop",
-    "platform-posix-sco-bridge",
-    "platform-posix-signal",
-    "platform-posix-stdin",
-    "platform-posix-tlv",
-    "platform-posix-uart",
-    "platform-posix-hci-dump",
-    "platform-posix-wav",
-]
-
-PLATFORM_POSIX_AUDIO_GROUPS = [
-    "platform-posix-audio-portaudio",
-    "platform-posix-audio-sdl2",
-    "platform-posix-wav",
-]
-
 # Repository-relative inventory paths used by individual catalog sources.
 # Associations apply to every group containing the source, including aggregates.
 # Conditional includes are deliberately conservative; alternative external SDK
@@ -408,15 +379,6 @@ CLASSIC_CONVENIENCE_GROUPS = {
     ],
 }
 
-GATT_IMPLEMENTATION_GROUPS = (
-    "att-db",
-    "att-db-util",
-    "att-dispatch",
-    "gatt-server",
-    "gatt-client",
-    "gatt-service-client",
-)
-
 # Leaf groups added while incrementally splitting the broad core group. Their
 # sources intentionally remain in core for existing ports; collection helpers
 # remove duplicates when a resolver selects both groups.
@@ -498,13 +460,10 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
         if role not in ("client", "server"):
             raise RuntimeError(f"GATT service group '{group}' has invalid role '{role}'")
 
-    def sources_for(source_groups: list[str]) -> list[str]:
-        return [source for group in source_groups for source in groups[group]]
-
     groups["gatt-service-clients"] = []
     groups["gatt-service-servers"] = []
     groups["gatt-services"] = []
-    groups["gatt"] = sources_for(GATT_IMPLEMENTATION_GROUPS)
+    groups["gatt"] = []
     # This aggregate owns no sources; the resolver selects its components.
     groups["ble-all"] = []
 
@@ -519,10 +478,10 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
             )
         groups[aggregate] = []
 
-    groups["third-party-lwip"] = sources_for(LWIP_GROUPS)
+    groups["third-party-lwip"] = []
     groups["third-party-bluedroid-sbc"] = []
-    groups["platform-posix-audio"] = sources_for(PLATFORM_POSIX_AUDIO_GROUPS)
-    groups["platform-posix"] = sources_for(PLATFORM_POSIX_GROUPS)
+    groups["platform-posix-audio"] = []
+    groups["platform-posix"] = []
 
     return groups, unclassified
 

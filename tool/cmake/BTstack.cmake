@@ -46,7 +46,39 @@ set(btstack_group_conditional_dependencies_audio_player
 set(btstack_group_dependencies_hci_transport_em9304_spi ring-buffer)
 set(btstack_group_dependencies_hci_transport_h5 slip)
 set(btstack_group_dependencies_platform_posix_uart slip)
-set(btstack_group_dependencies_platform_posix slip)
+set(btstack_group_dependencies_gatt
+    att-db
+    att-db-util
+    att-dispatch
+    gatt-server
+    gatt-client
+    gatt-service-client
+)
+set(btstack_group_dependencies_third_party_lwip
+    lwip-core
+    lwip-ipv4
+    lwip-netif
+)
+set(btstack_group_dependencies_platform_posix_audio
+    platform-posix-audio-portaudio
+    platform-posix-audio-sdl2
+    platform-posix-wav
+)
+set(btstack_group_dependencies_platform_posix
+    slip
+    platform-posix-audio
+    platform-posix-hal-led
+    platform-posix-link-key-db-fs
+    platform-posix-main-config
+    platform-posix-network
+    platform-posix-run-loop
+    platform-posix-sco-bridge
+    platform-posix-signal
+    platform-posix-stdin
+    platform-posix-tlv
+    platform-posix-uart
+    platform-posix-hci-dump
+)
 set(btstack_group_dependencies_gatt_service_clients
     gatt-service-ancs-client
     gatt-service-battery-service-client

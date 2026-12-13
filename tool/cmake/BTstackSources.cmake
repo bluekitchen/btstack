@@ -932,18 +932,9 @@ set(btstack_include_directories_fsm
     src
 )
 
-set(btstack_sources_gatt
-    src/ble/att_db.c
-    src/ble/att_db_util.c
-    src/ble/att_dispatch.c
-    src/ble/att_server.c
-    src/ble/gatt_client.c
-    src/ble/gatt_service_client.c
-)
+set(btstack_sources_gatt "")
 
-set(btstack_include_directories_gatt
-    src
-)
+set(btstack_include_directories_gatt "")
 
 set(btstack_sources_gatt_client
     src/ble/gatt_client.c
@@ -1513,44 +1504,15 @@ set(btstack_include_directories_platform_linux_audio_alsa
     platform/linux
 )
 
-set(btstack_sources_platform_posix
-    platform/posix/btstack_audio_portaudio.c
-    platform/posix/btstack_audio_sdl2.c
-    platform/posix/hal_led_posix.c
-    platform/posix/btstack_link_key_db_fs.c
-    platform/posix/btstack_main_config.c
-    platform/posix/btstack_network_posix.c
-    platform/posix/btstack_run_loop_posix.c
-    platform/posix/btstack_sco_transport_posix_i2s_test_bridge.c
-    platform/posix/btstack_signal.c
-    platform/posix/btstack_stdin_posix.c
-    platform/posix/btstack_tlv_posix.c
-    platform/posix/btstack_uart_posix.c
-    platform/posix/hci_dump_posix_fs.c
-    platform/posix/hci_dump_posix_stdout.c
-    platform/posix/wav_util.c
-)
+set(btstack_sources_platform_posix "")
 
 set(btstack_include_directories_platform_posix
     3rd-party/tinydir
-    src
-    platform/posix
 )
 
-set(btstack_component_dependencies_platform_posix
-    3rd-party/tinydir
-)
+set(btstack_sources_platform_posix_audio "")
 
-set(btstack_sources_platform_posix_audio
-    platform/posix/btstack_audio_portaudio.c
-    platform/posix/btstack_audio_sdl2.c
-    platform/posix/wav_util.c
-)
-
-set(btstack_include_directories_platform_posix_audio
-    src
-    platform/posix
-)
+set(btstack_include_directories_platform_posix_audio "")
 
 set(btstack_sources_platform_posix_audio_portaudio
     platform/posix/btstack_audio_portaudio.c
@@ -1827,29 +1789,7 @@ set(btstack_include_directories_third_party_lc3_google
     3rd-party/lc3-google/include
 )
 
-set(btstack_sources_third_party_lwip
-    3rd-party/lwip/core/src/core/def.c
-    3rd-party/lwip/core/src/core/inet_chksum.c
-    3rd-party/lwip/core/src/core/init.c
-    3rd-party/lwip/core/src/core/ip.c
-    3rd-party/lwip/core/src/core/mem.c
-    3rd-party/lwip/core/src/core/memp.c
-    3rd-party/lwip/core/src/core/netif.c
-    3rd-party/lwip/core/src/core/pbuf.c
-    3rd-party/lwip/core/src/core/tcp.c
-    3rd-party/lwip/core/src/core/tcp_in.c
-    3rd-party/lwip/core/src/core/tcp_out.c
-    3rd-party/lwip/core/src/core/timeouts.c
-    3rd-party/lwip/core/src/core/udp.c
-    3rd-party/lwip/core/src/core/ipv4/acd.c
-    3rd-party/lwip/core/src/core/ipv4/dhcp.c
-    3rd-party/lwip/core/src/core/ipv4/etharp.c
-    3rd-party/lwip/core/src/core/ipv4/icmp.c
-    3rd-party/lwip/core/src/core/ipv4/ip4.c
-    3rd-party/lwip/core/src/core/ipv4/ip4_addr.c
-    3rd-party/lwip/core/src/core/ipv4/ip4_frag.c
-    3rd-party/lwip/core/src/netif/ethernet.c
-)
+set(btstack_sources_third_party_lwip "")
 
 set(btstack_include_directories_third_party_lwip
     src
