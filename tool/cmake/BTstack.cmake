@@ -84,7 +84,56 @@ set(btstack_group_configuration_requirements_link_key_db_tlv
 )
 set(btstack_group_dependencies_classic_all
     requires-enable-classic
-    hid-parser
+    classic-bnep
+    classic-a2dp
+    classic-a2dp-sink
+    classic-a2dp-source
+    classic-avdtp
+    classic-avdtp-acceptor
+    classic-avdtp-initiator
+    classic-avdtp-sink
+    classic-avdtp-source
+    classic-avdtp-util
+    classic-avrcp
+    classic-avrcp-browsing
+    classic-avrcp-browsing-controller
+    classic-avrcp-browsing-target
+    classic-avrcp-controller
+    classic-avrcp-cover-art-client
+    classic-avrcp-media-item-iterator
+    classic-avrcp-target
+    classic-btstack-cvsd-plc
+    classic-btstack-sbc-bluedroid
+    classic-btstack-sbc-decoder-bluedroid
+    classic-btstack-sbc-encoder-bluedroid
+    classic-btstack-sbc-plc
+    classic-device-id-server
+    classic-gatt-sdp
+    classic-goep-client
+    classic-goep-server
+    classic-hfp
+    classic-hfp-ag
+    classic-hfp-codec
+    classic-hfp-gsm-model
+    classic-hfp-hf
+    classic-hfp-msbc
+    classic-hid-device
+    classic-hid-host
+    classic-hsp-ag
+    classic-hsp-hs
+    classic-obex-iterator
+    classic-obex-message-builder
+    classic-obex-parser
+    classic-obex-srm-client
+    classic-obex-srm-server
+    classic-pan
+    classic-pbap-client
+    classic-rfcomm
+    classic-sdp-client
+    classic-sdp-client-rfcomm
+    classic-sdp-server
+    classic-sdp-util
+    classic-spp-server
 )
 set(btstack_group_dependencies_classic_avdtp_util
     requires-enable-classic
@@ -143,12 +192,12 @@ set(btstack_group_dependencies_classic_obex_srm_server
 set(btstack_group_dependencies_classic_pan
     requires-enable-classic
 )
-set(btstack_group_dependencies_bnep
+set(btstack_group_dependencies_classic_bnep
     l2cap
     requires-enable-classic
 )
 set(btstack_group_dependencies_bnep_lwip
-    bnep
+    classic-bnep
     ring-buffer
 )
 # The implementation and configuration are selected by the port.

@@ -26,7 +26,6 @@ set(btstack_source_groups
     base64
     ble-all
     ble-core
-    bnep
     bnep-lwip
     chipset-atwilc3000
     chipset-bcm
@@ -65,6 +64,7 @@ set(btstack_source_groups
     classic-avrcp-cover-art-client
     classic-avrcp-media-item-iterator
     classic-avrcp-target
+    classic-bnep
     classic-btstack-cvsd-plc
     classic-btstack-sbc
     classic-btstack-sbc-bluedroid
@@ -262,14 +262,6 @@ set(btstack_sources_ble_core
 )
 
 set(btstack_include_directories_ble_core
-    src
-)
-
-set(btstack_sources_bnep
-    src/classic/bnep.c
-)
-
-set(btstack_include_directories_bnep
     src
 )
 
@@ -491,69 +483,9 @@ set(btstack_include_directories_classic_a2dp_source
     src
 )
 
-set(btstack_sources_classic_all
-    src/classic/a2dp.c
-    src/classic/a2dp_sink.c
-    src/classic/a2dp_source.c
-    src/classic/avdtp.c
-    src/classic/avdtp_acceptor.c
-    src/classic/avdtp_initiator.c
-    src/classic/avdtp_sink.c
-    src/classic/avdtp_source.c
-    src/classic/avdtp_util.c
-    src/classic/avrcp.c
-    src/classic/avrcp_browsing.c
-    src/classic/avrcp_browsing_controller.c
-    src/classic/avrcp_browsing_target.c
-    src/classic/avrcp_controller.c
-    src/classic/avrcp_cover_art_client.c
-    src/classic/avrcp_media_item_iterator.c
-    src/classic/avrcp_target.c
-    src/classic/btstack_cvsd_plc.c
-    src/classic/btstack_sbc_bluedroid.c
-    src/classic/btstack_sbc_decoder_bluedroid.c
-    src/classic/btstack_sbc_encoder_bluedroid.c
-    src/classic/btstack_sbc_plc.c
-    src/classic/device_id_server.c
-    src/classic/gatt_sdp.c
-    src/classic/goep_client.c
-    src/classic/goep_server.c
-    src/classic/hfp.c
-    src/classic/hfp_ag.c
-    src/classic/hfp_codec.c
-    src/classic/hfp_gsm_model.c
-    src/classic/hfp_hf.c
-    src/classic/hfp_msbc.c
-    src/classic/hid_device.c
-    src/classic/hid_host.c
-    src/classic/hsp_ag.c
-    src/classic/hsp_hs.c
-    src/classic/obex_iterator.c
-    src/classic/obex_message_builder.c
-    src/classic/obex_parser.c
-    src/classic/obex_srm_client.c
-    src/classic/obex_srm_server.c
-    src/classic/pan.c
-    src/classic/pbap_client.c
-    src/classic/rfcomm.c
-    src/classic/sdp_client.c
-    src/classic/sdp_client_rfcomm.c
-    src/classic/sdp_server.c
-    src/classic/sdp_util.c
-    src/classic/spp_server.c
-)
+set(btstack_sources_classic_all "")
 
-set(btstack_include_directories_classic_all
-    src
-)
-
-set(btstack_component_dependencies_classic_all
-    3rd-party/bluedroid/decoder
-    3rd-party/bluedroid/encoder
-    3rd-party/lc3-google
-    3rd-party/md5
-    3rd-party/yxml
-)
+set(btstack_include_directories_classic_all "")
 
 set(btstack_sources_classic_avdtp
     src/classic/avdtp.c
@@ -664,6 +596,14 @@ set(btstack_sources_classic_avrcp_target
 )
 
 set(btstack_include_directories_classic_avrcp_target
+    src
+)
+
+set(btstack_sources_classic_bnep
+    src/classic/bnep.c
+)
+
+set(btstack_include_directories_classic_bnep
     src
 )
 

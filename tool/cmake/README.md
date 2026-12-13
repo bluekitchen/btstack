@@ -87,7 +87,7 @@ source selections consistent with `ENABLE_SEGGER_RTT`.
 
 ## lwIP providers
 
-`bnep-lwip` depends on BTstack's `bnep` group and the port's `lwip`
+`bnep-lwip` depends on BTstack's `classic-bnep` group and the port's `lwip`
 capability. After declaring the port, a port using the bundled NO_SYS
 integration and its HTTP and DHCP services can register all three with:
 

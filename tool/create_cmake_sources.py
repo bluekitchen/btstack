@@ -23,8 +23,7 @@ from pathlib import Path
 # gatt-services are convenience aggregates; they intentionally overlap leaf
 # groups. The resolver decides which of these groups a port should use.
 # Classic sources are leaf groups too; classic-all is their convenience aggregate.
-# BNEP and link-key database providers remain separate because their selection
-# semantics differ from normal Classic protocol/profile sources.
+# Link-key database providers remain separate for port-specific selection.
 RULES = [
     # Shared platform sources. le_device_db_fs.c is explicitly excluded below
     # because it is deprecated in favor of src/ble/le_device_db_tlv.c.
@@ -67,7 +66,6 @@ RULES = [
     ("src/classic/btstack_link_key_db_memory.c", "link-key-db-memory"),
     ("src/classic/btstack_link_key_db_static.c", "link-key-db-static"),
     ("src/classic/btstack_link_key_db_tlv.c", "link-key-db-tlv"),
-    ("src/classic/bnep.c", "bnep"),
     ("src/btstack_audio_generator.c", "audio-player"),
     ("src/btstack_audio_player.c", "audio-player"),
     ("src/btstack_audio_song.c", "audio-player"),
@@ -520,8 +518,8 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
     # This aggregate owns no sources; the resolver selects its components.
     groups["ble-all"] = []
 
-    classic_leaf_groups = sorted(group for group in groups if group.startswith("classic-"))
-    groups["classic-all"] = sources_for(classic_leaf_groups)
+    # The resolver composes this aggregate from Classic groups and BNEP.
+    groups["classic-all"] = []
     for aggregate, leaf_groups in CLASSIC_CONVENIENCE_GROUPS.items():
         missing_groups = [group for group in leaf_groups if group not in groups]
         if missing_groups:
