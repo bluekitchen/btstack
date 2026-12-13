@@ -60,6 +60,8 @@ RULES = [
     # The SLIP wrapper is an implementation detail of H5, not a transport.
     ("src/btstack_uart_slip_wrapper.c", "hci-transport-h5"),
     ("src/btstack_tlv_none.c", "tlv-none"),
+    ("src/l2cap.c", "l2cap"),
+    ("src/l2cap_signaling.c", "l2cap"),
     ("src/ble/le_device_db_memory.c", "le-device-db-memory"),
     ("src/ble/le_device_db_tlv.c", "le-device-db-tlv"),
     ("src/classic/btstack_link_key_db_memory.c", "link-key-db-memory"),
@@ -379,17 +381,6 @@ CLASSIC_CONVENIENCE_GROUPS = {
     ],
 }
 
-# Leaf groups added while incrementally splitting the broad core group. Their
-# sources intentionally remain in core for existing ports; collection helpers
-# remove duplicates when a resolver selects both groups.
-CORE_LEAF_SOURCES = {
-    "l2cap": [
-        "src/l2cap.c",
-        "src/l2cap_signaling.c",
-    ],
-}
-
-
 def matches(path: str, pattern: str) -> bool:
     """Match a path with * limited to one path component."""
     expression = ""
@@ -435,12 +426,6 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
         for relative in sources:
             if not (root / relative).is_file():
                 raise RuntimeError(f"Explicit source group '{group}' references missing file: {relative}")
-        groups[group] = sources
-
-    for group, sources in CORE_LEAF_SOURCES.items():
-        for relative in sources:
-            if not (root / relative).is_file():
-                raise RuntimeError(f"Core leaf group '{group}' references missing file: {relative}")
         groups[group] = sources
 
     # The shared gatt-service-client helper is not a service leaf. Clients that

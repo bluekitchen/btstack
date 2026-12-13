@@ -198,6 +198,7 @@ set(btstack_group_dependencies_classic_all
     classic-spp-server
 )
 set(btstack_group_dependencies_classic_avdtp_util
+    l2cap
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avrcp_media_item_iterator
@@ -240,6 +241,7 @@ set(btstack_group_dependencies_classic_gatt_sdp
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_goep_server
+    l2cap
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_hfp_codec
@@ -562,14 +564,6 @@ set(btstack_group_dependencies_classic_spp_server
 
 # Ports explicitly select an RTT core, printf and syscall retargeting as
 # needed, and provide matching headers when ENABLE_SEGGER_RTT is enabled.
-
-# During the incremental split, l2cap sources remain in the legacy core group
-# as well as their l2cap leaf group. Group object targets give each source one
-# owner, so exclude the compatibility copy from core there. Legacy source-list
-# consumers continue to receive the overlapping core list unchanged.
-set(btstack_group_object_excluded_sources_core
-    ${btstack_sources_l2cap}
-)
 
 # Resolve a source-group dependency closure in dependency-first order.
 #
@@ -1856,11 +1850,6 @@ function(btstack_add_scoped_group_object_library)
     set(target "${ARG_TARGET_PREFIX}_group_${group_suffix}_${definition_hash}_objects")
     if(NOT TARGET ${target})
         set(group_relative_sources ${btstack_sources_${group_suffix}})
-        set(exclusion_variable "btstack_group_object_excluded_sources_${group_suffix}")
-        if(DEFINED ${exclusion_variable})
-            list(REMOVE_ITEM group_relative_sources ${${exclusion_variable}})
-        endif()
-
         if(NOT group_relative_sources)
             set(${ARG_OUTPUT_TARGET} "" PARENT_SCOPE)
             return()

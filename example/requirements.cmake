@@ -99,9 +99,10 @@ btstack_declare_application(hid_host_demo
     NEEDS classic-hid-host hid-parser
 )
 
-foreach(example IN ITEMS dut_mode_classic gap_dedicated_bonding gap_inquiry gap_link_keys)
+foreach(example IN ITEMS dut_mode_classic gap_inquiry gap_link_keys)
     btstack_declare_application(${example} SOURCES ${example}.c NEEDS core ENABLE_CLASSIC)
 endforeach()
+btstack_declare_application(gap_dedicated_bonding SOURCES gap_dedicated_bonding.c NEEDS l2cap ENABLE_CLASSIC)
 
 btstack_declare_application(pbap_client_demo SOURCES pbap_client_demo.c NEEDS classic-pbap-client)
 btstack_declare_application(pan_lwip_http_server

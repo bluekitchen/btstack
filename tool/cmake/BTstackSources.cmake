@@ -909,8 +909,6 @@ set(btstack_sources_core
     src/hci_dump_dispatch.c
     src/hci_event.c
     src/hci_event_builder.c
-    src/l2cap.c
-    src/l2cap_signaling.c
 )
 
 set(btstack_include_directories_core
