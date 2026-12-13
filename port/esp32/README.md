@@ -66,6 +66,15 @@ It can be compiled out-of-tree by setting the environment variable BTSTACK_ROOT,
 
     BTSTACK_ROOT=/path/to/btstack EXAMPLE='gatt_streamer_server' idf.py build
 
+Custom applications use the `core` source group by default. Select additional
+groups with the `BTSTACK_ESP32_CUSTOM_GROUPS` CMake variable, for example:
+
+```sh
+idf.py -D BTSTACK_ESP32_CUSTOM_GROUPS=l2cap build
+```
+
+For multiple groups, pass a semicolon-separated list in quotes.
+
 
 ## Limitations
 
