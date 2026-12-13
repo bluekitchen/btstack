@@ -570,10 +570,22 @@ else()
 
     btstack_resolve_example_for_port(test-audio a2dp_sink_demo
         a2dp_sink_groups a2dp_sink_configurations)
-    foreach(group IN ITEMS classic-btstack-sbc third-party-bluedroid-sbc)
+    foreach(group IN ITEMS classic-btstack-sbc-bluedroid classic-btstack-sbc-plc
+            third-party-bluedroid-sbc-decoder third-party-bluedroid-sbc-encoder)
         list(FIND a2dp_sink_groups ${group} group_index)
         if(group_index EQUAL -1)
             message(FATAL_ERROR "a2dp_sink_demo did not resolve ${group}")
+        endif()
+    endforeach()
+    foreach(group IN ITEMS classic-btstack-sbc classic-btstack-sbc-decoder-bluedroid
+            classic-btstack-sbc-encoder-bluedroid third-party-bluedroid-sbc)
+        if(group IN_LIST a2dp_sink_groups)
+            message(FATAL_ERROR "a2dp_sink_demo unexpectedly resolved ${group}")
+        endif()
+    endforeach()
+    foreach(group IN ITEMS classic_btstack_sbc third_party_bluedroid_sbc)
+        if(btstack_sources_${group})
+            message(FATAL_ERROR "${group} must not own sources")
         endif()
     endforeach()
 

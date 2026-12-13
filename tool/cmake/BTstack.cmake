@@ -176,19 +176,34 @@ set(btstack_group_dependencies_classic_btstack_cvsd_plc
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc
+    classic-btstack-sbc-bluedroid
+    classic-btstack-sbc-decoder-bluedroid
+    classic-btstack-sbc-encoder-bluedroid
+    classic-btstack-sbc-plc
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc_bluedroid
+    core
+    classic-btstack-sbc-plc
+    third-party-bluedroid-sbc-decoder
+    third-party-bluedroid-sbc-encoder
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc_decoder_bluedroid
+    classic-btstack-sbc-plc
+    third-party-bluedroid-sbc-decoder
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc_encoder_bluedroid
+    third-party-bluedroid-sbc-encoder
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_btstack_sbc_plc
     requires-enable-classic
+)
+set(btstack_group_dependencies_third_party_bluedroid_sbc
+    third-party-bluedroid-sbc-decoder
+    third-party-bluedroid-sbc-encoder
 )
 set(btstack_group_dependencies_classic_gatt_sdp
     requires-enable-classic
@@ -469,8 +484,7 @@ set(btstack_group_dependencies_classic_a2dp
 set(btstack_group_dependencies_classic_a2dp_sink
     classic-a2dp
     classic-avdtp-sink
-    classic-btstack-sbc
-    third-party-bluedroid-sbc
+    classic-btstack-sbc-bluedroid
     requires-enable-classic
 )
 set(btstack_group_dependencies_classic_avdtp_source

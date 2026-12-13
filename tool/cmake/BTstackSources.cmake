@@ -615,21 +615,9 @@ set(btstack_include_directories_classic_btstack_cvsd_plc
     src
 )
 
-set(btstack_sources_classic_btstack_sbc
-    src/classic/btstack_sbc_bluedroid.c
-    src/classic/btstack_sbc_decoder_bluedroid.c
-    src/classic/btstack_sbc_encoder_bluedroid.c
-    src/classic/btstack_sbc_plc.c
-)
+set(btstack_sources_classic_btstack_sbc "")
 
-set(btstack_include_directories_classic_btstack_sbc
-    src
-)
-
-set(btstack_component_dependencies_classic_btstack_sbc
-    3rd-party/bluedroid/decoder
-    3rd-party/bluedroid/encoder
-)
+set(btstack_include_directories_classic_btstack_sbc "")
 
 set(btstack_sources_classic_btstack_sbc_bluedroid
     src/classic/btstack_sbc_bluedroid.c
@@ -1767,30 +1755,7 @@ set(btstack_include_directories_slip
     src
 )
 
-set(btstack_sources_third_party_bluedroid_sbc
-    3rd-party/bluedroid/decoder/srce/alloc.c
-    3rd-party/bluedroid/decoder/srce/bitalloc-sbc.c
-    3rd-party/bluedroid/decoder/srce/bitalloc.c
-    3rd-party/bluedroid/decoder/srce/bitstream-decode.c
-    3rd-party/bluedroid/decoder/srce/decoder-oina.c
-    3rd-party/bluedroid/decoder/srce/decoder-private.c
-    3rd-party/bluedroid/decoder/srce/decoder-sbc.c
-    3rd-party/bluedroid/decoder/srce/dequant.c
-    3rd-party/bluedroid/decoder/srce/framing-sbc.c
-    3rd-party/bluedroid/decoder/srce/framing.c
-    3rd-party/bluedroid/decoder/srce/oi_codec_version.c
-    3rd-party/bluedroid/decoder/srce/synthesis-8-generated.c
-    3rd-party/bluedroid/decoder/srce/synthesis-dct8.c
-    3rd-party/bluedroid/decoder/srce/synthesis-sbc.c
-    3rd-party/bluedroid/encoder/srce/sbc_analysis.c
-    3rd-party/bluedroid/encoder/srce/sbc_dct_coeffs.c
-    3rd-party/bluedroid/encoder/srce/sbc_dct.c
-    3rd-party/bluedroid/encoder/srce/sbc_enc_bit_alloc_mono.c
-    3rd-party/bluedroid/encoder/srce/sbc_enc_bit_alloc_ste.c
-    3rd-party/bluedroid/encoder/srce/sbc_enc_coeffs.c
-    3rd-party/bluedroid/encoder/srce/sbc_encoder.c
-    3rd-party/bluedroid/encoder/srce/sbc_packing.c
-)
+set(btstack_sources_third_party_bluedroid_sbc "")
 
 set(btstack_include_directories_third_party_bluedroid_sbc
     3rd-party/bluedroid/decoder/include

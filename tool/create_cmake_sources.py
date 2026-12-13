@@ -260,11 +260,6 @@ LWIP_GROUPS = [
     "lwip-netif",
 ]
 
-BLUEDROID_SBC_GROUPS = [
-    "third-party-bluedroid-sbc-decoder",
-    "third-party-bluedroid-sbc-encoder",
-]
-
 PLATFORM_POSIX_GROUPS = [
     "platform-posix-audio-portaudio",
     "platform-posix-audio-sdl2",
@@ -522,10 +517,10 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
                 f"Classic convenience group '{aggregate}' references missing groups: "
                 + ", ".join(missing_groups)
             )
-        groups[aggregate] = sources_for(leaf_groups)
+        groups[aggregate] = []
 
     groups["third-party-lwip"] = sources_for(LWIP_GROUPS)
-    groups["third-party-bluedroid-sbc"] = sources_for(BLUEDROID_SBC_GROUPS)
+    groups["third-party-bluedroid-sbc"] = []
     groups["platform-posix-audio"] = sources_for(PLATFORM_POSIX_AUDIO_GROUPS)
     groups["platform-posix"] = sources_for(PLATFORM_POSIX_GROUPS)
 
