@@ -1021,21 +1021,9 @@ set(btstack_include_directories_gatt_service_client
     src
 )
 
-set(btstack_sources_gatt_service_clients
-    src/ble/gatt-service/ancs_client.c
-    src/ble/gatt-service/battery_service_client.c
-    src/ble/gatt-service/device_information_service_client.c
-    src/ble/gatt-service/hids_host.c
-    src/ble/gatt-service/immediate_alert_service_client.c
-    src/ble/gatt-service/link_loss_service_client.c
-    src/ble/gatt-service/object_transfer_service_client.c
-    src/ble/gatt-service/scan_parameters_service_client.c
-    src/ble/gatt-service/tx_power_service_client.c
-)
+set(btstack_sources_gatt_service_clients "")
 
-set(btstack_include_directories_gatt_service_clients
-    src
-)
+set(btstack_include_directories_gatt_service_clients "")
 
 set(btstack_sources_gatt_service_cycling_power_service_server
     src/ble/gatt-service/cycling_power_service_server.c
@@ -1165,27 +1153,9 @@ set(btstack_include_directories_gatt_service_scan_parameters_service_server
     src
 )
 
-set(btstack_sources_gatt_service_servers
-    src/ble/gatt-service/battery_service_server.c
-    src/ble/gatt-service/battery_service_v1_server.c
-    src/ble/gatt-service/bond_management_service_server.c
-    src/ble/gatt-service/cycling_power_service_server.c
-    src/ble/gatt-service/cycling_speed_and_cadence_service_server.c
-    src/ble/gatt-service/device_information_service_server.c
-    src/ble/gatt-service/heart_rate_service_server.c
-    src/ble/gatt-service/hids_device.c
-    src/ble/gatt-service/immediate_alert_service_server.c
-    src/ble/gatt-service/link_loss_service_server.c
-    src/ble/gatt-service/nordic_spp_service_server.c
-    src/ble/gatt-service/object_transfer_service_server.c
-    src/ble/gatt-service/scan_parameters_service_server.c
-    src/ble/gatt-service/tx_power_service_server.c
-    src/ble/gatt-service/ublox_spp_service_server.c
-)
+set(btstack_sources_gatt_service_servers "")
 
-set(btstack_include_directories_gatt_service_servers
-    src
-)
+set(btstack_include_directories_gatt_service_servers "")
 
 set(btstack_sources_gatt_service_tx_power_service_client
     src/ble/gatt-service/tx_power_service_client.c
@@ -1211,36 +1181,9 @@ set(btstack_include_directories_gatt_service_ublox_spp_service_server
     src
 )
 
-set(btstack_sources_gatt_services
-    src/ble/gatt-service/ancs_client.c
-    src/ble/gatt-service/battery_service_client.c
-    src/ble/gatt-service/battery_service_server.c
-    src/ble/gatt-service/battery_service_v1_server.c
-    src/ble/gatt-service/bond_management_service_server.c
-    src/ble/gatt-service/cycling_power_service_server.c
-    src/ble/gatt-service/cycling_speed_and_cadence_service_server.c
-    src/ble/gatt-service/device_information_service_client.c
-    src/ble/gatt-service/device_information_service_server.c
-    src/ble/gatt-service/heart_rate_service_server.c
-    src/ble/gatt-service/hids_device.c
-    src/ble/gatt-service/hids_host.c
-    src/ble/gatt-service/immediate_alert_service_client.c
-    src/ble/gatt-service/immediate_alert_service_server.c
-    src/ble/gatt-service/link_loss_service_client.c
-    src/ble/gatt-service/link_loss_service_server.c
-    src/ble/gatt-service/nordic_spp_service_server.c
-    src/ble/gatt-service/object_transfer_service_client.c
-    src/ble/gatt-service/object_transfer_service_server.c
-    src/ble/gatt-service/scan_parameters_service_client.c
-    src/ble/gatt-service/scan_parameters_service_server.c
-    src/ble/gatt-service/tx_power_service_client.c
-    src/ble/gatt-service/tx_power_service_server.c
-    src/ble/gatt-service/ublox_spp_service_server.c
-)
+set(btstack_sources_gatt_services "")
 
-set(btstack_include_directories_gatt_services
-    src
-)
+set(btstack_include_directories_gatt_services "")
 
 set(btstack_sources_hci_transport_em9304_spi
     src/hci_transport_em9304_spi.c

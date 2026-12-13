@@ -20,8 +20,7 @@ from pathlib import Path
 # use the corresponding underscore spelling.
 #
 # Each GATT service is a leaf group. gatt-service-clients, gatt-service-servers, and
-# gatt-services are convenience aggregates; they intentionally overlap leaf
-# groups. The resolver decides which of these groups a port should use.
+# gatt-services are source-free aggregates composed by the resolver.
 # Classic sources are leaf groups too; classic-all is their convenience aggregate.
 # Link-key database providers remain separate for port-specific selection.
 RULES = [
@@ -492,8 +491,6 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
     gatt_service_groups = sorted(group for group in groups
                                  if group.startswith("gatt-service-")
                                  and group != "gatt-service-client")
-    gatt_client_groups = []
-    gatt_server_groups = []
     for group in gatt_service_groups:
         role = GATT_SERVICE_ROLE_OVERRIDES.get(group)
         if role is None:
@@ -503,17 +500,15 @@ def collect_sources(root: Path) -> tuple[dict[str, list[str]], list[str]]:
                 role = "server"
             else:
                 raise RuntimeError(f"GATT service group '{group}' has no client/server role")
-        if role == "client":
-            gatt_client_groups.append(group)
-        else:
-            gatt_server_groups.append(group)
+        if role not in ("client", "server"):
+            raise RuntimeError(f"GATT service group '{group}' has invalid role '{role}'")
 
     def sources_for(source_groups: list[str]) -> list[str]:
         return [source for group in source_groups for source in groups[group]]
 
-    groups["gatt-service-clients"] = sources_for(gatt_client_groups)
-    groups["gatt-service-servers"] = sources_for(gatt_server_groups)
-    groups["gatt-services"] = sources_for(gatt_service_groups)
+    groups["gatt-service-clients"] = []
+    groups["gatt-service-servers"] = []
+    groups["gatt-services"] = []
     groups["gatt"] = sources_for(GATT_IMPLEMENTATION_GROUPS)
     # This aggregate owns no sources; the resolver selects its components.
     groups["ble-all"] = []

@@ -47,7 +47,38 @@ set(btstack_group_dependencies_hci_transport_em9304_spi ring-buffer)
 set(btstack_group_dependencies_hci_transport_h5 slip)
 set(btstack_group_dependencies_platform_posix_uart slip)
 set(btstack_group_dependencies_platform_posix slip)
-set(btstack_group_dependencies_gatt_services hid-parser)
+set(btstack_group_dependencies_gatt_service_clients
+    gatt-service-ancs-client
+    gatt-service-battery-service-client
+    gatt-service-device-information-service-client
+    gatt-service-hids-host
+    gatt-service-immediate-alert-service-client
+    gatt-service-link-loss-service-client
+    gatt-service-object-transfer-service-client
+    gatt-service-scan-parameters-service-client
+    gatt-service-tx-power-service-client
+)
+set(btstack_group_dependencies_gatt_service_servers
+    gatt-service-battery-service-server
+    gatt-service-battery-service-v1-server
+    gatt-service-bond-management-service-server
+    gatt-service-cycling-power-service-server
+    gatt-service-cycling-speed-and-cadence-service-server
+    gatt-service-device-information-service-server
+    gatt-service-heart-rate-service-server
+    gatt-service-hids-device
+    gatt-service-immediate-alert-service-server
+    gatt-service-link-loss-service-server
+    gatt-service-nordic-spp-service-server
+    gatt-service-object-transfer-service-server
+    gatt-service-scan-parameters-service-server
+    gatt-service-tx-power-service-server
+    gatt-service-ublox-spp-service-server
+)
+set(btstack_group_dependencies_gatt_services
+    gatt-service-clients
+    gatt-service-servers
+)
 set(btstack_group_dependencies_chipset_bcm
     ltv-builder
 )
