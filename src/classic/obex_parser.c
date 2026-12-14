@@ -93,6 +93,8 @@ void obex_parser_init_for_response(obex_parser_t * obex_parser, uint8_t opcode, 
 obex_parser_object_state_t obex_parser_process_data(obex_parser_t *obex_parser, const uint8_t *data_buffer, uint16_t data_len) {
     while (data_len){
         uint16_t bytes_to_consume = 1;
+        uint16_t remaining_packet_len;
+        uint16_t remaining_value_len;
         uint8_t  header_type;
         switch (obex_parser->state){
             case OBEX_PARSER_STATE_W4_OPCODE:
@@ -129,6 +131,8 @@ obex_parser_object_state_t obex_parser_process_data(obex_parser_t *obex_parser, 
                 break;
             case OBEX_PARSER_STATE_W4_PARAMS:
                 bytes_to_consume = btstack_min(obex_parser->item_len - obex_parser->item_pos, data_len);
+                remaining_packet_len = obex_parser->packet_size - obex_parser->packet_pos;
+                bytes_to_consume = btstack_min(bytes_to_consume, remaining_packet_len);
                 memcpy(&obex_parser->params[obex_parser->item_pos], data_buffer, bytes_to_consume);
                 obex_parser->item_pos += bytes_to_consume;
                 if (obex_parser->item_pos == obex_parser->item_len){
@@ -178,10 +182,23 @@ obex_parser_object_state_t obex_parser_process_data(obex_parser_t *obex_parser, 
                     break;
                 }
                 obex_parser->item_len -= 3;
+                // packet_pos does not include the current length byte yet
+                remaining_packet_len = obex_parser->packet_size - obex_parser->packet_pos - 1;
+                if (obex_parser->item_len > remaining_packet_len){
+                    obex_parser->state = OBEX_PARSER_STATE_INVALID;
+                    break;
+                }
                 obex_parser->state = OBEX_PARSER_STATE_W4_HEADER_VALUE;
                 break;
             case OBEX_PARSER_STATE_W4_HEADER_VALUE:
-                bytes_to_consume = btstack_min(obex_parser->item_len - obex_parser->item_pos, data_len);
+                btstack_assert(obex_parser->packet_pos < obex_parser->packet_size);
+                remaining_value_len = obex_parser->item_len - obex_parser->item_pos;
+                remaining_packet_len = obex_parser->packet_size - obex_parser->packet_pos;
+                if (remaining_value_len > remaining_packet_len){
+                    obex_parser->state = OBEX_PARSER_STATE_INVALID;
+                    break;
+                }
+                bytes_to_consume = btstack_min(remaining_value_len, data_len);
                 if (obex_parser->callback != NULL){
                     // Header data is reported while streaming and the packet can later prove invalid.
                     (*obex_parser->callback)(obex_parser->user_data, obex_parser->header_id, obex_parser->item_len, obex_parser->item_pos, data_buffer, bytes_to_consume);
