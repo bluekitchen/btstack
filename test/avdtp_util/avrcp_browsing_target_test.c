@@ -42,6 +42,10 @@ uint8_t l2cap_send(uint16_t cid, const uint8_t * data, uint16_t len){
     memcpy(sent_packet, data, len);
     return ERROR_CODE_SUCCESS;
 }
+uint16_t l2cap_get_remote_mtu_for_local_cid(uint16_t cid){
+    assert(cid == connection.l2cap_browsing_cid);
+    return 403;
+}
 static void application_callback(uint8_t type, uint16_t channel, uint8_t * packet, uint16_t size){
     (void)channel;
     assert(type == HCI_EVENT_PACKET);
