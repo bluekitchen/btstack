@@ -55,6 +55,12 @@ static bool avrcp_browsing_controller_have_bytes(uint16_t pos, uint16_t end, uin
     return (pos <= end) && (bytes_needed <= (uint16_t)(end - pos));
 }
 
+static bool avrcp_browsing_controller_valid_attr_bitmap(uint32_t attr_bitmap){
+    if ((attr_bitmap == AVRCP_MEDIA_ATTR_ALL) || (attr_bitmap == AVRCP_MEDIA_ATTR_NONE)) return true;
+    const uint32_t supported_attributes = ((1u << AVRCP_MEDIA_ATTR_NUM) - 2u); // bits 1..8
+    return (attr_bitmap & ~supported_attributes) == 0;
+}
+
 static int avrcp_browsing_controller_send_get_folder_items_cmd(uint16_t cid, avrcp_browsing_connection_t * connection){
     uint8_t command[100];
     int pos = 0; 
@@ -70,18 +76,20 @@ static int avrcp_browsing_controller_send_get_folder_items_cmd(uint16_t cid, avr
     uint32_t attributes_to_copy = 0;
 
     switch (connection->attr_bitmap){
-        case AVRCP_MEDIA_ATTR_NONE:
-            attribute_count = AVRCP_MEDIA_ATTR_NONE; // 0xFFFFFFFF
-            break;
         case AVRCP_MEDIA_ATTR_ALL:
+            // GetFolderItems defines attribute count == 0x00 as "all attributes requested"; no attribute IDs follow.
             attribute_count = AVRCP_MEDIA_ATTR_ALL;  // 0
+            break;
+        case AVRCP_MEDIA_ATTR_NONE:
+            // GetFolderItems defines attribute count == 0xff as "no attributes requested"; no attribute IDs follow.
+            attribute_count = 0xffu;
             break;
         default:
             attribute_count    = count_set_bits_uint32(connection->attr_bitmap & ((1 << AVRCP_MEDIA_ATTR_NUM)-1));
             attributes_to_copy = attribute_count;
             break;
     }
-    big_endian_store_16(command, pos, 9 + 1 + (attribute_count*4));
+    big_endian_store_16(command, pos, 10 + (attributes_to_copy*4));
     pos += 2;
     
     command[pos++] = connection->scope;
@@ -587,6 +595,18 @@ uint8_t avrcp_browsing_controller_get_item_attributes_for_scope(uint16_t avrcp_b
         return ERROR_CODE_COMMAND_DISALLOWED;
     } 
 
+    if (!avrcp_browsing_controller_valid_attr_bitmap(attr_bitmap)){
+        return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
+    }
+
+    uint16_t command_length = 18;
+    if ((attr_bitmap != AVRCP_MEDIA_ATTR_NONE) && (attr_bitmap != AVRCP_MEDIA_ATTR_ALL)){
+        command_length += 4u * count_set_bits_uint32(attr_bitmap & ((1u << AVRCP_MEDIA_ATTR_NUM) - 1u));
+    }
+    if (command_length > l2cap_get_remote_mtu_for_local_cid(connection->l2cap_browsing_cid)){
+        return L2CAP_DATA_LEN_EXCEEDS_REMOTE_MTU;
+    }
+
     connection->get_item_attributes = 1;
     connection->scope = scope;
     (void)memcpy(connection->item_uid, uid, 8);
@@ -616,6 +636,11 @@ static uint8_t avrcp_browsing_controller_get_folder_items(uint16_t avrcp_browsin
         log_error("avrcp_browsing_controller_get_folder_items: connection in wrong state %d, expected %d.", connection->state, AVCTP_CONNECTION_OPENED);
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
+
+    if (!avrcp_browsing_controller_valid_attr_bitmap(attr_bitmap)){
+        return ERROR_CODE_PARAMETER_OUT_OF_MANDATORY_RANGE;
+    }
+    // At most eight attribute IDs: 16 + 8 * 4 = 48 bytes, the minimum L2CAP MTU.
     
     connection->get_folder_items = 1;
     connection->scope = scope;
