@@ -57,6 +57,7 @@ btstack_declare_port(stm32-f4discovery-cyw55310)
 include(${BTSTACK_ROOT}/platform/lwip/btstack_lwip.cmake)
 btstack_declare_port_capability(CAPABILITY audio
     GROUPS platform-embedded-audio
+    SOURCES port/hal_audio_f4discovery.c
     PUBLIC_INCLUDE_DIRECTORIES
         "${CMAKE_CURRENT_SOURCE_DIR}/port"
         "${BTSTACK_ROOT}/platform/embedded")
@@ -86,7 +87,7 @@ add_custom_command(
     ARGS ${BTSTACK_ROOT}/chipset/bcm/convert_hcd.py ${PATCHRAM_PATH} ${CMAKE_CURRENT_BINARY_DIR}
 )
 
-set(SOURCES_PORT port/hal_audio_f4discovery.c port/hal_flash_bank_stm32.c port/port.c ${CMAKE_CURRENT_BINARY_DIR}/${PATCHRAM}.c)
+set(SOURCES_PORT port/hal_flash_bank_stm32.c port/port.c ${CMAKE_CURRENT_BINARY_DIR}/${PATCHRAM}.c)
 
 # Sources that implement this board's platform, including the generated
 # PatchRAM array, are identical for every example. Build them once instead of

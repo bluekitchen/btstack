@@ -57,6 +57,7 @@ btstack_declare_port(stm32-f4discovery-cc256x)
 include(${BTSTACK_ROOT}/platform/lwip/btstack_lwip.cmake)
 btstack_declare_port_capability(CAPABILITY audio
     GROUPS platform-embedded-audio
+    SOURCES port/hal_audio_f4discovery.c
     PUBLIC_INCLUDE_DIRECTORIES
         "${CMAKE_CURRENT_SOURCE_DIR}/port"
         "${BTSTACK_ROOT}/platform/embedded")
@@ -69,7 +70,7 @@ btstack_declare_port_capability(CAPABILITY led
 set(CC256X_INIT_SCRIPT bluetooth_init_cc2564C_1.5.c)
 include(${BTSTACK_ROOT}/chipset/cc256x/cc256x.cmake)
 set(SOURCES_PORT
-    port/hal_audio_f4discovery.c port/hal_flash_bank_stm32.c port/port.c
+    port/hal_flash_bank_stm32.c port/port.c
     ${CC256X_INIT_SCRIPT_SOURCES}
 )
 
