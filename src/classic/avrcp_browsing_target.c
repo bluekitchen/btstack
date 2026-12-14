@@ -56,6 +56,23 @@ static bool avrcp_browsing_target_have_bytes(uint16_t pos, uint16_t end, uint16_
     return (pos <= end) && (bytes_needed <= (uint16_t)(end - pos));
 }
 
+static uint8_t avrcp_browsing_target_send_response(avrcp_browsing_connection_t * connection, uint16_t operands_length){
+    if (operands_length > sizeof(connection->cmd_operands)){
+        return ERROR_CODE_MEMORY_CAPACITY_EXCEEDED;
+    }
+    uint16_t remote_mtu = l2cap_get_remote_mtu_for_local_cid(connection->l2cap_browsing_cid);
+
+    // Three bytes of AVCTP header precede the operands.
+    if ((remote_mtu < L2CAP_MINIMAL_MTU) || (operands_length > remote_mtu - 3u)){
+        return L2CAP_DATA_LEN_EXCEEDS_REMOTE_MTU;
+    }
+
+    connection->cmd_operands_length = operands_length;
+    connection->state = AVCTP_W2_SEND_RESPONSE;
+    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
+    return ERROR_CODE_SUCCESS;
+}
+
 static int avrcp_browsing_target_handle_can_send_now(avrcp_browsing_connection_t * connection){
     int pos = 0; 
     
@@ -87,10 +104,7 @@ static uint8_t avrcp_browsing_target_response_general_reject(avrcp_browsing_conn
     big_endian_store_16(connection->cmd_operands, pos, 1);
     pos += 2;
     connection->cmd_operands[pos++] = status;
-    connection->cmd_operands_length = 4;
-    connection->state = AVCTP_W2_SEND_RESPONSE;
-    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-    return ERROR_CODE_SUCCESS;
+    return avrcp_browsing_target_send_response(connection, 4);
 }
 
 static void avrcp_browsing_target_emit_get_folder_items(btstack_packet_handler_t callback, uint16_t browsing_cid, avrcp_browsing_connection_t * connection){
@@ -483,21 +497,16 @@ uint8_t avrcp_browsing_target_send_get_folder_items_response(uint16_t avrcp_brow
         (void)memcpy(&connection->cmd_operands[pos], attr_list, attr_list_size);
         pos += attr_list_size;
         param_length += attr_list_size;
-        connection->cmd_operands_length = pos;
     } else {
         status = AVRCP_STATUS_RANGE_OUT_OF_BOUNDS;
         param_length = 1;
-        connection->cmd_operands_length = status_pos + 1;
+        pos = status_pos + 1;
     }
 
     big_endian_store_16(connection->cmd_operands, param_length_pos, param_length);
     connection->cmd_operands[status_pos] = status;
 
-    btstack_assert(pos <= 400);
-
-    connection->state = AVCTP_W2_SEND_RESPONSE;
-    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-    return ERROR_CODE_SUCCESS;
+    return avrcp_browsing_target_send_response(connection, pos);
 }
 
 uint8_t avrcp_browsing_target_send_change_path_response(uint16_t avrcp_browsing_cid, avrcp_status_code_t status, uint32_t num_items){
@@ -526,10 +535,7 @@ uint8_t avrcp_browsing_target_send_change_path_response(uint16_t avrcp_browsing_
         pos += 4;
     }
 
-    connection->cmd_operands_length = pos;
-    connection->state = AVCTP_W2_SEND_RESPONSE;
-    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-    return ERROR_CODE_SUCCESS;
+    return avrcp_browsing_target_send_response(connection, pos);
 }
 
 uint8_t avrcp_browsing_target_send_get_item_attributes_response(uint16_t avrcp_browsing_cid, avrcp_status_code_t status, uint8_t * attr_list, uint16_t attr_list_size, uint8_t num_items){
@@ -563,10 +569,7 @@ uint8_t avrcp_browsing_target_send_get_item_attributes_response(uint16_t avrcp_b
     connection->cmd_operands[pos++] = status;
 
     if (status != AVRCP_STATUS_SUCCESS){
-        connection->cmd_operands_length = pos;
-        connection->state = AVCTP_W2_SEND_RESPONSE;
-        avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-        return ERROR_CODE_SUCCESS;
+        return avrcp_browsing_target_send_response(connection, pos);
     }
 
     connection->cmd_operands[pos++] = num_items;
@@ -574,10 +577,7 @@ uint8_t avrcp_browsing_target_send_get_item_attributes_response(uint16_t avrcp_b
     pos += attr_list_size;
 
     big_endian_store_16(connection->cmd_operands, param_length_pos, pos - 3);
-    connection->cmd_operands_length = pos;
-    connection->state = AVCTP_W2_SEND_RESPONSE;
-    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-    return ERROR_CODE_SUCCESS;
+    return avrcp_browsing_target_send_response(connection, pos);
 }
 
 uint8_t avrcp_browsing_target_send_accept_set_browsed_player(uint16_t avrcp_browsing_cid, uint16_t uid_counter, uint16_t browsed_player_id, uint8_t * response, uint16_t response_size){
@@ -595,8 +595,6 @@ uint8_t avrcp_browsing_target_send_accept_set_browsed_player(uint16_t avrcp_brow
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
     
-    connection->browsed_player_id = browsed_player_id;
-
     uint16_t pos = 0;
     connection->cmd_operands[pos++] = AVRCP_PDU_ID_SET_BROWSED_PLAYER;
     big_endian_store_16(connection->cmd_operands, pos, response_size + 2 + 1); // uuid counter + status
@@ -616,12 +614,11 @@ uint8_t avrcp_browsing_target_send_accept_set_browsed_player(uint16_t avrcp_brow
     
     (void)memcpy(&connection->cmd_operands[pos], response, response_size);
     pos += response_size;
-	btstack_assert(pos <= 255);
-    connection->cmd_operands_length = (uint8_t) pos;
-
-    connection->state = AVCTP_W2_SEND_RESPONSE;
-    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-    return ERROR_CODE_SUCCESS;
+    uint8_t status = avrcp_browsing_target_send_response(connection, pos);
+    if (status == ERROR_CODE_SUCCESS){
+        connection->browsed_player_id = browsed_player_id;
+    }
+    return status;
 }
 
 uint8_t avrcp_browsing_target_send_reject_set_browsed_player(uint16_t avrcp_browsing_cid, avrcp_status_code_t status){
@@ -644,11 +641,7 @@ uint8_t avrcp_browsing_target_send_reject_set_browsed_player(uint16_t avrcp_brow
     big_endian_store_16(connection->cmd_operands, pos, 1);
     pos += 2;
     connection->cmd_operands[pos++] = status;
-    connection->cmd_operands_length = pos;    
-
-    connection->state = AVCTP_W2_SEND_RESPONSE;
-    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-    return ERROR_CODE_SUCCESS;
+    return avrcp_browsing_target_send_response(connection, pos);
 }
 
 uint8_t avrcp_browsing_target_send_get_total_num_items_response(uint16_t avrcp_browsing_cid, uint16_t uid_counter, uint32_t total_num_items){
@@ -673,11 +666,7 @@ uint8_t avrcp_browsing_target_send_get_total_num_items_response(uint16_t avrcp_b
     pos += 2;
     big_endian_store_32(connection->cmd_operands, pos, total_num_items);
     pos += 4; 
-    connection->cmd_operands_length = pos;    
-
-    connection->state = AVCTP_W2_SEND_RESPONSE;
-    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-    return ERROR_CODE_SUCCESS;
+    return avrcp_browsing_target_send_response(connection, pos);
 }
 
 uint8_t avrcp_browsing_target_send_search_response(uint16_t avrcp_browsing_cid, avrcp_status_code_t status, uint16_t uid_counter, uint32_t num_items){
@@ -701,10 +690,7 @@ uint8_t avrcp_browsing_target_send_search_response(uint16_t avrcp_browsing_cid, 
     connection->cmd_operands[pos++] = status;
 
     if (status != AVRCP_STATUS_SUCCESS){
-        connection->cmd_operands_length = pos;
-        connection->state = AVCTP_W2_SEND_RESPONSE;
-        avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-        return ERROR_CODE_SUCCESS;
+        return avrcp_browsing_target_send_response(connection, pos);
     }
 
     big_endian_store_16(connection->cmd_operands, pos, uid_counter);
@@ -714,8 +700,5 @@ uint8_t avrcp_browsing_target_send_search_response(uint16_t avrcp_browsing_cid, 
     // update param length
     big_endian_store_16(connection->cmd_operands, param_length_pos, 7);
 
-    connection->cmd_operands_length = pos;
-    connection->state = AVCTP_W2_SEND_RESPONSE;
-    avrcp_browsing_request_can_send_now(connection, connection->l2cap_browsing_cid);
-    return ERROR_CODE_SUCCESS;
+    return avrcp_browsing_target_send_response(connection, pos);
 }
