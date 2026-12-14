@@ -16,6 +16,7 @@ static const uint8_t  target[] = { 1, 2, 3, 4};
 static uint8_t  test_header_id;
 static uint8_t  test_header_buffer[100];
 static uint16_t test_header_len;
+static uint16_t test_header_bytes_received;
 
 // mock hci_dump.c
 extern "C" void hci_dump_log(int log_level, const char * format, ...){
@@ -25,6 +26,7 @@ extern "C" void hci_dump_log(int log_level, const char * format, ...){
 
 static void parser_callback(void * user_data, uint8_t header_id, uint16_t total_len, uint16_t data_offset, const uint8_t * data_buffer, uint16_t data_len){
     UNUSED(user_data);
+    test_header_bytes_received += data_len;
     if (obex_parser_header_store(test_header_buffer, sizeof(test_header_buffer), total_len, data_offset, data_buffer, data_len) == OBEX_PARSER_HEADER_COMPLETE){
         test_header_len = total_len;
         test_header_id  = header_id;
@@ -38,6 +40,7 @@ TEST_GROUP(OBEX_PARSER){
     void setup(void){
         test_header_id = 0;
         test_header_len = 0;
+        test_header_bytes_received = 0;
     }
     void teardown(void){
     }
@@ -64,6 +67,7 @@ TEST_GROUP(OBEX_PARSER){
 };
 
 TEST(OBEX_PARSER, RequestOverrun){
+    obex_parser_init_for_request(&parser, &parser_callback, NULL);
     (void) obex_message_builder_request_create_connect(message, sizeof(message), obex_version_number, flags, maximum_obex_packet_length);
     uint16_t message_len = big_endian_read_16(message, 1);
     for (uint16_t i = 0; i < message_len - 1;i++){
@@ -88,7 +92,78 @@ TEST(OBEX_PARSER, ResponseOverrunIsSticky){
     CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_OVERRUN, obex_parser_process_data(&parser, &response[4], 1));
 }
 
+TEST(OBEX_PARSER, MalformedResponseHeaderStopsAtPacketBoundary){
+    // Packet length is 8, leaving two bytes for a header value declared as seven bytes.
+    // The trailing bytes must not be delivered to the header callback.
+    const uint8_t response[] = { 0xa0, 0x00, 0x08, 0x48, 0x00, 0x0a,
+                                 'A', 'B', 'X', 'Y', 'Z', 'Q', 'R' };
+
+    obex_parser_init_for_response(&parser, OBEX_OPCODE_GET, &parser_callback, NULL);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_INVALID, obex_parser_process_data(&parser, response, sizeof(response)));
+    CHECK_EQUAL(0, test_header_bytes_received);
+    CHECK_EQUAL(0, test_header_len);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_INVALID, obex_parser_process_data(&parser, response, sizeof(response)));
+    CHECK_EQUAL(0, test_header_bytes_received);
+}
+
+TEST(OBEX_PARSER, MalformedRequestHeaderStopsAtPacketBoundary){
+    const uint8_t request[] = { OBEX_OPCODE_GET, 0x00, 0x08, 0x48, 0x00, 0x0a,
+                                'A', 'B', 'X', 'Y', 'Z' };
+
+    obex_parser_init_for_request(&parser, &parser_callback, NULL);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_INVALID, obex_parser_process_data(&parser, request, sizeof(request)));
+    CHECK_EQUAL(0, test_header_bytes_received);
+    CHECK_EQUAL(0, test_header_len);
+}
+
+TEST(OBEX_PARSER, MalformedResponseHeaderSplitAtPacketBoundary){
+    const uint8_t response[] = { 0xa0, 0x00, 0x08, 0x48, 0x00, 0x0a,
+                                 'A', 'B', 'X', 'Y' };
+
+    obex_parser_init_for_response(&parser, OBEX_OPCODE_GET, &parser_callback, NULL);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_INVALID, obex_parser_process_data(&parser, response, 8));
+    CHECK_EQUAL(0, test_header_bytes_received);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_INVALID, obex_parser_process_data(&parser, &response[8], 2));
+    CHECK_EQUAL(0, test_header_bytes_received);
+}
+
+TEST(OBEX_PARSER, MalformedFixedSizeHeaderStopsBeforeValue){
+    // A four-byte value and its header cannot fit in the four packet bytes left.
+    const uint8_t response[] = { 0xa0, 0x00, 0x07, 0xc3, 1, 2, 3, 4 };
+
+    obex_parser_init_for_response(&parser, OBEX_OPCODE_GET, &parser_callback, NULL);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_INVALID, obex_parser_process_data(&parser, response, sizeof(response)));
+    CHECK_EQUAL(0, test_header_bytes_received);
+}
+
+TEST(OBEX_PARSER, HeaderIdAtPacketEndIsInvalid){
+    const uint8_t response[] = { 0xa0, 0x00, 0x04, 0x48 };
+
+    obex_parser_init_for_response(&parser, OBEX_OPCODE_GET, &parser_callback, NULL);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_INVALID, obex_parser_process_data(&parser, response, sizeof(response)));
+    CHECK_EQUAL(0, test_header_bytes_received);
+}
+
+TEST(OBEX_PARSER, HeaderLengthAtPacketEndIsInvalid){
+    const uint8_t response[] = { 0xa0, 0x00, 0x05, 0x48, 0x00 };
+
+    obex_parser_init_for_response(&parser, OBEX_OPCODE_GET, &parser_callback, NULL);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_INVALID, obex_parser_process_data(&parser, response, sizeof(response)));
+    CHECK_EQUAL(0, test_header_bytes_received);
+}
+
+TEST(OBEX_PARSER, HeaderValueExactlyFillsPacket){
+    const uint8_t response[] = { 0xa0, 0x00, 0x08, 0x48, 0x00, 0x05, 'A', 'B' };
+
+    obex_parser_init_for_response(&parser, OBEX_OPCODE_GET, &parser_callback, NULL);
+    CHECK_EQUAL(OBEX_PARSER_OBJECT_STATE_COMPLETE, obex_parser_process_data(&parser, response, sizeof(response)));
+    CHECK_EQUAL(2, test_header_bytes_received);
+    CHECK_EQUAL(2, test_header_len);
+    MEMCMP_EQUAL(&response[6], test_header_buffer, 2);
+}
+
 TEST(OBEX_PARSER, RequestInvalid){
+    obex_parser_init_for_request(&parser, &parser_callback, NULL);
     (void) obex_message_builder_request_create_connect(message, sizeof(message), obex_version_number, flags, maximum_obex_packet_length);
     // decrease packet len
     uint16_t message_len = big_endian_read_16(message, 1) - 1;
