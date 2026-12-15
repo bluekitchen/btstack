@@ -197,8 +197,19 @@ TEST(L2CAP_CHANNELS, fixed_channel){
     l2cap_reserve_packet_buffer();
     disallow_sending();
     l2cap_send_prepared_connectionless(HCI_CON_HANDLE_TEST_LE, L2CAP_CID_ATTRIBUTE_PROTOCOL, 5);
+    CHECK(!hci_is_packet_buffer_reserved());
     //
     l2cap_send_connectionless(HCI_CON_HANDLE_TEST_LE, L2CAP_CID_ATTRIBUTE_PROTOCOL, (uint8_t *) "hallo", 5);
+}
+
+TEST(L2CAP_CHANNELS, classic_prepared_send_invalid_cid_releases_buffer){
+    hci_setup_test_connections_fuzz();
+    l2cap_reserve_packet_buffer();
+    CHECK_EQUAL(L2CAP_LOCAL_CID_DOES_NOT_EXIST,
+                l2cap_send_prepared(0xffffu, 5));
+    CHECK(!hci_is_packet_buffer_reserved());
+    l2cap_reserve_packet_buffer();
+    l2cap_release_packet_buffer();
 }
 
 TEST(L2CAP_CHANNELS, fixed_channel_rejects_oversized_payload){

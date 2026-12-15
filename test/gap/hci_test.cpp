@@ -33,6 +33,7 @@ typedef struct {
 static uint16_t transport_count_packets;
 static hci_packet_t transport_packets[MAX_HCI_PACKETS];
 static int can_send_now = 1;
+static int transport_send_fail_countdown;
 static  void (*packet_handler)(uint8_t packet_type, uint8_t *packet, uint16_t size);
 static uint16_t received_hci_events;
 static uint16_t received_acl_packets;
@@ -82,6 +83,10 @@ static int hci_transport_test_set_baudrate(uint32_t baudrate){
 }
 
 static int hci_transport_test_send_packet(uint8_t packet_type, uint8_t * packet, int size){
+    if (transport_send_fail_countdown > 0){
+        transport_send_fail_countdown--;
+        return -1;
+    }
     btstack_assert(transport_count_packets < MAX_HCI_PACKETS);
     memcpy(transport_packets[transport_count_packets].buffer, packet, size);
     transport_packets[transport_count_packets].type = packet_type;
@@ -164,6 +169,7 @@ TEST_GROUP(HCI){
     void setup(void){
             transport_count_packets = 0;
             can_send_now = 1;
+            transport_send_fail_countdown = 0;
             next_hci_packet = 0;
             hci_init(&hci_transport_test, NULL);
             hci_stack = hci_get_stack();
@@ -402,6 +408,29 @@ TEST(HCI, hci_send_acl_packet_buffer){
     uint8_t status = hci_send_acl_packet_buffer(acl_len);
     CHECK_EQUAL(ERROR_CODE_SUCCESS, status);
     hci_stack->le_data_packets_length = 0;
+}
+
+TEST(HCI, hci_send_acl_packet_buffer_transport_error_rolls_back){
+    hci_reserve_packet_buffer();
+    uint8_t * packet = hci_get_outgoing_packet_buffer();
+    uint8_t flags = 0x02;
+    uint16_t acl_len = 50;
+    hci_stack->le_data_packets_length = acl_len - 10;
+    little_endian_store_16(packet, 0, 0x05 | (flags << 12));
+    hci_connection_t * connection = hci_connection_for_handle(0x0005);
+    CHECK(connection != NULL);
+    uint8_t sent_before = connection->num_packets_sent;
+    transport_send_fail_countdown = 1;
+    uint8_t status = hci_send_acl_packet_buffer(acl_len);
+    CHECK_EQUAL(ERROR_CODE_HARDWARE_FAILURE, status);
+    CHECK_EQUAL(sent_before, connection->num_packets_sent);
+    CHECK_EQUAL(0, hci_stack->acl_fragmentation_pos);
+    CHECK_EQUAL(0, hci_stack->acl_fragmentation_total_size);
+    CHECK(!hci_is_packet_buffer_reserved());
+    hci_stack->le_data_packets_length = 0;
+    // The failed send must release the prepared-packet reservation.
+    hci_reserve_packet_buffer();
+    hci_release_packet_buffer();
 }
 
 TEST(HCI, hci_send_cmd_packet){
