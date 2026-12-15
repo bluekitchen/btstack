@@ -602,11 +602,17 @@ uint8_t *l2cap_get_outgoing_buffer(void);
 /** 
  * @brief Send L2CAP packet prepared in outgoing buffer to channel
  * @note Only for L2CAP Basic Mode Channels
+ * @note The reserved outgoing packet buffer is always released by this call,
+ *       both on success and on any error return
+ * @param local_cid
+ * @param len
+ * @return status
  */
 uint8_t l2cap_send_prepared(uint16_t local_cid, uint16_t len);
 
 /** 
- * @brief Release outgoing buffer (only needed if l2cap_send_prepared is not called)
+ * @brief Release outgoing buffer (only needed if l2cap_send_prepared or
+ *        l2cap_send_prepared_connectionless is not called)
  * @note Only for L2CAP Basic Mode Channels
  */
 void l2cap_release_packet_buffer(void);
@@ -908,6 +914,15 @@ void l2cap_register_fixed_channel(btstack_packet_handler_t packet_handler, uint1
 bool l2cap_can_send_fixed_channel_packet_now(hci_con_handle_t con_handle, uint16_t channel_id);
 void l2cap_request_can_send_fix_channel_now_event(hci_con_handle_t con_handle, uint16_t channel_id);
 uint8_t l2cap_send_connectionless(hci_con_handle_t con_handle, uint16_t cid, const uint8_t *data, uint16_t len);
+/**
+ * @brief Send fixed-channel packet prepared in outgoing buffer
+ * @note The reserved outgoing packet buffer is always released by this call,
+ *       both on success and on any error return
+ * @param con_handle
+ * @param cid
+ * @param len
+ * @return status
+ */
 uint8_t l2cap_send_prepared_connectionless(hci_con_handle_t con_handle, uint16_t cid, uint16_t len);
 
 // PTS Testing

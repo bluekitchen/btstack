@@ -1248,11 +1248,13 @@ uint8_t l2cap_send_prepared_connectionless(hci_con_handle_t con_handle, uint16_t
     }
 
     if (!l2cap_payload_fits_acl_buffer(len, 0)){
+        l2cap_release_packet_buffer();
         return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
     }
 
     if (!hci_can_send_prepared_acl_packet_now(con_handle)){
         log_info("l2cap_send_prepared_connectionless handle 0x%02x, cid 0x%02x, cannot send", con_handle, cid);
+        l2cap_release_packet_buffer();
         return BTSTACK_ACL_BUFFERS_FULL;
     }
     
@@ -1706,11 +1708,13 @@ uint8_t l2cap_send_prepared(uint16_t local_cid, uint16_t len){
     l2cap_channel_t * channel = l2cap_get_channel_for_local_cid(local_cid);
     if (!channel) {
         log_error("l2cap_send_prepared no channel for cid 0x%02x", local_cid);
+        l2cap_release_packet_buffer();
         return L2CAP_LOCAL_CID_DOES_NOT_EXIST;
     }
 
     if (!hci_can_send_prepared_acl_packet_now(channel->con_handle)){
         log_info("l2cap_send_prepared cid 0x%02x, cannot send", local_cid);
+        l2cap_release_packet_buffer();
         return BTSTACK_ACL_BUFFERS_FULL;
     }
     
@@ -1725,6 +1729,7 @@ uint8_t l2cap_send_prepared(uint16_t local_cid, uint16_t len){
 #endif
 
     if (!l2cap_payload_fits_acl_buffer(len, fcs_size)){
+        l2cap_release_packet_buffer();
         return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
     }
 

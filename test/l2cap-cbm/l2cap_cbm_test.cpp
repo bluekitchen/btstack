@@ -80,6 +80,7 @@ static void mock_hci_transport_receive_packet(uint8_t packet_type, const uint8_t
 
 #include "hci_dump.h"
 #include "btstack_debug.h"
+#include "hci.h"
 #include "l2cap.h"
 #include "btstack_memory.h"
 #include "btstack_run_loop_embedded.h"
@@ -212,7 +213,8 @@ TEST(L2CAP_CHANNELS, fixed_channel_rejects_oversized_payload){
     CHECK_EQUAL(ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS,
                 l2cap_send_prepared_connectionless(HCI_CON_HANDLE_TEST_LE, L2CAP_CID_ATTRIBUTE_PROTOCOL,
                                                     oversized_length));
-    l2cap_release_packet_buffer();
+    // prepared-send consumes the reservation on error as well
+    CHECK(!hci_is_packet_buffer_reserved());
 }
 
 TEST(L2CAP_CHANNELS, some_functions){
