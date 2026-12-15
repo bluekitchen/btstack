@@ -58,6 +58,7 @@ include(${BTSTACK_ROOT}/platform/lwip/btstack_lwip.cmake)
 btstack_declare_port_capability(CAPABILITY audio
     GROUPS platform-embedded-audio
     SOURCES port/hal_audio_f4discovery.c
+    DEFINES HAVE_HAL_AUDIO
     PUBLIC_INCLUDE_DIRECTORIES
         "${CMAKE_CURRENT_SOURCE_DIR}/port"
         "${BTSTACK_ROOT}/platform/embedded")
@@ -89,7 +90,7 @@ set(BTSTACK_STM32_F4_BASE_GROUPS
     core ble-core le-device-db-tlv link-key-db-tlv hci-transport-h4 chipset-cc256x
     third-party-micro-ecc third-party-rijndael
     third-party-segger-rtt-core third-party-segger-rtt-printf
-    third-party-segger-rtt-syscalls platform-embedded-audio platform-embedded-run-loop
+    third-party-segger-rtt-syscalls platform-embedded-run-loop
     platform-embedded-stdin platform-embedded-tlv-flash-bank
     platform-embedded-uart-block platform-embedded-hci-dump-segger-rtt)
 

@@ -11,7 +11,6 @@
 #define HAVE_BTSTACK_AUDIO_EFFECTIVE_SAMPLERATE
 #define HAVE_BTSTACK_STDIN
 #define HAVE_EMBEDDED_TIME_MS
-#define HAVE_HAL_AUDIO
 #define HAVE_HAL_AUDIO_SINK_STEREO_ONLY
 
 // BTstack features that can be enabled
