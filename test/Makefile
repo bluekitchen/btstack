@@ -12,6 +12,7 @@ SUBDIRS :=  \
 	ad_parser \
 	att_db \
 	avdtp \
+	avdtp_source \
 	avdtp_util \
 	base64 \
 	bnep \
