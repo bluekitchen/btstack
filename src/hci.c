@@ -991,6 +991,11 @@ static uint8_t hci_send_acl_packet_fragments(hci_connection_t *connection){
     if (err != 0) {
         // no error from HCI Transport expected
         hci_stack->acl_fragmentation_tx_active = 0;
+        hci_stack->acl_fragmentation_pos = 0;
+        hci_stack->acl_fragmentation_total_size = 0;
+        if (connection->num_packets_sent > 0) {
+            connection->num_packets_sent--;
+        }
         log_error("ACL Packet sent failed, error = %d", err);
         hci_release_packet_buffer();
         return ERROR_CODE_HARDWARE_FAILURE;
