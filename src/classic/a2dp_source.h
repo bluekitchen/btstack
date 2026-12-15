@@ -154,10 +154,13 @@ uint8_t a2dp_source_disconnect(uint16_t a2dp_cid);
 
 /**
  * @brief Request to send a media packet. Packet can be then sent on reception of A2DP_SUBEVENT_STREAMING_CAN_SEND_MEDIA_PACKET_NOW event.
+ * @note The event might be emitted synchronously from this call, so the packet handler must be ready to send.
  * @param a2dp_cid 			A2DP channel identifier.
  * @param local_seid  		ID of a local stream endpoint.
+ * @return status ERROR_CODE_SUCCESS if request accepted, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER,
+ *         ERROR_CODE_COMMAND_DISALLOWED (stream endpoint not streaming), or an L2CAP error code
  */
-void a2dp_source_stream_endpoint_request_can_send_now(uint16_t a2dp_cid, uint8_t local_seid);
+uint8_t a2dp_source_stream_endpoint_request_can_send_now(uint16_t a2dp_cid, uint8_t local_seid);
 
 /**
  * @brief Return maximal media payload size, does not include media header.

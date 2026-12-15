@@ -262,10 +262,13 @@ uint8_t avdtp_source_stream_send_media_payload_rtp(uint16_t avdtp_cid, uint8_t l
 
 /**
  * @brief Request to send a media packet. Packet can be then sent on reception of AVDTP_SUBEVENT_STREAMING_CAN_SEND_MEDIA_PACKET_NOW event.
+ * @note The event might be emitted synchronously from this call, so the packet handler must be ready to send.
  * @param avdtp_cid         AVDTP channel identifier.
  * @param local_seid        ID of a local stream endpoint.
+ * @return status ERROR_CODE_SUCCESS if request accepted, otherwise ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER,
+ *         ERROR_CODE_COMMAND_DISALLOWED (stream endpoint not streaming), or an L2CAP error code
  */
-void avdtp_source_stream_endpoint_request_can_send_now(uint16_t avddp_cid, uint8_t local_seid);
+uint8_t avdtp_source_stream_endpoint_request_can_send_now(uint16_t avdtp_cid, uint8_t local_seid);
 
 /**
  * @brief Return maximal media payload size, does not include media header.

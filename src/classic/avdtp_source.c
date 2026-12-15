@@ -194,12 +194,12 @@ uint8_t avdtp_source_stream_send_media_payload_rtp(uint16_t avdtp_cid, uint8_t l
     avdtp_stream_endpoint_t * stream_endpoint = avdtp_get_stream_endpoint_for_seid(local_seid);
     if (!stream_endpoint) {
         log_error("avdtp source: no stream_endpoint with seid %d", local_seid);
-        return 0;
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
 
     if (stream_endpoint->l2cap_media_cid == 0){
         log_error("avdtp source: no media connection for seid %d", local_seid);
-        return 0;
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
 
     uint32_t buffer_size = l2cap_get_remote_mtu_for_local_cid(stream_endpoint->l2cap_media_cid);
@@ -210,8 +210,12 @@ uint8_t avdtp_source_stream_send_media_payload_rtp(uint16_t avdtp_cid, uint8_t l
     uint8_t * media_packet = l2cap_get_outgoing_buffer();
     avdtp_source_setup_media_header(media_packet, marker, stream_endpoint->sequence_number, timestamp);
     (void)memcpy(&media_packet[AVDTP_MEDIA_PAYLOAD_HEADER_SIZE], payload, payload_size);
-    stream_endpoint->sequence_number++;
-    return l2cap_send_prepared(stream_endpoint->l2cap_media_cid, (uint16_t) packet_size);
+    uint8_t status = l2cap_send_prepared(stream_endpoint->l2cap_media_cid, (uint16_t) packet_size);
+    // only advance the RTP sequence number when the packet was actually handed to L2CAP
+    if (status == ERROR_CODE_SUCCESS){
+        stream_endpoint->sequence_number++;
+    }
+    return status;
 }
 
 uint8_t avdtp_source_stream_send_media_packet(uint16_t avdtp_cid, uint8_t local_seid, const uint8_t * packet, uint16_t size){
@@ -234,16 +238,28 @@ uint8_t avdtp_source_stream_send_media_packet(uint16_t avdtp_cid, uint8_t local_
 
 
 
-void avdtp_source_stream_endpoint_request_can_send_now(uint16_t avdtp_cid, uint8_t local_seid){
+uint8_t avdtp_source_stream_endpoint_request_can_send_now(uint16_t avdtp_cid, uint8_t local_seid){
     UNUSED(avdtp_cid);
     
     avdtp_stream_endpoint_t * stream_endpoint = avdtp_get_stream_endpoint_for_seid(local_seid);
     if (!stream_endpoint) {
         log_error("AVDTP source: no stream_endpoint with seid %d", local_seid);
-        return;
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
+    if (stream_endpoint->l2cap_media_cid == 0){
+        log_error("AVDTP source: no media connection for seid %d", local_seid);
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
+    }
+    if (stream_endpoint->state != AVDTP_STREAM_ENDPOINT_STREAMING){
+        log_error("AVDTP source: stream endpoint %d not streaming", local_seid);
+        return ERROR_CODE_COMMAND_DISALLOWED;
     }
     stream_endpoint->request_can_send_now = true;
-	l2cap_request_can_send_now_event(stream_endpoint->l2cap_media_cid);
+    uint8_t status = l2cap_request_can_send_now_event(stream_endpoint->l2cap_media_cid);
+    if (status != ERROR_CODE_SUCCESS){
+        stream_endpoint->request_can_send_now = false;
+    }
+    return status;
 }
 
 int avdtp_max_media_payload_size(uint16_t avdtp_cid, uint8_t local_seid){

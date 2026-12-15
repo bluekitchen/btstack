@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - L2CAP: add `l2cap_set_automatically_flushable`
 
 ### Fixed
+- avdtp_source: return error when stream endpoint or media channel is missing, advance RTP sequence number only after successful L2CAP send, and check that stream endpoint is streaming for can-send-now requests
+- l2cap: release reserved outgoing packet buffer on l2cap_send_prepared and l2cap_send_prepared_connectionless error paths
+- hci: roll back num_packets_sent and reset ACL fragmentation state on transport send error
 - hci_transport_h5: use static buffers for link control and ack frames
 - hci_transport_h5: fix handling of empty link control config packets on active link
 - L2CAP: correctly cancel an outgoing Classic channel before its ACL connection completes
@@ -39,6 +42,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - example/a2dp_source_demo: set automatic flush timeout to 150 ms
 - ESP32: allow to specify the Bluetooth type of external Bluetooth Controller
 - SDP Util: DES and SDP iterators work on const data, remove obsolete sdp_set_attribute_value_for_attribute_id
+- a2dp_source/avdtp_source: a2dp_source_stream_endpoint_request_can_send_now and avdtp_source_stream_endpoint_request_can_send_now return a status code (uint8_t) instead of void
 
 ## Release v1.8.3
 
