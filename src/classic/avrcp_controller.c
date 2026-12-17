@@ -447,24 +447,28 @@ static void avrcp_controller_emit_now_playing_info_event(btstack_packet_handler_
 			btstack_assert(value_len <= 255);
             event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
         case AVRCP_MEDIA_ATTR_ARTIST:
             event[subevent_type_pos] = AVRCP_SUBEVENT_NOW_PLAYING_ARTIST_INFO;
 			btstack_assert(value_len <= 255);
 			event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
         case AVRCP_MEDIA_ATTR_ALBUM:
             event[subevent_type_pos] = AVRCP_SUBEVENT_NOW_PLAYING_ALBUM_INFO;
 			btstack_assert(value_len <= 255);
 			event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
         case AVRCP_MEDIA_ATTR_GENRE:
             event[subevent_type_pos] = AVRCP_SUBEVENT_NOW_PLAYING_GENRE_INFO;
 			btstack_assert(value_len <= 255);
 			event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
 #ifdef ENABLE_AVRCP_COVER_ART
         case AVRCP_MEDIA_ATTR_DEFAULT_COVER_ART:
@@ -472,6 +476,7 @@ static void avrcp_controller_emit_now_playing_info_event(btstack_packet_handler_
             btstack_assert(value_len <= 255);
             event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
 #endif
         case AVRCP_MEDIA_ATTR_SONG_LENGTH_MS:
@@ -488,7 +493,7 @@ static void avrcp_controller_emit_now_playing_info_event(btstack_packet_handler_
             event[pos++] = (uint8_t) btstack_atoi_n((const char *) value, value_len);
             break;
         default:
-            break;
+            return;
     }
     event[data_len_pos] = pos - 2;
     (*callback)(HCI_EVENT_PACKET, 0, event, pos);
@@ -528,6 +533,7 @@ static void avrcp_controller_emit_operation_complete(btstack_packet_handler_t ca
     (*callback)(HCI_EVENT_PACKET, 0, event, sizeof(event));
 }
 static void avrcp_parser_reset(avrcp_connection_t * connection){
+    connection->list_size = 0;
     connection->list_offset = 0;
     connection->parser_attribute_header_pos = 0;
     connection->attribute_value_offset = 0;
@@ -541,7 +547,6 @@ static void avrcp_parser_process_byte(uint8_t byte, avrcp_connection_t * connect
     switch(connection->parser_state){
         case AVRCP_PARSER_GET_ATTRIBUTE_HEADER:
             connection->parser_attribute_header[connection->parser_attribute_header_pos++] = byte;
-            connection->list_offset++;
 
             if (connection->parser_attribute_header_pos < AVRCP_ATTRIBUTE_HEADER_LEN) return;
 
@@ -564,7 +569,6 @@ static void avrcp_parser_process_byte(uint8_t byte, avrcp_connection_t * connect
             btstack_assert(connection->attribute_value_offset < AVRCP_MAX_ATTRIBUTE_SIZE);
 
             connection->attribute_value[connection->attribute_value_offset++] = byte;
-            connection->list_offset++;
 
             if (connection->attribute_value_offset < connection->attribute_value_len) return;
             
@@ -584,7 +588,6 @@ static void avrcp_parser_process_byte(uint8_t byte, avrcp_connection_t * connect
 
         case AVRCP_PARSER_IGNORE_REST_OF_ATTRIBUTE_VALUE:
             connection->attribute_value_offset++;
-            connection->list_offset++;
 
             attribute_total_value_len = big_endian_read_16(connection->parser_attribute_header, 6);
             if (connection->attribute_value_offset < attribute_total_value_len) return;
@@ -596,22 +599,15 @@ static void avrcp_parser_process_byte(uint8_t byte, avrcp_connection_t * connect
             return;
     }
 
-    // attribute fully read, check if more to come
-    if (connection->list_offset < connection->list_size){
-        // more to come, reset parser
-        connection->parser_state = AVRCP_PARSER_GET_ATTRIBUTE_HEADER;
-        connection->parser_attribute_header_pos = 0;
-        connection->attribute_value_offset = 0;
-    } else {
-        // fully done
-        avrcp_parser_reset(connection);
-        avrcp_controller_emit_now_playing_info_event_done(avrcp_controller_context.avrcp_callback, connection->avrcp_cid, ctype, 0);
-    }
+    // Count complete attributes across all fragments of the response.
+    connection->list_offset++;
+    connection->parser_state = AVRCP_PARSER_GET_ATTRIBUTE_HEADER;
+    connection->parser_attribute_header_pos = 0;
+    connection->attribute_value_offset = 0;
 }
 
 static void avrcp_controller_parse_and_emit_element_attrs(uint8_t * packet, uint16_t num_bytes_to_read, avrcp_connection_t * connection, avrcp_command_type_t ctype){
-    int i;
-    for (i=0;i<num_bytes_to_read;i++){
+    for (uint16_t i = 0; i < num_bytes_to_read && connection->list_offset < connection->list_size; i++){
         avrcp_parser_process_byte(packet[i], connection, ctype);
     }
 }
@@ -1398,14 +1394,22 @@ static void avrcp_handle_l2cap_data_packet_for_signaling_connection(avrcp_connec
                 }
                 
                 case AVRCP_PDU_ID_GET_ELEMENT_ATTRIBUTES:
+                    if (ctype != AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE){
+                        avrcp_parser_reset(connection);
+                        avrcp_controller_emit_now_playing_info_event_done(avrcp_controller_context.avrcp_callback,
+                            connection->avrcp_cid, ctype, ERROR_CODE_COMMAND_DISALLOWED);
+                        break;
+                    }
                     switch (vendor_dependent_avrcp_packet_type){
                         case AVRCP_START_PACKET:
                         case AVRCP_SINGLE_PACKET:
                             avrcp_parser_reset(connection);
-                            connection->list_size = param_length;
-                            // num_attributes
-                            if (!avrcp_controller_have_bytes(pos, payload_end, 1u)) return;
-                            pos++;
+                            if (!avrcp_controller_have_bytes(pos, payload_end, 1u)){
+                                avrcp_controller_emit_now_playing_info_event_done(avrcp_controller_context.avrcp_callback,
+                                    connection->avrcp_cid, ctype, ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS);
+                                return;
+                            }
+                            connection->list_size = packet[pos++];
                             break;
 
                         case AVRCP_CONTINUE_PACKET:
@@ -1429,8 +1433,17 @@ static void avrcp_handle_l2cap_data_packet_for_signaling_connection(avrcp_connec
                                 avrcp_parser_reset(connection);
                             }
                             break;
+                        case AVRCP_SINGLE_PACKET:
+                        case AVRCP_END_PACKET: {
+                            uint8_t status = connection->list_offset == connection->list_size
+                                ? ERROR_CODE_SUCCESS : ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+                            avrcp_parser_reset(connection);
+                            avrcp_controller_emit_now_playing_info_event_done(avrcp_controller_context.avrcp_callback,
+                                connection->avrcp_cid, ctype, status);
+                            break;
+                        }
                         default:
-                            // non-fragmented packet or END packet
+                            btstack_unreachable();
                             break;
                     }
                     break;
