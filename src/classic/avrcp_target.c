@@ -542,7 +542,7 @@ static void avrcp_target_vendor_dependent_response_data_init(avrcp_connection_t 
     avrcp_target_response_data_init(connection, connection->message_body);
 }
 
-static void avrcp_target_pass_through_command_data_init(avrcp_connection_t * connection, avrcp_command_type_t command_type, avrcp_operation_id_t opid){
+static void avrcp_target_pass_through_command_data_init(avrcp_connection_t * connection, avrcp_command_type_t command_type, uint8_t operation){
     connection->command_opcode = AVRCP_CMD_OPCODE_PASS_THROUGH;
     connection->subunit_type   = AVRCP_SUBUNIT_TYPE_PANEL; 
     connection->subunit_id     = AVRCP_SUBUNIT_ID;
@@ -550,7 +550,9 @@ static void avrcp_target_pass_through_command_data_init(avrcp_connection_t * con
     connection->command_type = command_type;
     connection->company_id = 0;
     connection->pdu_id = AVRCP_PDU_ID_UNDEFINED;
-    connection->operation_id = opid;
+    // Keep the button state in bit 7. A pass-through response must echo the
+    // complete operation byte from the command, not just the operation ID.
+    connection->operation_id = (avrcp_operation_id_t) operation;
     avrcp_target_response_data_init(connection, connection->message_body);
 }
 
@@ -614,12 +616,12 @@ static uint8_t avrcp_target_response_addressed_player_changed_interim(avrcp_conn
     return ERROR_CODE_SUCCESS;
 }
 
-static uint8_t avrcp_target_pass_through_response(uint16_t avrcp_cid, avrcp_command_type_t ctype, avrcp_operation_id_t opid, uint8_t operands_length, uint8_t * operand){
+static uint8_t avrcp_target_pass_through_response(uint16_t avrcp_cid, avrcp_command_type_t ctype, uint8_t operation, uint8_t operands_length, uint8_t * operand){
     avrcp_connection_t * connection = avrcp_get_connection_for_avrcp_cid_for_role(AVRCP_TARGET, avrcp_cid);
     if (!connection){
         return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER; 
     }
-    avrcp_target_pass_through_command_data_init(connection, ctype, opid);
+    avrcp_target_pass_through_command_data_init(connection, ctype, operation);
     connection->data_len = operands_length;
 
     if (operands_length > 0){
@@ -1123,13 +1125,13 @@ static void avrcp_handle_l2cap_data_packet_for_signaling_connection(avrcp_connec
 
             if ((pos + operation_data_field_length) > size) {
                 log_error("PASS_THROUGH cmd vendor dependent information shorter than expected");
-                avrcp_target_pass_through_response(connection->avrcp_cid, AVRCP_CTYPE_RESPONSE_REJECTED, operation_id, 0, NULL);
+                avrcp_target_pass_through_response(connection->avrcp_cid, AVRCP_CTYPE_RESPONSE_REJECTED, operation, 0, NULL);
                 break;
             }
 
             if (operation_data_field_length > sizeof(connection->message_body)){
                 log_error("PASS_THROUGH cmd vendor dependent information does not fit into local buffer");
-                avrcp_target_pass_through_response(connection->avrcp_cid, AVRCP_CTYPE_RESPONSE_REJECTED, operation_id, 0, NULL);
+                avrcp_target_pass_through_response(connection->avrcp_cid, AVRCP_CTYPE_RESPONSE_REJECTED, operation, 0, NULL);
                 break;
             }
 
@@ -1137,10 +1139,10 @@ static void avrcp_handle_l2cap_data_packet_for_signaling_connection(avrcp_connec
 
             if (avcrp_operation_id_is_valid(operation_id)){
                 bool button_pressed = (operation & 0x80) == 0u;
-                avrcp_target_pass_through_response(connection->avrcp_cid, AVRCP_CTYPE_RESPONSE_ACCEPTED, operation_id, operation_data_field_length, operand);
+                avrcp_target_pass_through_response(connection->avrcp_cid, AVRCP_CTYPE_RESPONSE_ACCEPTED, operation, operation_data_field_length, operand);
                 avrcp_target_emit_operation(avrcp_target_context.avrcp_callback, connection->avrcp_cid, operation_id, button_pressed, operation_data_field_length, operand);
             } else {
-                avrcp_target_pass_through_response(connection->avrcp_cid, AVRCP_CTYPE_RESPONSE_NOT_IMPLEMENTED, operation_id, operation_data_field_length, operand);
+                avrcp_target_pass_through_response(connection->avrcp_cid, AVRCP_CTYPE_RESPONSE_NOT_IMPLEMENTED, operation, operation_data_field_length, operand);
             }
             break;
 

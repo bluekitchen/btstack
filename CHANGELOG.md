@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - AVDTP Util: limit Content Protection data
 - AVRCP Controller: reset element-attribute parser state between responses
 - AVRCP Browsing Target: fix AVRCP_SUBEVENT_BROWSING_SEARCH
+- AVRCP Target: send pass-through response with button state 'released' 
 - BNEP: free queued packets on disconnect, drop packets when queue is full, honor negotiated MTU
 - HFP HF: support codec negotiation with active audio connection
 - HFP AG: fix syntax for +CME: <err>
