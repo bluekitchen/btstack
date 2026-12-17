@@ -393,6 +393,7 @@ typedef enum {
     HCI_OPCODE_HCI_LE_READ_MINIMUM_SUPPORTED_CONNECTION_INTERVAL = HCI_OPCODE (OGF_LE_CONTROLLER, 0xA3),
 
     // Broadcom/Cypress/Infineon/Synaptics
+    HCI_OPCODE_HCI_BCM_WRITE_HIGH_PRIORITY_CONNECTION = HCI_OPCODE (0x3f, 0x057),
     HCI_OPCODE_HCI_BCM_WRITE_SCO_PCM_INT = HCI_OPCODE (0x3f, 0x1c),
     HCI_OPCODE_HCI_BCM_WRITE_PCM_DATA_FORMAT_PARAM = HCI_OPCODE (0x3f, 0x1e),
     HCI_OPCODE_HCI_BCM_SET_SLEEP_MODE = HCI_OPCODE (0x3f, 0x27),
@@ -702,6 +703,7 @@ extern const hci_cmd_t hci_opcode_hci_le_read_buffer_size_v2;
 // Broadcom / Cypress specific HCI commands
 extern const hci_cmd_t hci_bcm_enable_wbs;
 extern const hci_cmd_t hci_bcm_pcm2_setup;
+extern const hci_cmd_t hci_bcm_write_high_priority_connection;
 extern const hci_cmd_t hci_bcm_write_pcm_data_format_param;
 extern const hci_cmd_t hci_bcm_set_sleep_mode;
 extern const hci_cmd_t hci_bcm_write_i2spcm_interface_param;

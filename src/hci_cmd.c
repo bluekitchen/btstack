@@ -2927,6 +2927,16 @@ const hci_cmd_t hci_bcm_pcm2_setup = {
 };
 
 /**
+ * @brief Mark ACL connection as high priority (BCM)
+ * @param con_handle connection handle
+ * @param priority 0 for normal priority, 1 for high priority
+ */
+const hci_cmd_t hci_bcm_write_high_priority_connection = {
+    HCI_OPCODE_HCI_BCM_WRITE_HIGH_PRIORITY_CONNECTION, "H1"
+    // return: status
+};
+
+/**
  * @brief Configure SCO Routing (BCM)
  * @param sco_routing is 0 for PCM, 1 for Transport, 2 for Codec and 3 for I2S
  * @param pcm_interface_rate is 0 for 128KBps, 1 for 256 KBps, 2 for 512KBps, 3 for 1024KBps, and 4 for 2048Kbps
