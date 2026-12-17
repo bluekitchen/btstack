@@ -600,7 +600,6 @@ void avrcp_handle_sdp_client_query_attribute_value(uint8_t *packet){
     des_iterator_t additional_protocol_descriptor_list_it;
     des_iterator_t protocol_descriptor_list_it;
     des_iterator_t protocol_it;
-    uint8_t protocol_descriptor_id;
     uint16_t attribute_length;
 
     // Handle new SDP record
@@ -674,8 +673,6 @@ void avrcp_handle_sdp_client_query_attribute_value(uint8_t *packet){
                 case BLUETOOTH_ATTRIBUTE_ADDITIONAL_PROTOCOL_DESCRIPTOR_LISTS:
                     if (!avrcp_sdp_query_context.parse_sdp_record) break;
 
-                    protocol_descriptor_id = 0;
-
                     if (!des_iterator_init_with_len(&additional_protocol_descriptor_list_it, avrcp_sdp_query_attribute_value, attribute_length)) break;
                     for ( ;
                           des_iterator_has_more(&additional_protocol_descriptor_list_it);
@@ -685,6 +682,7 @@ void avrcp_handle_sdp_client_query_attribute_value(uint8_t *packet){
                         uint8_t *additional_protocol_descriptor_element = des_iterator_get_element(&additional_protocol_descriptor_list_it);
 
                         if (!des_iterator_init_with_len(&protocol_descriptor_list_it, additional_protocol_descriptor_element, des_iterator_get_element_len(&additional_protocol_descriptor_list_it))) continue;
+                        uint16_t psm = 0;
                         for ( ;
                               des_iterator_has_more(&protocol_descriptor_list_it);
                               des_iterator_next(&protocol_descriptor_list_it)) {
@@ -704,29 +702,24 @@ void avrcp_handle_sdp_client_query_attribute_value(uint8_t *packet){
                             switch (uuid) {
                                 case BLUETOOTH_PROTOCOL_L2CAP:
                                     if (!des_iterator_has_more(&protocol_it)) continue;
-                                    switch (protocol_descriptor_id) {
-                                        case 0:
-                                            de_element_get_uint16(des_iterator_get_element(&protocol_it),
-                                                                  &avrcp_sdp_query_context.browsing_l2cap_psm);
-                                            break;
-                                        case 1:
-                                            de_element_get_uint16(des_iterator_get_element(&protocol_it),
-                                                                  &avrcp_sdp_query_context.cover_art_l2cap_psm);
-                                            break;
-                                        default:
-                                            break;
-                                    }
+                                    de_element_get_uint16(des_iterator_get_element(&protocol_it), &psm);
                                     break;
                                 case BLUETOOTH_PROTOCOL_AVCTP:
-                                    if (!des_iterator_has_more(&protocol_it)) continue;
-                                    de_element_get_uint16(des_iterator_get_element(&protocol_it),
-                                                          &avrcp_sdp_query_context.browsing_version);
+                                    if (psm == 0 || !des_iterator_has_more(&protocol_it)) continue;
+                                    if (de_element_get_uint16(des_iterator_get_element(&protocol_it),
+                                                              &avrcp_sdp_query_context.browsing_version)){
+                                        avrcp_sdp_query_context.browsing_l2cap_psm = psm;
+                                    }
+                                    break;
+                                case BLUETOOTH_PROTOCOL_OBEX:
+                                    if (psm != 0){
+                                        avrcp_sdp_query_context.cover_art_l2cap_psm = psm;
+                                    }
                                     break;
                                 default:
                                     break;
                             }
                         }
-                        protocol_descriptor_id++;
                     }
                     break;
 
@@ -882,6 +875,9 @@ static void avrcp_start_next_sdp_query(void) {
         avrcp_sdp_query_context.avrcp_cid = connection->avrcp_cid;
         avrcp_sdp_query_context.avrcp_l2cap_psm = 0;
         avrcp_sdp_query_context.avrcp_version  = 0;
+        avrcp_sdp_query_context.browsing_l2cap_psm = 0;
+        avrcp_sdp_query_context.browsing_version = 0;
+        avrcp_sdp_query_context.cover_art_l2cap_psm = 0;
         avrcp_sdp_query_registration.callback = &avrcp_handle_start_sdp_client_query;
         uint8_t status = sdp_client_register_query_callback(&avrcp_sdp_query_registration);
         btstack_assert(status == ERROR_CODE_SUCCESS);
