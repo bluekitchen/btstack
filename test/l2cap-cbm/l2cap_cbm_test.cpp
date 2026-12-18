@@ -202,6 +202,7 @@ TEST(L2CAP_CHANNELS, fixed_channel){
     l2cap_send_connectionless(HCI_CON_HANDLE_TEST_LE, L2CAP_CID_ATTRIBUTE_PROTOCOL, (uint8_t *) "hallo", 5);
 }
 
+#ifdef ENABLE_CLASSIC
 TEST(L2CAP_CHANNELS, classic_prepared_send_invalid_cid_releases_buffer){
     hci_setup_test_connections_fuzz();
     l2cap_reserve_packet_buffer();
@@ -211,6 +212,7 @@ TEST(L2CAP_CHANNELS, classic_prepared_send_invalid_cid_releases_buffer){
     l2cap_reserve_packet_buffer();
     l2cap_release_packet_buffer();
 }
+#endif
 
 TEST(L2CAP_CHANNELS, fixed_channel_rejects_oversized_payload){
     hci_setup_test_connections_fuzz();
