@@ -817,7 +817,7 @@ static bool hfp_hf_vra_state_machine(hfp_connection_t * hfp_connection, hfp_hf_v
                     hfp_connection->vra_engine_requested_state = HFP_VRA_OFF;
                     break;
 
-                case HFP_HF_VRA_EVENT_HF_REQUESTED_ACTIVATE:
+                case HFP_HF_VRA_EVENT_HF_REQUESTED_ACTIVATE_ENHANCED:
                     hfp_connection->vra_engine_current_state = HFP_VRA_W4_ENHANCED_ACTIVE;
                     hfp_connection->vra_engine_requested_state = HFP_VRA_ENHANCED_ACTIVE;
                     break;
@@ -2357,7 +2357,7 @@ uint8_t hfp_hf_enhanced_voice_recognition_report_ready_for_audio(hci_con_handle_
         case HFP_VRA_ENHANCED_ACTIVE:
             break;
         default:
-        return ERROR_CODE_COMMAND_DISALLOWED;
+            return ERROR_CODE_COMMAND_DISALLOWED;
     }
 
     if (hfp_connection->vra_engine_requested_state != HFP_VRA_IDLE) {

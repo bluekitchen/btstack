@@ -444,6 +444,37 @@ TEST(HFP_HF_VRA, HFP_VRA_ENHANCED_ACTIVE_ag_ready4audio) {
     CHECK_EQUAL(ERROR_CODE_SUCCESS, last_received_event_status);
 }
 
+TEST(HFP_HF_VRA, repeated_ready_for_audio) {
+    hfp_connection->state = HFP_AUDIO_CONNECTION_ESTABLISHED;
+    setup_vra_can_send_now(HFP_VRA_ACTIVE, HFP_VRA_IDLE);
+
+    for (int request = 0; request < 2; request++) {
+        CHECK_EQUAL(ERROR_CODE_SUCCESS, hfp_hf_enhanced_voice_recognition_report_ready_for_audio(hfp_connection->acl_handle));
+        CHECK_EQUAL(HFP_VRA_W4_ENHANCED_ACTIVE, hfp_connection->vra_engine_current_state);
+        CHECK_EQUAL(HFP_VRA_ENHANCED_ACTIVE, hfp_connection->vra_engine_requested_state);
+
+        test_hfp_hf_vra_state_machine(hfp_connection, HFP_HF_VRA_EVENT_CAN_SEND_NOW);
+        check_equal_hf_commands(HFP_VOICE_RECOGNITION_STATUS, 2);
+        CHECK_EQUAL(1u, hfp_connection->ok_pending);
+        CHECK_EQUAL(ERROR_CODE_COMMAND_DISALLOWED, hfp_hf_enhanced_voice_recognition_report_ready_for_audio(hfp_connection->acl_handle));
+
+        last_received_event = 0;
+        test_hfp_hf_vra_state_machine(hfp_connection, HFP_HF_VRA_EVENT_RECEIVED_OK);
+        CHECK_EQUAL(HFP_VRA_ENHANCED_ACTIVE, hfp_connection->vra_engine_current_state);
+        CHECK_EQUAL(HFP_VRA_IDLE, hfp_connection->vra_engine_requested_state);
+        CHECK_EQUAL(0u, hfp_connection->ok_pending);
+        CHECK_EQUAL(HFP_SUBEVENT_ENHANCED_VOICE_RECOGNITION_ACTIVATED, last_received_event);
+        CHECK_EQUAL(ERROR_CODE_SUCCESS, last_received_event_status);
+    }
+}
+
+TEST(HFP_HF_VRA, ready_for_audio_rejects_transitional_state) {
+    hfp_connection->state = HFP_AUDIO_CONNECTION_ESTABLISHED;
+    setup_vra_can_send_now(HFP_VRA_W4_ACTIVE, HFP_VRA_IDLE);
+    CHECK_EQUAL(ERROR_CODE_COMMAND_DISALLOWED, hfp_hf_enhanced_voice_recognition_report_ready_for_audio(hfp_connection->acl_handle));
+    CHECK_EQUAL(HFP_VRA_W4_ACTIVE, hfp_connection->vra_engine_current_state);
+}
+
 TEST(HFP_HF_VRA, HFP_VRA_ENHANCED_ACTIVE_hf_deactivate) {
     // ENHANCED_ACTIVE             --> W4_OFF             : hf_deactivate   / requested_state = OFF             (wait for ready2send event to send deactivate  command)setup_vra_can_send_now(HFP_VRA_ACTIVE, HFP_VRA_OFF);
     setup_vra_can_send_now(HFP_VRA_ENHANCED_ACTIVE, HFP_VRA_OFF);
