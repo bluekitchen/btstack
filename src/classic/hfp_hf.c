@@ -2345,12 +2345,18 @@ uint8_t hfp_hf_enhanced_voice_recognition_report_ready_for_audio(hci_con_handle_
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
 
+    // validate VRA supported
     bool enhanced_vra_supported = hfp_hf_enhanced_vra_flag_supported(hfp_connection);
     if (!enhanced_vra_supported){
         return ERROR_CODE_UNSUPPORTED_FEATURE_OR_PARAMETER_VALUE;
     }
 
-    if (hfp_connection->vra_engine_current_state == HFP_VRA_OFF) {
+    // validate VRA state 
+    switch (hfp_connection->vra_engine_current_state) {
+        case HFP_VRA_ACTIVE:
+        case HFP_VRA_ENHANCED_ACTIVE:
+            break;
+        default:
         return ERROR_CODE_COMMAND_DISALLOWED;
     }
 
