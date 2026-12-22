@@ -8,6 +8,7 @@
 const char * avrcp_ctype2str(uint8_t index){ (void) index; return ""; }
 void avrcp_request_can_send_now(avrcp_connection_t * connection, uint16_t cid){ (void) connection; (void) cid; }
 int btstack_run_loop_remove_timer(btstack_timer_source_t * timer){ (void) timer; return 0; }
+void * btstack_run_loop_get_timer_context(btstack_timer_source_t * timer){ return timer->context; }
 void hci_dump_log(int level, const char * format, ...){ (void) level; (void) format; }
 
 static uint8_t events[8][HCI_EVENT_BUFFER_SIZE];
@@ -89,12 +90,95 @@ static void test_metadata_responses(avrcp_connection_t * connection){
     assert(event_count == 1 && events[0][6] == ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS);
 }
 
+static void assert_metadata_error(void){
+    assert(event_count == 1);
+    assert(events[0][2] == AVRCP_SUBEVENT_NOW_PLAYING_INFO_DONE);
+    assert(events[0][6] == ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS);
+}
+
+static void test_metadata_fragment_validation(avrcp_connection_t * connection){
+    const uint8_t start[] = { 1, 0, 0, 0, AVRCP_MEDIA_ATTR_TITLE, 0, 0, 0, 2, 'A' };
+    const uint8_t end[] = { 'B' };
+    const uint8_t zero_with_extra[] = { 0, 0xaa };
+    const uint8_t one_with_extra[] = { 1, 0, 0, 0, 0xff, 0, 0, 0, 0, 0xaa };
+    const uint8_t zero[] = { 0 };
+    const uint8_t extra[] = { 0xaa };
+    const uint8_t invalid_initial[] = { AVRCP_CONTINUE_PACKET, AVRCP_END_PACKET };
+    const uint8_t invalid_restart[] = { AVRCP_START_PACKET, AVRCP_SINGLE_PACKET };
+
+    connection->controller_max_num_fragments = 4;
+    for (unsigned i = 0; i < sizeof(invalid_initial); i++){
+        avrcp_parser_reset(connection);
+        event_count = 0;
+        send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, invalid_initial[i], NULL, 0);
+        assert_metadata_error();
+        assert(connection->controller_num_received_fragments == 0);
+    }
+    for (unsigned i = 0; i < sizeof(invalid_restart); i++){
+        avrcp_parser_reset(connection);
+        event_count = 0;
+        send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_START_PACKET, start, sizeof(start));
+        assert(event_count == 0);
+        send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, invalid_restart[i], zero, sizeof(zero));
+        assert_metadata_error();
+        assert(connection->controller_num_received_fragments == 0);
+    }
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_SINGLE_PACKET, zero_with_extra, sizeof(zero_with_extra));
+    assert_metadata_error();
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_SINGLE_PACKET, one_with_extra, sizeof(one_with_extra));
+    assert_metadata_error();
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_START_PACKET, zero_with_extra, sizeof(zero_with_extra));
+    assert_metadata_error();
+
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_START_PACKET, zero, sizeof(zero));
+    assert(event_count == 0);
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_CONTINUE_PACKET, extra, sizeof(extra));
+    assert_metadata_error();
+    assert(connection->controller_num_received_fragments == 0);
+
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_START_PACKET, zero, sizeof(zero));
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_END_PACKET, extra, sizeof(extra));
+    assert_metadata_error();
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_START_PACKET, zero, sizeof(zero));
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_END_PACKET, NULL, 0);
+    assert(event_count == 1 && events[0][2] == AVRCP_SUBEVENT_NOW_PLAYING_INFO_DONE);
+    assert(events[0][6] == ERROR_CODE_SUCCESS);
+
+    // A valid three-fragment response still completes, including an empty continuation.
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_START_PACKET, start, sizeof(start));
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_CONTINUE_PACKET, NULL, 0);
+    assert(event_count == 0);
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_END_PACKET, end, sizeof(end));
+    assert(event_count == 2 && events[0][2] == AVRCP_SUBEVENT_NOW_PLAYING_TITLE_INFO);
+    assert(memcmp(&events[0][7], "AB", 2) == 0);
+    assert(events[1][2] == AVRCP_SUBEVENT_NOW_PLAYING_INFO_DONE && events[1][6] == ERROR_CODE_SUCCESS);
+
+    // A timeout must discard an unfinished sequence before the next response.
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_START_PACKET, start, sizeof(start));
+    connection->controller_response_cmd_timer.context = connection;
+    connection->state = AVCTP_W2_RECEIVE_RESPONSE;
+    avrcp_controller_response_timeout_handler(&connection->controller_response_cmd_timer);
+    assert(connection->controller_num_received_fragments == 0);
+    event_count = 0;
+    send_metadata_response(connection, AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE, AVRCP_END_PACKET, end, sizeof(end));
+    assert_metadata_error();
+}
+
 int main(void){
     avrcp_connection_t * connection = calloc(1, sizeof(*connection));
     assert(connection != NULL);
     avrcp_controller_context.avrcp_callback = packet_handler;
     test_metadata_events();
     test_metadata_responses(connection);
+    test_metadata_fragment_validation(connection);
     event_count = 0;
 
     // START response: one attribute with a 500-byte value, 130 bytes in this fragment.

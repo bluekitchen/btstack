@@ -606,9 +606,24 @@ static void avrcp_parser_process_byte(uint8_t byte, avrcp_connection_t * connect
     connection->attribute_value_offset = 0;
 }
 
-static void avrcp_controller_parse_and_emit_element_attrs(uint8_t * packet, uint16_t num_bytes_to_read, avrcp_connection_t * connection, avrcp_command_type_t ctype){
-    for (uint16_t i = 0; i < num_bytes_to_read && connection->list_offset < connection->list_size; i++){
+static uint16_t avrcp_controller_parse_and_emit_element_attrs(uint8_t * packet, uint16_t num_bytes_to_read, avrcp_connection_t * connection, avrcp_command_type_t ctype){
+    uint16_t i;
+    for (i = 0; i < num_bytes_to_read && connection->list_offset < connection->list_size; i++){
         avrcp_parser_process_byte(packet[i], connection, ctype);
+    }
+    return i;
+}
+
+static bool avrcp_controller_is_valid_fragment(const avrcp_connection_t * connection, avrcp_packet_type_t packet_type){
+    switch (packet_type){
+        case AVRCP_START_PACKET:
+        case AVRCP_SINGLE_PACKET:
+            return connection->controller_num_received_fragments == 0;
+        case AVRCP_CONTINUE_PACKET:
+        case AVRCP_END_PACKET:
+            return connection->controller_num_received_fragments != 0;
+        default:
+            return false;
     }
 }
 
@@ -758,6 +773,7 @@ static void avrcp_controller_response_timeout_handler(btstack_timer_source_t * t
     avrcp_connection_t * connection = (avrcp_connection_t*) btstack_run_loop_get_timer_context(timer);
     if (connection->state == AVCTP_W2_RECEIVE_RESPONSE){
         connection->state = AVCTP_CONNECTION_OPENED;
+        avrcp_parser_reset(connection);
         avrcp_controller_emit_operation_complete(avrcp_controller_context.avrcp_callback, connection, AVRCP_CTYPE_RESPONSE_INTERIM, connection->operation_id & 0x7F, ERROR_CODE_PAGE_TIMEOUT);
     }
 }
@@ -1393,11 +1409,17 @@ static void avrcp_handle_l2cap_data_packet_for_signaling_connection(avrcp_connec
                     break;
                 }
                 
-                case AVRCP_PDU_ID_GET_ELEMENT_ATTRIBUTES:
+                case AVRCP_PDU_ID_GET_ELEMENT_ATTRIBUTES: {
                     if (ctype != AVRCP_CTYPE_RESPONSE_IMPLEMENTED_STABLE){
                         avrcp_parser_reset(connection);
                         avrcp_controller_emit_now_playing_info_event_done(avrcp_controller_context.avrcp_callback,
                             connection->avrcp_cid, ctype, ERROR_CODE_COMMAND_DISALLOWED);
+                        break;
+                    }
+                    if (!avrcp_controller_is_valid_fragment(connection, vendor_dependent_avrcp_packet_type)){
+                        avrcp_parser_reset(connection);
+                        avrcp_controller_emit_now_playing_info_event_done(avrcp_controller_context.avrcp_callback,
+                            connection->avrcp_cid, ctype, ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS);
                         break;
                     }
                     switch (vendor_dependent_avrcp_packet_type){
@@ -1421,7 +1443,14 @@ static void avrcp_handle_l2cap_data_packet_for_signaling_connection(avrcp_connec
                     }
 
                     connection->controller_num_received_fragments++;
-                    avrcp_controller_parse_and_emit_element_attrs(packet + pos, payload_end - pos, connection, ctype);
+                    uint16_t bytes_to_parse = payload_end - pos;
+                    uint16_t bytes_parsed = avrcp_controller_parse_and_emit_element_attrs(packet + pos, bytes_to_parse, connection, ctype);
+                    if (bytes_parsed != bytes_to_parse){
+                        avrcp_parser_reset(connection);
+                        avrcp_controller_emit_now_playing_info_event_done(avrcp_controller_context.avrcp_callback,
+                            connection->avrcp_cid, ctype, ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS);
+                        break;
+                    }
 
                     switch (vendor_dependent_avrcp_packet_type) {
                         case AVRCP_START_PACKET:
@@ -1447,6 +1476,7 @@ static void avrcp_handle_l2cap_data_packet_for_signaling_connection(avrcp_connec
                             break;
                     }
                     break;
+                }
 
                 default:
                     // custom command response comes here
@@ -2091,6 +2121,7 @@ uint8_t avrcp_controller_get_element_attributes(uint16_t avrcp_cid, uint8_t num_
         return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
     }
 
+    avrcp_parser_reset(connection);
     connection->state = AVCTP_W2_SEND_GET_ELEMENT_ATTRIBUTES_REQUEST;
     avrcp_controller_vendor_dependent_command_data_init(connection, AVRCP_CTYPE_STATUS, AVRCP_PDU_ID_GET_ELEMENT_ATTRIBUTES, true);
 
