@@ -875,6 +875,9 @@ static void avrcp_start_next_sdp_query(void) {
         avrcp_sdp_query_context.avrcp_cid = connection->avrcp_cid;
         avrcp_sdp_query_context.avrcp_l2cap_psm = 0;
         avrcp_sdp_query_context.avrcp_version  = 0;
+        avrcp_sdp_query_context.browsing_l2cap_psm = 0;
+        avrcp_sdp_query_context.browsing_version = 0;
+        avrcp_sdp_query_context.cover_art_l2cap_psm = 0;
         avrcp_sdp_query_registration.callback = &avrcp_handle_start_sdp_client_query;
         uint8_t status = sdp_client_register_query_callback(&avrcp_sdp_query_registration);
         btstack_assert(status == ERROR_CODE_SUCCESS);
