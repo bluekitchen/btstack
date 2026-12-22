@@ -447,24 +447,28 @@ static void avrcp_controller_emit_now_playing_info_event(btstack_packet_handler_
 			btstack_assert(value_len <= 255);
             event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
         case AVRCP_MEDIA_ATTR_ARTIST:
             event[subevent_type_pos] = AVRCP_SUBEVENT_NOW_PLAYING_ARTIST_INFO;
 			btstack_assert(value_len <= 255);
 			event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
         case AVRCP_MEDIA_ATTR_ALBUM:
             event[subevent_type_pos] = AVRCP_SUBEVENT_NOW_PLAYING_ALBUM_INFO;
 			btstack_assert(value_len <= 255);
 			event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
         case AVRCP_MEDIA_ATTR_GENRE:
             event[subevent_type_pos] = AVRCP_SUBEVENT_NOW_PLAYING_GENRE_INFO;
 			btstack_assert(value_len <= 255);
 			event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
 #ifdef ENABLE_AVRCP_COVER_ART
         case AVRCP_MEDIA_ATTR_DEFAULT_COVER_ART:
@@ -472,6 +476,7 @@ static void avrcp_controller_emit_now_playing_info_event(btstack_packet_handler_
             btstack_assert(value_len <= 255);
             event[pos++] = (uint8_t) value_len;
             (void)memcpy(event + pos, value, value_len);
+            pos += value_len;
             break;
 #endif
         case AVRCP_MEDIA_ATTR_SONG_LENGTH_MS:
@@ -488,7 +493,7 @@ static void avrcp_controller_emit_now_playing_info_event(btstack_packet_handler_
             event[pos++] = (uint8_t) btstack_atoi_n((const char *) value, value_len);
             break;
         default:
-            break;
+            return;
     }
     event[data_len_pos] = pos - 2;
     (*callback)(HCI_EVENT_PACKET, 0, event, pos);
