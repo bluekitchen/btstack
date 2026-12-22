@@ -1,0 +1,6 @@
+#ifndef BTSTACK_CONFIG_H
+#define BTSTACK_CONFIG_H
+#define ENABLE_CLASSIC
+#define HAVE_ASSERT
+#define HCI_ACL_PAYLOAD_SIZE 1024
+#endif
