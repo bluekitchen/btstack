@@ -180,6 +180,7 @@ typedef struct btstack_linked_list_gatt_client_helper{
     uint16_t characteristic_handle;
     uint8_t  characteristic_buffer[10 + ATT_MAX_LONG_ATTRIBUTE_SIZE];   // header for sending event right away
     uint8_t  long_query_type;
+    uint8_t  long_query_status;
 } btstack_linked_list_gatt_client_helper_t;
 
 // MARK: prototypes
@@ -851,6 +852,9 @@ btstack_linked_list_gatt_client_helper_t * daemon_setup_gatt_client_request(conn
     
     if (track_active_connection){
         // remember connection responsible for this request
+        helper->characteristic_length = 0;
+        helper->long_query_type = 0;
+        helper->long_query_status = ATT_ERROR_SUCCESS;
         helper->active_connection = connection;
     }
 
@@ -1920,6 +1924,8 @@ static void usage(const char * name) {
 
 static void handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint8_t * packet, uint16_t size){
 
+    if ((packet_type != HCI_EVENT_PACKET) || (size < 4u)) return;
+
     // only handle GATT Events
     switch(hci_event_packet_get_type(packet)){
         case GATT_EVENT_SERVICE_QUERY_RESULT:
@@ -1966,8 +1972,6 @@ static void handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint
 
     // otherwise, we have to have an active connection
     connection = gatt_client_helper->active_connection;
-    uint16_t offset;
-    uint16_t length;
 
     if (!connection) return;
 
@@ -1984,22 +1988,63 @@ static void handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint
             break;
             
         case GATT_EVENT_LONG_CHARACTERISTIC_VALUE_QUERY_RESULT:
-        case GATT_EVENT_LONG_CHARACTERISTIC_DESCRIPTOR_QUERY_RESULT:
-            offset = little_endian_read_16(packet, 6);
-            length = little_endian_read_16(packet, 8);
-            gatt_client_helper->characteristic_buffer[0] = hci_event_packet_get_type(packet);  // store type (characteristic/descriptor)
-            gatt_client_helper->characteristic_handle    = little_endian_read_16(packet, 4);   // store attribute handle
-            gatt_client_helper->characteristic_length = offset + length;            // update length
-            memcpy(&gatt_client_helper->characteristic_buffer[10 + offset], &packet[10], length);
+        case GATT_EVENT_LONG_CHARACTERISTIC_DESCRIPTOR_QUERY_RESULT:{
+            if (gatt_client_helper->long_query_status != ATT_ERROR_SUCCESS) break;
+            uint8_t status = ATT_ERROR_SUCCESS;
+            uint16_t offset = 0;
+            uint16_t length = 0;
+            uint16_t value_handle = 0;
+            const uint8_t * value = NULL;
+            uint8_t type = hci_event_packet_get_type(packet);
+            if (size < 14u){
+                status = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+            } else {
+                if (type == GATT_EVENT_LONG_CHARACTERISTIC_VALUE_QUERY_RESULT){
+                    offset = gatt_event_long_characteristic_value_query_result_get_value_offset(packet);
+                    length = gatt_event_long_characteristic_value_query_result_get_value_length(packet);
+                    value_handle = gatt_event_long_characteristic_value_query_result_get_value_handle(packet);
+                    value = gatt_event_long_characteristic_value_query_result_get_value(packet);
+                } else {
+                    offset = gatt_event_long_characteristic_descriptor_query_result_get_descriptor_offset(packet);
+                    length = gatt_event_long_characteristic_descriptor_query_result_get_descriptor_length(packet);
+                    value_handle = gatt_event_long_characteristic_descriptor_query_result_get_descriptor_handle(packet);
+                    value = gatt_event_long_characteristic_descriptor_query_result_get_descriptor(packet);
+                }
+                if ((length > (size - 14u)) || (offset > ATT_MAX_LONG_ATTRIBUTE_SIZE) ||
+                    (length > (ATT_MAX_LONG_ATTRIBUTE_SIZE - offset)) ||
+                    (offset != gatt_client_helper->characteristic_length)){
+                    status = ATT_ERROR_INVALID_ATTRIBUTE_VALUE_LENGTH;
+                } else if ((gatt_client_helper->long_query_type != 0u) &&
+                    ((gatt_client_helper->long_query_type != type) || (gatt_client_helper->characteristic_handle != value_handle))){
+                    status = ATT_ERROR_INVALID_PDU;
+                }
+            }
+            if (status != ATT_ERROR_SUCCESS){
+                // Keep the request busy until its real completion; never forward
+                // partial or gapped values after a rejected chunk.
+                gatt_client_helper->long_query_status = status;
+                gatt_client_helper->characteristic_length = 0;
+                gatt_client_helper->long_query_type = 0;
+                break;
+            }
+            gatt_client_helper->long_query_type = type;
+            gatt_client_helper->characteristic_handle = value_handle;
+            gatt_client_helper->characteristic_length = offset + length;
+            // Preserve the daemon's legacy ten-byte long-value wire header.
+            if (length > 0u) memcpy(&gatt_client_helper->characteristic_buffer[10u + offset], value, length);
             break;
+        }
 
         case GATT_EVENT_QUERY_COMPLETE:{
+            if (size < 9u) return;
+            uint8_t status = gatt_client_helper->long_query_status;
+            if (status == ATT_ERROR_SUCCESS) status = gatt_event_query_complete_get_att_status(packet);
             gatt_client_helper->active_connection = NULL;
-            if (gatt_client_helper->characteristic_length){
+            if ((status == ATT_ERROR_SUCCESS) && (gatt_client_helper->long_query_type != 0u)){
                 // send re-combined long characteristic value or long characteristic descriptor value
                 uint8_t * event = gatt_client_helper->characteristic_buffer;
                 uint16_t event_size = 10 + gatt_client_helper->characteristic_length;
-                // event[0] == already set by previsous case
+                event[0] = gatt_client_helper->long_query_type;
                 event[1] = 8 + gatt_client_helper->characteristic_length;
                 little_endian_store_16(event, 2, little_endian_read_16(packet, 2));
                 little_endian_store_16(event, 4, gatt_client_helper->characteristic_handle);
@@ -2007,10 +2052,16 @@ static void handle_gatt_client_event(uint8_t packet_type, uint16_t channel, uint
                 little_endian_store_16(event, 8, gatt_client_helper->characteristic_length);
                 hci_dump_packet(HCI_EVENT_PACKET, 0, event, event_size);
                 socket_connection_send_packet(connection, HCI_EVENT_PACKET, 0, event, event_size);
-                gatt_client_helper->characteristic_length = 0;
             }
-            hci_dump_packet(HCI_EVENT_PACKET, 0, packet, size);
-            socket_connection_send_packet(connection, HCI_EVENT_PACKET, 0, packet, size);
+            gatt_client_helper->characteristic_length = 0;
+            gatt_client_helper->long_query_type = 0;
+            gatt_client_helper->long_query_status = ATT_ERROR_SUCCESS;
+            uint8_t completion[9];
+            memcpy(completion, packet, sizeof(completion));
+            completion[1] = sizeof(completion) - 2u;
+            completion[8] = status;
+            hci_dump_packet(HCI_EVENT_PACKET, 0, completion, sizeof(completion));
+            socket_connection_send_packet(connection, HCI_EVENT_PACKET, 0, completion, sizeof(completion));
             break;
         }
         default:

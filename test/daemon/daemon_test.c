@@ -10,6 +10,8 @@ static uint16_t outgoing_mtu = 1024;
 static unsigned socket_packets;
 static uint8_t socket_packet[1100];
 static uint16_t socket_size, socket_type;
+static uint8_t socket_value[1100];
+static uint16_t socket_value_size;
 static char client_token;
 #define CLIENT ((connection_t *) &client_token)
 
@@ -24,6 +26,11 @@ void socket_connection_send_packet(connection_t * connection, uint16_t type, uin
     socket_type = type;
     socket_size = size;
     memcpy(socket_packet, packet, size);
+    if ((type == HCI_EVENT_PACKET) && ((packet[0] == GATT_EVENT_LONG_CHARACTERISTIC_VALUE_QUERY_RESULT) ||
+        (packet[0] == GATT_EVENT_LONG_CHARACTERISTIC_DESCRIPTOR_QUERY_RESULT))){
+        memcpy(socket_value, packet, size);
+        socket_value_size = size;
+    }
 }
 bool sdp_client_ready(void){ return query_ready; }
 uint16_t l2cap_max_mtu(void){ return outgoing_mtu; }
@@ -174,6 +181,7 @@ static void reset_gatt(void){
     clients = NULL;
     hci_connection.state = OPEN;
     writes = socket_packets = 0;
+    socket_value_size = 0;
     write_status = ERROR_CODE_SUCCESS;
 }
 static void test_gatt_write_bounds(void){
@@ -231,8 +239,98 @@ static void test_gatt_write_bounds(void){
     }
 }
 
+static void long_value(uint8_t type, uint16_t handle, uint16_t offset, uint16_t length){
+    uint8_t * packet = calloc(1, 14u + length);
+    assert(packet != NULL);
+    packet[0] = type;
+    packet[1] = 12u + length;
+    little_endian_store_16(packet, 2, 0x10);
+    little_endian_store_16(packet, 4, 0x3344);
+    little_endian_store_16(packet, 6, 0x5566);
+    little_endian_store_16(packet, 8, handle);
+    little_endian_store_16(packet, 10, offset);
+    little_endian_store_16(packet, 12, length);
+    for (unsigned i = 0; i < length; i++) packet[14u + i] = offset + i;
+    handle_gatt_client_event(HCI_EVENT_PACKET, 0, packet, 14u + length);
+    free(packet);
+}
+static void gatt_complete(uint8_t status){
+    uint8_t packet[] = {GATT_EVENT_QUERY_COMPLETE, 7, 0x10, 0, 0x44, 0x33, 0x66, 0x55, status};
+    handle_gatt_client_event(HCI_EVENT_PACKET, 0, packet, sizeof(packet));
+    assert(gatt_helper.active_connection == NULL);
+    assert(gatt_helper.characteristic_length == 0);
+    assert(gatt_helper.long_query_type == 0);
+    assert(socket_packet[0] == GATT_EVENT_QUERY_COMPLETE);
+}
+static void test_gatt_long_value_bounds(void){
+    const uint8_t types[] = {GATT_EVENT_LONG_CHARACTERISTIC_VALUE_QUERY_RESULT, GATT_EVENT_LONG_CHARACTERISTIC_DESCRIPTOR_QUERY_RESULT};
+    for (unsigned t = 0; t < sizeof(types); t++){
+        reset_gatt();
+        gatt_helper.active_connection = CLIENT;
+        long_value(types[t], 0xf123, 0, 300);
+        long_value(types[t], 0xf123, 300, 212);
+        assert(socket_packets == 0);
+        assert(gatt_helper.characteristic_length == 512);
+        gatt_complete(ATT_ERROR_SUCCESS);
+        assert(socket_packets == 2 && socket_value_size == 522);
+        assert(socket_value[0] == types[t]);
+        assert(socket_value[1] == (uint8_t)(socket_value_size - 2u));
+        assert(little_endian_read_16(socket_value, 2) == 0x10);
+        assert(little_endian_read_16(socket_value, 4) == 0xf123);
+        assert(little_endian_read_16(socket_value, 6) == 0);
+        assert(little_endian_read_16(socket_value, 8) == 512);
+        for (unsigned i = 0; i < 512; i++) assert(socket_value[10u + i] == (uint8_t)i);
+        assert(gatt_event_query_complete_get_att_status(socket_packet) == ATT_ERROR_SUCCESS);
+
+        reset_gatt(); gatt_helper.active_connection = CLIENT;
+        long_value(types[t], 0xf123, 0, 0);
+        gatt_complete(ATT_ERROR_SUCCESS);
+        assert(socket_packets == 2 && socket_value_size == 10);
+
+        const uint16_t offsets[] = {0, 512, 513, UINT16_MAX, 1};
+        const uint16_t lengths[] = {513, 1, 0, 1, 1};
+        for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++){
+            reset_gatt(); gatt_helper.active_connection = CLIENT;
+            long_value(types[t], 0xf123, offsets[i], lengths[i]);
+            long_value(types[t], 0xf123, 0, 1); // a rejected query stays rejected until completion
+            gatt_complete(ATT_ERROR_SUCCESS);
+            assert(socket_packets == 1 && socket_value_size == 0);
+            assert(gatt_event_query_complete_get_att_status(socket_packet) != ATT_ERROR_SUCCESS);
+        }
+        reset_gatt(); gatt_helper.active_connection = CLIENT;
+        long_value(types[t], 0xf123, 0, 1);
+        long_value(types[t], 0xf124, 1, 1);
+        gatt_complete(ATT_ERROR_SUCCESS);
+        assert(socket_packets == 1 && socket_value_size == 0);
+        assert(gatt_event_query_complete_get_att_status(socket_packet) != ATT_ERROR_SUCCESS);
+
+        reset_gatt(); gatt_helper.active_connection = CLIENT;
+        long_value(types[t], 0xf123, 0, 1);
+        long_value(types[t], 0xf123, 0, 1); // duplicate chunk
+        gatt_complete(ATT_ERROR_SUCCESS);
+        assert(socket_packets == 1 && socket_value_size == 0);
+
+        reset_gatt(); gatt_helper.active_connection = CLIENT;
+        long_value(types[t], 0xf123, 0, 1);
+        gatt_complete(ATT_ERROR_UNLIKELY_ERROR);
+        assert(socket_packets == 1 && socket_value_size == 0);
+        assert(gatt_event_query_complete_get_att_status(socket_packet) == ATT_ERROR_UNLIKELY_ERROR);
+    }
+    for (unsigned size = 0; size < 15; size++){
+        uint8_t packet[15] = {GATT_EVENT_LONG_CHARACTERISTIC_VALUE_QUERY_RESULT, 13, 0x10, 0};
+        little_endian_store_16(packet, 8, 0xf123);
+        little_endian_store_16(packet, 12, 2); // payload also truncated when the fixed header fits
+        reset_gatt(); gatt_helper.active_connection = CLIENT;
+        handle_gatt_client_event(HCI_EVENT_PACKET, 0, packet, size);
+        gatt_complete(ATT_ERROR_SUCCESS);
+        assert(socket_packets == 1 && socket_value_size == 0);
+        if (size >= 4) assert(gatt_event_query_complete_get_att_status(socket_packet) != ATT_ERROR_SUCCESS);
+    }
+}
+
 int main(void){
     test_sdp_query_bounds();
     test_gatt_write_bounds();
+    test_gatt_long_value_bounds();
     return 0;
 }
