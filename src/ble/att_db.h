@@ -135,6 +135,11 @@ typedef struct att_connection {
  * - if buffer == NULL, don't copy data, just return size of value
  * - if buffer != NULL, copy data and return number bytes copied
  *
+ * To reject a read, return ATT_READ_ERROR_CODE_OFFSET + the ATT error code
+ * during the length query (buffer == NULL). A raw ATT error code is interpreted
+ * as a value length. When copying, return only the number of bytes written,
+ * no greater than buffer_size.
+ *
  * If ENABLE_ATT_DELAYED_READ_RESPONSE is defined, you may return ATT_READ_RESPONSE_PENDING if data isn't available yet
  * and call att_server_response_ready to re-trigger the callback.
  *
