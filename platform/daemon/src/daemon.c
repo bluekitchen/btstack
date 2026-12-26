@@ -857,6 +857,52 @@ btstack_linked_list_gatt_client_helper_t * daemon_setup_gatt_client_request(conn
     return helper;
 }
 
+static uint8_t daemon_gatt_write(connection_t * connection, uint8_t * packet, uint16_t size, uint16_t command){
+    bool descriptor_write = (command == GATT_WRITE_CHARACTERISTIC_DESCRIPTOR) || (command == GATT_WRITE_LONG_CHARACTERISTIC_DESCRIPTOR);
+    uint16_t serialized_size = descriptor_write ? CHARACTERISTIC_DESCRIPTOR_LENGTH : CHARACTERISTIC_LENGTH;
+    uint16_t value_offset = 7u + serialized_size;
+    if (size < value_offset) return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    uint16_t length = little_endian_read_16(packet, 5u + serialized_size);
+    if ((length > ATT_MAX_LONG_ATTRIBUTE_SIZE) || (length > (size - value_offset))){
+        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
+
+    // All writes share this buffer. Even a write without response must not
+    // overwrite a value retained by an outstanding asynchronous request.
+    btstack_linked_list_gatt_client_helper_t * helper = daemon_setup_gatt_client_request(connection, packet, 1);
+    if (helper == NULL) return ERROR_CODE_SUCCESS; // setup already reported the error
+    gatt_client_characteristic_t characteristic;
+    gatt_client_characteristic_descriptor_t descriptor;
+    if (descriptor_write){
+        gatt_client_deserialize_characteristic_descriptor(packet, 5, &descriptor);
+    } else {
+        gatt_client_deserialize_characteristic(packet, 5, &characteristic);
+    }
+    if (length > 0u) memcpy(helper->characteristic_buffer, &packet[value_offset], length);
+
+    uint8_t status;
+    switch (command){
+        case GATT_WRITE_CHARACTERISTIC_DESCRIPTOR:
+            status = gatt_client_write_characteristic_descriptor(handle_gatt_client_event, helper->con_handle, &descriptor, length, helper->characteristic_buffer);
+            break;
+        case GATT_WRITE_LONG_CHARACTERISTIC_DESCRIPTOR:
+            status = gatt_client_write_long_characteristic_descriptor(handle_gatt_client_event, helper->con_handle, &descriptor, length, helper->characteristic_buffer);
+            break;
+        case GATT_WRITE_VALUE_OF_CHARACTERISTIC_WITHOUT_RESPONSE:
+            status = gatt_client_write_value_of_characteristic_without_response(helper->con_handle, characteristic.value_handle, length, helper->characteristic_buffer);
+            helper->active_connection = NULL;
+            break;
+        case GATT_WRITE_VALUE_OF_CHARACTERISTIC:
+            status = gatt_client_write_value_of_characteristic(handle_gatt_client_event, helper->con_handle, characteristic.value_handle, length, helper->characteristic_buffer);
+            break;
+        default:
+            status = gatt_client_write_long_value_of_characteristic(handle_gatt_client_event, helper->con_handle, characteristic.value_handle, length, helper->characteristic_buffer);
+            break;
+    }
+    if (status != ERROR_CODE_SUCCESS) helper->active_connection = NULL;
+    return status;
+}
+
 // (de)serialize structs from/to HCI commands/events
 
 void daemon_gatt_serialize_service(gatt_client_service_t * service, uint8_t * event, int offset){
@@ -953,13 +999,11 @@ static int btstack_command_handler(connection_t *connection, uint8_t *packet, ui
 #endif
     client_state_t *client;
     uint8_t status;
-    uint8_t  * data;
 #if defined(HAVE_MALLOC) && defined(ENABLE_BLE)
     uint8_t uuid128[16];
     gatt_client_service_t service;
     gatt_client_characteristic_t characteristic;
     gatt_client_characteristic_descriptor_t descriptor;
-    uint16_t data_length;
     btstack_linked_list_gatt_client_helper_t * gatt_helper;
 #endif
 
@@ -1292,40 +1336,15 @@ static int btstack_command_handler(connection_t *connection, uint8_t *packet, ui
             break;
         
         case GATT_WRITE_VALUE_OF_CHARACTERISTIC_WITHOUT_RESPONSE:
-            gatt_helper = daemon_setup_gatt_client_request(connection, packet, 0);  // note: don't track active connection
-            if (!gatt_helper) break;
-            gatt_client_deserialize_characteristic(packet, 5, &characteristic);
-            data_length = little_endian_read_16(packet, 5 + CHARACTERISTIC_LENGTH);
-            data = gatt_helper->characteristic_buffer;
-            memcpy(data, &packet[7 + CHARACTERISTIC_LENGTH], data_length);
-            gatt_client_write_value_of_characteristic_without_response(gatt_helper->con_handle, characteristic.value_handle, data_length, data);
-            break;
         case GATT_WRITE_VALUE_OF_CHARACTERISTIC:
-            gatt_helper = daemon_setup_gatt_client_request(connection, packet, 1);
-            if (!gatt_helper) break;
-            gatt_client_deserialize_characteristic(packet, 5, &characteristic);
-            data_length = little_endian_read_16(packet, 5 + CHARACTERISTIC_LENGTH);
-            data = gatt_helper->characteristic_buffer;
-            memcpy(data, &packet[7 + CHARACTERISTIC_LENGTH], data_length);
-            gatt_client_write_value_of_characteristic(&handle_gatt_client_event, gatt_helper->con_handle, characteristic.value_handle, data_length, data);
-            break;
         case GATT_WRITE_LONG_VALUE_OF_CHARACTERISTIC:
-            gatt_helper = daemon_setup_gatt_client_request(connection, packet, 1);
-            if (!gatt_helper) break;
-            gatt_client_deserialize_characteristic(packet, 5, &characteristic);
-            data_length = little_endian_read_16(packet, 5 + CHARACTERISTIC_LENGTH);
-            data = gatt_helper->characteristic_buffer;
-            memcpy(data, &packet[7 + CHARACTERISTIC_LENGTH], data_length);
-            gatt_client_write_long_value_of_characteristic(&handle_gatt_client_event, gatt_helper->con_handle, characteristic.value_handle, data_length, data);
-            break;
         case GATT_RELIABLE_WRITE_LONG_VALUE_OF_CHARACTERISTIC:
-            gatt_helper = daemon_setup_gatt_client_request(connection, packet, 1);
-            if (!gatt_helper) break;
-            gatt_client_deserialize_characteristic(packet, 5, &characteristic);
-            data_length = little_endian_read_16(packet, 5 + CHARACTERISTIC_LENGTH);
-            data = gatt_helper->characteristic_buffer;
-            memcpy(data, &packet[7 + CHARACTERISTIC_LENGTH], data_length);
-            gatt_client_write_long_value_of_characteristic(&handle_gatt_client_event, gatt_helper->con_handle, characteristic.value_handle, data_length, data);
+        case GATT_WRITE_CHARACTERISTIC_DESCRIPTOR:
+        case GATT_WRITE_LONG_CHARACTERISTIC_DESCRIPTOR:
+            command_status = daemon_gatt_write(connection, packet, size, READ_CMD_OCF(packet));
+            if (command_status != ERROR_CODE_SUCCESS){
+                hci_emit_command_complete_with_status(connection, opcode, command_status, NULL, 0);
+            }
             break;
         case GATT_READ_CHARACTERISTIC_DESCRIPTOR:
             gatt_helper = daemon_setup_gatt_client_request(connection, packet, 1);
@@ -1340,27 +1359,10 @@ static int btstack_command_handler(connection_t *connection, uint8_t *packet, ui
             gatt_client_deserialize_characteristic_descriptor(packet, 5, &descriptor);
             gatt_client_read_long_characteristic_descriptor(&handle_gatt_client_event, gatt_helper->con_handle, &descriptor);
             break;
-        case GATT_WRITE_CHARACTERISTIC_DESCRIPTOR:
-            gatt_helper = daemon_setup_gatt_client_request(connection, packet, 1);
-            if (!gatt_helper) break;
-            gatt_client_deserialize_characteristic_descriptor(packet, 5, &descriptor);
-            data = gatt_helper->characteristic_buffer;
-            data_length = little_endian_read_16(packet, 5 + CHARACTERISTIC_DESCRIPTOR_LENGTH);
-            gatt_client_write_characteristic_descriptor(&handle_gatt_client_event, gatt_helper->con_handle, &descriptor, data_length, data);
-            break;
-        case GATT_WRITE_LONG_CHARACTERISTIC_DESCRIPTOR:
-            gatt_helper = daemon_setup_gatt_client_request(connection, packet, 1);
-            if (!gatt_helper) break;
-            gatt_client_deserialize_characteristic_descriptor(packet, 5, &descriptor);
-            data = gatt_helper->characteristic_buffer;
-            data_length = little_endian_read_16(packet, 5 + CHARACTERISTIC_DESCRIPTOR_LENGTH);
-            gatt_client_write_long_characteristic_descriptor(&handle_gatt_client_event, gatt_helper->con_handle, &descriptor, data_length, data);
-            break;
         case GATT_WRITE_CLIENT_CHARACTERISTIC_CONFIGURATION:{
             uint16_t configuration = little_endian_read_16(packet, 5 + CHARACTERISTIC_LENGTH);
             gatt_helper = daemon_setup_gatt_client_request(connection, packet, 1);
             if (!gatt_helper) break;
-            data = gatt_helper->characteristic_buffer;
             gatt_client_deserialize_characteristic(packet, 5, &characteristic);
             status = gatt_client_write_client_characteristic_configuration(&handle_gatt_client_event, gatt_helper->con_handle, &characteristic, configuration);
             if (status){
