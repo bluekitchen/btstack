@@ -16,11 +16,6 @@ int btstack_run_loop_remove_timer(btstack_timer_source_t * timer){
     UNUSED(timer);
     return 0;
 }
-bool gatt_server_get_client_configuration_value(const uint8_t * buffer, uint16_t size, uint16_t * value){
-    UNUSED(buffer); UNUSED(size); UNUSED(value);
-    assert(false);
-    return false;
-}
 uint8_t l2cap_request_can_send_now_event(uint16_t cid){
     UNUSED(cid);
     assert(false);
@@ -39,6 +34,38 @@ int main(int argc, char ** argv){
         ots_characteristics[i].client_configuration_handle = 100 + i;
     }
     uint16_t name = ots_characteristics[OTS_OBJECT_NAME_INDEX].value_handle;
+    if ((strcmp(test, "all") == 0) || (strcmp(test, "read") == 0)){
+        connection.current_object = NULL;
+        const unsigned indices[] = {OTS_OBJECT_NAME_INDEX, OTS_OBJECT_TYPE_INDEX, OTS_OBJECT_SIZE_INDEX,
+            OTS_OBJECT_FIRST_CREATED_INDEX, OTS_OBJECT_LAST_MODIFIED_INDEX, OTS_OBJECT_ID_INDEX,
+            OTS_OBJECT_PROPERTIES_INDEX};
+        const uint16_t offsets[] = {0, 1, UINT16_MAX};
+        for (unsigned i = 0; i < sizeof(indices) / sizeof(indices[0]); i++){
+            for (unsigned j = 0; j < sizeof(offsets) / sizeof(offsets[0]); j++){
+                uint16_t handle = ots_characteristics[indices[i]].value_handle;
+                uint16_t error = ATT_READ_ERROR_CODE_OFFSET + ATT_ERROR_RESPONSE_OTS_OBJECT_NOT_SELECTED;
+                assert(ots_server_read_callback(1, handle, offsets[j], NULL, 0) == error);
+                memset(data, 0xa5, sizeof(data));
+                assert(ots_server_read_callback(1, handle, offsets[j], data, sizeof(data)) == error);
+                for (unsigned k = 0; k < sizeof(data); k++) assert(data[k] == 0xa5);
+            }
+        }
+        // Feature and CCC reads remain available without a selected object.
+        assert(ots_server_read_callback(1, ots_characteristics[OTS_FEATURE_INDEX].value_handle, 0, NULL, 0) == 8);
+        const unsigned ccc_indices[] = {OTS_OBJECT_ACTION_CONTROL_POINT_INDEX,
+            OTS_OBJECT_LIST_CONTROL_POINT_INDEX, OTS_OBJECT_CHANGED_INDEX};
+        for (unsigned i = 0; i < sizeof(ccc_indices) / sizeof(ccc_indices[0]); i++){
+            assert(ots_server_read_callback(1, ots_characteristics[ccc_indices[i]].client_configuration_handle, 0, NULL, 0) == 2);
+        }
+        connection.current_object = &object;
+        strcpy(object.name, "test");
+        assert(ots_server_read_callback(1, name, 0, NULL, 0) == 4);
+        assert(ots_server_read_callback(1, name, 1, data, sizeof(data)) == 3);
+        assert(memcmp(data, "est", 3) == 0);
+        object.type = 0x1234;
+        assert(ots_server_read_callback(1, ots_characteristics[OTS_OBJECT_TYPE_INDEX].value_handle, 0, data, sizeof(data)) == 2);
+        assert(little_endian_read_16(data, 0) == 0x1234);
+    }
     if ((strcmp(test, "all") == 0) || (strcmp(test, "name") == 0)){
         // A valid initial fragment makes subsequent remote offsets reachable.
         assert(ots_server_write_callback(1, name, ATT_TRANSACTION_MODE_ACTIVE, 0, data, 1) == 0);

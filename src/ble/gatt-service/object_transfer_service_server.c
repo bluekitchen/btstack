@@ -443,17 +443,11 @@ static uint16_t ots_server_read_callback(hci_con_handle_t con_handle, uint16_t a
         return 0;
     }
 
-    if ((offset == 0) && !ots_current_object_valid(connection)){
-        return (uint16_t)ATT_ERROR_RESPONSE_OTS_OBJECT_NOT_SELECTED;
+    if (!ots_current_object_valid(connection)){
+        return (uint16_t)ATT_READ_ERROR_CODE_OFFSET + (uint16_t)ATT_ERROR_RESPONSE_OTS_OBJECT_NOT_SELECTED;
     }
 
     if (attribute_handle == ots_server_get_value_handle_for_characteristic_index(OTS_OBJECT_NAME_INDEX)){
-        if (buffer == NULL){
-            // get len and check if we have up to date value
-            if ((offset != 0) && !ots_current_object_valid(connection)){
-                return (uint16_t)ATT_READ_ERROR_CODE_OFFSET + (uint16_t)ATT_ERROR_RESPONSE_OTS_OBJECT_NOT_SELECTED;
-            }
-        }
         return att_read_callback_handle_blob((const uint8_t *)connection->current_object->name, strlen(connection->current_object->name), offset, buffer, buffer_size);
     }
 
