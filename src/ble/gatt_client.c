@@ -2193,7 +2193,9 @@ static void gatt_client_event_packet_handler(uint8_t packet_type, uint16_t chann
         default:
             break;
     }
-    gatt_client_run();
+    if (hci_event_packet_get_type(packet) != BTSTACK_EVENT_NR_CONNECTIONS_CHANGED) {
+        gatt_client_run();
+    }
 }
 
 static void gatt_client_handle_att_read_response(gatt_client_t *gatt_client, uint8_t *packet, uint16_t size) {
@@ -3716,11 +3718,12 @@ uint8_t gatt_client_request_to_send_gatt_query(btstack_context_callback_registra
 }
 
 uint8_t gatt_client_remove_gatt_query(btstack_context_callback_registration_t * callback_registration, hci_con_handle_t con_handle){
-    gatt_client_t * gatt_client;
-    uint8_t status = gatt_client_provide_context_for_handle(con_handle, &gatt_client);
-    if (status != ERROR_CODE_SUCCESS){
-        return status;
+    gatt_client_t * gatt_client = gatt_client_get_context_for_handle(con_handle);
+
+    if (gatt_client == NULL){
+        return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     }
+
     (void)btstack_linked_list_remove(&gatt_client->query_requests, (btstack_linked_item_t*) callback_registration);
     return ERROR_CODE_SUCCESS;
 }
