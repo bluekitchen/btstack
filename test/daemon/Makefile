@@ -11,8 +11,9 @@ else
 LDFLAGS += -Wl,--gc-sections
 endif
 
-build-asan/daemon_test: build-asan/btstack_util.o build-asan/btstack_linked_list.o build-asan/sdp_util.o
+build-asan/daemon_test: build-asan/btstack_util.o build-asan/btstack_linked_list.o build-asan/sdp_util.o build-asan/sdp_parser.o
 build-asan/daemon_test.o: ${BTSTACK_ROOT}/platform/daemon/src/daemon.c btstack_config.h
+build-asan/sdp_parser.o: ${BTSTACK_ROOT}/src/classic/sdp_client.c btstack_config.h
 
 all: test
 

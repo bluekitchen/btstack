@@ -238,7 +238,13 @@ static btstack_device_name_db_t const * btstack_device_name_db = NULL;
 // static int rfcomm_channel_generator = 1;
 
 static uint8_t   attribute_value[1000];
-static const int attribute_value_buffer_size = sizeof(attribute_value);
+static struct {
+    uint16_t offset;
+    uint16_t length;
+    uint16_t record_id;
+    uint16_t attribute_id;
+    uint8_t status;
+} sdp_query;
 static uint8_t serviceSearchPattern[200];
 static uint8_t attributeIDList[50];
 static void * sdp_client_query_connection;
@@ -558,6 +564,10 @@ static void daemon_l2cap_close_connection(client_state_t * daemon_client){
 }
 
 static void daemon_sdp_close_connection(client_state_t * daemon_client){
+    if (sdp_client_query_connection == daemon_client->connection){
+        sdp_client_query_connection = NULL;
+        memset(&sdp_query, 0, sizeof(sdp_query));
+    }
     btstack_linked_list_t * list = &daemon_client->sdp_record_handles;
     btstack_linked_list_iterator_t it;  
     btstack_linked_list_iterator_init(&it, list);
@@ -970,6 +980,7 @@ static uint8_t daemon_sdp_query(connection_t * connection, const uint8_t * packe
     reverse_bd_addr(&packet[3], addr);
     memcpy(serviceSearchPattern, &packet[9], search_length);
     if (!rfcomm) memcpy(attributeIDList, &packet[9u + search_length], attribute_length);
+    memset(&sdp_query, 0, sizeof(sdp_query));
     sdp_client_query_connection = connection;
     uint8_t status;
     if (rfcomm){
@@ -1754,51 +1765,106 @@ static void stack_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t 
 }
 
 static void handle_sdp_rfcomm_service_result(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
+    if ((packet_type != HCI_EVENT_PACKET) || (size < 2u) || (sdp_client_query_connection == NULL)) return;
+    connection_t * connection = sdp_client_query_connection;
     switch (hci_event_packet_get_type(packet)){
-        case SDP_EVENT_QUERY_RFCOMM_SERVICE:
         case SDP_EVENT_QUERY_COMPLETE:
+            if (size < 3u) return;
+            sdp_client_query_connection = NULL;
+            // fall through
+        case SDP_EVENT_QUERY_RFCOMM_SERVICE:
             // already HCI Events, just forward them
             hci_dump_packet(HCI_EVENT_PACKET, 0, packet, size);
-            socket_connection_send_packet(sdp_client_query_connection, HCI_EVENT_PACKET, 0, packet, size);
+            socket_connection_send_packet(connection, HCI_EVENT_PACKET, 0, packet, size);
             break;
         default: 
             break;
     }
 }
 
-static void sdp_client_assert_buffer(int size){
-    if (size > attribute_value_buffer_size){
-        log_error("SDP attribute value buffer size exceeded: available %d, required %d", attribute_value_buffer_size, size);
-    }
-}
-
 // define new packet type SDP_CLIENT_PACKET
 static void handle_sdp_client_query_result(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size){
-    int event_len;
+    UNUSED(channel);
+    if ((packet_type != HCI_EVENT_PACKET) || (sdp_client_query_connection == NULL)) return;
+    if (size < 2u){
+        sdp_query.status = SDP_QUERY_INCOMPLETE;
+        return;
+    }
 
     switch (hci_event_packet_get_type(packet)){
+        // The current SDP parser emits byte records using ATTRIBUTE_VALUE;
+        // retain support for the legacy ATTRIBUTE_BYTE identifier as well.
+        case SDP_EVENT_QUERY_ATTRIBUTE_VALUE:
         case SDP_EVENT_QUERY_ATTRIBUTE_BYTE:
-            sdp_client_assert_buffer(sdp_event_query_attribute_byte_get_attribute_length(packet));
-            attribute_value[sdp_event_query_attribute_byte_get_data_offset(packet)] = sdp_event_query_attribute_byte_get_data(packet);
-            if ((uint16_t)(sdp_event_query_attribute_byte_get_data_offset(packet)+1) == sdp_event_query_attribute_byte_get_attribute_length(packet)){
-                log_info_hexdump(attribute_value, sdp_event_query_attribute_byte_get_attribute_length(packet));
-
-                int event_len = 1 + 3 * 2 + sdp_event_query_attribute_byte_get_attribute_length(packet); 
-                uint8_t event[event_len];
+        {
+            if (sdp_query.status != ERROR_CODE_SUCCESS) break;
+            if (size < 11u){
+                sdp_query.status = SDP_QUERY_INCOMPLETE;
+                break;
+            }
+            uint16_t length = sdp_event_query_attribute_byte_get_attribute_length(packet);
+            uint16_t offset = sdp_event_query_attribute_byte_get_data_offset(packet);
+            uint16_t record_id = sdp_event_query_attribute_byte_get_record_id(packet);
+            uint16_t attribute_id = sdp_event_query_attribute_byte_get_attribute_id(packet);
+            if ((length > sizeof(attribute_value)) || (offset >= sizeof(attribute_value)) ||
+                (offset != sdp_query.offset) || ((length != 0u) && (offset >= length))){
+                sdp_query.status = SDP_QUERY_INCOMPLETE;
+                break;
+            }
+            if (offset == 0u){
+                sdp_query.record_id = record_id;
+                sdp_query.attribute_id = attribute_id;
+            } else if ((record_id != sdp_query.record_id) || (attribute_id != sdp_query.attribute_id)){
+                sdp_query.status = SDP_QUERY_INCOMPLETE;
+                break;
+            }
+            attribute_value[sdp_query.offset++] = sdp_event_query_attribute_byte_get_data(packet);
+            // Header-byte events initially have length zero. Derive and bound
+            // the full extent only once the encoded value header is present.
+            uint16_t header_size = de_get_header_size(attribute_value);
+            if (sdp_query.offset == header_size){
+                uint32_t data_size = de_get_data_size(attribute_value);
+                if (data_size > (sizeof(attribute_value) - header_size)){
+                    sdp_query.status = SDP_QUERY_INCOMPLETE;
+                    break;
+                }
+                sdp_query.length = header_size + data_size;
+            }
+            if ((length != 0u) && (sdp_query.length != 0u) && (length != sdp_query.length)){
+                sdp_query.status = SDP_QUERY_INCOMPLETE;
+                break;
+            }
+            if (sdp_query.offset == sdp_query.length){
+                uint16_t event_len = 7u + sdp_query.length;
+                uint8_t event[7u + sizeof(attribute_value)];
                 event[0] = SDP_EVENT_QUERY_ATTRIBUTE_VALUE;
-                little_endian_store_16(event, 1, sdp_event_query_attribute_byte_get_record_id(packet));
-                little_endian_store_16(event, 3, sdp_event_query_attribute_byte_get_attribute_id(packet));
-                little_endian_store_16(event, 5, (uint16_t)sdp_event_query_attribute_byte_get_attribute_length(packet));
-                memcpy(&event[7], attribute_value, sdp_event_query_attribute_byte_get_attribute_length(packet));
+                little_endian_store_16(event, 1, record_id);
+                little_endian_store_16(event, 3, attribute_id);
+                little_endian_store_16(event, 5, sdp_query.length);
+                memcpy(&event[7], attribute_value, sdp_query.length);
+                sdp_query.offset = 0;
+                sdp_query.length = 0;
                 hci_dump_packet(SDP_CLIENT_PACKET, 0, event, event_len);
                 socket_connection_send_packet(sdp_client_query_connection, SDP_CLIENT_PACKET, 0, event, event_len);
             }
             break;
-        case SDP_EVENT_QUERY_COMPLETE:
-            event_len = packet[1] + 2;
-            hci_dump_packet(HCI_EVENT_PACKET, 0, packet, event_len);
-            socket_connection_send_packet(sdp_client_query_connection, HCI_EVENT_PACKET, 0, packet, event_len);
+        }
+        case SDP_EVENT_QUERY_COMPLETE:{
+            if (size < 3u){
+                sdp_query.status = SDP_QUERY_INCOMPLETE;
+                break;
+            }
+            if (sdp_query.offset != 0u) sdp_query.status = SDP_QUERY_INCOMPLETE;
+            uint8_t status = sdp_query.status;
+            if (status == ERROR_CODE_SUCCESS) status = sdp_event_query_complete_get_status(packet);
+            uint8_t event[] = {SDP_EVENT_QUERY_COMPLETE, 1, status};
+            connection_t * connection = sdp_client_query_connection;
+            sdp_client_query_connection = NULL;
+            memset(&sdp_query, 0, sizeof(sdp_query));
+            hci_dump_packet(HCI_EVENT_PACKET, 0, event, sizeof(event));
+            socket_connection_send_packet(connection, HCI_EVENT_PACKET, 0, event, sizeof(event));
             break;
+        }
     }
 }
 

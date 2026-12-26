@@ -12,6 +12,8 @@ static uint8_t socket_packet[1100];
 static uint16_t socket_size, socket_type;
 static uint8_t socket_value[1100];
 static uint16_t socket_value_size;
+static uint8_t socket_attribute[1100];
+static uint16_t socket_attribute_size;
 static char client_token;
 #define CLIENT ((connection_t *) &client_token)
 
@@ -26,6 +28,10 @@ void socket_connection_send_packet(connection_t * connection, uint16_t type, uin
     socket_type = type;
     socket_size = size;
     memcpy(socket_packet, packet, size);
+    if (type == SDP_CLIENT_PACKET){
+        memcpy(socket_attribute, packet, size);
+        socket_attribute_size = size;
+    }
     if ((type == HCI_EVENT_PACKET) && ((packet[0] == GATT_EVENT_LONG_CHARACTERISTIC_VALUE_QUERY_RESULT) ||
         (packet[0] == GATT_EVENT_LONG_CHARACTERISTIC_DESCRIPTOR_QUERY_RESULT))){
         memcpy(socket_value, packet, size);
@@ -61,10 +67,12 @@ static void reset_sdp(void){
     memset(serviceSearchPattern, 0xa5, sizeof(serviceSearchPattern));
     memset(attributeIDList, 0xa5, sizeof(attributeIDList));
     sdp_client_query_connection = NULL;
+    memset(&sdp_query, 0, sizeof(sdp_query));
     query_ready = true;
     query_status = ERROR_CODE_SUCCESS;
     outgoing_mtu = 1024;
     queries = socket_packets = 0;
+    socket_attribute_size = 0;
 }
 static void assert_sdp_rejected(uint8_t * packet, uint16_t size, bool rfcomm){
     reset_sdp();
@@ -328,9 +336,166 @@ static void test_gatt_long_value_bounds(void){
     }
 }
 
+static void sdp_attribute_byte(uint8_t type, uint16_t record, uint16_t attribute, uint16_t length, uint16_t offset, uint8_t value){
+    uint8_t packet[11] = {0};
+    packet[0] = type;
+    packet[1] = 9;
+    little_endian_store_16(packet, 2, record);
+    little_endian_store_16(packet, 4, attribute);
+    little_endian_store_16(packet, 6, length);
+    little_endian_store_16(packet, 8, offset);
+    packet[10] = value;
+    handle_sdp_client_query_result(HCI_EVENT_PACKET, 0, packet, sizeof(packet));
+}
+static void sdp_complete(uint8_t status){
+    uint8_t packet[] = {SDP_EVENT_QUERY_COMPLETE, 1, status};
+    handle_sdp_client_query_result(HCI_EVENT_PACKET, 0, packet, sizeof(packet));
+}
+static void test_sdp_attribute_bounds(void){
+    // This offset was written directly past attribute_value before the fix.
+    reset_sdp(); sdp_client_query_connection = CLIENT;
+    sdp_attribute_byte(SDP_EVENT_QUERY_ATTRIBUTE_BYTE, 1, 0x100, 1001, 1000, 0x5a);
+    sdp_complete(ERROR_CODE_SUCCESS);
+    assert(socket_packets == 1);
+    assert(socket_packet[2] == SDP_QUERY_INCOMPLETE);
+    assert(sdp_client_query_connection == NULL);
+
+    const uint8_t types[] = {SDP_EVENT_QUERY_ATTRIBUTE_BYTE, SDP_EVENT_QUERY_ATTRIBUTE_VALUE};
+    const uint16_t lengths[] = {1, 999, 1000, 1001};
+    uint8_t value[1001];
+    for (unsigned t = 0; t < sizeof(types); t++){
+        for (unsigned n = 0; n < sizeof(lengths) / sizeof(lengths[0]); n++){
+            unsigned length = lengths[n];
+            memset(value, 0x5a, sizeof(value));
+            if (length == 1){
+                value[0] = 0; // NIL, complete in its first header byte
+            } else {
+                value[0] = (DE_STRING << 3) | DE_SIZE_VAR_16;
+                big_endian_store_16(value, 1, length - 3u);
+            }
+            reset_sdp(); sdp_client_query_connection = CLIENT;
+            for (unsigned offset = 0; offset < length; offset++){
+                // Current producer doesn't know length until the header is emitted.
+                unsigned known_length = offset < (length == 1 ? 1u : 3u) ? 0u : length;
+                sdp_attribute_byte(types[t], 1, 0x100, known_length, offset, value[offset]);
+            }
+            sdp_complete(ERROR_CODE_SUCCESS);
+            if (length <= 1000){
+                assert(socket_packets == 2 && socket_attribute_size == 7u + length);
+                assert(socket_attribute[0] == SDP_EVENT_QUERY_ATTRIBUTE_VALUE);
+                assert(little_endian_read_16(socket_attribute, 1) == 1);
+                assert(little_endian_read_16(socket_attribute, 3) == 0x100);
+                assert(little_endian_read_16(socket_attribute, 5) == length);
+                assert(memcmp(socket_attribute + 7, value, length) == 0);
+                assert(socket_packet[2] == ERROR_CODE_SUCCESS);
+            } else {
+                assert(socket_packets == 1 && socket_attribute_size == 0);
+                assert(socket_packet[2] == SDP_QUERY_INCOMPLETE);
+            }
+            assert(sdp_client_query_connection == NULL);
+        }
+    }
+    const uint16_t bad_lengths[] = {1001, UINT16_MAX, 3, 3};
+    const uint16_t bad_offsets[] = {0, UINT16_MAX, 1, 3};
+    for (unsigned i = 0; i < sizeof(bad_lengths) / sizeof(bad_lengths[0]); i++){
+        reset_sdp(); sdp_client_query_connection = CLIENT;
+        sdp_attribute_byte(SDP_EVENT_QUERY_ATTRIBUTE_BYTE, 1, 0x100, bad_lengths[i], bad_offsets[i], 9);
+        sdp_complete(ERROR_CODE_SUCCESS);
+        assert(socket_packets == 1 && socket_packet[2] == SDP_QUERY_INCOMPLETE);
+    }
+    for (unsigned i = 0; i < 4; i++){
+        reset_sdp(); sdp_client_query_connection = CLIENT;
+        sdp_attribute_byte(SDP_EVENT_QUERY_ATTRIBUTE_BYTE, 1, 0x100, 3, 0, 9);
+        sdp_attribute_byte(SDP_EVENT_QUERY_ATTRIBUTE_BYTE, i == 0 ? 2 : 1, i == 1 ? 0x101 : 0x100,
+                           i == 2 ? 4 : 3, i == 3 ? 0 : 1, 0);
+        sdp_complete(ERROR_CODE_SUCCESS);
+        assert(socket_packets == 1 && socket_packet[2] == SDP_QUERY_INCOMPLETE);
+    }
+    reset_sdp(); sdp_client_query_connection = CLIENT;
+    for (unsigned i = 0; i < 5; i++){
+        sdp_attribute_byte(SDP_EVENT_QUERY_ATTRIBUTE_BYTE, 1, 0x100, 0, i, i == 0 ? 0x27 : 0xff);
+    }
+    sdp_complete(ERROR_CODE_SUCCESS);
+    assert(socket_packets == 1 && socket_packet[2] == SDP_QUERY_INCOMPLETE);
+
+    for (unsigned size = 0; size < 11; size++){
+        uint8_t packet[11] = {SDP_EVENT_QUERY_ATTRIBUTE_BYTE, 9};
+        reset_sdp(); sdp_client_query_connection = CLIENT;
+        handle_sdp_client_query_result(HCI_EVENT_PACKET, 0, packet, size);
+        sdp_complete(ERROR_CODE_SUCCESS);
+        assert(socket_packets == 1 && socket_packet[2] == SDP_QUERY_INCOMPLETE);
+    }
+    reset_sdp(); sdp_client_query_connection = CLIENT;
+    sdp_attribute_byte(SDP_EVENT_QUERY_ATTRIBUTE_BYTE, 1, 0x100, 3, 0, 9);
+    sdp_complete(ERROR_CODE_SUCCESS);
+    assert(socket_packets == 1 && socket_packet[2] == SDP_QUERY_INCOMPLETE);
+    sdp_complete(ERROR_CODE_SUCCESS); // late completion is ignored
+    assert(socket_packets == 1);
+
+    reset_sdp(); sdp_client_query_connection = CLIENT;
+    uint8_t truncated_completion[] = {SDP_EVENT_QUERY_COMPLETE, 255};
+    handle_sdp_client_query_result(HCI_EVENT_PACKET, 0, truncated_completion, sizeof(truncated_completion));
+    assert(sdp_client_query_connection == CLIENT && socket_packets == 0);
+    sdp_complete(ERROR_CODE_SUCCESS);
+    assert(socket_packets == 1 && socket_size == 3 && socket_packet[2] == SDP_QUERY_INCOMPLETE);
+    reset_sdp(); sdp_client_query_connection = CLIENT;
+    sdp_complete(SDP_SERVICE_NOT_FOUND);
+    assert(socket_packet[2] == SDP_SERVICE_NOT_FOUND);
+}
+
+void sdp_parser_init(btstack_packet_handler_t callback);
+bool sdp_parser_handle_chunk(uint8_t * data, uint16_t size);
+void sdp_unregister_service(uint32_t handle){ UNUSED(handle); assert(false); }
+
+static void test_real_sdp_parser(void){
+    const uint16_t lengths[] = {1, 999, 1000, 1001};
+    for (unsigned n = 0; n < sizeof(lengths) / sizeof(lengths[0]); n++){
+        unsigned length = lengths[n];
+        uint8_t * packet = calloc(1, 9u + length);
+        assert(packet != NULL);
+        sequence(packet, DE_SIZE_VAR_16, 6u + length);
+        sequence(packet + 3, DE_SIZE_VAR_16, 3u + length);
+        packet[6] = 9; packet[7] = 1; packet[8] = 0; // attribute 0x0100
+        if (length > 1){
+            packet[9] = (DE_STRING << 3) | DE_SIZE_VAR_16;
+            big_endian_store_16(packet, 10, length - 3u);
+            memset(packet + 12, 0x5a, length - 3u);
+        }
+        reset_sdp(); sdp_client_query_connection = CLIENT;
+        sdp_parser_init(handle_sdp_client_query_result);
+        for (unsigned offset = 0; offset < 9u + length; offset++){
+            assert(sdp_parser_handle_chunk(&packet[offset], 1));
+        }
+        sdp_complete(ERROR_CODE_SUCCESS);
+        assert(socket_packets == (length <= 1000 ? 2u : 1u));
+        assert(socket_packet[2] == (length <= 1000 ? ERROR_CODE_SUCCESS : SDP_QUERY_INCOMPLETE));
+        if (length <= 1000){
+            assert(socket_attribute_size == 7u + length);
+            assert(memcmp(socket_attribute + 7, packet + 9, length) == 0);
+        }
+        free(packet);
+    }
+    reset_sdp(); sdp_client_query_connection = CLIENT;
+    client_state_t client = {0};
+    client.connection = CLIENT;
+    daemon_sdp_close_connection(&client);
+    sdp_attribute_byte(SDP_EVENT_QUERY_ATTRIBUTE_VALUE, 1, 0x100, 1, 0, 0);
+    sdp_complete(ERROR_CODE_SUCCESS);
+    assert(socket_packets == 0 && sdp_client_query_connection == NULL);
+
+    reset_sdp(); sdp_client_query_connection = CLIENT;
+    uint8_t complete[] = {SDP_EVENT_QUERY_COMPLETE, 1, ERROR_CODE_SUCCESS};
+    handle_sdp_rfcomm_service_result(HCI_EVENT_PACKET, 0, complete, sizeof(complete));
+    assert(socket_packets == 1 && sdp_client_query_connection == NULL);
+    handle_sdp_rfcomm_service_result(HCI_EVENT_PACKET, 0, complete, sizeof(complete));
+    assert(socket_packets == 1);
+}
+
 int main(void){
     test_sdp_query_bounds();
     test_gatt_write_bounds();
     test_gatt_long_value_bounds();
+    test_sdp_attribute_bounds();
+    test_real_sdp_parser();
     return 0;
 }
