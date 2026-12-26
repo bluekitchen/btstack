@@ -238,7 +238,7 @@ static uint16_t att_read_callback(hci_con_handle_t con_handle, uint16_t att_hand
     hids_device_t * instance = hids_device_get_instance_for_con_handle(con_handle);
     if (!instance){
         log_error("no instance for handle 0x%02x", con_handle);
-        return HIDS_DEVICE_ERROR_CODE_INAPPROPRIATE_CONNECTION_PARAMETERS;
+        return ATT_READ_ERROR_CODE_OFFSET + HIDS_DEVICE_ERROR_CODE_INAPPROPRIATE_CONNECTION_PARAMETERS;
     }
 
     if (att_handle == instance->hid_protocol_mode_value_handle){
