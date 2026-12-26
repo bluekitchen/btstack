@@ -1,0 +1,7 @@
+#ifndef BTSTACK_CONFIG_H
+#define BTSTACK_CONFIG_H
+
+#define ENABLE_BLE
+#define HCI_ACL_PAYLOAD_SIZE 100
+
+#endif

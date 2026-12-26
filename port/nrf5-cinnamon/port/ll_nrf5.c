@@ -1152,6 +1152,10 @@ static void ll_connected_handle_data(ll_pdu_t * rx_packet){
 }
 
 static void ll_handle_adv(ll_pdu_t * rx_packet) {
+    // Require AdvA before subtracting its size, and bound the radio-provided
+    // length to the payload storage (six address bytes plus at most 31 data bytes).
+    if ((rx_packet->len < 6u) || (rx_packet->len > sizeof(rx_packet->payload))) return;
+
     // Map PDU_ADV_TYPE to HCI Event_Type
     uint8_t event_type = 0;
     switch (rx_packet->header & 0x0f){
@@ -1159,6 +1163,8 @@ static void ll_handle_adv(ll_pdu_t * rx_packet) {
             event_type = 0;
             break;
         case PDU_ADV_TYPE_DIRECT_IND:
+            // Directed advertisements contain exactly AdvA and TargetA.
+            if (rx_packet->len != 12u) return;
             event_type = 1;
             break;
         case PDU_ADV_TYPE_NONCONN_IND:
