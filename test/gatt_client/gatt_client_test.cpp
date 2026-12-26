@@ -1725,11 +1725,27 @@ TEST(GATTClient, gatt_client_deserialize_characteristic){
 	MEMCMP_EQUAL(uuid128, characteristic.uuid128, sizeof(uuid128));
 }
 
+TEST(GATTClient, gatt_client_remove_gatt_query_does_not_create_context) {
+    btstack_context_callback_registration_t callback_registration = { NULL, NULL, NULL };
+
+    // HCI connection exists, but no GATT client context was created for this handle.
+    const hci_con_handle_t test_handle = 0x41;
+    hci_setup_le_connection(test_handle);
+
+    uint8_t status = gatt_client_remove_gatt_query(&callback_registration, test_handle);
+
+    CHECK_EQUAL(ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER, status);
+}
+
 TEST(GATTClient, gatt_client_remove_gatt_query) {
     btstack_context_callback_registration_t callback_registration = { NULL, NULL, NULL };
 
     uint8_t status = gatt_client_remove_gatt_query(&callback_registration, HCI_CON_HANDLE_INVALID);
     CHECK_EQUAL(ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER, status);
+
+    gatt_client_t *gatt_client = NULL;
+    status = gatt_client_get_client(gatt_client_handle, &gatt_client);
+    CHECK_EQUAL(ERROR_CODE_SUCCESS, status);
 
     status = gatt_client_remove_gatt_query(&callback_registration, gatt_client_handle);
     CHECK_EQUAL(ERROR_CODE_SUCCESS, status);
