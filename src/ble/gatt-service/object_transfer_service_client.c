@@ -323,7 +323,8 @@ static void ots_client_emit_filter_value(ots_client_connection_t * connection, u
     pos+= 2;
     event[pos++] = filter_index;
     event[pos++] = (uint8_t)filter_type;
-    uint16_t bytes_to_copy = btstack_min(data_size, (uint16_t)(sizeof(event) - pos - 1u));
+    // Reserve the data length and trailing ATT status before copying the value.
+    uint16_t bytes_to_copy = btstack_min(data_size, (uint16_t)(sizeof(event) - pos - 2u));
     event[pos++] = (uint8_t) bytes_to_copy;
     memcpy(&event[pos], data, bytes_to_copy);
     pos += bytes_to_copy;

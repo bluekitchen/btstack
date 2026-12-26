@@ -299,6 +299,61 @@ static void test_transfer_edges(void){
     assert_busy();
     close_event(); assert_ready();
 }
+
+static const uint8_t * expected_filter_data;
+static uint16_t expected_filter_length;
+static uint8_t expected_filter_index;
+static unsigned filter_events;
+
+static void filter_event_handler(uint8_t type, uint16_t channel, uint8_t * packet, uint16_t size){
+    assert(type == HCI_EVENT_PACKET);
+    assert(channel == 0);
+    assert(size == 9u + expected_filter_length);
+    assert(packet[0] == HCI_EVENT_LEAUDIO_META);
+    assert(packet[1] == size - 2u);
+    assert(packet[2] == LEAUDIO_SUBEVENT_OTS_CLIENT_FILTER);
+    assert(little_endian_read_16(packet, 3) == connection.basic_connection.cid);
+    assert(packet[5] == expected_filter_index);
+    assert(packet[6] == OTS_FILTER_TYPE_NAME_STARTS_WITH);
+    assert(packet[7] == expected_filter_length);
+    assert(memcmp(&packet[8], expected_filter_data, expected_filter_length) == 0);
+    assert(packet[size - 1u] == ATT_ERROR_SUCCESS);
+    filter_events++;
+}
+
+static void test_filter_read_boundaries(void){
+    const uint16_t lengths[] = {0, MAX_SIZE_OTS_STRING - 1u, MAX_SIZE_OTS_STRING,
+                               MAX_SIZE_OTS_STRING + 1u, MAX_SIZE_OTS_STRING + 2u};
+    uint8_t event[12u + 1u + MAX_SIZE_OTS_STRING + 2u] = {0};
+    for (unsigned filter = 0; filter < 3; filter++){
+        for (unsigned i = 0; i < sizeof(lengths) / sizeof(lengths[0]); i++){
+            setup();
+            connection.packet_handler = filter_event_handler;
+            connection.state = OBJECT_TRANSFER_SERVICE_CLIENT_STATE_W4_READ_CHARACTERISTIC_VALUE_RESULT;
+            connection.characteristic_index = OTS_CLIENT_CHARACTERISTIC_INDEX_OBJECT_LIST_FILTER_1 + filter;
+
+            uint16_t value_length = 1u + lengths[i];
+            uint16_t event_size = 12u + value_length;
+            event[0] = GATT_EVENT_CHARACTERISTIC_VALUE_QUERY_RESULT;
+            event[1] = event_size - 2u;
+            little_endian_store_16(event, 2, connection.basic_connection.con_handle);
+            little_endian_store_16(event, 6, connection.basic_connection.cid);
+            little_endian_store_16(event, 8, connection.characteristic_index + 1u);
+            little_endian_store_16(event, 10, value_length);
+            event[12] = OTS_FILTER_TYPE_NAME_STARTS_WITH;
+            for (unsigned j = 0; j < lengths[i]; j++) event[13u + j] = j + 1u;
+
+            expected_filter_data = &event[13];
+            expected_filter_length = btstack_min(lengths[i], MAX_SIZE_OTS_STRING);
+            expected_filter_index = filter + 1u;
+            filter_events = 0;
+            ots_client_handle_gatt_client_event(HCI_EVENT_PACKET, 0, event, event_size);
+            assert(filter_events == 1);
+            assert(connection.state == OBJECT_TRANSFER_SERVICE_CLIENT_STATE_READY);
+        }
+    }
+}
+
 int main(void){
     test_lookup();
     test_checksum_and_olcp();
@@ -307,6 +362,7 @@ int main(void){
     test_early_response_and_failures();
     test_timeout();
     test_transfer_edges();
+    test_filter_read_boundaries();
     return 0;
 }
 
