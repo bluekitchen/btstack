@@ -890,7 +890,51 @@ static void btstack_server_intel_firmware_done(int result){
 }
 #endif
 
+// Validate the complete encoded sequence before calling unbounded SDP helpers.
+#ifdef ENABLE_CLASSIC
+static uint16_t daemon_sdp_sequence_length(const uint8_t * packet, uint16_t size, uint16_t offset, uint16_t capacity){
+    if (offset >= size) return 0;
+    const uint8_t * sequence = &packet[offset];
+    if ((de_get_element_type(sequence) != DE_DES) || (de_get_size_type(sequence) < DE_SIZE_VAR_8)) return 0;
+    uint32_t length = de_get_len_safe(sequence, size - offset);
+    if ((length == 0u) || (length > capacity)) return 0;
+    return (uint16_t) length;
+}
+
+static uint8_t daemon_sdp_query(connection_t * connection, const uint8_t * packet, uint16_t size, bool rfcomm){
+    uint16_t search_length = daemon_sdp_sequence_length(packet, size, 9u, sizeof(serviceSearchPattern));
+    if (search_length == 0u) return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    uint16_t attribute_length = 0;
+    if (!rfcomm){
+        attribute_length = daemon_sdp_sequence_length(packet, size, 9u + search_length, sizeof(attributeIDList));
+        if (attribute_length == 0u) return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
+    // SDP reserves 24 bytes for framing and a maximum continuation state;
+    // the RFCOMM query supplies its own seven-byte attribute ID list.
+    if ((24u + search_length + (rfcomm ? 7u : attribute_length)) > l2cap_max_mtu()){
+        return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;
+    }
+    if (!sdp_client_ready()) return SDP_QUERY_BUSY;
+
+    bd_addr_t addr;
+    reverse_bd_addr(&packet[3], addr);
+    memcpy(serviceSearchPattern, &packet[9], search_length);
+    if (!rfcomm) memcpy(attributeIDList, &packet[9u + search_length], attribute_length);
+    sdp_client_query_connection = connection;
+    uint8_t status;
+    if (rfcomm){
+        status = sdp_client_query_rfcomm_channel_and_name_for_search_pattern(handle_sdp_rfcomm_service_result, addr, serviceSearchPattern);
+    } else {
+        status = sdp_client_query(handle_sdp_client_query_result, addr, serviceSearchPattern, attributeIDList);
+    }
+    if (status != ERROR_CODE_SUCCESS) sdp_client_query_connection = NULL;
+    return status;
+}
+#endif
+
 static int btstack_command_handler(connection_t *connection, uint8_t *packet, uint16_t size){
+
+    if (size < 3u) return 0;
 
     uint8_t command_status = ERROR_CODE_SUCCESS;
     bd_addr_t addr;
@@ -905,8 +949,6 @@ static int btstack_command_handler(connection_t *connection, uint8_t *packet, ui
     uint32_t service_record_handle;
     uint16_t cid;
     uint16_t service_channel;
-    uint16_t serviceSearchPatternLen;
-    uint16_t attributeIDListLen;
     uint16_t psm;
 #endif
     client_state_t *client;
@@ -1126,27 +1168,12 @@ static int btstack_command_handler(connection_t *connection, uint8_t *packet, ui
             daemon_remove_client_sdp_service_record_handle(connection, service_record_handle);
             free((void *) sdp_record);
             break;
-        case SDP_CLIENT_QUERY_RFCOMM_SERVICES: 
-            reverse_bd_addr(&packet[3], addr);
-
-            serviceSearchPatternLen = de_get_len(&packet[9]);
-            memcpy(serviceSearchPattern, &packet[9], serviceSearchPatternLen);
-
-            sdp_client_query_connection = connection;
-            sdp_client_query_rfcomm_channel_and_name_for_search_pattern(&handle_sdp_rfcomm_service_result, addr, serviceSearchPattern);
-
-            break;
+        case SDP_CLIENT_QUERY_RFCOMM_SERVICES:
         case SDP_CLIENT_QUERY_SERVICES:
-            reverse_bd_addr(&packet[3], addr);
-            sdp_client_query_connection = connection;
-
-            serviceSearchPatternLen = de_get_len(&packet[9]);
-            memcpy(serviceSearchPattern, &packet[9], serviceSearchPatternLen);
-            
-            attributeIDListLen = de_get_len(&packet[9+serviceSearchPatternLen]); 
-            memcpy(attributeIDList, &packet[9+serviceSearchPatternLen], attributeIDListLen);
-            
-            sdp_client_query(&handle_sdp_client_query_result, addr, (uint8_t*)&serviceSearchPattern[0], (uint8_t*)&attributeIDList[0]);
+            command_status = daemon_sdp_query(connection, packet, size, READ_CMD_OCF(packet) == SDP_CLIENT_QUERY_RFCOMM_SERVICES);
+            if (command_status != ERROR_CODE_SUCCESS){
+                hci_emit_command_complete_with_status(connection, opcode, command_status, NULL, 0);
+            }
             break;
 #endif
         case GAP_DISCONNECT:
@@ -1384,6 +1411,7 @@ static int daemon_client_handler(connection_t *connection, uint16_t packet_type,
     
     switch (packet_type){
         case HCI_COMMAND_DATA_PACKET:
+            if (length < 3u) break;
             if (READ_CMD_OGF(data) != OGF_BTSTACK) { 
                 // HCI Command
                 hci_send_cmd_packet(data, length);
