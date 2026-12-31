@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - A2DP: provide service category and avdtp error for AVDTP_SUBEVENT_SIGNALING_REJECT
 - HCI: 'enable_acl_in' allows to defer USB ACL-In activation until Controller initialization completes 
 - libusb: support deferred ACL in start
-
+- winusb: support deferred ACL in start
 
 ### Fixed
 - avdtp_source: return error when stream endpoint or media channel is missing, advance RTP sequence number only after successful L2CAP send, and check that stream endpoint is streaming for can-send-now requests

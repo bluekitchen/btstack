@@ -245,6 +245,7 @@ static btstack_data_source_t usb_data_source_acl_out;
 //
 static int usb_command_out_active;
 static int usb_acl_out_active;
+static bool usb_acl_in_enabled;
 
 // buffer for HCI Events and ACL Packets
 static uint8_t hci_event_in_buffer[2 + 255];
@@ -462,6 +463,12 @@ static void usb_submit_acl_in_transfer(void){
 
 exit_on_error:
 	log_error("usb_submit_acl_in_transfer: winusb last error %lu", GetLastError());
+}
+
+static void usb_enable_acl_in(void){
+    if (usb_acl_in_enabled) return;
+    usb_acl_in_enabled = true;
+    usb_submit_acl_in_transfer();
 }
 
 #ifdef ENABLE_SCO_OVER_HCI
@@ -1081,9 +1088,10 @@ static int usb_try_open_device(const char * device_path){
     btstack_run_loop_set_data_source_handler(&usb_data_source_acl_out, &usb_process_acl_out);
     btstack_run_loop_add_data_source(&usb_data_source_acl_out);
 
-    // submit all incoming transfers
+    usb_acl_in_enabled = false;
+
+    // submit event-in transfer. ACL data-in is enabled by HCI after initialization.
     usb_submit_event_in_transfer();
-    usb_submit_acl_in_transfer();    
 	return 1;
 
 exit_on_error:
@@ -1451,20 +1459,17 @@ static void usb_set_sco_config(uint16_t voice_setting, int num_connections){
 
 // get usb singleton
 static const hci_transport_t hci_transport_usb = {
-    /* const char * name; */                                        "H2_WINUSB",
-    /* void   (*init) (const void *transport_config); */            &usb_init,
-    /* int    (*open)(void); */                                     &usb_open,
-    /* int    (*close)(void); */                                    &usb_close,
-    /* void   (*register_packet_handler)(void (*handler)(...); */   &usb_register_packet_handler,
-    /* int    (*can_send_packet_now)(uint8_t packet_type); */       &usb_can_send_packet_now,
-    /* int    (*send_packet)(...); */                               &usb_send_packet,
-    /* int    (*set_baudrate)(uint32_t baudrate); */                NULL,
-    /* void   (*reset_link)(void); */                               NULL,
+    .name                       = "H2_WINUSB",
+    .init                       = &usb_init,
+    .open                       = &usb_open,
+    .close                      = &usb_close,
+    .register_packet_handler    = &usb_register_packet_handler,
+    .can_send_packet_now        = &usb_can_send_packet_now,
+    .send_packet                = &usb_send_packet,
+    .enable_acl_in              = &usb_enable_acl_in,
 #ifdef ENABLE_SCO_OVER_HCI
-    /* void   (*set_sco_config)(uint16_t voice_setting, int num_connections); */ usb_set_sco_config, 
-#else
-    /* void   (*set_sco_config)(uint16_t voice_setting, int num_connections); */ NULL, 
-#endif    
+    .set_sco_config             = &usb_set_sco_config,
+#endif
 };
 
 const hci_transport_t * hci_transport_usb_instance(void) {
