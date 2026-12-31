@@ -950,6 +950,7 @@ static bool load_firmware_and_config(const char *firmware, const char *config) {
     // read config
     config_size = read_file(&conf, &conf_buf, config);
     if (config_size == 0) {
+        printf("Realtek: Config file '%s' is missing or empty, using efuse settings\n", config);
         log_info("Config size is 0, using efuse settings!");
     }
     // get vendor baud
@@ -960,6 +961,7 @@ static bool load_firmware_and_config(const char *firmware, const char *config) {
     // read firmware
     uint32_t fw_size = read_file(&fw, &fw_buf, firmware);
     if (fw_size == 0) {
+        printf("Realtek: Firmware file '%s' is missing or empty\n", firmware);
         log_info("Firmware size is 0. Quit!");
         if (config_size != 0){
             finalize_file_and_buffer(&conf, &conf_buf);
