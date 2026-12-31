@@ -166,6 +166,7 @@ static libusb_state_t libusb_state = LIB_USB_CLOSED;
 
 // single instance
 static hci_transport_t * hci_transport_usb = NULL;
+static bool acl_in_transfers_enabled;
 
 static void (*packet_handler)(uint8_t packet_type, uint8_t *packet, uint16_t size) = dummy_handler;
 
@@ -635,6 +636,29 @@ static void handle_completed_transfer(struct libusb_transfer *transfer){
         int r = libusb_submit_transfer(transfer);
         if (r) {
             log_error("Error re-submitting transfer %d", r);
+        }
+    }
+}
+
+static void usb_enable_acl_in(void){
+    int c;
+    int r;
+
+    if (acl_in_transfers_enabled) return;
+    acl_in_transfers_enabled = true;
+
+    for (c = 0 ; c < ACL_IN_BUFFER_COUNT ; c++) {
+        struct libusb_transfer *transfer = usb_transfer_list_acquire(default_transfer_list);
+        usb_transfer_list_entry_t *transfer_meta_data = (usb_transfer_list_entry_t*) transfer->user_data;
+        uint8_t *data = transfer_meta_data->data;
+        void *user_data = transfer->user_data;
+        libusb_fill_bulk_transfer(transfer, handle, acl_in_addr,
+                data + HCI_INCOMING_PRE_BUFFER_SIZE, HCI_ACL_BUFFER_SIZE, async_callback, user_data, 0);
+        r = libusb_submit_transfer(transfer);
+        if (r) {
+            log_error("Error submitting bulk in transfer %d", r);
+            usb_transfer_list_release(default_transfer_list, transfer);
+            return;
         }
     }
 }
@@ -1205,6 +1229,8 @@ static int usb_open(void){
 
 #endif
 
+    acl_in_transfers_enabled = false;
+
     // allocate transfer handlers
     int c;
 
@@ -1239,23 +1265,6 @@ static int usb_open(void){
             return r;
         }
     }
-
-    for (c = 0 ; c < ACL_IN_BUFFER_COUNT ; c++) {
-        struct libusb_transfer *transfer = usb_transfer_list_acquire( default_transfer_list );
-        usb_transfer_list_entry_t *transfer_meta_data = (usb_transfer_list_entry_t*)transfer->user_data;
-        uint8_t *data = transfer_meta_data->data;
-        void *user_data = transfer->user_data;
-        // configure acl_in handlers
-        libusb_fill_bulk_transfer(transfer, handle, acl_in_addr,
-                data + HCI_INCOMING_PRE_BUFFER_SIZE, HCI_ACL_BUFFER_SIZE, async_callback, user_data, 0) ;
-        r = libusb_submit_transfer(transfer);
-        if (r) {
-            log_error("Error submitting bulk in transfer %d", r);
-            usb_close();
-            return r;
-        }
-
-     }
 
     // Check for pollfds functionality
     doing_pollfds = libusb_pollfds_handle_timeouts(NULL);
@@ -1579,6 +1588,7 @@ const hci_transport_t * hci_transport_usb_instance(void) {
         hci_transport_usb->register_packet_handler       = usb_register_packet_handler;
         hci_transport_usb->can_send_packet_now           = usb_can_send_packet_now;
         hci_transport_usb->send_packet                   = usb_send_packet;
+        hci_transport_usb->enable_acl_in                 = usb_enable_acl_in;
 #ifdef ENABLE_SCO_OVER_HCI
         hci_transport_usb->set_sco_config                = usb_set_sco_config;
 #endif
