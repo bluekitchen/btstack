@@ -83,7 +83,7 @@
 static void (*transport_packet_handler)(uint8_t packet_type, uint8_t *packet, uint16_t size);
 
 // ring buffer for incoming HCI packets. Each packet has 2 byte len tag + H4 packet type + packet itself
-#define MAX_NR_HOST_EVENT_PACKETS 4
+#define MAX_NR_HOST_EVENT_PACKETS 8
 static uint8_t hci_ringbuffer_storage[HCI_HOST_ACL_PACKET_NUM   * (2 + 1 + HCI_ACL_HEADER_SIZE + HCI_HOST_ACL_PACKET_LEN) +
                                       HCI_HOST_SCO_PACKET_NUM   * (2 + 1 + HCI_SCO_HEADER_SIZE + HCI_HOST_SCO_PACKET_LEN) +
                                       MAX_NR_HOST_EVENT_PACKETS * (2 + 1 + HCI_EVENT_BUFFER_SIZE)];
@@ -140,11 +140,12 @@ static int host_recv_pkt_cb(uint8_t *data, uint16_t len){
 
     xSemaphoreTake(ring_buffer_mutex, portMAX_DELAY);
 
-    // check space
-    uint16_t space = btstack_ring_buffer_bytes_free(&hci_ringbuffer);
-    if (space < len){
+    // check space in ringbuffer
+    uint32_t required_space = (uint32_t) len + 2u;
+    uint32_t free_space = btstack_ring_buffer_bytes_free(&hci_ringbuffer);
+    if (required_space > free_space){
         xSemaphoreGive(ring_buffer_mutex);
-        log_error("transport_recv_pkt_cb packet %u, space %u -> dropping packet", len, space);
+        log_error("transport_recv_pkt_cb need %"PRIu32", have %"PRIu32" -> dropping packet", required_space, free_space);
         return 0;
     }
 
