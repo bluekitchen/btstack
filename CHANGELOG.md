@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - GAP: add `gap_set_automatic_flush_timeout_for_connection` and `gap_enable_link_watchdog_for_connection`
 - L2CAP: add `l2cap_set_automatically_flushable`
 - A2DP: provide service category and avdtp error for AVDTP_SUBEVENT_SIGNALING_REJECT
+- HCI: 'enable_acl_in' allows to defer USB ACL-In activation until Controller initialization completes 
 
 ### Fixed
 - avdtp_source: return error when stream endpoint or media channel is missing, advance RTP sequence number only after successful L2CAP send, and check that stream endpoint is streaming for can-send-now requests

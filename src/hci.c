@@ -1953,6 +1953,11 @@ static void hci_initializing_next_state(void){
 }
 
 static void hci_init_done(void){
+    // Some transports defer ACL data-in until controller initialization is complete.
+    if (hci_stack->hci_transport->enable_acl_in != NULL){
+        hci_stack->hci_transport->enable_acl_in();
+    }
+
     // done. tell the app
     log_info("hci_init_done -> HCI_STATE_WORKING");
     hci_stack->state = HCI_STATE_WORKING;
