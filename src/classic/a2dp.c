@@ -509,6 +509,7 @@ void a2dp_config_process_avdtp_event_handler(avdtp_role_t role, uint8_t *packet,
     avdtp_connection_t * connection;
     a2dp_config_process_t * config_process;
     uint8_t signal_identifier;
+    uint8_t reject_subevent;
     uint8_t status;
     uint8_t local_seid;
     bool is_initiator;
@@ -910,11 +911,14 @@ void a2dp_config_process_avdtp_event_handler(avdtp_role_t role, uint8_t *packet,
 
         case AVDTP_SUBEVENT_SIGNALING_REJECT:
         case AVDTP_SUBEVENT_SIGNALING_GENERAL_REJECT:
+            // fetch common fields
             if (hci_event_avdtp_meta_get_subevent_code(packet) == AVDTP_SUBEVENT_SIGNALING_REJECT){
+                reject_subevent = A2DP_SUBEVENT_COMMAND_REJECTED;
                 cid = avdtp_subevent_signaling_reject_get_avdtp_cid(packet);
                 is_initiator = avdtp_subevent_signaling_reject_get_is_initiator(packet) != 0;
                 signal_identifier = avdtp_subevent_signaling_reject_get_signal_identifier(packet);
             } else {
+                reject_subevent = A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED;
                 cid = avdtp_subevent_signaling_general_reject_get_avdtp_cid(packet);
                 is_initiator = avdtp_subevent_signaling_general_reject_get_is_initiator(packet) != 0;
                 signal_identifier = avdtp_subevent_signaling_general_reject_get_signal_identifier(packet);
@@ -933,25 +937,25 @@ void a2dp_config_process_avdtp_event_handler(avdtp_role_t role, uint8_t *packet,
                 case A2DP_W4_DISCOVER_SEPS:
                     if (signal_identifier != AVDTP_SI_DISCOVER) break;
                     config_process->state = A2DP_CONNECTED;
-                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, A2DP_SUBEVENT_COMMAND_REJECTED);
+                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, reject_subevent);
                     break;
 
                 case A2DP_W4_GET_ALL_CAPABILITIES:
                     if ((signal_identifier != AVDTP_SI_GET_ALL_CAPABILITIES) && (signal_identifier != AVDTP_SI_GET_CAPABILITIES)) break;
                     config_process->state = A2DP_CONNECTED;
-                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, A2DP_SUBEVENT_COMMAND_REJECTED);
+                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, reject_subevent);
                     break;
 
                 case A2DP_W4_SET_CONFIGURATION:
                     if (signal_identifier != AVDTP_SI_SET_CONFIGURATION) break;
                     config_process->state = A2DP_CONNECTED;
-                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, A2DP_SUBEVENT_COMMAND_REJECTED);
+                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, reject_subevent);
                     break;
 
                 case A2DP_W4_OPEN_STREAM_WITH_SEID:
                     if (signal_identifier != AVDTP_SI_OPEN) break;
                     config_process->state = A2DP_CONNECTED;
-                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, A2DP_SUBEVENT_COMMAND_REJECTED);
+                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, reject_subevent);
                     break;
 
                 case A2DP_W2_RECONFIGURE_WITH_SEID:
@@ -962,11 +966,11 @@ void a2dp_config_process_avdtp_event_handler(avdtp_role_t role, uint8_t *packet,
                     a2dp_emit_stream_reconfigured_role(role, cid, avdtp_stream_endpoint_seid(
                             config_process->local_stream_endpoint), ERROR_CODE_UNSPECIFIED_ERROR);
                     config_process->state = A2DP_STREAMING_OPENED;
-                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, A2DP_SUBEVENT_COMMAND_REJECTED);
+                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, reject_subevent);
                     break;
 
                 case A2DP_STREAMING_OPENED:
-                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, A2DP_SUBEVENT_COMMAND_REJECTED);
+                    a2dp_replace_subevent_id_and_emit_for_role(role, packet, size, reject_subevent);
                     break;
 
                 default:

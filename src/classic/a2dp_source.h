@@ -107,6 +107,7 @@ void a2dp_source_finalize_stream_endpoint(avdtp_stream_endpoint_t * stream_endpo
  * - A2DP_SUBEVENT_SIGNALING_MEDIA_CODEC_SBC_CONFIGURATION      SBC configuration
  * - A2DP_SUBEVENT_STREAMING_CAN_SEND_MEDIA_PACKET_NOW          Signals that a media packet can be sent
  * - A2DP_SUBEVENT_COMMAND_REJECTED                             Command reject
+ * - A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED                     General reject
  * @param callback
  */
 void a2dp_source_register_packet_handler(btstack_packet_handler_t callback);

@@ -14,6 +14,18 @@
 #include "btstack_run_loop.h"
 
 static avdtp_connection_t test_connection;
+static uint8_t app_event[16];
+static uint16_t app_event_size;
+static unsigned app_event_count;
+
+static void app_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t * packet, uint16_t size){
+    UNUSED(packet_type);
+    UNUSED(channel);
+    CHECK(size <= sizeof(app_event));
+    memcpy(app_event, packet, size);
+    app_event_size = size;
+    app_event_count++;
+}
 
 extern "C" avdtp_connection_t * avdtp_get_connection_for_avdtp_cid(uint16_t avdtp_cid){
     return avdtp_cid == test_connection.avdtp_cid ? &test_connection : NULL;
@@ -117,6 +129,9 @@ TEST_GROUP(A2dp){
         test_connection.avdtp_cid = 0x1234;
         test_connection.a2dp_source_config_process.state = A2DP_W4_DISCOVER_SEPS;
         a2dp_init();
+        app_event_count = 0;
+        a2dp_register_source_packet_handler(app_packet_handler);
+        a2dp_register_sink_packet_handler(app_packet_handler);
     }
 };
 
@@ -132,6 +147,44 @@ TEST(A2dp, ignore_seps_beyond_discovery_capacity){
     }
 
     CHECK(true);
+}
+
+TEST(A2dp, configuration_reject_details_reach_both_roles){
+    for (unsigned i = 0; i < 2; i++){
+        const avdtp_role_t role = i == 0 ? AVDTP_ROLE_SOURCE : AVDTP_ROLE_SINK;
+        test_connection.a2dp_source_config_process.state = A2DP_W4_SET_CONFIGURATION;
+        test_connection.a2dp_sink_config_process.state = A2DP_W4_SET_CONFIGURATION;
+        uint8_t event[] = {
+            HCI_EVENT_AVDTP_META, 8, AVDTP_SUBEVENT_SIGNALING_REJECT,
+            0x34, 0x12, 3, 1, AVDTP_SI_SET_CONFIGURATION,
+            AVDTP_MEDIA_CODEC, AVDTP_ERROR_CODE_UNSUPPORTED_CONFIGURATION
+        };
+        a2dp_config_process_avdtp_event_handler(role, event, sizeof(event));
+        CHECK_EQUAL(i + 1, app_event_count);
+        CHECK_EQUAL(10, app_event_size);
+        CHECK_EQUAL(HCI_EVENT_A2DP_META, app_event[0]);
+        CHECK_EQUAL(A2DP_SUBEVENT_COMMAND_REJECTED, app_event[2]);
+        CHECK_EQUAL(AVDTP_MEDIA_CODEC, a2dp_subevent_command_rejected_get_service_category(app_event));
+        CHECK_EQUAL(AVDTP_ERROR_CODE_UNSUPPORTED_CONFIGURATION, a2dp_subevent_command_rejected_get_error_code(app_event));
+    }
+}
+
+TEST(A2dp, general_reject_is_explicit_for_both_roles){
+    for (unsigned i = 0; i < 2; i++){
+        const avdtp_role_t role = i == 0 ? AVDTP_ROLE_SOURCE : AVDTP_ROLE_SINK;
+        test_connection.a2dp_source_config_process.state = A2DP_W4_SET_CONFIGURATION;
+        test_connection.a2dp_sink_config_process.state = A2DP_W4_SET_CONFIGURATION;
+        uint8_t event[] = {
+            HCI_EVENT_AVDTP_META, 6, AVDTP_SUBEVENT_SIGNALING_GENERAL_REJECT,
+            0x34, 0x12, 3, 1, AVDTP_SI_SET_CONFIGURATION
+        };
+        a2dp_config_process_avdtp_event_handler(role, event, sizeof(event));
+        CHECK_EQUAL(i + 1, app_event_count);
+        CHECK_EQUAL(8, app_event_size);
+        CHECK_EQUAL(A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED, app_event[2]);
+        CHECK_EQUAL(0x1234, a2dp_subevent_command_general_rejected_get_a2dp_cid(app_event));
+        CHECK_EQUAL(AVDTP_SI_SET_CONFIGURATION, a2dp_subevent_command_general_rejected_get_signal_identifier(app_event));
+    }
 }
 
 int main(int argc, const char * argv[]){

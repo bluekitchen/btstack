@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Added
 - GAP: add `gap_set_automatic_flush_timeout_for_connection` and `gap_enable_link_watchdog_for_connection`
 - L2CAP: add `l2cap_set_automatically_flushable`
+- A2DP: provide service category and avdtp error for AVDTP_SUBEVENT_SIGNALING_REJECT
 
 ### Fixed
 - avdtp_source: return error when stream endpoint or media channel is missing, advance RTP sequence number only after successful L2CAP send, and check that stream endpoint is streaming for can-send-now requests
@@ -44,6 +45,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - ESP32: allow to specify the Bluetooth type of external Bluetooth Controller
 - SDP Util: DES and SDP iterators work on const data, remove obsolete sdp_set_attribute_value_for_attribute_id
 - a2dp_source/avdtp_source: a2dp_source_stream_endpoint_request_can_send_now and avdtp_source_stream_endpoint_request_can_send_now return a status code (uint8_t) instead of void
+
 
 ## Release v1.8.3
 

@@ -769,6 +769,7 @@ void avdtp_acceptor_stream_config_subsm_run(avdtp_connection_t *connection) {
             stream_endpoint->state = AVDTP_STREAM_ENDPOINT_OPENED;
             connection->acceptor_signaling_packet.signal_identifier = AVDTP_SI_START;
             emit_reject = true;
+            error_code = AVDTP_ERROR_CODE_BAD_STATE;
             avdtp_acceptor_send_response_reject_acp_seid_with_error_code(cid, AVDTP_SI_START, connection->acceptor_local_seid, AVDTP_ERROR_CODE_BAD_STATE, trid);
             break;
 #endif
@@ -831,7 +832,9 @@ void avdtp_acceptor_stream_config_subsm_run(avdtp_connection_t *connection) {
                                     connection->acceptor_signaling_packet.signal_identifier, false);
     } else if (emit_reject == true){
         avdtp_signaling_emit_reject(connection->avdtp_cid, avdtp_local_seid(stream_endpoint),
-                                    connection->acceptor_signaling_packet.signal_identifier, false);
+                                    connection->acceptor_signaling_packet.signal_identifier, false,
+                                    acceptor_config_state == AVDTP_ACCEPTOR_W2_REJECT_CATEGORY_WITH_ERROR_CODE ? reject_service_category : 0,
+                                    acceptor_config_state == AVDTP_ACCEPTOR_W2_REJECT_UNKNOWN_CMD ? 0 : error_code);
     }
     // check fragmentation
     if ((connection->acceptor_signaling_packet.packet_type != AVDTP_SINGLE_PACKET) && (connection->acceptor_signaling_packet.packet_type != AVDTP_END_PACKET)){

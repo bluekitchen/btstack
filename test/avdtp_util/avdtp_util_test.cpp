@@ -53,6 +53,7 @@
 static uint8_t emitted_events[16][64];
 static uint16_t emitted_event_sizes[16];
 static uint16_t emitted_events_count;
+static avdtp_stream_endpoint_t * mock_stream_endpoint;
 
 extern "C" uint16_t l2cap_get_remote_mtu_for_local_cid(uint16_t local_cid){
     UNUSED(local_cid);
@@ -111,7 +112,7 @@ extern "C" uint8_t l2cap_send_prepared(uint16_t local_cid, uint16_t len){
 }
 extern "C" avdtp_stream_endpoint_t * avdtp_get_stream_endpoint_for_seid(uint16_t seid){
     UNUSED(seid);
-    return NULL;
+    return mock_stream_endpoint;
 }
 extern "C" uint8_t avdtp_get_next_transaction_label(void){
     return 1;
@@ -155,6 +156,7 @@ TEST_GROUP(AvdtpUtil){
     uint16_t filtered_indices[16];
 
     void setup(){
+        mock_stream_endpoint = NULL;
         emitted_events_count = 0;
         memset(emitted_events, 0, sizeof(emitted_events));
         memset(emitted_event_sizes, 0, sizeof(emitted_event_sizes));
@@ -340,6 +342,93 @@ TEST_GROUP(AvdtpUtil){
         CHECK_EQUAL(AVDTP_SUBEVENT_SIGNALING_CAPABILITIES_DONE, emitted_events[filtered_indices[filtered_count - 1]][2]);
     }
 };
+
+TEST(AvdtpUtil, initiator_reject_payload_layouts){
+    const avdtp_signal_identifier_t identifiers[] = {
+        AVDTP_SI_SET_CONFIGURATION, AVDTP_SI_RECONFIGURE,
+        AVDTP_SI_START, AVDTP_SI_SUSPEND, AVDTP_SI_OPEN, AVDTP_SI_GET_CAPABILITIES
+    };
+    for (unsigned i = 0; i < sizeof(identifiers) / sizeof(identifiers[0]); i++){
+        avdtp_stream_endpoint_t endpoint = {};
+        memset(&connection, 0, sizeof(connection));
+        mock_stream_endpoint = &endpoint;
+        connection.avdtp_cid = 0x1234;
+        connection.initiator_local_seid = 3;
+        connection.initiator_signaling_packet.message_type = AVDTP_RESPONSE_REJECT_MSG;
+        connection.initiator_signaling_packet.signal_identifier = identifiers[i];
+        endpoint.initiator_config_state = AVDTP_INITIATOR_W4_ANSWER;
+        endpoint.sep.in_use = 1;
+        connection.configuration_state = AVDTP_CONFIGURATION_STATE_LOCAL_INITIATED;
+        const bool has_category = i < 2;
+        const bool has_two_bytes = i < 4;
+        uint8_t packet[] = { 0, AVDTP_MEDIA_CODEC, AVDTP_ERROR_CODE_UNSUPPORTED_CONFIGURATION };
+        avdtp_initiator_stream_config_subsm(&connection, packet, sizeof(packet), has_two_bytes ? 1 : 2);
+        CHECK_EQUAL(i + 1, emitted_events_count);
+        const uint8_t * event = emitted_events[i];
+        CHECK_EQUAL(10, emitted_event_sizes[i]);
+        CHECK_EQUAL(8, event[1]);
+        CHECK_EQUAL(AVDTP_SUBEVENT_SIGNALING_REJECT, event[2]);
+        CHECK_EQUAL(0x1234, avdtp_subevent_signaling_reject_get_avdtp_cid(event));
+        CHECK_EQUAL(3, avdtp_subevent_signaling_reject_get_local_seid(event));
+        CHECK_EQUAL(1, avdtp_subevent_signaling_reject_get_is_initiator(event));
+        CHECK_EQUAL(identifiers[i], avdtp_subevent_signaling_reject_get_signal_identifier(event));
+        CHECK_EQUAL(has_category ? AVDTP_MEDIA_CODEC : 0, avdtp_subevent_signaling_reject_get_service_category(event));
+        CHECK_EQUAL(AVDTP_ERROR_CODE_UNSUPPORTED_CONFIGURATION, avdtp_subevent_signaling_reject_get_error_code(event));
+        if (i == 0){
+            CHECK_EQUAL(0, endpoint.sep.in_use);
+            CHECK_EQUAL(AVDTP_CONFIGURATION_STATE_IDLE, connection.configuration_state);
+        }
+        if (i == 1) CHECK_EQUAL(AVDTP_STREAM_ENDPOINT_OPENED, endpoint.state);
+    }
+}
+
+TEST(AvdtpUtil, general_connection_reject_includes_error_code){
+    memset(&connection, 0, sizeof(connection));
+    connection.initiator_connection_state = AVDTP_SIGNALING_CONNECTION_INITIATOR_W4_ANSWER;
+    connection.initiator_signaling_packet.message_type = AVDTP_RESPONSE_REJECT_MSG;
+    connection.initiator_signaling_packet.signal_identifier = AVDTP_SI_GET_ALL_CAPABILITIES;
+    uint8_t packet[] = { AVDTP_ERROR_CODE_NOT_SUPPORTED_COMMAND };
+    avdtp_initiator_stream_config_subsm(&connection, packet, sizeof(packet), 0);
+    CHECK_EQUAL(1, emitted_events_count);
+    CHECK_EQUAL(10, emitted_event_sizes[0]);
+    CHECK_EQUAL(0, avdtp_subevent_signaling_reject_get_service_category(emitted_events[0]));
+    CHECK_EQUAL(AVDTP_ERROR_CODE_NOT_SUPPORTED_COMMAND, avdtp_subevent_signaling_reject_get_error_code(emitted_events[0]));
+}
+
+TEST(AvdtpUtil, truncated_reject_does_not_complete_command){
+    avdtp_stream_endpoint_t endpoint = {};
+    mock_stream_endpoint = &endpoint;
+    memset(&connection, 0, sizeof(connection));
+    endpoint.initiator_config_state = AVDTP_INITIATOR_W4_ANSWER;
+    connection.initiator_signaling_packet.message_type = AVDTP_RESPONSE_REJECT_MSG;
+    const avdtp_signal_identifier_t identifiers[] = {
+        AVDTP_SI_SET_CONFIGURATION, AVDTP_SI_RECONFIGURE, AVDTP_SI_START, AVDTP_SI_SUSPEND, AVDTP_SI_OPEN
+    };
+    uint8_t packet[] = { AVDTP_MEDIA_CODEC };
+    for (unsigned i = 0; i < sizeof(identifiers) / sizeof(identifiers[0]); i++){
+        connection.initiator_signaling_packet.signal_identifier = identifiers[i];
+        avdtp_initiator_stream_config_subsm(&connection, packet, i < 4 ? 1 : 0, 0);
+        CHECK_EQUAL(0, emitted_events_count);
+        CHECK_EQUAL(AVDTP_INITIATOR_W4_ANSWER, endpoint.initiator_config_state);
+    }
+}
+
+TEST(AvdtpUtil, general_reject_has_no_payload_and_cleans_up_configuration){
+    avdtp_stream_endpoint_t endpoint = {};
+    mock_stream_endpoint = &endpoint;
+    memset(&connection, 0, sizeof(connection));
+    endpoint.initiator_config_state = AVDTP_INITIATOR_W4_ANSWER;
+    endpoint.sep.in_use = 1;
+    connection.configuration_state = AVDTP_CONFIGURATION_STATE_LOCAL_INITIATED;
+    connection.initiator_signaling_packet.message_type = AVDTP_GENERAL_REJECT_MSG;
+    connection.initiator_signaling_packet.signal_identifier = AVDTP_SI_SET_CONFIGURATION;
+    avdtp_initiator_stream_config_subsm(&connection, NULL, 0, 0);
+    CHECK_EQUAL(1, emitted_events_count);
+    CHECK_EQUAL(8, emitted_event_sizes[0]);
+    CHECK_EQUAL(AVDTP_SUBEVENT_SIGNALING_GENERAL_REJECT, emitted_events[0][2]);
+    CHECK_EQUAL(0, endpoint.sep.in_use);
+    CHECK_EQUAL(AVDTP_CONFIGURATION_STATE_IDLE, connection.configuration_state);
+}
 
 TEST(AvdtpUtil, avdtp_pack_service_capabilities_test){
     uint8_t packet[200];

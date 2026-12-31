@@ -690,8 +690,8 @@ void avdtp_signaling_emit_accept_for_stream_endpoint(avdtp_stream_endpoint_t * s
     (*packet_handler)(HCI_EVENT_PACKET, 0, event, pos);
 }
 
-void avdtp_signaling_emit_reject(uint16_t avdtp_cid, uint8_t local_seid, avdtp_signal_identifier_t identifier, bool is_initiator) {
-    uint8_t event[8];
+void avdtp_signaling_emit_reject(uint16_t avdtp_cid, uint8_t local_seid, avdtp_signal_identifier_t identifier, bool is_initiator, uint8_t service_category, uint8_t error_code) {
+    uint8_t event[10];
     int pos = 0;
     event[pos++] = HCI_EVENT_AVDTP_META;
     event[pos++] = sizeof(event) - 2;
@@ -701,6 +701,8 @@ void avdtp_signaling_emit_reject(uint16_t avdtp_cid, uint8_t local_seid, avdtp_s
     event[pos++] = local_seid;
     event[pos++] = is_initiator ? 1 : 0;
     event[pos++] = identifier;
+    event[pos++] = service_category;
+    event[pos++] = error_code;
     avdtp_emit_sink_and_source(event, pos);
 }
 

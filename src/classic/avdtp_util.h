@@ -95,7 +95,7 @@ void avdtp_signaling_emit_accept_for_stream_endpoint(avdtp_stream_endpoint_t * s
 void avdtp_signaling_emit_general_reject(uint16_t avdtp_cid, uint8_t local_seid, avdtp_signal_identifier_t identifier,
                                          bool is_initiator);
 void avdtp_signaling_emit_reject(uint16_t avdtp_cid, uint8_t local_seid, avdtp_signal_identifier_t identifier,
-                                 bool is_initiator);
+                                 bool is_initiator, uint8_t service_category, uint8_t error_code);
 
 void avdtp_signaling_emit_capabilities(uint16_t avdtp_cid, uint8_t remote_seid, avdtp_capabilities_t *capabilities,
 									   uint16_t registered_service_categories);

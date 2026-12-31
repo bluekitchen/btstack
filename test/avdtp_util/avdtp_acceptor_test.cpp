@@ -14,6 +14,8 @@ static btstack_linked_list_t test_stream_endpoints;
 static uint8_t l2cap_sent_packet[16];
 static uint16_t l2cap_sent_size;
 static uint16_t l2cap_sent_cid;
+static uint8_t emitted_event[16];
+static uint16_t emitted_event_size;
 
 extern "C" uint16_t l2cap_get_remote_mtu_for_local_cid(uint16_t local_cid){
     UNUSED(local_cid);
@@ -47,8 +49,9 @@ extern "C" uint8_t l2cap_request_can_send_now_event(uint16_t local_cid){
 }
 
 extern "C" void avdtp_emit_sink_and_source(uint8_t * packet, uint16_t size){
-    UNUSED(packet);
-    UNUSED(size);
+    CHECK(size <= sizeof(emitted_event));
+    memcpy(emitted_event, packet, size);
+    emitted_event_size = size;
 }
 
 extern "C" void avdtp_emit_source(uint8_t * packet, uint16_t size){
@@ -90,6 +93,7 @@ TEST_GROUP(AvdtpAcceptor){
         memset(&connection, 0, sizeof(connection));
         memset(&test_stream_endpoint, 0, sizeof(test_stream_endpoint));
         memset(l2cap_sent_packet, 0, sizeof(l2cap_sent_packet));
+        emitted_event_size = 0;
         l2cap_sent_size = 0;
         l2cap_sent_cid = 0;
         test_stream_endpoints = NULL;
@@ -123,6 +127,11 @@ TEST(AvdtpAcceptor, reject_start_response_contains_acp_seid_and_error_code){
     CHECK_EQUAL(signaling_cid, l2cap_sent_cid);
     CHECK_EQUAL(sizeof(expected), l2cap_sent_size);
     MEMCMP_EQUAL(expected, l2cap_sent_packet, sizeof(expected));
+    CHECK_EQUAL(10, emitted_event_size);
+    CHECK_EQUAL(0, avdtp_subevent_signaling_reject_get_is_initiator(emitted_event));
+    CHECK_EQUAL(0, avdtp_subevent_signaling_reject_get_service_category(emitted_event));
+    CHECK_EQUAL(AVDTP_ERROR_CODE_BAD_STATE, avdtp_subevent_signaling_reject_get_error_code(emitted_event));
+
 }
 
 TEST(AvdtpAcceptor, reject_start_for_unknown_seid_contains_acp_seid_and_error_code){
@@ -148,6 +157,24 @@ TEST(AvdtpAcceptor, reject_start_for_unknown_seid_contains_acp_seid_and_error_co
     CHECK_EQUAL(signaling_cid, l2cap_sent_cid);
     CHECK_EQUAL(sizeof(expected), l2cap_sent_size);
     MEMCMP_EQUAL(expected, l2cap_sent_packet, sizeof(expected));
+}
+
+TEST(AvdtpAcceptor, category_reject_event_preserves_sent_category_and_error){
+    connection.acceptor_local_seid = 3;
+    connection.reject_signal_identifier = AVDTP_SI_SET_CONFIGURATION;
+    connection.acceptor_signaling_packet.signal_identifier = AVDTP_SI_SET_CONFIGURATION;
+    connection.reject_service_category = AVDTP_MEDIA_CODEC;
+    connection.error_code = AVDTP_ERROR_CODE_UNSUPPORTED_CONFIGURATION;
+    test_stream_endpoint.sep.seid = 3;
+    test_stream_endpoint.acceptor_config_state = AVDTP_ACCEPTOR_W2_REJECT_CATEGORY_WITH_ERROR_CODE;
+
+    avdtp_acceptor_stream_config_subsm_run(&connection);
+
+    CHECK_EQUAL(4, l2cap_sent_size);
+    CHECK_EQUAL(10, emitted_event_size);
+    CHECK_EQUAL(l2cap_sent_packet[2], avdtp_subevent_signaling_reject_get_service_category(emitted_event));
+    CHECK_EQUAL(l2cap_sent_packet[3], avdtp_subevent_signaling_reject_get_error_code(emitted_event));
+    CHECK_EQUAL(AVDTP_MEDIA_CODEC, avdtp_subevent_signaling_reject_get_service_category(emitted_event));
 }
 
 int main (int argc, const char * argv[]){

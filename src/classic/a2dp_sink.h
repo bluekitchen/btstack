@@ -101,6 +101,9 @@ void a2dp_sink_finalize_stream_endpoint(avdtp_stream_endpoint_t * stream_endpoin
  * - A2DP_SUBEVENT_STREAM_RELEASED:								received when stream is released
  * - A2DP_SUBEVENT_SIGNALING_CONNECTION_RELEASED: 				received when signaling channel is disconnected
  *
+ * - A2DP_SUBEVENT_COMMAND_REJECTED: command rejected, including service category and error code
+ * - A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED: General Reject received
+ *
  * @param callback
  */
 void a2dp_sink_register_packet_handler(btstack_packet_handler_t callback);

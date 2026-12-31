@@ -182,7 +182,7 @@ static bool avdtp_initiator_num_packets_valid(const avdtp_connection_t *connecti
     }
 }
 
-static void avdtp_initiator_handle_general_connection_responses(avdtp_connection_t *connection, uint8_t *packet, uint16_t size, int offset) {
+static void avdtp_initiator_handle_general_connection_responses(avdtp_connection_t *connection, uint8_t *packet, uint16_t size, int offset, uint8_t service_category, uint8_t error_code) {
     avdtp_sep_t sep;
 
     switch (connection->initiator_signaling_packet.message_type){
@@ -255,7 +255,7 @@ static void avdtp_initiator_handle_general_connection_responses(avdtp_connection
         case AVDTP_RESPONSE_REJECT_MSG:
             log_info("AVDTP_RESPONSE_REJECT_MSG signal %s", avdtp_si2str(connection->initiator_signaling_packet.signal_identifier));
             avdtp_signaling_emit_reject(connection->avdtp_cid, connection->initiator_local_seid,
-                                        connection->initiator_signaling_packet.signal_identifier, true);
+                                        connection->initiator_signaling_packet.signal_identifier, true, service_category, error_code);
             return;
 
         case AVDTP_GENERAL_REJECT_MSG:
@@ -268,7 +268,7 @@ static void avdtp_initiator_handle_general_connection_responses(avdtp_connection
     }
 }
 
-static void avdtp_initiator_handle_stream_endpoint_responses(avdtp_connection_t *connection, avdtp_stream_endpoint_t * stream_endpoint){
+static void avdtp_initiator_handle_stream_endpoint_responses(avdtp_connection_t *connection, avdtp_stream_endpoint_t * stream_endpoint, uint8_t service_category, uint8_t error_code){
     avdtp_stream_endpoint_t * stream_endpoint_for_event = NULL;
 
     avdtp_sep_t sep;
@@ -383,6 +383,7 @@ static void avdtp_initiator_handle_stream_endpoint_responses(avdtp_connection_t 
             }
             break;
 
+        case AVDTP_GENERAL_REJECT_MSG:
         case AVDTP_RESPONSE_REJECT_MSG:
             switch (connection->initiator_signaling_packet.signal_identifier){
                 case AVDTP_SI_SET_CONFIGURATION:
@@ -397,15 +398,13 @@ static void avdtp_initiator_handle_stream_endpoint_responses(avdtp_connection_t 
                 default:
                     break;
             }
-            log_info("AVDTP_RESPONSE_REJECT_MSG signal %s", avdtp_si2str(connection->initiator_signaling_packet.signal_identifier));
-            avdtp_signaling_emit_reject(connection->avdtp_cid, connection->initiator_local_seid,
-                                        connection->initiator_signaling_packet.signal_identifier, true);
-            break;
-
-        case AVDTP_GENERAL_REJECT_MSG:
-            log_info("AVDTP_GENERAL_REJECT_MSG signal %s", avdtp_si2str(connection->initiator_signaling_packet.signal_identifier));
-            avdtp_signaling_emit_general_reject(connection->avdtp_cid, connection->initiator_local_seid,
-                                                connection->initiator_signaling_packet.signal_identifier, true);
+            if (connection->initiator_signaling_packet.message_type == AVDTP_GENERAL_REJECT_MSG){
+                avdtp_signaling_emit_general_reject(connection->avdtp_cid, connection->initiator_local_seid,
+                                                  connection->initiator_signaling_packet.signal_identifier, true);
+            } else {
+                avdtp_signaling_emit_reject(connection->avdtp_cid, connection->initiator_local_seid,
+                                          connection->initiator_signaling_packet.signal_identifier, true, service_category, error_code);
+            }
             break;
 
         default:
@@ -416,6 +415,31 @@ static void avdtp_initiator_handle_stream_endpoint_responses(avdtp_connection_t 
 void avdtp_initiator_stream_config_subsm(avdtp_connection_t *connection, uint8_t *packet, uint16_t size, int offset) {
     avdtp_stream_endpoint_t * stream_endpoint = NULL;
     avdtp_signaling_packet_t * signaling_header = &connection->initiator_signaling_packet;
+    uint8_t service_category = 0;
+    uint8_t error_code = 0;
+    if (signaling_header->message_type == AVDTP_RESPONSE_REJECT_MSG){
+        uint16_t payload_size = 1;
+        switch (signaling_header->signal_identifier){
+            case AVDTP_SI_SET_CONFIGURATION:
+            case AVDTP_SI_RECONFIGURE:
+            case AVDTP_SI_START:
+            case AVDTP_SI_SUSPEND:
+                payload_size = 2;
+                break;
+            default:
+                break;
+        }
+        if ((signaling_header->packet_type != AVDTP_SINGLE_PACKET) ||
+            !avdtp_initiator_have_bytes((uint16_t)offset, size, payload_size)){
+            log_info("Ignoring malformed reject for signal %u", signaling_header->signal_identifier);
+            return;
+        }
+        if ((signaling_header->signal_identifier == AVDTP_SI_SET_CONFIGURATION) ||
+            (signaling_header->signal_identifier == AVDTP_SI_RECONFIGURE)){
+            service_category = packet[offset];
+        }
+        error_code = packet[offset + payload_size - 1];
+    }
 
     switch (connection->initiator_connection_state){
         // This state is in W4_ANSWER for the general queries that do not involve stream endpoint configuration or control,
@@ -447,7 +471,7 @@ void avdtp_initiator_stream_config_subsm(avdtp_connection_t *connection, uint8_t
                     }
                     break;
             }
-            avdtp_initiator_handle_general_connection_responses(connection, packet, size, offset);
+            avdtp_initiator_handle_general_connection_responses(connection, packet, size, offset, service_category, error_code);
             break;
 
         case AVDTP_SIGNALING_CONNECTION_INITIATOR_IDLE:
@@ -465,7 +489,7 @@ void avdtp_initiator_stream_config_subsm(avdtp_connection_t *connection, uint8_t
             }
 
             stream_endpoint->initiator_config_state = AVDTP_INITIATOR_STREAM_CONFIG_IDLE;
-            avdtp_initiator_handle_stream_endpoint_responses(connection, stream_endpoint);
+            avdtp_initiator_handle_stream_endpoint_responses(connection, stream_endpoint, service_category, error_code);
             break;
 
         default:
