@@ -110,6 +110,12 @@ typedef struct {
      */
     void   (*set_sco_config)(uint16_t voice_setting, int num_connections);
 
+    /**
+     * extension for transports with a separately activated ACL data-in channel
+     * needed for firmware update on newer Realtek Controllers over USB
+     */
+    void   (*enable_acl_in)(void);
+
 } hci_transport_t;
 
 typedef enum {
