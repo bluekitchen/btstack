@@ -9593,6 +9593,24 @@ static inline uint8_t avdtp_subevent_signaling_reject_get_is_initiator(const uin
 static inline uint8_t avdtp_subevent_signaling_reject_get_signal_identifier(const uint8_t * event){
     return event[7];
 }
+/**
+ * @brief Get field service_category from event AVDTP_SUBEVENT_SIGNALING_REJECT
+ * @param event packet
+ * @return service_category
+ * @note: btstack_type 1
+ */
+static inline uint8_t avdtp_subevent_signaling_reject_get_service_category(const uint8_t * event){
+    return event[8];
+}
+/**
+ * @brief Get field error_code from event AVDTP_SUBEVENT_SIGNALING_REJECT
+ * @param event packet
+ * @return error_code
+ * @note: btstack_type 1
+ */
+static inline uint8_t avdtp_subevent_signaling_reject_get_error_code(const uint8_t * event){
+    return event[9];
+}
 
 /**
  * @brief Get field avdtp_cid from event AVDTP_SUBEVENT_SIGNALING_GENERAL_REJECT
@@ -12076,6 +12094,24 @@ static inline uint8_t a2dp_subevent_command_rejected_get_is_initiator(const uint
 static inline uint8_t a2dp_subevent_command_rejected_get_signal_identifier(const uint8_t * event){
     return event[7];
 }
+/**
+ * @brief Get field service_category from event A2DP_SUBEVENT_COMMAND_REJECTED
+ * @param event packet
+ * @return service_category
+ * @note: btstack_type 1
+ */
+static inline uint8_t a2dp_subevent_command_rejected_get_service_category(const uint8_t * event){
+    return event[8];
+}
+/**
+ * @brief Get field error_code from event A2DP_SUBEVENT_COMMAND_REJECTED
+ * @param event packet
+ * @return error_code
+ * @note: btstack_type 1
+ */
+static inline uint8_t a2dp_subevent_command_rejected_get_error_code(const uint8_t * event){
+    return event[9];
+}
 
 /**
  * @brief Get field a2dp_cid from event A2DP_SUBEVENT_SIGNALING_CONNECTION_ESTABLISHED
@@ -12700,6 +12736,43 @@ static inline uint8_t a2dp_subevent_signaling_capabilities_done_get_remote_seid(
  */
 static inline uint16_t a2dp_subevent_signaling_capabilities_complete_get_a2dp_cid(const uint8_t * event){
     return little_endian_read_16(event, 3);
+}
+
+/**
+ * @brief Get field a2dp_cid from event A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED
+ * @param event packet
+ * @return a2dp_cid
+ * @note: btstack_type 2
+ */
+static inline uint16_t a2dp_subevent_command_general_rejected_get_a2dp_cid(const uint8_t * event){
+    return little_endian_read_16(event, 3);
+}
+/**
+ * @brief Get field local_seid from event A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED
+ * @param event packet
+ * @return local_seid
+ * @note: btstack_type 1
+ */
+static inline uint8_t a2dp_subevent_command_general_rejected_get_local_seid(const uint8_t * event){
+    return event[5];
+}
+/**
+ * @brief Get field is_initiator from event A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED
+ * @param event packet
+ * @return is_initiator
+ * @note: btstack_type 1
+ */
+static inline uint8_t a2dp_subevent_command_general_rejected_get_is_initiator(const uint8_t * event){
+    return event[6];
+}
+/**
+ * @brief Get field signal_identifier from event A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED
+ * @param event packet
+ * @return signal_identifier
+ * @note: btstack_type 1
+ */
+static inline uint8_t a2dp_subevent_command_general_rejected_get_signal_identifier(const uint8_t * event){
+    return event[7];
 }
 
 /**

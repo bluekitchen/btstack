@@ -2813,16 +2813,19 @@ typedef SSIZE_T ssize_t;
 #define AVDTP_SUBEVENT_SIGNALING_ACCEPT                     0x01u
 
 /**
- * @format 12111
+ * @format 1211111
  * @param subevent_code
  * @param avdtp_cid
  * @param local_seid 
  * @param is_initiator
  * @param signal_identifier 
+ * @param service_category Service category for Set Configuration/Reconfigure, otherwise 0.
+ * @param error_code AVDTP error code, or 0 if no error code was sent.
  */
 #define AVDTP_SUBEVENT_SIGNALING_REJECT                     0x02u
 
 /**
+ * General Reject received; no service category or error code is provided by the peer.
  * @format 12111
  * @param subevent_code
  * @param avdtp_cid
@@ -3369,12 +3372,14 @@ typedef SSIZE_T ssize_t;
 #define A2DP_SUBEVENT_COMMAND_ACCEPTED                              0x0Eu
 
 /**
- * @format 12111
+ * @format 1211111
  * @param subevent_code
  * @param a2dp_cid
  * @param local_seid
  * @param is_initiator
  * @param signal_identifier
+ * @param service_category Service category for Set Configuration/Reconfigure, otherwise 0.
+ * @param error_code AVDTP error code, or 0 if no error code was sent.
  */
 #define A2DP_SUBEVENT_COMMAND_REJECTED                              0x0Fu
 
@@ -3524,6 +3529,17 @@ typedef SSIZE_T ssize_t;
  * @param a2dp_cid
  */
 #define A2DP_SUBEVENT_SIGNALING_CAPABILITIES_COMPLETE                0x1Cu
+
+/**
+ * General Reject received; no service category or error code is provided by the peer.
+ * @format 12111
+ * @param subevent_code
+ * @param a2dp_cid
+ * @param local_seid
+ * @param is_initiator
+ * @param signal_identifier
+ */
+#define A2DP_SUBEVENT_COMMAND_GENERAL_REJECTED                      0x1Du
 
 
 /** AVRCP Subevent */
