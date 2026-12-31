@@ -168,13 +168,12 @@ void avdtp_source_deinit(void){
     avdtp_deinit();
 }
 
-static void avdtp_source_setup_media_header(uint8_t *media_packet, uint8_t marker, uint16_t sequence_number, uint32_t timestamp) {
+static void avdtp_source_setup_media_header(uint8_t *media_packet, uint8_t marker, uint16_t sequence_number, uint32_t timestamp, uint32_t ssrc) {
     uint8_t  rtp_version = 2;
     uint8_t  padding = 0;
     uint8_t  extension = 0;
     uint8_t  csrc_count = 0;
     uint8_t  payload_type = 0x60;
-    uint32_t ssrc = 0x11223344;
 
     // rtp header (min size 12B)
     uint16_t pos = 0;
@@ -184,7 +183,7 @@ static void avdtp_source_setup_media_header(uint8_t *media_packet, uint8_t marke
     pos += 2;
     big_endian_store_32(media_packet, pos, timestamp);
     pos += 4;
-    big_endian_store_32(media_packet, pos, ssrc); // only used for multicast
+    big_endian_store_32(media_packet, pos, ssrc); // identifies the RTP synchronization source
 }
 
 uint8_t avdtp_source_stream_send_media_payload_rtp(uint16_t avdtp_cid, uint8_t local_seid, uint8_t marker, uint32_t timestamp,
@@ -208,7 +207,7 @@ uint8_t avdtp_source_stream_send_media_payload_rtp(uint16_t avdtp_cid, uint8_t l
     if (!l2cap_can_send_packet_now(stream_endpoint->l2cap_media_cid)) return BTSTACK_ACL_BUFFERS_FULL;
     l2cap_reserve_packet_buffer();
     uint8_t * media_packet = l2cap_get_outgoing_buffer();
-    avdtp_source_setup_media_header(media_packet, marker, stream_endpoint->sequence_number, timestamp);
+    avdtp_source_setup_media_header(media_packet, marker, stream_endpoint->sequence_number, timestamp, stream_endpoint->ssrc);
     (void)memcpy(&media_packet[AVDTP_MEDIA_PAYLOAD_HEADER_SIZE], payload, payload_size);
     uint8_t status = l2cap_send_prepared(stream_endpoint->l2cap_media_cid, (uint16_t) packet_size);
     // only advance the RTP sequence number when the packet was actually handed to L2CAP

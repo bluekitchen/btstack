@@ -687,6 +687,8 @@ typedef struct avdtp_stream_endpoint {
     uint8_t abort_stream;
     uint8_t suspend_stream;
     uint16_t sequence_number;
+    // RTP synchronization source, allocated when the media connection opens
+    uint32_t ssrc;
 } avdtp_stream_endpoint_t;
 
 void avdtp_init(void);

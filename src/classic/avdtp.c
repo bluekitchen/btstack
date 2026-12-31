@@ -81,6 +81,7 @@ static uint8_t avdtp_attribute_value[45];
 static const unsigned int avdtp_attribute_value_buffer_size = sizeof(avdtp_attribute_value);
 
 static uint16_t avdtp_cid_counter = 0;
+static uint32_t avdtp_ssrc_counter = 0;
 
 static void avdtp_handle_sdp_client_query_result(uint8_t packet_type, uint16_t channel, uint8_t *packet, uint16_t size);
 
@@ -1046,6 +1047,8 @@ void avdtp_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packet
                                     stream_endpoint->state = AVDTP_STREAM_ENDPOINT_OPENED;
                                     stream_endpoint->l2cap_media_cid = l2cap_event_channel_opened_get_local_cid(packet);
                                     stream_endpoint->media_con_handle = l2cap_event_channel_opened_get_handle(packet);
+                                    // Allocate once per media stream; suspend/resume retains this identifier.
+                                    stream_endpoint->ssrc = ++avdtp_ssrc_counter;
                                     if (l2cap_set_automatically_flushable(stream_endpoint->l2cap_media_cid, true) != ERROR_CODE_SUCCESS){
                                         log_error("AVDTP_STREAM_ENDPOINT_OPENED: cannot set media cid 0x%02x automatically flushable", stream_endpoint->l2cap_media_cid);
                                     }
@@ -1734,6 +1737,7 @@ void avdtp_deinit(void){
 
     avdtp_record_id = 0;
     avdtp_cid_counter = 0;
+    avdtp_ssrc_counter = 0;
 }
 
 #ifdef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
