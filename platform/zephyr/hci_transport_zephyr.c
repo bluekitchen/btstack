@@ -296,16 +296,12 @@ int bt_hci_cmd_send_sync(uint16_t opcode, struct net_buf *buf, struct net_buf **
 }
 
 static const hci_transport_t transport = {
-    /* const char * name; */                                        "zephyr",
-    /* void   (*init) (const void *transport_config); */            &transport_init,
-    /* int    (*open)(void); */                                     &transport_open,
-    /* int    (*close)(void); */                                    &transport_close,
-    /* void   (*register_packet_handler)(void (*handler)(...); */   &transport_register_packet_handler,
-    /* int    (*can_send_packet_now)(uint8_t packet_type); */       NULL,
-    /* int    (*send_packet)(...); */                               &transport_send_packet,
-    /* int    (*set_baudrate)(uint32_t baudrate); */                NULL,
-    /* void   (*reset_link)(void); */                               NULL,
-    /* void   (*set_sco_config)(uint16_t voice_setting, int num_connections); */ NULL,
+    .name                        = "zephyr",
+    .init                        = &transport_init,
+    .open                        = &transport_open,
+    .close                       = &transport_close,
+    .register_packet_handler     = &transport_register_packet_handler,
+    .send_packet                 = &transport_send_packet,
 };
 
 const hci_transport_t * hci_transport_zephyr_get_instance(void){

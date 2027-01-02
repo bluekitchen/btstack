@@ -49,16 +49,12 @@ static void hci_transport_test_register_packet_handler(void (*handler)(uint8_t p
 }
 
 static const hci_transport_t hci_transport_test = {
-        "TEST",
-        &hci_transport_test_init,
-        &hci_transport_test_open,
-        &hci_transport_test_close,
-        &hci_transport_test_register_packet_handler,
-        NULL,
-        &hci_transport_test_send_packet,
-        NULL,
-        NULL,
-        NULL,
+        .name                        = "TEST",
+        .init                        = &hci_transport_test_init,
+        .open                        = &hci_transport_test_open,
+        .close                       = &hci_transport_test_close,
+        .register_packet_handler     = &hci_transport_test_register_packet_handler,
+        .send_packet                 = &hci_transport_test_send_packet,
 };
 
 TEST_GROUP(HCI_CLASSIC){

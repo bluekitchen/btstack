@@ -907,16 +907,15 @@ static void hci_transport_h5_reset_link(void){
 }
 
 static const hci_transport_t hci_transport_h5 = {
-    /* const char * name; */                                        "H5",
-    /* void   (*init) (const void *transport_config); */            &hci_transport_h5_init,
-    /* int    (*open)(void); */                                     &hci_transport_h5_open,
-    /* int    (*close)(void); */                                    &hci_transport_h5_close,
-    /* void   (*register_packet_handler)(void (*handler)(...); */   &hci_transport_h5_register_packet_handler,
-    /* int    (*can_send_packet_now)(uint8_t packet_type); */       &hci_transport_h5_can_send_packet_now,
-    /* int    (*send_packet)(...); */                               &hci_transport_h5_send_packet,
-    /* int    (*set_baudrate)(uint32_t baudrate); */                &hci_transport_h5_set_baudrate,
-    /* void   (*reset_link)(void); */                               &hci_transport_h5_reset_link,
-    /* void   (*set_sco_config)(uint16_t voice_setting, int num_connections); */ NULL, 
+    .name                        = "H5",
+    .init                        = &hci_transport_h5_init,
+    .open                        = &hci_transport_h5_open,
+    .close                       = &hci_transport_h5_close,
+    .register_packet_handler     = &hci_transport_h5_register_packet_handler,
+    .can_send_packet_now         = &hci_transport_h5_can_send_packet_now,
+    .send_packet                 = &hci_transport_h5_send_packet,
+    .set_baudrate                = &hci_transport_h5_set_baudrate,
+    .reset_link                  = &hci_transport_h5_reset_link,
 };
 
 // configure and return h5 singleton

@@ -561,16 +561,13 @@ static void dummy_handler(uint8_t packet_type, uint8_t *packet, uint16_t size){
 const hci_transport_t * hci_transport_em9304_spi_instance(const btstack_em9304_spi_t * em9304_spi_driver) {
 
     static const hci_transport_t hci_transport_em9304_spi = {
-            /* const char * name; */                                        "H4",
-            /* void   (*init) (const void *transport_config); */            &hci_transport_em9304_spi_init,
-            /* int    (*open)(void); */                                     &hci_transport_em9304_spi_open,
-            /* int    (*close)(void); */                                    &hci_transport_em9304_spi_close,
-            /* void   (*register_packet_handler)(void (*handler)(...); */   &hci_transport_em9304_spi_register_packet_handler,
-            /* int    (*can_send_packet_now)(uint8_t packet_type); */       &hci_transport_em9304_spi_can_send_now,
-            /* int    (*send_packet)(...); */                               &hci_transport_em9304_spi_send_packet,
-            /* int    (*set_baudrate)(uint32_t baudrate); */                NULL,
-            /* void   (*reset_link)(void); */                               NULL,
-            /* void   (*set_sco_config)(uint16_t voice_setting, int num_connections); */ NULL,
+            .name                        = "H4",
+            .init                        = &hci_transport_em9304_spi_init,
+            .open                        = &hci_transport_em9304_spi_open,
+            .close                       = &hci_transport_em9304_spi_close,
+            .register_packet_handler     = &hci_transport_em9304_spi_register_packet_handler,
+            .can_send_packet_now         = &hci_transport_em9304_spi_can_send_now,
+            .send_packet                 = &hci_transport_em9304_spi_send_packet,
     };
 
     btstack_em9304_spi = em9304_spi_driver;

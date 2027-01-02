@@ -69,16 +69,14 @@ static void hci_transport_test_register_packet_handler(void (*handler)(uint8_t p
 }
 
 static const hci_transport_t hci_transport_test = {
-        /* const char * name; */                                        "TEST",
-        /* void   (*init) (const void *transport_config); */            &hci_transport_test_init,
-        /* int    (*open)(void); */                                     &hci_transport_test_open,
-        /* int    (*close)(void); */                                    &hci_transport_test_close,
-        /* void   (*register_packet_handler)(void (*handler)(...); */   &hci_transport_test_register_packet_handler,
-        /* int    (*can_send_packet_now)(uint8_t packet_type); */       &hci_transport_test_can_send_now,
-        /* int    (*send_packet)(...); */                               &hci_transport_test_send_packet,
-        /* int    (*set_baudrate)(uint32_t baudrate); */                &hci_transport_test_set_baudrate,
-        /* void   (*reset_link)(void); */                               NULL,
-        /* void   (*set_sco_config)(uint16_t voice_setting, int num_connections); */ NULL,
+        .name                        = "TEST",
+        .init                        = &hci_transport_test_init,
+        .open                        = &hci_transport_test_open,
+        .close                       = &hci_transport_test_close,
+        .register_packet_handler     = &hci_transport_test_register_packet_handler,
+        .can_send_packet_now         = &hci_transport_test_can_send_now,
+        .send_packet                 = &hci_transport_test_send_packet,
+        .set_baudrate                = &hci_transport_test_set_baudrate,
 };
 
 static uint16_t next_hci_packet;

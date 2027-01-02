@@ -45,16 +45,9 @@ static int mock_hci_transport_send_packet(uint8_t packet_type, uint8_t *packet, 
 }
 const hci_transport_t * mock_hci_transport_mock_get_instance(void){
     static hci_transport_t mock_hci_transport = {
-        /*  .transport.name                          = */  "mock",
-        /*  .transport.init                          = */  NULL,
-        /*  .transport.open                          = */  NULL,
-        /*  .transport.close                         = */  NULL,
-        /*  .transport.register_packet_handler       = */  &mock_hci_transport_register_packet_handler,
-        /*  .transport.can_send_packet_now           = */  NULL,
-        /*  .transport.send_packet                   = */  &mock_hci_transport_send_packet,
-        /*  .transport.set_baudrate                  = */  NULL,
-        /*  .transport.reset_link                    = */  NULL,
-        /*  .transport.set_sco_config                = */  NULL,
+        .name                        = "mock",
+        .register_packet_handler     = &mock_hci_transport_register_packet_handler,
+        .send_packet                 = &mock_hci_transport_send_packet,
     };
     return &mock_hci_transport;
 }

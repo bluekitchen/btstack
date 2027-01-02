@@ -499,16 +499,13 @@ static int hci_transport_h2_tinyusb_send_packet(uint8_t packet_type, uint8_t *pa
 }
 
 static const hci_transport_t hci_transport_h2_tinyusb = {
-    "H2 TinyUSB",
-    &hci_transport_h2_tinyusb_init,
-    &hci_transport_h2_tinyusb_open,
-    &hci_transport_h2_tinyusb_close,
-    &hci_transport_h2_tinyusb_register_packet_handler,
-    &hci_transport_h2_tinyusb_can_send_packet_now,
-    &hci_transport_h2_tinyusb_send_packet,
-    NULL,
-    NULL,
-    NULL,
+    .name                        = "H2 TinyUSB",
+    .init                        = &hci_transport_h2_tinyusb_init,
+    .open                        = &hci_transport_h2_tinyusb_open,
+    .close                       = &hci_transport_h2_tinyusb_close,
+    .register_packet_handler     = &hci_transport_h2_tinyusb_register_packet_handler,
+    .can_send_packet_now         = &hci_transport_h2_tinyusb_can_send_packet_now,
+    .send_packet                 = &hci_transport_h2_tinyusb_send_packet,
 };
 
 const hci_transport_t * hci_transport_h2_tinyusb_instance(void) {

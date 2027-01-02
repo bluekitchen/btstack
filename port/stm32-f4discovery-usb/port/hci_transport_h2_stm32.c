@@ -132,16 +132,14 @@ static void hci_transport_h2_stm32_set_sco_config(uint16_t voice_setting, int nu
 const hci_transport_t * hci_transport_h2_stm32_instance(void) {
 
     static const hci_transport_t instance = {
-            /* const char * name; */                                        "H4",
-            /* void   (*init) (const void *transport_config); */            &hci_transport_h2_stm32_init,
-            /* int    (*open)(void); */                                     &hci_transport_h2_stm32_open,
-            /* int    (*close)(void); */                                    &hci_transport_h2_stm32_close,
-            /* void   (*register_packet_handler)(void (*handler)(...); */   &hci_transport_h2_stm32_register_packet_handler,
-            /* int    (*can_send_packet_now)(uint8_t packet_type); */       &hci_transport_h2_stm32_can_send_now,
-            /* int    (*send_packet)(...); */                               &hci_transport_h2_stm32_send_packet,
-            /* int    (*set_baudrate)(uint32_t baudrate); */                NULL,
-            /* void   (*reset_link)(void); */                               NULL,
-            /* void   (*set_sco_config)(uint16_t voice_setting, int num_connections); */ &hci_transport_h2_stm32_set_sco_config,
+            .name                        = "H4",
+            .init                        = &hci_transport_h2_stm32_init,
+            .open                        = &hci_transport_h2_stm32_open,
+            .close                       = &hci_transport_h2_stm32_close,
+            .register_packet_handler     = &hci_transport_h2_stm32_register_packet_handler,
+            .can_send_packet_now         = &hci_transport_h2_stm32_can_send_now,
+            .send_packet                 = &hci_transport_h2_stm32_send_packet,
+            .set_sco_config              = &hci_transport_h2_stm32_set_sco_config,
     };
     return &instance;
 }

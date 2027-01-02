@@ -572,16 +572,13 @@ static int transport_send_packet(uint8_t packet_type, uint8_t *packet, int size)
 }
 
 static const hci_transport_t transport = {
-    "stm32wb-vhci",
-    &transport_init,
-    &transport_open,
-    &transport_close,
-    &transport_register_packet_handler,
-    &transport_can_send_packet_now,
-    &transport_send_packet,
-    NULL, // set baud rate
-    NULL, // reset link
-    NULL, // set SCO config
+    .name                        = "stm32wb-vhci",
+    .init                        = &transport_init,
+    .open                        = &transport_open,
+    .close                       = &transport_close,
+    .register_packet_handler     = &transport_register_packet_handler,
+    .can_send_packet_now         = &transport_can_send_packet_now,
+    .send_packet                 = &transport_send_packet,
 };
 
 

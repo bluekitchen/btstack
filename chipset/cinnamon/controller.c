@@ -277,16 +277,13 @@ void controller_init(void){
 }
 
 static const hci_transport_t controller_transport = {
-        "sx1280-vhci",
-        &transport_init,
-        &transport_open,
-        &transport_close,
-        &transport_register_packet_handler,
-        &transport_can_send_packet_now,
-        &transport_send_packet,
-        NULL, // set baud rate
-        NULL, // reset link
-        NULL, // set SCO config
+        .name                        = "sx1280-vhci",
+        .init                        = &transport_init,
+        .open                        = &transport_open,
+        .close                       = &transport_close,
+        .register_packet_handler     = &transport_register_packet_handler,
+        .can_send_packet_now         = &transport_can_send_packet_now,
+        .send_packet                 = &transport_send_packet,
 };
 
 const hci_transport_t * controller_get_hci_transport(void){
